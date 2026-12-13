@@ -13,7 +13,7 @@ import { users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { tplPasswordChanged, tplRecoveryCode, tplRecoveryKit } from '../mail/templates.js';
 import { rateLimit } from '../security/rate-limit.js';
-import { normalizeEmail } from '../security/server-crypto.js';
+import { ipTrunc, normalizeEmail } from '../security/server-crypto.js';
 import { verifySecondFactor } from './backup-codes.js';
 import { checkCode, checkCodeTx, issueCode, markCodeVerified } from './email-codes.js';
 import { verifyDekProofHash } from './recovery-code.js';
@@ -29,6 +29,10 @@ import {
 
 const RECOVERY_REQ_LIMIT = 3;
 const RECOVERY_REQ_WINDOW_SEC = 60 * 60;
+const RECOVERY_START_IP_LIMIT = 15;
+const RECOVERY_START_EMAIL_LIMIT = 10;
+const RECOVERY_COMPLETE_IP_LIMIT = 15;
+const RECOVERY_STEP_WINDOW_SEC = 15 * 60;
 
 export function handleRecoveryRequest(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
@@ -87,9 +91,33 @@ export function handleRecoveryRequest(deps: AppDeps) {
 
 export function handleRecoveryStart(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
+    const now = deps.clock.now();
+    const meta = getRequestMeta(c);
+
+    const ipRl = await rateLimit(
+      deps.db,
+      `recovery-start-ip:${ipTrunc(meta.ip)}`,
+      RECOVERY_START_IP_LIMIT,
+      RECOVERY_STEP_WINDOW_SEC,
+      now,
+    );
+    if (!ipRl.ok) {
+      throw new HttpError(429, 'rate_limited', ipRl.retryAfterSec);
+    }
+
     const body = await parseJsonBody(c, RecoveryStartBody);
     const email = normalizeEmail(body.email);
-    const now = deps.clock.now();
+
+    const emailRl = await rateLimit(
+      deps.db,
+      `recovery-start-email:${email}`,
+      RECOVERY_START_EMAIL_LIMIT,
+      RECOVERY_STEP_WINDOW_SEC,
+      now,
+    );
+    if (!emailRl.ok) {
+      throw new HttpError(429, 'rate_limited', emailRl.retryAfterSec);
+    }
 
     const rows = await deps.db
       .select({
@@ -185,14 +213,27 @@ type CompleteTxOutcome =
   | { kind: 'invalid' }
   | { kind: 'expired' }
   | { kind: 'too_many' }
-  | { kind: 'not_verified' };
+  | { kind: 'not_verified' }
+  | { kind: 'precondition_failed' };
 
 export function handleRecoveryComplete(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
-    const body = await parseJsonBody(c, RecoveryCompleteBody);
-    const email = normalizeEmail(body.email);
     const now = deps.clock.now();
     const meta = getRequestMeta(c);
+
+    const ipRl = await rateLimit(
+      deps.db,
+      `recovery-complete-ip:${ipTrunc(meta.ip)}`,
+      RECOVERY_COMPLETE_IP_LIMIT,
+      RECOVERY_STEP_WINDOW_SEC,
+      now,
+    );
+    if (!ipRl.ok) {
+      throw new HttpError(429, 'rate_limited', ipRl.retryAfterSec);
+    }
+
+    const body = await parseJsonBody(c, RecoveryCompleteBody);
+    const email = normalizeEmail(body.email);
 
     if (body.newKdfParams.m < deps.config.minKdfMemory) {
       throw new HttpError(400, 'invalid_input');
@@ -222,16 +263,12 @@ export function handleRecoveryComplete(deps: AppDeps) {
       throw new HttpError(400, 'invalid_code');
     }
 
-    // Verifică `dekProof` ÎNAINTE de a consuma codul sau a modifica orice.
-    if (!verifyDekProofHash(user.dekProofHash, body.dekProof)) {
-      throw new HttpError(403, 'dek_proof_invalid');
-    }
-
-    const newAuthHash = await hashAuthKey(body.newAuthKey);
     const newKdfSaltBytes = Buffer.from(b64u.decode(body.newKdfSalt));
     const newRecoverySaltBytes = Buffer.from(b64u.decode(body.newRecoverySalt));
 
     const outcome = await deps.db.transaction<CompleteTxOutcome>(async (tx) => {
+      // Validează codul email înainte de `dekProof` (evită enumerarea conturilor),
+      // dar verifică `dekProof` prin `beforeConsume` ÎNAINTE de consumarea codului.
       const codeResult = await checkCodeTx(
         tx,
         deps.config.serverHmacSecret,
@@ -243,6 +280,7 @@ export function handleRecoveryComplete(deps: AppDeps) {
           consume: true,
           requestId: body.requestId,
           requireVerified: user.totpEnabledAt !== null,
+          beforeConsume: () => verifyDekProofHash(user.dekProofHash, body.dekProof),
         },
       );
 
@@ -254,6 +292,8 @@ export function handleRecoveryComplete(deps: AppDeps) {
       if (codeResult !== 'ok') {
         return { kind: codeResult };
       }
+
+      const newAuthHash = await hashAuthKey(body.newAuthKey);
 
       // Noul cod de recuperare R' nu se stochează nicăieri în baza de date.
       await tx
@@ -275,6 +315,9 @@ export function handleRecoveryComplete(deps: AppDeps) {
       return { kind: 'ok', token };
     });
 
+    if (outcome.kind === 'precondition_failed') {
+      throw new HttpError(403, 'dek_proof_invalid');
+    }
     if (outcome.kind === 'not_verified') {
       throw new HttpError(401, 'totp_required');
     }

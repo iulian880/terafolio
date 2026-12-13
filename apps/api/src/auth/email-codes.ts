@@ -12,7 +12,8 @@ export type CheckCodeResult =
   | 'expired'
   | 'too_many'
   | 'replay_ok'
-  | 'not_verified';
+  | 'not_verified'
+  | 'precondition_failed';
 
 export type CheckCodeOptions = {
   consume: boolean;
@@ -21,9 +22,12 @@ export type CheckCodeOptions = {
   markVerified?: boolean;
   /** Când `consume: true`, cere ca `verified_at` să fie deja setat (altfel returnează `'not_verified'`). */
   requireVerified?: boolean;
+  /** Evaluat după validarea codului (și a `verified_at`), înainte de consum sau `replay_ok`. */
+  beforeConsume?: () => boolean;
 };
 
 const EMAIL_CODE_TTL_MS = 15 * 60 * 1000;
+const EMAIL_CODE_REPLAY_WINDOW_MS = 5 * 60 * 1000;
 const EMAIL_CODE_MAX_ATTEMPTS = 5;
 
 function hashEmailCode(
@@ -33,6 +37,57 @@ function hashEmailCode(
   code: string,
 ): Buffer {
   return hmac(hmacSecret, `${purpose}|${userId}|${code}`);
+}
+
+async function checkReplay(
+  tx: Db | Tx,
+  userId: string,
+  purpose: EmailCodePurpose,
+  requestId: string,
+  expectedHash: Buffer,
+  now: Date,
+  opts: Pick<CheckCodeOptions, 'requireVerified' | 'beforeConsume'>,
+): Promise<'replay_ok' | 'precondition_failed' | null> {
+  const replayed = await tx
+    .select({
+      codeHash: emailCodes.codeHash,
+      usedAt: emailCodes.usedAt,
+      verifiedAt: emailCodes.verifiedAt,
+    })
+    .from(emailCodes)
+    .where(
+      and(
+        eq(emailCodes.userId, userId),
+        eq(emailCodes.purpose, purpose),
+        eq(emailCodes.requestId, requestId),
+        isNotNull(emailCodes.usedAt),
+      ),
+    )
+    .limit(1);
+
+  const replayRow = replayed[0];
+  if (!replayRow || replayRow.usedAt === null) {
+    return null;
+  }
+
+  const elapsedMs = now.getTime() - replayRow.usedAt.getTime();
+  if (elapsedMs < 0 || elapsedMs > EMAIL_CODE_REPLAY_WINDOW_MS) {
+    return null;
+  }
+
+  if (opts.requireVerified && replayRow.verifiedAt === null) {
+    return null;
+  }
+
+  if (!timingSafeEq(replayRow.codeHash, expectedHash)) {
+    return null;
+  }
+
+  if (opts.beforeConsume && !opts.beforeConsume()) {
+    return 'precondition_failed';
+  }
+
+  return 'replay_ok';
 }
 
 export async function issueCode(
@@ -83,22 +138,17 @@ export async function checkCodeTx(
   const expectedHash = hashEmailCode(hmacSecret, purpose, userId, code);
 
   if (opts.requestId !== undefined) {
-    const replayed = await tx
-      .select({ codeHash: emailCodes.codeHash })
-      .from(emailCodes)
-      .where(
-        and(
-          eq(emailCodes.userId, userId),
-          eq(emailCodes.purpose, purpose),
-          eq(emailCodes.requestId, opts.requestId),
-          isNotNull(emailCodes.usedAt),
-        ),
-      )
-      .limit(1);
-
-    const replayRow = replayed[0];
-    if (replayRow && timingSafeEq(replayRow.codeHash, expectedHash)) {
-      return 'replay_ok';
+    const replayStatus = await checkReplay(
+      tx,
+      userId,
+      purpose,
+      opts.requestId,
+      expectedHash,
+      now,
+      opts,
+    );
+    if (replayStatus !== null) {
+      return replayStatus;
     }
   }
 
@@ -124,6 +174,22 @@ export async function checkCodeTx(
 
   const row = activeRows[0];
   if (!row) {
+    // Dacă o cerere concurentă cu același requestId tocmai a consumat codul cât așteptam pe FOR UPDATE,
+    // reverificăm fereastra de replay înainte de a întoarce 'invalid'.
+    if (opts.requestId !== undefined) {
+      const replayStatus = await checkReplay(
+        tx,
+        userId,
+        purpose,
+        opts.requestId,
+        expectedHash,
+        now,
+        opts,
+      );
+      if (replayStatus !== null) {
+        return replayStatus;
+      }
+    }
     return 'invalid';
   }
 
@@ -148,6 +214,9 @@ export async function checkCodeTx(
   if (opts.consume) {
     if (opts.requireVerified && row.verifiedAt === null) {
       return 'not_verified';
+    }
+    if (opts.beforeConsume && !opts.beforeConsume()) {
+      return 'precondition_failed';
     }
     await tx
       .update(emailCodes)

@@ -964,4 +964,242 @@ describe('Auth: cod de recuperare, schimbare parolă, recuperare prin email, res
     expect(expiredStart.status).toBe(400);
     expect(ApiErrorSchema.parse(await expiredStart.json())).toEqual({ error: 'code_expired' });
   });
+
+  it('recovery/complete replay is bounded to 5 minutes and rejects wrong dekProof', async () => {
+    const t = await makeApp();
+    const { body, totpSecret } = await onboardFull(t, 'replay-ttl@example.com');
+    await setupRecovery(t, body.dekProof);
+
+    const client = t.withJar();
+    expect((await client.post('/api/auth/recovery/request', { email: body.email })).status).toBe(
+      204,
+    );
+    const emailCode = lastCode(t.mailer, 'recovery_code');
+
+    t.clock.advance(30_000);
+    expect(
+      (
+        await client.post('/api/auth/recovery/start', {
+          email: body.email,
+          code: emailCode,
+          totp: totpToken(totpSecret, t.clock.now()),
+        })
+      ).status,
+    ).toBe(200);
+
+    const completeBody = {
+      email: body.email,
+      code: emailCode,
+      requestId: randomUUID(),
+      dekProof: body.dekProof,
+      newAuthKey: b64u.encode(randomBytes(32)),
+      newKdfSalt: b64u.encode(randomBytes(16)),
+      newKdfParams: { ...KDF_DEFAULT },
+      newWrappedDekPassword: fakeEnvelope(),
+      newRecoverySalt: b64u.encode(randomBytes(16)),
+      newWrappedDekRecovery: fakeEnvelope(),
+      newRecoveryCode: fakeRecoveryCode(),
+    };
+
+    expect((await client.post('/api/auth/recovery/complete', completeBody)).status).toBe(200);
+
+    // Replay within 5 minutes with WRONG dekProof -> 403 dek_proof_invalid, no session minted
+    t.clock.advance(60_000);
+    const badProofRetry = t.withJar();
+    const badProofRes = await badProofRetry.post('/api/auth/recovery/complete', {
+      ...completeBody,
+      dekProof: b64u.encode(randomBytes(32)),
+    });
+    expect(badProofRes.status).toBe(403);
+    expect(ApiErrorSchema.parse(await badProofRes.json())).toEqual({ error: 'dek_proof_invalid' });
+    expect((await badProofRetry.get('/api/auth/me')).status).toBe(401);
+
+    // Replay after 5 minutes + 1ms from original consumption -> 400 invalid_code, no session minted
+    t.clock.advance(4 * 60_000 + 1);
+    const expiredRetry = t.withJar();
+    const expiredRes = await expiredRetry.post('/api/auth/recovery/complete', completeBody);
+    expect(expiredRes.status).toBe(400);
+    expect(ApiErrorSchema.parse(await expiredRes.json())).toEqual({ error: 'invalid_code' });
+    expect(expiredRes.headers.getSetCookie()).toHaveLength(0);
+    expect((await expiredRetry.get('/api/auth/me')).status).toBe(401);
+  });
+
+  it('recovery/complete does not reveal account existence via dekProof before validating code', async () => {
+    const t = await makeApp();
+    const { body, totpSecret } = await onboardFull(t, 'no-enum@example.com');
+    await setupRecovery(t, body.dekProof);
+
+    expect((await t.withJar().post('/api/auth/recovery/request', { email: body.email })).status).toBe(
+      204,
+    );
+    const emailCode = lastCode(t.mailer, 'recovery_code');
+    const wrongCode = emailCode === '00000000' ? '11111111' : '00000000';
+
+    t.clock.advance(30_000);
+    expect(
+      (
+        await t.withJar().post('/api/auth/recovery/start', {
+          email: body.email,
+          code: emailCode,
+          totp: totpToken(totpSecret, t.clock.now()),
+        })
+      ).status,
+    ).toBe(200);
+
+    const basePayload = {
+      requestId: randomUUID(),
+      dekProof: b64u.encode(randomBytes(32)),
+      newAuthKey: b64u.encode(randomBytes(32)),
+      newKdfSalt: b64u.encode(randomBytes(16)),
+      newKdfParams: { ...KDF_DEFAULT },
+      newWrappedDekPassword: fakeEnvelope(),
+      newRecoverySalt: b64u.encode(randomBytes(16)),
+      newWrappedDekRecovery: fakeEnvelope(),
+      newRecoveryCode: fakeRecoveryCode(),
+    };
+
+    // Unknown email + wrong code + wrong dekProof -> 400 invalid_code
+    const unknownRes = await t.withJar().post('/api/auth/recovery/complete', {
+      ...basePayload,
+      email: 'inexistent-enum@example.com',
+      code: wrongCode,
+    });
+    expect(unknownRes.status).toBe(400);
+    expect(ApiErrorSchema.parse(await unknownRes.json())).toEqual({ error: 'invalid_code' });
+
+    // Existing eligible email + wrong code + wrong dekProof -> IDENTICAL 400 invalid_code (NOT 403!)
+    const existingWrongCodeRes = await t.withJar().post('/api/auth/recovery/complete', {
+      ...basePayload,
+      email: body.email,
+      code: wrongCode,
+    });
+    expect(existingWrongCodeRes.status).toBe(400);
+    expect(ApiErrorSchema.parse(await existingWrongCodeRes.json())).toEqual({
+      error: 'invalid_code',
+    });
+
+    // Existing eligible email + VALID code + wrong dekProof -> 403 dek_proof_invalid and code NOT consumed
+    const existingRightCodeWrongDek = await t.withJar().post('/api/auth/recovery/complete', {
+      ...basePayload,
+      email: body.email,
+      code: emailCode,
+    });
+    expect(existingRightCodeWrongDek.status).toBe(403);
+    expect(ApiErrorSchema.parse(await existingRightCodeWrongDek.json())).toEqual({
+      error: 'dek_proof_invalid',
+    });
+
+    // Code is still unconsumed -> valid dekProof succeeds
+    const validRes = await t.withJar().post('/api/auth/recovery/complete', {
+      ...basePayload,
+      email: body.email,
+      code: emailCode,
+      dekProof: body.dekProof,
+    });
+    expect(validRes.status).toBe(200);
+  });
+
+  it('concurrent recovery/complete retries with same requestId both return 200 without duplicate rotation', async () => {
+    const t = await makeApp();
+    const { body, totpSecret } = await onboardFull(t, 'concurrent-req@example.com');
+    await setupRecovery(t, body.dekProof);
+
+    expect((await t.withJar().post('/api/auth/recovery/request', { email: body.email })).status).toBe(
+      204,
+    );
+    const emailCode = lastCode(t.mailer, 'recovery_code');
+
+    t.clock.advance(30_000);
+    expect(
+      (
+        await t.withJar().post('/api/auth/recovery/start', {
+          email: body.email,
+          code: emailCode,
+          totp: totpToken(totpSecret, t.clock.now()),
+        })
+      ).status,
+    ).toBe(200);
+
+    const completeBody = {
+      email: body.email,
+      code: emailCode,
+      requestId: randomUUID(),
+      dekProof: body.dekProof,
+      newAuthKey: b64u.encode(randomBytes(32)),
+      newKdfSalt: b64u.encode(randomBytes(16)),
+      newKdfParams: { ...KDF_DEFAULT },
+      newWrappedDekPassword: fakeEnvelope(),
+      newRecoverySalt: b64u.encode(randomBytes(16)),
+      newWrappedDekRecovery: fakeEnvelope(),
+      newRecoveryCode: fakeRecoveryCode(),
+    };
+
+    const c1 = t.withJar();
+    const c2 = t.withJar();
+    const [r1, r2] = await Promise.all([
+      c1.post('/api/auth/recovery/complete', completeBody),
+      c2.post('/api/auth/recovery/complete', completeBody),
+    ]);
+
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    expect(await r1.json()).toEqual({ userId: body.userId, stage: 'full' });
+    expect(await r2.json()).toEqual({ userId: body.userId, stage: 'full' });
+
+    // Exactly one rotation (1 initial kit + 1 recovery kit, 1 password_changed mail)
+    expect(t.mailer.sent.filter((m) => m.tag === 'recovery_kit')).toHaveLength(2);
+    expect(t.mailer.sent.filter((m) => m.tag === 'password_changed')).toHaveLength(1);
+
+    // Both clients received valid full sessions
+    expect((await c1.get('/api/__test/full')).status).toBe(200);
+    expect((await c2.get('/api/__test/full')).status).toBe(200);
+  });
+
+  it('recovery/start enforces per-email and per-IP rate limits', async () => {
+    const t = await makeApp();
+    const { body } = await onboardFull(t, 'start-rl@example.com');
+    await setupRecovery(t, body.dekProof);
+
+    expect((await t.withJar().post('/api/auth/recovery/request', { email: body.email })).status).toBe(
+      204,
+    );
+    const emailCode = lastCode(t.mailer, 'recovery_code');
+
+    // 10 attempts for the same email from different IPs hit per-email limit on 11th
+    for (let i = 0; i < 10; i++) {
+      const r = await t.withJar().post(
+        '/api/auth/recovery/start',
+        { email: body.email, code: emailCode, totp: '000000' },
+        { 'x-forwarded-for': `198.51.100.${i + 10}` },
+      );
+      expect(r.status).toBe(401);
+    }
+
+    const eleventh = await t.withJar().post(
+      '/api/auth/recovery/start',
+      { email: body.email, code: emailCode, totp: '000000' },
+      { 'x-forwarded-for': '198.51.100.99' },
+    );
+    expect(eleventh.status).toBe(429);
+    const errBody = ApiErrorSchema.parse(await eleventh.json());
+    expect(errBody.error).toBe('rate_limited');
+    expect(errBody.retryAfterSec).toBeGreaterThan(0);
+
+    // Per-IP limit (15 / 15 min) across distinct emails
+    for (let i = 0; i < 15; i++) {
+      const r = await t.withJar().post(
+        '/api/auth/recovery/start',
+        { email: `ip-start-${i}@example.com`, code: '12345678' },
+        { 'x-forwarded-for': '203.0.113.88' },
+      );
+      expect(r.status).toBe(400);
+    }
+    const sixteenth = await t.withJar().post(
+      '/api/auth/recovery/start',
+      { email: 'ip-start-15@example.com', code: '12345678' },
+      { 'x-forwarded-for': '203.0.113.88' },
+    );
+    expect(sixteenth.status).toBe(429);
+    expect(ApiErrorSchema.parse(await sixteenth.json()).error).toBe('rate_limited');
+  });
 });
