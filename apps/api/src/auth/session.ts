@@ -109,11 +109,9 @@ export async function createSession(
 }
 
 export function setSessionCookie(c: Context, token: string): void {
-  c.header(
-    'Set-Cookie',
-    `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/`,
-    { append: true },
-  );
+  c.header('Set-Cookie', `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/`, {
+    append: true,
+  });
 }
 
 export function clearSessionCookie(c: Context): void {
@@ -166,6 +164,10 @@ export function requireSession(
       throw new HttpError(401, 'unauthorized');
     }
 
+    const expectedUser = c.req.header('X-DC-User');
+    if (expectedUser !== undefined && expectedUser !== row.userId) {
+      throw new HttpError(401, 'unauthorized');
+    }
     if (stage === 'full' && row.stage === 'onboarding') {
       throw new HttpError(403, 'onboarding_required');
     }

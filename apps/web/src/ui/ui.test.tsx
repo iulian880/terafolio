@@ -199,6 +199,7 @@ describe.each([{ Overlay: Dialog }, { Overlay: Sheet }])('$Overlay.name', ({ Ove
     const dialog = await screen.findByRole('dialog', { name: 'Confirmă acțiunea' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(document.querySelector('style, [style]')).toBeNull();
+    expect(trigger.closest('[inert],[aria-hidden=true]')).not.toBeNull();
     expect(dialog.contains(document.activeElement)).toBe(true);
 
     // Both ends of the tab order wrap inside the surface.
@@ -215,6 +216,7 @@ describe.each([{ Overlay: Dialog }, { Overlay: Sheet }])('$Overlay.name', ({ Ove
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(trigger.closest('[inert],[aria-hidden=true]')).toBeNull();
       expect(trigger).toHaveFocus();
     });
   });

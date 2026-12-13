@@ -8,6 +8,7 @@ import {
 import { open, seal } from '../crypto/aead';
 import { dekProof, importDek } from '../crypto/dek';
 import { createHlc } from './hlc';
+import { localDb } from './db';
 import { getDeviceId } from './device';
 import { useEntities, type Payload } from './entities';
 import { saveQueue } from './save-queue';
@@ -28,7 +29,13 @@ class Vault {
     if (this.closing) await this.closing;
     if (this.key) await this.lock();
     const epoch = this.epoch;
-    const [key, id] = await Promise.all([importDek(dekRaw), getDeviceId()]);
+    const key = await importDek(dekRaw);
+    const id = await localDb.transaction('rw', localDb.meta, async () => {
+      const owner = await localDb.meta.get('userId');
+      if (owner && owner.value !== userId) throw Error('different account');
+      await localDb.meta.put({ key: 'userId', value: userId });
+      return getDeviceId();
+    });
     if (this.epoch !== epoch || this.key) {
       dekRaw.fill(0);
       throw Error('expired');
@@ -37,6 +44,7 @@ class Vault {
     this.userId = userId;
     this.raw = dekRaw;
     this.key = key;
+    await saveQueue.resume(userId);
   }
   lock() {
     return (this.closing ??= this.clear().finally(() => {
@@ -89,13 +97,14 @@ class Vault {
       bytes.fill(0);
     }
   }
-  async decrypt(id: string, env: Envelope): Promise<Payload> {
-    if (!this.key || !this.userId || this.closing) throw Error('locked');
+  async decrypt(id: string, env: Envelope, forSave = false): Promise<Payload> {
+    if (!this.key || !this.userId || (this.closing && !forSave)) throw Error('locked');
     const epoch = this.epoch;
     const bytes = await open(this.key, env, aadRecord(this.userId, id));
     try {
       const payload = schema.parse(JSON.parse(new TextDecoder().decode(bytes)));
-      if (epoch !== this.epoch || payload.id !== id || this.closing) throw Error('expired');
+      if (epoch !== this.epoch || payload.id !== id || (this.closing && !forSave))
+        throw Error('expired');
       return payload;
     } finally {
       bytes.fill(0);

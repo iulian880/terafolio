@@ -1,9 +1,12 @@
 import { create } from 'zustand';
 import { localDb } from './db';
 import { vault } from './vault';
+import type { Envelope, ProfileData } from '@dc/shared';
+import { useEntities } from './entities';
 import type { Payload } from './entities';
 import { t } from '../text/ro';
 
+const retry = new Map<string, { owner: string; env: Envelope }>();
 const pending = new Map<string, Payload>();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 let running: Promise<void> | undefined;
@@ -27,22 +30,65 @@ function schedule(item: Payload, delay = 400) {
 }
 async function write(id: string, item: Payload, epoch: number) {
   const owner = vault.userId;
-  const env = await vault.encrypt(id, item);
-  await localDb.transaction('rw', localDb.records, localDb.meta, async () => {
-    const prev = await localDb.records.get(id);
-    const account = await localDb.meta.get('userId');
-    if (epoch !== vault.epoch || (account && account.value !== owner)) throw Error('expired');
-    await localDb.records.put({
-      id,
-      seq: prev?.seq ?? 0,
-      dirty: 1,
-      env,
-      deleted: !!item.deletedHlc,
-      baseEnv: prev?.dirty ? prev.baseEnv : (prev?.env ?? null),
-      baseSeq: prev?.dirty ? prev.baseSeq : (prev?.seq ?? 0),
-      baseDeleted: prev?.dirty ? prev.baseDeleted : (prev?.deleted ?? false),
+  if (!owner) throw Error('locked');
+  // Keep the last encrypted snapshot until IndexedDB confirms its transaction.
+  const snapshot = await vault.encrypt(id, item);
+  if (epoch !== vault.epoch) throw Error('expired');
+  retry.set(id, { owner, env: snapshot });
+  for (let n = 0; n < 5; n++) {
+    const source = await localDb.records.get(id);
+    let merged = item;
+    if (source?.env) {
+      const other = await vault.decrypt(id, source.env, true);
+      const data = { ...item.data };
+      const fields = { ...item.fields };
+      for (const field of Object.keys(other.fields) as (keyof ProfileData)[]) {
+        const stamp = other.fields[field] ?? '';
+        vault.hlc.observe(stamp);
+        if (stamp > (fields[field] ?? '')) {
+          Object.assign(data, { [field]: other.data[field] });
+          fields[field] = stamp;
+        }
+      }
+      merged = {
+        ...item,
+        data,
+        fields,
+        createdAt: Math.min(item.createdAt, other.createdAt),
+        updatedAt: Math.max(item.updatedAt, other.updatedAt),
+      };
+    }
+    const env = merged === item ? snapshot : await vault.encrypt(id, merged);
+    const saved = await localDb.transaction('rw', localDb.records, localDb.meta, async () => {
+      const prev = await localDb.records.get(id);
+      const account = await localDb.meta.get('userId');
+      if (epoch !== vault.epoch || account?.value !== owner) {
+        if (retry.get(id)?.env === snapshot) retry.delete(id);
+        throw Error('expired');
+      }
+      if (prev?.seq !== source?.seq || prev?.env?.iv !== source?.env?.iv) return false;
+      await localDb.records.put({
+        id,
+        seq: prev?.seq ?? 0,
+        dirty: 1,
+        env,
+        deleted: !!merged.deletedHlc,
+        baseEnv: prev?.dirty ? prev.baseEnv : (prev?.env ?? null),
+        baseSeq: prev?.dirty ? prev.baseSeq : (prev?.seq ?? 0),
+        baseDeleted: prev?.dirty ? prev.baseDeleted : (prev?.deleted ?? false),
+      });
+      return true;
     });
-  });
+    if (!saved) continue;
+    if (epoch === vault.epoch) {
+      retry.delete(id);
+      if (vault.isUnlocked() && pending.get(id) === item && !merged.deletedHlc) {
+        useEntities.setState((state) => ({ records: new Map(state.records).set(id, merged) }));
+      }
+    }
+    return;
+  }
+  throw Error('busy');
 }
 function flush(only?: string): Promise<void> {
   const epoch = vault.epoch;
@@ -82,7 +128,19 @@ export const saveQueue = {
   schedule,
   flush,
   has: (id: string) => pending.has(id),
+  async resume(owner: string) {
+    for (const [id, item] of retry) {
+      if (item.owner !== owner) {
+        retry.delete(id);
+        continue;
+      }
+      schedule(await vault.decrypt(id, item.env));
+    }
+    if (pending.size) await flush();
+    else useSaveStatus.setState({ state: 'ok', message: undefined, pending: 0 });
+  },
   clear() {
+    if (pending.size) useSaveStatus.setState({ state: 'error', message: t.sync.failedSave });
     for (const handle of timers.values()) clearTimeout(handle);
     timers.clear();
     pending.clear();

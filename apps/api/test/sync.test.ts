@@ -1,11 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import {
-  ApiErrorSchema,
-  b64u,
-  type Envelope,
-  PullResponse,
-  PushResponse,
-} from '@dc/shared';
+import { ApiErrorSchema, b64u, type Envelope, PullResponse, PushResponse } from '@dc/shared';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { rateLimits, users } from '../src/db/schema.js';
@@ -85,6 +79,13 @@ describe('Sync API (push, pull, SSE & SyncEvents)', () => {
     }
   });
 
+  it('rejects a stale tab after an account switch', async () => {
+    const app = await makeApp();
+    await onboardFull(app, 'tab@exemplu.ro');
+    const headers = { 'X-DC-User': randomUUID() };
+    expect((await app.get('/api/sync/pull?since=0', headers)).status).toBe(401);
+    expect((await app.post('/api/sync/push', { changes: [] }, headers)).status).toBe(401);
+  });
   it('push new record → ok seq 1; pull since 0 returns it', async () => {
     const t = await makeApp();
     await onboardFull(t, 'sync-basic@exemplu.ro');
@@ -313,9 +314,7 @@ describe('Sync API (push, pull, SSE & SyncEvents)', () => {
     });
     expect(pushRes.status).toBe(200);
 
-    const page1 = PullResponse.parse(
-      await (await t.get('/api/sync/pull?since=0&limit=2')).json(),
-    );
+    const page1 = PullResponse.parse(await (await t.get('/api/sync/pull?since=0&limit=2')).json());
     expect(page1).toEqual({
       records: [
         { id: id1, seq: 1, envelope: env1, deleted: false },
@@ -325,9 +324,7 @@ describe('Sync API (push, pull, SSE & SyncEvents)', () => {
       hasMore: true,
     });
 
-    const page2 = PullResponse.parse(
-      await (await t.get('/api/sync/pull?since=2&limit=2')).json(),
-    );
+    const page2 = PullResponse.parse(await (await t.get('/api/sync/pull?since=2&limit=2')).json());
     expect(page2).toEqual({
       records: [{ id: id3, seq: 3, envelope: env3, deleted: false }],
       lastSeq: 3,
@@ -579,14 +576,10 @@ describe('Sync API (push, pull, SSE & SyncEvents)', () => {
     const t = await makeApp();
     await onboardFull(t, 'sync-limits@exemplu.ro');
 
-    const tooBig = await t.post(
-      '/api/sync/push',
-      JSON.stringify({ changes: [] }),
-      {
-        'Content-Type': 'application/json',
-        'Content-Length': String(30 * 1024 * 1024 + 1),
-      },
-    );
+    const tooBig = await t.post('/api/sync/push', JSON.stringify({ changes: [] }), {
+      'Content-Type': 'application/json',
+      'Content-Length': String(30 * 1024 * 1024 + 1),
+    });
     expect(tooBig.status).toBe(413);
     expect(ApiErrorSchema.parse(await tooBig.json())).toEqual({ error: 'payload_too_large' });
 

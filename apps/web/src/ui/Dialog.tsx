@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Overlay, useOverlay } from 'react-aria';
 import { Button as AriaButton, Dialog as AriaDialog, Heading } from 'react-aria-components';
 import { t } from '../text/ro';
@@ -30,6 +30,17 @@ export function DialogSurface({
   sheet = false,
 }: Omit<DialogProps, 'isOpen'> & { sheet?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const overlay = ref.current?.parentElement;
+    if (!overlay) return;
+    const background = Array.from(document.body.children).filter(
+      (child) => !child.contains(overlay) && !child.hasAttribute('inert'),
+    );
+    for (const child of background) child.setAttribute('inert', '');
+    return () => {
+      for (const child of background) child.removeAttribute('inert');
+    };
+  }, []);
   const close = () => onOpenChange(false);
   const { overlayProps, underlayProps } = useOverlay(
     { isOpen: true, isDismissable, isKeyboardDismissDisabled: !isDismissable, onClose: close },

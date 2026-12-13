@@ -90,3 +90,47 @@ it('advances past a remote clock and increments under frozen time', () => {
     c = clock.tick();
   expect(a > future && b > a && c > b).toBe(true);
 });
+it('preserves an encrypted retry across lock when storage is full', async () => {
+  const copy = raw.slice();
+  vi.spyOn(localDb.records, 'put').mockRejectedValueOnce(
+    new DOMException('quota', 'QuotaExceededError'),
+  );
+  edit();
+  await vault.lock();
+  expect(useSaveStatus.getState().state).toBe('error');
+  expect(useEntities.getState().records.size).toBe(0);
+  await vault.unlock({ userId: 'alice', dekRaw: copy });
+  await loadAll();
+  expect(selectProfile(useEntities.getState()).therapistName).toBe('Ioana Pop');
+  expect((await row())?.dirty).toBe(1);
+});
+it('signals failure if encryption times out while locking', async () => {
+  vi.spyOn(vault, 'encrypt').mockReturnValueOnce(new Promise(() => {}));
+  edit();
+  const lock = vault.lock();
+  await vi.advanceTimersByTimeAsync(2001);
+  await lock;
+  expect(useSaveStatus.getState().state).toBe('error');
+  expect(raw.every((x) => x === 0)).toBe(true);
+});
+it('never saves to a wiped or switched account', async () => {
+  edit();
+  await wipeLocal();
+  await saveQueue.flush();
+  expect(await row()).toBeUndefined();
+  await localDb.meta.put({ key: 'userId', value: 'bob' });
+  await saveQueue.flush();
+  expect(await row()).toBeUndefined();
+});
+it('rebases edits on a row written by a different tab', async () => {
+  edit();
+  await saveQueue.flush();
+  useEntities.getState().reset();
+  useEntities.getState().put('profile', id, { practiceName: 'Cabinet' });
+  await saveQueue.flush();
+  await loadAll();
+  expect(selectProfile(useEntities.getState())).toMatchObject({
+    therapistName: 'Ioana Pop',
+    practiceName: 'Cabinet',
+  });
+});
