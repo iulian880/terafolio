@@ -70,7 +70,7 @@ function Dossier({ clientId }: { clientId: string }) {
     setBusy(true);
     try {
       if (action === 'create') {
-        const id = await createSessionRecord(clientId);
+        const id = await createSessionRecord(clientId, { isActive: current });
         if (current()) void navigate('/protocoale/' + id);
       } else {
         const result = await deleteClientCascade(clientId);

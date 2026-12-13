@@ -6,7 +6,7 @@ import { MemoryRouter, Routes, Route } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from '../../api/client';
 import { wipeLocal } from '../../local/db';
-import { useEntities } from '../../local/entities';
+import { selectSessionsForClient, useEntities } from '../../local/entities';
 import { createSessionRecord } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
@@ -118,4 +118,17 @@ it('opens the existing client form by click and hides context actions in the lib
   expect(screen.queryByText(t.command.actions.newSession)).toBeNull();
   await user.click(screen.getByRole('option', { name: t.command.actions.newClient }));
   expect(screen.getByRole('dialog', { name: t.library.newClientTitle })).toBeVisible();
+});
+it('discards the delayed reservation when leaving the active dossier', async () => {
+  const response = Promise.withResolvers<{ value: number }>();
+  vi.mocked(api.post)
+    .mockClear()
+    .mockImplementationOnce(() => response.promise);
+  const user = open('/biblioteca/' + clientId);
+  await user.keyboard(shortcut + 'sedinta{Enter}');
+  expect(api.post).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole('link', { name: t.command.actions.library }));
+  await act(async () => response.resolve({ value: 15 }));
+  expect(selectSessionsForClient(useEntities.getState(), clientId)).toHaveLength(1);
+  expect(screen.getByText('Start')).toBeVisible();
 });

@@ -232,3 +232,14 @@ it('warns when a session tombstone fails even if the client write succeeds', asy
   await act(async () => saveQueue.flush());
   expect((await localDb.records.get(sessionId))?.deleted).toBeTruthy();
 });
+it('creates no draft after navigating back during a reservation', async () => {
+  const response = Promise.withResolvers<{ value: number }>();
+  vi.mocked(api.post).mockImplementationOnce(() => response.promise);
+  const user = open();
+  await user.click(screen.getByRole('button', { name: t.dossier.newSession }));
+  expect(api.post).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole('link', { name: t.dossier.backToLibrary }));
+  await act(async () => response.resolve({ value: 2 }));
+  expect(selectSessionsForClient(useEntities.getState(), id)).toHaveLength(0);
+  expect(screen.getByText('Bibliotecă')).toBeVisible();
+});

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import {
   selectAllSessions,
   selectClients,
@@ -21,8 +21,8 @@ const copy = t.command;
 export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void) {
   const [panel, setPanel] = useState<'search' | 'client' | null>(null);
   const navigate = useNavigate();
-  const active = useRef<string | undefined>(undefined);
-  const creating = useRef(false);
+  const location = useLocation();
+  const creating = useRef<symbol | null>(null);
   const { clientId, sessionId } = useParams();
   const activeSession = useEntities((s) => (sessionId ? selectSession(s, sessionId) : undefined));
   const dossierId = clientId ?? activeSession?.data.clientId;
@@ -55,11 +55,10 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
     };
   }, []);
   useLayoutEffect(() => {
-    active.current = activeClientId;
     return () => {
-      active.current = undefined;
+      creating.current = null;
     };
-  }, [activeClientId]);
+  }, [activeClientId, location.key]);
   async function execute(item: CommandItem) {
     close();
     if (!vault.isUnlocked()) return;
@@ -79,17 +78,18 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
         return setPanel('client');
       case 'newSession': {
         if (!activeClientId || creating.current) return;
-        creating.current = true;
+        const request = Symbol();
+        creating.current = request;
         const epoch = vault.epoch;
         const current = () =>
-          active.current === activeClientId && vault.isUnlocked() && vault.epoch === epoch;
+          creating.current === request && vault.isUnlocked() && vault.epoch === epoch;
         try {
-          const id = await createSessionRecord(activeClientId);
+          const id = await createSessionRecord(activeClientId, { isActive: current });
           if (current()) void navigate('/protocoale/' + id);
         } catch {
           if (current()) toast(copy.createError, { tone: 'danger' });
         } finally {
-          creating.current = false;
+          if (creating.current === request) creating.current = null;
         }
       }
     }
