@@ -134,3 +134,19 @@ it('rebases edits on a row written by a different tab', async () => {
     practiceName: 'Cabinet',
   });
 });
+it.each([true, false])('keeps unsaved fields only for the same replica, wipe=%s', async (wipe) => {
+  const copy = raw.slice();
+  const fail = vi
+    .spyOn(localDb.records, 'put')
+    .mockRejectedValue(new DOMException('quota', 'QuotaExceededError'));
+  edit();
+  await vault.lock();
+  if (wipe) await wipeLocal();
+  await vault.unlock({ userId: 'alice', dekRaw: copy });
+  await loadAll();
+  fail.mockRestore();
+  if (!wipe) useEntities.getState().put('profile', id, { practiceName: 'Cabinet' });
+  await saveQueue.flush();
+  await loadAll();
+  expect(selectProfile(useEntities.getState()).therapistName).toBe(wipe ? '' : 'Ioana Pop');
+});

@@ -6,7 +6,7 @@ import { useEntities } from './entities';
 import type { Payload } from './entities';
 import { t } from '../text/ro';
 
-const retry = new Map<string, { owner: string; env: Envelope }>();
+const retry = new Map<string, { owner: string; deviceId: string; env: Envelope }>();
 const pending = new Map<string, Payload>();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 let running: Promise<void> | undefined;
@@ -34,7 +34,7 @@ async function write(id: string, item: Payload, epoch: number) {
   // Keep the last encrypted snapshot until IndexedDB confirms its transaction.
   const snapshot = await vault.encrypt(id, item);
   if (epoch !== vault.epoch) throw Error('expired');
-  retry.set(id, { owner, env: snapshot });
+  retry.set(id, { owner, deviceId: vault.deviceId, env: snapshot });
   for (let n = 0; n < 5; n++) {
     const source = await localDb.records.get(id);
     let merged = item;
@@ -62,7 +62,11 @@ async function write(id: string, item: Payload, epoch: number) {
     const saved = await localDb.transaction('rw', localDb.records, localDb.meta, async () => {
       const prev = await localDb.records.get(id);
       const account = await localDb.meta.get('userId');
-      if (epoch !== vault.epoch || account?.value !== owner) {
+      if (
+        epoch !== vault.epoch ||
+        account?.value !== owner ||
+        (await localDb.meta.get('deviceId'))?.value !== vault.deviceId
+      ) {
         if (retry.get(id)?.env === snapshot) retry.delete(id);
         throw Error('expired');
       }
@@ -127,10 +131,11 @@ function flush(only?: string): Promise<void> {
 export const saveQueue = {
   schedule,
   flush,
+  entries: () => [...pending.values()],
   has: (id: string) => pending.has(id),
   async resume(owner: string) {
     for (const [id, item] of retry) {
-      if (item.owner !== owner) {
+      if (item.owner !== owner || item.deviceId !== vault.deviceId) {
         retry.delete(id);
         continue;
       }

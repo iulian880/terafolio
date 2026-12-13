@@ -21,6 +21,7 @@ class Vault {
   private closing?: Promise<void>;
   userId: string | null = null;
   epoch = 0;
+  deviceId = '';
   hlc = createHlc('');
   isUnlocked() {
     return !!this.key && !this.closing;
@@ -40,6 +41,7 @@ class Vault {
       dekRaw.fill(0);
       throw Error('expired');
     }
+    this.deviceId = id;
     this.hlc = createHlc(id);
     this.userId = userId;
     this.raw = dekRaw;

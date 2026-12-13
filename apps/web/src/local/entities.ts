@@ -69,5 +69,8 @@ export async function loadAll() {
   for (const row of await localDb.records.toArray()) {
     if (row.env && !row.deleted) list.push(await vault.decrypt(row.id, row.env));
   }
-  if (vault.epoch === epoch) useEntities.getState().hydrate(list);
+  if (vault.epoch === epoch)
+    useEntities
+      .getState()
+      .hydrate([...list.filter((row) => !saveQueue.has(row.id)), ...saveQueue.entries()]);
 }
