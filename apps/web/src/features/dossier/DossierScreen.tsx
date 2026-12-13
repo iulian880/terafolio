@@ -72,9 +72,18 @@ function Dossier({ clientId }: { clientId: string }) {
         const id = await createSessionRecord(clientId);
         if (current()) void navigate('/protocoale/' + id);
       } else {
-        await deleteClientCascade(clientId);
+        const result = await deleteClientCascade(clientId);
         if (current()) {
-          toast(d.deletedToast(label), { tone: 'success' });
+          if (result === 'pending') {
+            toast(
+              'Ștergerea este în așteptare. Aplicația va reîncerca automat. Nu închide aplicația.',
+              {
+                tone: 'warning',
+              },
+            );
+          } else {
+            toast(d.deletedToast(label), { tone: 'success' });
+          }
           void navigate('/biblioteca', { replace: true });
         }
       }

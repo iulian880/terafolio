@@ -213,3 +213,22 @@ it('requires the code and tombstones the dossier and sessions without releasing 
   }
   expect(api.post).not.toHaveBeenCalled();
 });
+it('warns when a session tombstone fails even if the client write succeeds', async () => {
+  const sessionId = await createSessionRecord(id);
+  await saveQueue.flush();
+  vi.spyOn(localDb.records, 'put').mockImplementationOnce(() => {
+    throw new Error('Storage unavailable');
+  });
+  const user = open();
+  await user.click(screen.getByRole('button', { name: t.dossier.deleteDossier }));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.type(dialog.getByRole('textbox'), 'AM');
+  await user.click(dialog.getByRole('button', { name: t.dossier.deleteConfirm }));
+  expect(await screen.findByRole('heading', { name: 'Bibliotecă' })).toBeVisible();
+  expect(saveQueue.has(sessionId)).toBe(true);
+  expect(saveQueue.has(id)).toBe(false);
+  expect(screen.queryByText(t.dossier.deletedToast('#001 · AM'))).toBeNull();
+  expect(screen.getByText(/Ștergerea este în așteptare/)).toBeVisible();
+  await act(async () => saveQueue.flush());
+  expect((await localDb.records.get(sessionId))?.deleted).toBeTruthy();
+});

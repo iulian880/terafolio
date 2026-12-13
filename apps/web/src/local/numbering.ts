@@ -194,14 +194,20 @@ export async function createSessionRecord(
   return id;
 }
 
-export async function deleteClientCascade(clientId: string): Promise<void> {
+export async function deleteClientCascade(clientId: string): Promise<'pending' | 'deleted'> {
   if (!vault.isUnlocked()) throw Error('locked');
+  const epoch = vault.epoch;
   const sessions = selectSessionsForClient(useEntities.getState(), clientId);
   for (const session of sessions) {
     useEntities.getState().remove('session', session.id);
   }
   useEntities.getState().remove('client', clientId);
   await saveQueue.flush();
+  if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
+  // A failed write stays queued for retry even when flush resolves.
+  return saveQueue.has(clientId) || sessions.some((session) => saveQueue.has(session.id))
+    ? 'pending'
+    : 'deleted';
 }
 
 export async function closeOrDiscardSession(
