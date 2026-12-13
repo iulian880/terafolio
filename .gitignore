@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.data/
+.env*
+!.env.example
+apps/e2e/.mail/
+apps/e2e/test-results/
+coverage/
+.impeccable/config.local.json
+.superpowers/
