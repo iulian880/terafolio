@@ -1,0 +1,16 @@
+{
+  "name": "@dc/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "otpauth": "^9.6.0",
+    "pg": "^8.23.1"
+  }
+}

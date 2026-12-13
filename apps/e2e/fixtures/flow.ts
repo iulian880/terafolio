@@ -1,0 +1,73 @@
+import { expect, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { readMail, codeFrom, recoveryCodeFrom } from './mail';
+import { totpNow } from './totp';
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+export const field = (page: Page, name: string) => page.getByLabel(name, { exact: true });
+export const emailAddress = () => randomUUID() + '@example.test';
+export const submit = (page: Page) => page.locator('form button[type=submit]').click();
+export async function digits(page: Page, code: string, index = 0) {
+  await page.getByRole('group').nth(index).locator('input').first().fill(code);
+}
+export async function kit(page: Page) {
+  const download = page.waitForEvent('download');
+  await button(page, 'Descarcă kitul PDF').click();
+  const file = await download;
+  const stream = await file.createReadStream();
+  let prefix = '';
+  for await (const part of stream) if (!prefix) prefix = part.toString('latin1').slice(0, 5);
+  expect(prefix).toBe('%PDF-');
+  await field(page, 'Am salvat codul').check();
+  await submit(page);
+}
+export async function pin(page: Page) {
+  await field(page, 'PIN de deblocare').fill('124678');
+  await field(page, 'Confirmă PIN-ul').fill('124678');
+  await submit(page);
+  await expect(page).toHaveURL(/setari\/profil$/);
+  await expect(field(page, 'Nume psihoterapeut')).toBeVisible();
+}
+export async function onboard(page: Page, email = emailAddress()) {
+  const password = randomUUID();
+  await page.goto('/inregistrare');
+  await field(page, 'Adresă de email').fill(email);
+  await field(page, 'Parolă nouă').fill(password);
+  await field(page, 'Confirmă parola').fill(password);
+  await submit(page);
+  await expect(page).toHaveURL(/verificare$/);
+  await digits(page, codeFrom((await readMail('verify', email)).text, 8));
+  await submit(page);
+  const totpSecret = await page.getByTestId('totp-secret').innerText();
+  await expect(page.locator('img.qr')).toBeVisible();
+  await digits(page, totpNow(totpSecret));
+  await submit(page);
+  await expect(page.locator('.codes code')).toHaveCount(10);
+  const backupCodes = await page.locator('.codes code').allTextContents();
+  const downloaded = page.waitForEvent('download');
+  await button(page, 'Descarcă fișierul TXT').click();
+  await downloaded;
+  await field(page, 'Le-am salvat').check();
+  await submit(page);
+  await button(page, 'Generează kitul de recuperare').click();
+  const recoveryCode = recoveryCodeFrom((await readMail('recovery_kit', email)).text);
+  if ((await page.locator('code.secret').innerText()) !== recoveryCode)
+    throw Error('Email kit mismatch');
+  await kit(page);
+  await pin(page);
+  return { email, password, totpSecret, backupCodes, recoveryCode };
+}
+export async function logout(page: Page) {
+  await page.getByRole('link', { name: 'Securitate', exact: true }).click();
+  await button(page, 'Deconectează-te').click();
+  await expect(page).toHaveURL(/autentificare$/);
+}
+export async function login(page: Page, email: string, password: string) {
+  await field(page, 'Adresă de email').fill(email);
+  await field(page, 'Parolă').fill(password);
+  await submit(page);
+}
+export async function backup(page: Page, code: string) {
+  await button(page, 'Folosește un cod de rezervă').click();
+  await field(page, 'Cod de rezervă').fill(code);
+  await submit(page);
+}

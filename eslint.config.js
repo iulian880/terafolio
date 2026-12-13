@@ -45,6 +45,7 @@ export default tseslint.config(
   {
     files: [
       'apps/api/**/*.{ts,js,mjs,cjs}',
+      'apps/e2e/**/*.{ts,js,mjs,cjs}',
       'packages/**/*.{ts,js,mjs,cjs}',
       'scripts/**/*.{ts,js,mjs,cjs}',
       '*.config.{ts,js,mjs,cjs}',
