@@ -176,3 +176,27 @@ it('clones dekRaw so caller zeroing cannot corrupt the unlocked vault', async ()
   candidate.fill(0);
   expect(await vault.dekProof()).toEqual(proofBefore);
 });
+it('concurrent rejecting unlock does not disturb an already-unlocked vault', async () => {
+  edit('Ioana Pop');
+  await saveQueue.flush();
+  const env = (await row())?.env;
+  if (!env) throw Error();
+  const aliceKey = raw.slice();
+  await vault.lock();
+
+  // Race two concurrent unlocks at the same epoch: one succeeds for alice, the other rejects.
+  const first = vault.unlock({ userId: 'alice', dekRaw: aliceKey });
+  const second = vault.unlock({
+    userId: 'bob',
+    dekRaw: crypto.getRandomValues(new Uint8Array(32)),
+  });
+  await expect(first).resolves.toBeUndefined();
+  await expect(second).rejects.toThrow(/different account|expired/);
+
+  expect(vault.isUnlocked()).toBe(true);
+  expect(vault.userId).toBe('alice');
+  await expect(vault.decrypt(id, env)).resolves.toMatchObject({
+    id,
+    data: { therapistName: 'Ioana Pop' },
+  });
+});

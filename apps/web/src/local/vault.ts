@@ -32,6 +32,7 @@ class Vault {
     const epoch = this.epoch;
     const rawCopy = new Uint8Array(dekRaw);
     let releaseLock: (() => void) | undefined;
+    let assigned = false;
     try {
       const key = await importDek(rawCopy);
       const id = await localDb.transaction('rw', localDb.meta, async () => {
@@ -47,7 +48,7 @@ class Vault {
         await new Promise<void>((resolve, reject) => {
           void navigator.locks
             .request('dc-replica', { mode: 'shared' }, async () => {
-              if (this.epoch !== epoch) {
+              if (this.epoch !== epoch || this.key) {
                 reject(Error('expired'));
                 return;
               }
@@ -64,6 +65,10 @@ class Vault {
             .catch(reject);
         });
       }
+      if (this.epoch !== epoch || this.key) {
+        throw Error('expired');
+      }
+      assigned = true;
       this.deviceId = id;
       this.hlc = createHlc(id);
       this.userId = userId;
@@ -72,12 +77,14 @@ class Vault {
       await saveQueue.resume(userId);
     } catch (e) {
       rawCopy.fill(0);
-      this.raw = null;
-      this.key = null;
-      this.userId = null;
-      this.epoch++;
-      saveQueue.clear();
       releaseLock?.();
+      if (assigned) {
+        this.raw = null;
+        this.key = null;
+        this.userId = null;
+        this.epoch++;
+        saveQueue.clear();
+      }
       throw e;
     }
   }

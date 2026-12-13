@@ -43,7 +43,7 @@ export function AuthGate() {
     };
     const online = () => {
       if (!vault.isUnlocked()) void boot();
-      else if (!useSession.getState().me) void refreshMeIfOnline();
+      else void refreshMeIfOnline();
     };
     window.addEventListener('dc-unauthorized', expired);
     window.addEventListener('online', online);
