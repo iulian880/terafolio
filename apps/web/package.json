@@ -1,0 +1,17 @@
+{
+  "name": "@dc/web",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dc/shared": "workspace:*",
+    "hash-wasm": "^4.13.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
