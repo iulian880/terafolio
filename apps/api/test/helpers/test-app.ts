@@ -31,7 +31,7 @@ export type TestApp = {
   close(): Promise<void>;
 };
 
-export type TestAppOverrides = Partial<Pick<Config, 'publicOrigin' | 'minKdfMemory'>>;
+export type TestAppOverrides = Partial<Pick<Config, 'publicOrigin' | 'minKdfMemory' | 'trustProxy'>>;
 
 function applySetCookies(jar: Map<string, string>, setCookies: string[], now: Date): void {
   for (const header of setCookies) {
@@ -144,6 +144,7 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
     nodeEnv: 'test',
     port: 8787,
     publicOrigin: overrides.publicOrigin ?? 'http://localhost:8787',
+    trustProxy: overrides.trustProxy ?? true,
     databaseUrl,
     migratorUrl: adminUrl,
     appEncryptionKey: randomBytes(32),

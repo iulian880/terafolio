@@ -436,10 +436,10 @@ describe('Auth: fluxul „Am pierdut 2FA”', () => {
     }
     expect(t.mailer.sent.filter((m) => m.tag === 'totp_lost_code')).toHaveLength(3);
 
-    // Cod greșit de 5 ori -> primele 4 sunt invalid_code, a 5-a este too_many_attempts
+    // Cod greșit de 5 ori -> uniform invalid_code (anti-enumerare), iar a 6-a încercare cu codul corect rămâne blocată intern
     const latestCode = lastCode(t.mailer, 'totp_lost_code');
     const wrongCode = latestCode === '00000000' ? '11111111' : '00000000';
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       const res = await t.withJar().post('/api/auth/2fa/lost/confirm', {
         email: body.email,
         code: wrongCode,
@@ -447,14 +447,14 @@ describe('Auth: fluxul „Am pierdut 2FA”', () => {
       expect(res.status).toBe(400);
       expect(ApiErrorSchema.parse(await res.json())).toEqual({ error: 'invalid_code' });
     }
-    const fifth = await t.withJar().post('/api/auth/2fa/lost/confirm', {
+    const sixthRight = await t.withJar().post('/api/auth/2fa/lost/confirm', {
       email: body.email,
-      code: wrongCode,
+      code: latestCode,
     });
-    expect(fifth.status).toBe(400);
-    expect(ApiErrorSchema.parse(await fifth.json())).toEqual({ error: 'too_many_attempts' });
+    expect(sixthRight.status).toBe(400);
+    expect(ApiErrorSchema.parse(await sixthRight.json())).toEqual({ error: 'invalid_code' });
 
-    // Avansăm peste fereastra de 1 oră, cerem cod nou, expirăm după 15 minute -> code_expired
+    // Avansăm peste fereastra de 1 oră, cerem cod nou, expirăm după 15 minute -> uniform invalid_code
     t.clock.advance(61 * 60 * 1000);
     expect(
       (await t.withJar().post('/api/auth/2fa/lost/request', { email: body.email })).status,
@@ -466,7 +466,7 @@ describe('Auth: fluxul „Am pierdut 2FA”', () => {
       code: expCode,
     });
     expect(expRes.status).toBe(400);
-    expect(ApiErrorSchema.parse(await expRes.json())).toEqual({ error: 'code_expired' });
+    expect(ApiErrorSchema.parse(await expRes.json())).toEqual({ error: 'invalid_code' });
 
     // Confirmări concurente cu același cod: cel mult o cerere deschisă și cel mult un email
     expect(

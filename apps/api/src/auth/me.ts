@@ -73,6 +73,7 @@ export function handleLogout(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const session = getSession(c);
     await revokeSessionById(deps.db, session.id, deps.clock.now());
+    deps.events?.disconnectSession(session.id.toString('hex'));
     clearSessionCookie(c);
     return c.body(null, 204);
   };

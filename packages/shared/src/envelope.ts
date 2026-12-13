@@ -49,3 +49,19 @@ export const EnvelopeSchema = z.object({
 });
 
 export type Envelope = z.infer<typeof EnvelopeSchema>;
+
+export const MAX_WRAPPED_DEK_CT_LEN = 256;
+
+export const WrappedDekEnvelopeSchema = z.object({
+  v: z.literal(1),
+  iv: B64uIv,
+  ct: z
+    .string()
+    .min(1)
+    .max(MAX_WRAPPED_DEK_CT_LEN)
+    .refine((value) => isValidB64u(value), {
+      message: 'Valoare base64url invalidă',
+    }),
+});
+
+export type WrappedDekEnvelope = z.infer<typeof WrappedDekEnvelopeSchema>;

@@ -9,14 +9,28 @@ import { rateLimit } from '../security/rate-limit.js';
 import { checkCode, issueCode } from './email-codes.js';
 import { type AppEnv, getSession, parseJsonBody } from './session.js';
 
+const VERIFY_EMAIL_LIMIT = 10;
+const VERIFY_EMAIL_WINDOW_SEC = 15 * 60;
 const VERIFY_RESEND_LIMIT = 3;
 const VERIFY_RESEND_WINDOW_SEC = 60 * 60;
 
 export function handleVerifyEmail(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const session = getSession(c);
-    const body = await parseJsonBody(c, VerifyEmailBody);
     const now = deps.clock.now();
+
+    const rl = await rateLimit(
+      deps.db,
+      `verify-email:${session.userId}`,
+      VERIFY_EMAIL_LIMIT,
+      VERIFY_EMAIL_WINDOW_SEC,
+      now,
+    );
+    if (!rl.ok) {
+      throw new HttpError(429, 'rate_limited', rl.retryAfterSec);
+    }
+
+    const body = await parseJsonBody(c, VerifyEmailBody);
 
     const result = await checkCode(
       deps.db,

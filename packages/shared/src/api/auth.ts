@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { KdfParamsSchema } from '../crypto-constants.js';
-import { B64u16, B64u32, EnvelopeSchema } from '../envelope.js';
+import { B64u16, B64u32, WrappedDekEnvelopeSchema } from '../envelope.js';
 
 export const EmailSchema = z.string().trim().toLowerCase().email().max(254);
 
 export const EmailCodeSchema = z.string().regex(/^\d{8}$/);
 export const TotpCodeSchema = z.string().regex(/^\d{6}$/);
-export const BackupCodeSchema = z.string().min(1);
+export const BackupCodeSchema = z.string().min(1).max(64);
 export const RecoveryCodeSchema = z
   .string()
   .regex(/^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){7}$/);
@@ -31,7 +31,7 @@ export const RegisterBody = z.object({
   authKey: B64u32,
   kdfSalt: B64u16,
   kdfParams: KdfParamsSchema,
-  wrappedDekPassword: EnvelopeSchema,
+  wrappedDekPassword: WrappedDekEnvelopeSchema,
   dekProof: B64u32,
 });
 export type RegisterBody = z.infer<typeof RegisterBody>;
@@ -74,7 +74,7 @@ export type LoginBody = z.infer<typeof LoginBody>;
 export const LoginResponse = z.object({
   userId: z.string().uuid(),
   stage: AuthStageSchema,
-  wrappedDekPassword: EnvelopeSchema.optional(),
+  wrappedDekPassword: WrappedDekEnvelopeSchema.optional(),
 });
 export type LoginResponse = z.infer<typeof LoginResponse>;
 
@@ -85,7 +85,7 @@ export type UnlockBody = z.infer<typeof UnlockBody>;
 
 export const UnlockResponse = z.object({
   userId: z.string().uuid(),
-  wrappedDekPassword: EnvelopeSchema,
+  wrappedDekPassword: WrappedDekEnvelopeSchema,
 });
 export type UnlockResponse = z.infer<typeof UnlockResponse>;
 
@@ -110,7 +110,7 @@ export type MeResponse = z.infer<typeof MeResponse>;
 export const RecoveryRotateBody = z.object({
   dekProof: B64u32,
   recoverySalt: B64u16,
-  wrappedDekRecovery: EnvelopeSchema,
+  wrappedDekRecovery: WrappedDekEnvelopeSchema,
   recoveryCode: RecoveryCodeSchema,
 });
 export type RecoveryRotateBody = z.infer<typeof RecoveryRotateBody>;
@@ -120,7 +120,7 @@ export const PasswordChangeBody = z.object({
   newAuthKey: B64u32,
   newKdfSalt: B64u16,
   newKdfParams: KdfParamsSchema,
-  newWrappedDekPassword: EnvelopeSchema,
+  newWrappedDekPassword: WrappedDekEnvelopeSchema,
   dekProof: B64u32,
 });
 export type PasswordChangeBody = z.infer<typeof PasswordChangeBody>;
@@ -141,7 +141,7 @@ export type RecoveryStartBody = z.infer<typeof RecoveryStartBody>;
 export const RecoveryStartResponse = z.object({
   userId: z.string().uuid(),
   recoverySalt: B64u16,
-  wrappedDekRecovery: EnvelopeSchema,
+  wrappedDekRecovery: WrappedDekEnvelopeSchema,
 });
 export type RecoveryStartResponse = z.infer<typeof RecoveryStartResponse>;
 
@@ -153,9 +153,9 @@ export const RecoveryCompleteBody = z.object({
   newAuthKey: B64u32,
   newKdfSalt: B64u16,
   newKdfParams: KdfParamsSchema,
-  newWrappedDekPassword: EnvelopeSchema,
+  newWrappedDekPassword: WrappedDekEnvelopeSchema,
   newRecoverySalt: B64u16,
-  newWrappedDekRecovery: EnvelopeSchema,
+  newWrappedDekRecovery: WrappedDekEnvelopeSchema,
   newRecoveryCode: RecoveryCodeSchema,
 });
 export type RecoveryCompleteBody = z.infer<typeof RecoveryCompleteBody>;
@@ -166,7 +166,7 @@ export const DeviceResetCompleteBody = z.object({
   newAuthKey: B64u32,
   newKdfSalt: B64u16,
   newKdfParams: KdfParamsSchema,
-  newWrappedDekPassword: EnvelopeSchema,
+  newWrappedDekPassword: WrappedDekEnvelopeSchema,
 });
 export type DeviceResetCompleteBody = z.infer<typeof DeviceResetCompleteBody>;
 

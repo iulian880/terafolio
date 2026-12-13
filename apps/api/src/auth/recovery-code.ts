@@ -7,6 +7,7 @@ import type { Db } from '../db/client.js';
 import { users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { tplRecoveryKit } from '../mail/templates.js';
+import { rateLimit } from '../security/rate-limit.js';
 import { sha256, timingSafeEq } from '../security/server-crypto.js';
 import { type AppEnv, getRequestMeta, getSession, parseJsonBody } from './session.js';
 
@@ -42,12 +43,27 @@ export async function verifyDekProof(
   return verifyDekProofHash(row.dekProofHash, dekProofB64u);
 }
 
+const RECOVERY_ROTATE_LIMIT = 5;
+const RECOVERY_ROTATE_WINDOW_SEC = 60 * 60;
+
 export function handleRecoveryRotate(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const session = getSession(c);
-    const body = await parseJsonBody(c, RecoveryRotateBody);
     const now = deps.clock.now();
-    const meta = getRequestMeta(c);
+
+    const rl = await rateLimit(
+      deps.db,
+      `recovery-rotate:${session.userId}`,
+      RECOVERY_ROTATE_LIMIT,
+      RECOVERY_ROTATE_WINDOW_SEC,
+      now,
+    );
+    if (!rl.ok) {
+      throw new HttpError(429, 'rate_limited', rl.retryAfterSec);
+    }
+
+    const body = await parseJsonBody(c, RecoveryRotateBody);
+    const meta = getRequestMeta(c, deps.config.trustProxy);
 
     const rows = await deps.db
       .select({

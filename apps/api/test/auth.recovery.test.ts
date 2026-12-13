@@ -938,7 +938,7 @@ describe('Auth: cod de recuperare, schimbare parolă, recuperare prin email, res
     expect(weakComplete.status).toBe(400);
     expect(ApiErrorSchema.parse(await weakComplete.json())).toEqual({ error: 'invalid_input' });
 
-    // Advance past 15-minute TTL -> code_expired on both start and complete
+    // Advance past 15-minute TTL -> uniform invalid_code (anti-enumeration) on both start and complete
     t.clock.advance(15 * 60_000);
     const expiredComplete = await client.post('/api/auth/recovery/complete', {
       email: body.email,
@@ -954,7 +954,7 @@ describe('Auth: cod de recuperare, schimbare parolă, recuperare prin email, res
       newRecoveryCode: fakeRecoveryCode(),
     });
     expect(expiredComplete.status).toBe(400);
-    expect(ApiErrorSchema.parse(await expiredComplete.json())).toEqual({ error: 'code_expired' });
+    expect(ApiErrorSchema.parse(await expiredComplete.json())).toEqual({ error: 'invalid_code' });
 
     const expiredStart = await client.post('/api/auth/recovery/start', {
       email: body.email,
@@ -962,7 +962,7 @@ describe('Auth: cod de recuperare, schimbare parolă, recuperare prin email, res
       totp: totpToken(totpSecret, t.clock.now()),
     });
     expect(expiredStart.status).toBe(400);
-    expect(ApiErrorSchema.parse(await expiredStart.json())).toEqual({ error: 'code_expired' });
+    expect(ApiErrorSchema.parse(await expiredStart.json())).toEqual({ error: 'invalid_code' });
   });
 
   it('recovery/complete replay is bounded to 5 minutes and rejects wrong dekProof', async () => {

@@ -1,3 +1,4 @@
+import { getConnInfo } from '@hono/node-server/conninfo';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
@@ -6,6 +7,7 @@ import type { Clock } from '../clock.js';
 import type { Db, Tx } from '../db/client.js';
 import { sessions, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { MAX_AUTH_BODY_BYTES, readLimitedText } from '../security/body-limit.js';
 import { ipTrunc, randomToken, sha256 } from '../security/server-crypto.js';
 
 export const SESSION_COOKIE = '__Host-dc_session';
@@ -37,36 +39,62 @@ export type SessionDeps = {
   clock: Clock;
 };
 
-export function getClientIp(c: Context): string {
-  const xff = c.req.header('x-forwarded-for');
-  if (xff) {
-    const last = xff
-      .split(',')
-      .map((part) => part.trim())
-      .filter((part) => part.length > 0)
-      .at(-1);
-    if (last) {
-      return last;
+function getSocketIp(c: Context): string {
+  try {
+    const addr = getConnInfo(c).remote.address?.trim();
+    if (addr) {
+      return addr;
     }
+  } catch {
+    // În mediul de test fără socket Node (`app.request`), `getConnInfo` poate arunca.
   }
-  const realIp = c.req.header('x-real-ip')?.trim();
-  if (realIp) {
-    return realIp;
+
+  const env = c.env as { incoming?: { socket?: { remoteAddress?: unknown } } } | undefined;
+  const fallbackAddr = env?.incoming?.socket?.remoteAddress;
+  if (typeof fallbackAddr === 'string' && fallbackAddr.trim().length > 0) {
+    return fallbackAddr.trim();
   }
+
   return '0.0.0.0';
 }
 
-export function getRequestMeta(c: Context): SessionMeta {
+export function getClientIp(c: Context, trustProxy: boolean): string {
+  if (trustProxy) {
+    const xff = c.req.header('x-forwarded-for');
+    if (xff) {
+      const last = xff
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0)
+        .at(-1);
+      if (last) {
+        return last;
+      }
+    }
+    const realIp = c.req.header('x-real-ip')?.trim();
+    if (realIp) {
+      return realIp;
+    }
+  }
+  return getSocketIp(c);
+}
+
+export function getRequestMeta(c: Context, trustProxy: boolean): SessionMeta {
   return {
-    ip: getClientIp(c),
+    ip: getClientIp(c, trustProxy),
     ua: c.req.header('user-agent') ?? '',
   };
 }
 
-export async function parseJsonBody<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
+export async function parseJsonBody<T>(
+  c: Context,
+  schema: z.ZodType<T>,
+  maxBytes = MAX_AUTH_BODY_BYTES,
+): Promise<T> {
+  const rawText = await readLimitedText(c.req.raw, maxBytes);
   let raw: unknown;
   try {
-    raw = await c.req.json();
+    raw = JSON.parse(rawText);
   } catch {
     throw new HttpError(400, 'invalid_input');
   }

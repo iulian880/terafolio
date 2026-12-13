@@ -25,6 +25,22 @@ services:
       - '127.0.0.1:8025:8025'
       - '127.0.0.1:1025:1025'
 
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ['node', 'dist/migrate.js']
+    restart: 'no'
+    healthcheck:
+      disable: true
+    environment:
+      NODE_ENV: production
+      # Parolele sunt base64url, deci pot sta direct în URL.
+      DATABASE_URL_MIGRATOR: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     build:
       context: .
@@ -35,9 +51,9 @@ services:
       NODE_ENV: production
       PORT: '8787'
       PUBLIC_ORIGIN: http://localhost:8787
+      TRUST_PROXY: ${TRUST_PROXY:-false}
       # Parolele sunt base64url, deci pot sta direct în URL.
       DATABASE_URL: postgresql://dc_app:${DC_APP_PASSWORD}@postgres:5432/postgres
-      DATABASE_URL_MIGRATOR: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?Completează APP_ENCRYPTION_KEY în .env}
       SERVER_HMAC_SECRET: ${SERVER_HMAC_SECRET:?Completează SERVER_HMAC_SECRET în .env}
       MIN_KDF_MEMORY: '65536'
@@ -47,8 +63,8 @@ services:
     ports:
       - '127.0.0.1:8787:8787'
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       mailpit:
         condition: service_started
 

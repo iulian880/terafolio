@@ -7,23 +7,28 @@ import { createDb } from './db/client.js';
 import { createMailer, SmtpMailer } from './mail/mailer.js';
 import { startJobs } from './jobs.js';
 import { mountStatic } from './static.js';
+import { SyncEvents } from './sync/events.js';
 import { log } from './log.js';
 
 async function main() {
   const config = loadConfig(process.env);
-  await runMigrations(config.migratorUrl);
-  const { db, pool } = createDb(config.databaseUrl);
-  const mailer = createMailer(config.mail);
-  const deps = { config, db, mailer, clock: systemClock };
+  const { migratorUrl, ...runtimeConfig } = config;
+  if (migratorUrl !== undefined) {
+    await runMigrations(migratorUrl);
+  }
+  const { db, pool } = createDb(runtimeConfig.databaseUrl);
+  const mailer = createMailer(runtimeConfig.mail);
+  const events = new SyncEvents();
+  const deps = { config: runtimeConfig, db, mailer, clock: systemClock, events };
   const app = createApp(deps);
-  if (config.webDist) mountStatic(app, config.webDist);
+  if (runtimeConfig.webDist) mountStatic(app, runtimeConfig.webDist);
   const server = serve(
     {
       fetch: app.fetch,
-      port: config.port,
+      port: runtimeConfig.port,
       hostname: process.env.HOST ?? '127.0.0.1',
     },
-    () => log('ready', { port: config.port }),
+    () => log('ready', { port: runtimeConfig.port }),
   );
   const stop = startJobs(deps);
   let closing = false;

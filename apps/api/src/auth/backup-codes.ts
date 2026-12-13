@@ -8,6 +8,7 @@ import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { totpBackupCodes } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { rateLimit } from '../security/rate-limit.js';
 import { hmac, timingSafeEq } from '../security/server-crypto.js';
 import { type AppEnv, getRequestMeta, getSession, parseJsonBody } from './session.js';
 import { verifyTotp } from './totp.js';
@@ -15,6 +16,8 @@ import { verifyTotp } from './totp.js';
 const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const BACKUP_CODE_COUNT = 10;
 const BACKUP_CODE_LEN = 10;
+const BACKUP_REGEN_LIMIT = 5;
+const BACKUP_REGEN_WINDOW_SEC = 15 * 60;
 
 export function normalizeBackupCode(input: string): string {
   return input
@@ -115,9 +118,21 @@ export async function verifySecondFactor(
 export function handleRegenerateBackupCodes(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const session = getSession(c);
-    const body = await parseJsonBody(c, TotpConfirmBody);
     const now = deps.clock.now();
-    const meta = getRequestMeta(c);
+
+    const rl = await rateLimit(
+      deps.db,
+      `2fa-backup-regen:${session.userId}`,
+      BACKUP_REGEN_LIMIT,
+      BACKUP_REGEN_WINDOW_SEC,
+      now,
+    );
+    if (!rl.ok) {
+      throw new HttpError(429, 'rate_limited', rl.retryAfterSec);
+    }
+
+    const body = await parseJsonBody(c, TotpConfirmBody);
+    const meta = getRequestMeta(c, deps.config.trustProxy);
 
     const ok = await verifyTotp(
       deps.db,

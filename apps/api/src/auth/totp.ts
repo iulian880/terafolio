@@ -14,6 +14,8 @@ import { audit } from '../audit.js';
 import type { Db } from '../db/client.js';
 import { sessions, totpBackupCodes, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { MAX_AUTH_BODY_BYTES, readLimitedText } from '../security/body-limit.js';
+import { rateLimit } from '../security/rate-limit.js';
 import { openServer, sealServer } from '../security/server-crypto.js';
 import { generateBackupCodes, verifySecondFactor } from './backup-codes.js';
 import {
@@ -29,6 +31,9 @@ const TOTP_ALGORITHM = 'SHA1';
 const TOTP_DIGITS = 6;
 const TOTP_PERIOD = 30;
 const TOTP_WINDOW = 1;
+const TOTP_SETUP_LIMIT = 10;
+const TOTP_CONFIRM_LIMIT = 10;
+const TOTP_RATE_WINDOW_SEC = 15 * 60;
 
 export function totpFor(secretB32: string, email: string): OTPAuth.TOTP {
   return new OTPAuth.TOTP({
@@ -118,7 +123,7 @@ export async function verifyTotp(
 }
 
 async function parseOptionalTotpSetupBody(c: Context<AppEnv>): Promise<TotpSetupBody> {
-  const rawText = await c.req.text();
+  const rawText = await readLimitedText(c.req.raw, MAX_AUTH_BODY_BYTES);
   if (rawText.trim().length === 0) {
     return {};
   }
@@ -135,6 +140,17 @@ export function handleTotpSetup(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const session = getSession(c);
     const now = deps.clock.now();
+
+    const rl = await rateLimit(
+      deps.db,
+      `2fa-setup:${session.userId}`,
+      TOTP_SETUP_LIMIT,
+      TOTP_RATE_WINDOW_SEC,
+      now,
+    );
+    if (!rl.ok) {
+      throw new HttpError(429, 'rate_limited', rl.retryAfterSec);
+    }
 
     const rows = await deps.db
       .select({
@@ -199,9 +215,21 @@ export function handleTotpSetup(deps: AppDeps) {
 export function handleTotpConfirm(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const session = getSession(c);
-    const body = await parseJsonBody(c, TotpConfirmBody);
     const now = deps.clock.now();
-    const meta = getRequestMeta(c);
+
+    const rl = await rateLimit(
+      deps.db,
+      `2fa-confirm:${session.userId}`,
+      TOTP_CONFIRM_LIMIT,
+      TOTP_RATE_WINDOW_SEC,
+      now,
+    );
+    if (!rl.ok) {
+      throw new HttpError(429, 'rate_limited', rl.retryAfterSec);
+    }
+
+    const body = await parseJsonBody(c, TotpConfirmBody);
+    const meta = getRequestMeta(c, deps.config.trustProxy);
 
     const rows = await deps.db
       .select({

@@ -65,7 +65,7 @@ async function checkEmailFailLimit(
 export function handleLogin(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const now = deps.clock.now();
-    const meta = getRequestMeta(c);
+    const meta = getRequestMeta(c, deps.config.trustProxy);
 
     const ipRl = await rateLimit(
       deps.db,

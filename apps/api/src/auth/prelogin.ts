@@ -14,7 +14,7 @@ const PRELOGIN_WINDOW_SEC = 15 * 60;
 export function handlePrelogin(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const now = deps.clock.now();
-    const meta = getRequestMeta(c);
+    const meta = getRequestMeta(c, deps.config.trustProxy);
     const rl = await rateLimit(
       deps.db,
       `prelogin:${ipTrunc(meta.ip)}`,

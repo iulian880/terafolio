@@ -102,7 +102,7 @@ function getPgError(err: unknown): PgErrorInfo | null {
 export function handleRegister(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const now = deps.clock.now();
-    const meta = getRequestMeta(c);
+    const meta = getRequestMeta(c, deps.config.trustProxy);
     const rl = await rateLimit(
       deps.db,
       `register:${ipTrunc(meta.ip)}`,

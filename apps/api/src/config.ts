@@ -6,8 +6,9 @@ export type Config = {
   nodeEnv: string;
   port: number;
   publicOrigin: string;
+  trustProxy: boolean;
   databaseUrl: string;
-  migratorUrl: string;
+  migratorUrl?: string;
   appEncryptionKey: Uint8Array;
   serverHmacSecret: Uint8Array;
   minKdfMemory: number;
@@ -62,7 +63,7 @@ function parseOrigin(raw: string | undefined, errors: string[]): string {
   }
 }
 
-function parsePostgresUrl(name: string, raw: string | undefined, errors: string[]): string {
+export function parsePostgresUrl(name: string, raw: string | undefined, errors: string[]): string {
   const val = nonEmpty(raw);
   if (!val) {
     errors.push(`${name}: lipsește`);
@@ -79,6 +80,34 @@ function parsePostgresUrl(name: string, raw: string | undefined, errors: string[
     errors.push(`${name}: URL invalid`);
     return '';
   }
+}
+
+function parseOptionalPostgresUrl(
+  name: string,
+  raw: string | undefined,
+  errors: string[],
+): string | undefined {
+  const val = nonEmpty(raw);
+  if (!val) {
+    return undefined;
+  }
+  return parsePostgresUrl(name, val, errors);
+}
+
+function parseBooleanFlag(name: string, raw: string | undefined, errors: string[]): boolean {
+  const val = nonEmpty(raw);
+  if (val === undefined) {
+    return false;
+  }
+  const lower = val.toLowerCase();
+  if (lower === 'true' || lower === '1') {
+    return true;
+  }
+  if (lower === 'false' || lower === '0') {
+    return false;
+  }
+  errors.push(`${name}: trebuie să fie 'true', 'false', '1' sau '0'`);
+  return false;
 }
 
 function parseB64u32(name: string, raw: string | undefined, errors: string[]): Uint8Array {
@@ -128,8 +157,13 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
 
   const nodeEnv = nonEmpty(env.NODE_ENV) ?? 'development';
   const publicOrigin = parseOrigin(env.PUBLIC_ORIGIN, errors);
+  const trustProxy = parseBooleanFlag('TRUST_PROXY', env.TRUST_PROXY, errors);
   const databaseUrl = parsePostgresUrl('DATABASE_URL', env.DATABASE_URL, errors);
-  const migratorUrl = parsePostgresUrl('DATABASE_URL_MIGRATOR', env.DATABASE_URL_MIGRATOR, errors);
+  const migratorUrl = parseOptionalPostgresUrl(
+    'DATABASE_URL_MIGRATOR',
+    env.DATABASE_URL_MIGRATOR,
+    errors,
+  );
   const appEncryptionKey = parseB64u32('APP_ENCRYPTION_KEY', env.APP_ENCRYPTION_KEY, errors);
   const serverHmacSecret = parseB64u32('SERVER_HMAC_SECRET', env.SERVER_HMAC_SECRET, errors);
   const port = parsePositiveInt('PORT', env.PORT, DEFAULT_PORT, 65535, errors);
@@ -149,6 +183,10 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     transportValid = true;
   } else {
     errors.push("MAIL_TRANSPORT: trebuie să fie 'smtp', 'file' sau 'memory'");
+  }
+
+  if (transportValid && nodeEnv === 'production' && transport !== 'smtp') {
+    errors.push("MAIL_TRANSPORT: în producție este permis exclusiv 'smtp'");
   }
 
   const from = nonEmpty(env.MAIL_FROM) ?? DEFAULT_MAIL_FROM;
@@ -186,8 +224,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     nodeEnv,
     port,
     publicOrigin,
+    trustProxy,
     databaseUrl,
-    migratorUrl,
+    ...(migratorUrl !== undefined ? { migratorUrl } : {}),
     appEncryptionKey,
     serverHmacSecret,
     minKdfMemory,

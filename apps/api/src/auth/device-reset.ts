@@ -20,6 +20,8 @@ import {
 
 const DEVICE_RESET_LIMIT = 3;
 const DEVICE_RESET_WINDOW_SEC = 60 * 60;
+const DEVICE_RESET_COMPLETE_LIMIT = 10;
+const DEVICE_RESET_COMPLETE_WINDOW_SEC = 15 * 60;
 
 export function handleDeviceResetRequest(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
@@ -71,9 +73,21 @@ type DeviceResetTxOutcome = 'ok' | 'invalid' | 'expired' | 'too_many';
 export function handleDeviceResetComplete(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const session = getSession(c);
-    const body = await parseJsonBody(c, DeviceResetCompleteBody);
     const now = deps.clock.now();
-    const meta = getRequestMeta(c);
+
+    const rl = await rateLimit(
+      deps.db,
+      `device-reset-complete:${session.userId}`,
+      DEVICE_RESET_COMPLETE_LIMIT,
+      DEVICE_RESET_COMPLETE_WINDOW_SEC,
+      now,
+    );
+    if (!rl.ok) {
+      throw new HttpError(429, 'rate_limited', rl.retryAfterSec);
+    }
+
+    const body = await parseJsonBody(c, DeviceResetCompleteBody);
+    const meta = getRequestMeta(c, deps.config.trustProxy);
 
     if (body.newKdfParams.m < deps.config.minKdfMemory) {
       throw new HttpError(400, 'invalid_input');
@@ -98,7 +112,6 @@ export function handleDeviceResetComplete(deps: AppDeps) {
       throw new HttpError(403, 'dek_proof_invalid');
     }
 
-    const newAuthHash = await hashAuthKey(body.newAuthKey);
     const newKdfSaltBytes = Buffer.from(b64u.decode(body.newKdfSalt));
 
     const outcome = await deps.db.transaction<DeviceResetTxOutcome>(async (tx) => {
@@ -118,6 +131,9 @@ export function handleDeviceResetComplete(deps: AppDeps) {
       if (codeResult !== 'ok') {
         return 'invalid';
       }
+
+      // Hash-ul Argon2id rulează abia după validarea codului email (evită CPU DoS).
+      const newAuthHash = await hashAuthKey(body.newAuthKey);
 
       await tx
         .update(users)
@@ -143,6 +159,8 @@ export function handleDeviceResetComplete(deps: AppDeps) {
     if (outcome === 'too_many') {
       throw new HttpError(400, 'too_many_attempts');
     }
+
+    deps.events?.disconnectUser(session.userId, session.id.toString('hex'));
 
     const rendered = tplPasswordChanged(now);
     await deps.mailer.send({

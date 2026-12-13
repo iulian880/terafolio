@@ -11,9 +11,10 @@ import type { AppDeps } from '../app.js';
 import { audit } from '../audit.js';
 import { users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { log } from '../log.js';
 import { tplPasswordChanged, tplRecoveryCode, tplRecoveryKit } from '../mail/templates.js';
 import { rateLimit } from '../security/rate-limit.js';
-import { ipTrunc, normalizeEmail } from '../security/server-crypto.js';
+import { ipTrunc, normalizeEmail, sha256 } from '../security/server-crypto.js';
 import { verifySecondFactor } from './backup-codes.js';
 import { checkCode, checkCodeTx, issueCode, markCodeVerified } from './email-codes.js';
 import { verifyDekProofHash } from './recovery-code.js';
@@ -24,63 +25,83 @@ import {
   getRequestMeta,
   parseJsonBody,
   revokeSessions,
+  type SessionStage,
   setSessionCookie,
 } from './session.js';
 
 const RECOVERY_REQ_LIMIT = 3;
 const RECOVERY_REQ_WINDOW_SEC = 60 * 60;
+const RECOVERY_REQ_IP_LIMIT = 10;
+const RECOVERY_REQ_IP_WINDOW_SEC = 15 * 60;
 const RECOVERY_START_IP_LIMIT = 15;
 const RECOVERY_START_EMAIL_LIMIT = 10;
 const RECOVERY_COMPLETE_IP_LIMIT = 15;
+const RECOVERY_COMPLETE_EMAIL_LIMIT = 10;
 const RECOVERY_STEP_WINDOW_SEC = 15 * 60;
 
 export function handleRecoveryRequest(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
+    const now = deps.clock.now();
+    const meta = getRequestMeta(c, deps.config.trustProxy);
     const body = await parseJsonBody(c, RecoveryRequestBody);
     const email = normalizeEmail(body.email);
-    const now = deps.clock.now();
 
-    const rl = await rateLimit(
+    const ipRl = await rateLimit(
       deps.db,
-      `recovery-req:${email}`,
-      RECOVERY_REQ_LIMIT,
-      RECOVERY_REQ_WINDOW_SEC,
+      `recovery-req-ip:${ipTrunc(meta.ip)}`,
+      RECOVERY_REQ_IP_LIMIT,
+      RECOVERY_REQ_IP_WINDOW_SEC,
       now,
     );
 
-    if (rl.ok) {
-      const rows = await deps.db
-        .select({
-          id: users.id,
-          email: users.email,
-          emailVerifiedAt: users.emailVerifiedAt,
-          recoverySetAt: users.recoverySetAt,
-          disabledAt: users.disabledAt,
-        })
-        .from(users)
-        .where(sql`lower(${users.email}) = ${email}`)
-        .limit(1);
+    if (ipRl.ok) {
+      const rl = await rateLimit(
+        deps.db,
+        `recovery-req:${email}`,
+        RECOVERY_REQ_LIMIT,
+        RECOVERY_REQ_WINDOW_SEC,
+        now,
+      );
 
-      const user = rows[0];
-      if (
-        user &&
-        user.emailVerifiedAt !== null &&
-        user.recoverySetAt !== null &&
-        user.disabledAt === null
-      ) {
-        const code = await issueCode(
-          deps.db,
-          deps.config.serverHmacSecret,
-          user.id,
-          'recovery',
-          now,
-        );
-        const rendered = tplRecoveryCode(code);
-        await deps.mailer.send({
-          to: user.email,
-          ...rendered,
-          tag: 'recovery_code',
-        });
+      if (rl.ok) {
+        const rows = await deps.db
+          .select({
+            id: users.id,
+            email: users.email,
+            emailVerifiedAt: users.emailVerifiedAt,
+            recoverySetAt: users.recoverySetAt,
+            disabledAt: users.disabledAt,
+          })
+          .from(users)
+          .where(sql`lower(${users.email}) = ${email}`)
+          .limit(1);
+
+        const user = rows[0];
+        if (
+          user &&
+          user.emailVerifiedAt !== null &&
+          user.recoverySetAt !== null &&
+          user.disabledAt === null
+        ) {
+          const code = await issueCode(
+            deps.db,
+            deps.config.serverHmacSecret,
+            user.id,
+            'recovery',
+            now,
+          );
+          const rendered = tplRecoveryCode(code);
+          try {
+            await deps.mailer.send({
+              to: user.email,
+              ...rendered,
+              tag: 'recovery_code',
+            });
+          } catch (err: unknown) {
+            const errorName = err instanceof Error ? err.name : typeof err;
+            log('recovery_mail_error', { errorName });
+          }
+        }
       }
     }
 
@@ -92,7 +113,7 @@ export function handleRecoveryRequest(deps: AppDeps) {
 export function handleRecoveryStart(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const now = deps.clock.now();
-    const meta = getRequestMeta(c);
+    const meta = getRequestMeta(c, deps.config.trustProxy);
 
     const ipRl = await rateLimit(
       deps.db,
@@ -156,14 +177,9 @@ export function handleRecoveryStart(deps: AppDeps) {
       { consume: false, markVerified: false },
     );
 
-    if (codeResult === 'invalid') {
+    // Anti-enumerare: toate eșecurile de cod ('invalid', 'expired', 'too_many') răspund uniform.
+    if (codeResult !== 'ok') {
       throw new HttpError(400, 'invalid_code');
-    }
-    if (codeResult === 'expired') {
-      throw new HttpError(400, 'code_expired');
-    }
-    if (codeResult === 'too_many') {
-      throw new HttpError(400, 'too_many_attempts');
     }
 
     if (user.totpEnabledAt !== null) {
@@ -219,7 +235,7 @@ type CompleteTxOutcome =
 export function handleRecoveryComplete(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
     const now = deps.clock.now();
-    const meta = getRequestMeta(c);
+    const meta = getRequestMeta(c, deps.config.trustProxy);
 
     const ipRl = await rateLimit(
       deps.db,
@@ -234,6 +250,17 @@ export function handleRecoveryComplete(deps: AppDeps) {
 
     const body = await parseJsonBody(c, RecoveryCompleteBody);
     const email = normalizeEmail(body.email);
+
+    const emailRl = await rateLimit(
+      deps.db,
+      `recovery-complete-email:${email}`,
+      RECOVERY_COMPLETE_EMAIL_LIMIT,
+      RECOVERY_STEP_WINDOW_SEC,
+      now,
+    );
+    if (!emailRl.ok) {
+      throw new HttpError(429, 'rate_limited', emailRl.retryAfterSec);
+    }
 
     if (body.newKdfParams.m < deps.config.minKdfMemory) {
       throw new HttpError(400, 'invalid_input');
@@ -263,6 +290,7 @@ export function handleRecoveryComplete(deps: AppDeps) {
       throw new HttpError(400, 'invalid_code');
     }
 
+    const nextStage: SessionStage = user.totpEnabledAt === null ? 'onboarding' : 'full';
     const newKdfSaltBytes = Buffer.from(b64u.decode(body.newKdfSalt));
     const newRecoverySaltBytes = Buffer.from(b64u.decode(body.newRecoverySalt));
 
@@ -285,7 +313,7 @@ export function handleRecoveryComplete(deps: AppDeps) {
       );
 
       if (codeResult === 'replay_ok') {
-        const token = await createSession(tx, user.id, 'full', meta, now);
+        const token = await createSession(tx, user.id, nextStage, meta, now);
         return { kind: 'replay_ok', token };
       }
 
@@ -311,7 +339,7 @@ export function handleRecoveryComplete(deps: AppDeps) {
         .where(eq(users.id, user.id));
 
       await revokeSessions(tx, user.id, undefined, now);
-      const token = await createSession(tx, user.id, 'full', meta, now);
+      const token = await createSession(tx, user.id, nextStage, meta, now);
       return { kind: 'ok', token };
     });
 
@@ -321,20 +349,17 @@ export function handleRecoveryComplete(deps: AppDeps) {
     if (outcome.kind === 'not_verified') {
       throw new HttpError(401, 'totp_required');
     }
-    if (outcome.kind === 'invalid') {
+    // Anti-enumerare: toate eșecurile de cod ('invalid', 'expired', 'too_many') răspund uniform.
+    if (outcome.kind === 'invalid' || outcome.kind === 'expired' || outcome.kind === 'too_many') {
       throw new HttpError(400, 'invalid_code');
-    }
-    if (outcome.kind === 'expired') {
-      throw new HttpError(400, 'code_expired');
-    }
-    if (outcome.kind === 'too_many') {
-      throw new HttpError(400, 'too_many_attempts');
     }
 
     if (outcome.kind === 'replay_ok') {
       setSessionCookie(c, outcome.token);
-      return c.json({ userId: user.id, stage: 'full' as const }, 200);
+      return c.json({ userId: user.id, stage: nextStage }, 200);
     }
+
+    deps.events?.disconnectUser(user.id, sha256(outcome.token).toString('hex'));
 
     const kitMail = tplRecoveryKit(body.newRecoveryCode);
     await deps.mailer.send({
@@ -353,6 +378,6 @@ export function handleRecoveryComplete(deps: AppDeps) {
     await audit(deps.db, user.id, 'recuperare', meta, now);
 
     setSessionCookie(c, outcome.token);
-    return c.json({ userId: user.id, stage: 'full' as const }, 200);
+    return c.json({ userId: user.id, stage: nextStage }, 200);
   };
 }

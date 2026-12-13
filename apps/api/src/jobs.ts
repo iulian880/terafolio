@@ -6,6 +6,7 @@ import { withUser } from './db/client.js';
 import {
   auditEvents,
   emailCodes,
+  rateLimits,
   sessions,
   totpBackupCodes,
   totpResetRequests,
@@ -26,6 +27,7 @@ export type MaintenanceReport = {
   deletedUnverifiedUsers: number;
   deletedExpiredCodes: number;
   deletedExpiredSessions: number;
+  deletedExpiredRateLimits: number;
   deletedOldAuditEvents: number;
   remindersSent: number;
   totpResetsCompleted: number;
@@ -79,6 +81,12 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
     )
     .returning({ id: sessions.id });
   const deletedExpiredSessions = deletedSessions.length;
+
+  const deletedRateLimits = await deps.db
+    .delete(rateLimits)
+    .where(lt(rateLimits.windowStart, oneDayAgo))
+    .returning({ key: rateLimits.key });
+  const deletedExpiredRateLimits = deletedRateLimits.length;
 
   // 3. Șterge audit_events mai vechi de 90 de zile iterând utilizatorii cu withUser (Ruling 5 — FORCE RLS).
   let deletedOldAuditEvents = 0;
@@ -149,6 +157,7 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
       });
 
       if (completed) {
+        deps.events?.disconnectUser(req.userId);
         totpResetsCompleted += 1;
         await audit(deps.db, req.userId, '2fa_resetat', { ip: '0.0.0.0', ua: 'system' }, now);
         const rendered = tplTotpResetDone();
@@ -222,6 +231,7 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
     deletedUnverifiedUsers,
     deletedExpiredCodes,
     deletedExpiredSessions,
+    deletedExpiredRateLimits,
     deletedOldAuditEvents,
     remindersSent,
     totpResetsCompleted,

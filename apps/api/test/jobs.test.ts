@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type AppDeps, noopSyncEvents } from '../src/app.js';
 import { audit } from '../src/audit.js';
 import { withUser } from '../src/db/client.js';
-import { auditEvents, emailCodes, sessions, users } from '../src/db/schema.js';
+import { auditEvents, emailCodes, rateLimits, sessions, users } from '../src/db/schema.js';
 import { runMaintenance, startJobs } from '../src/jobs.js';
 import {
   fakeAccount,
@@ -407,5 +407,75 @@ describe('Joburi de întreținere (jobs.ts)', () => {
     expect(logLines.some((line) => line.includes('"event":"maintenance_mail_error"'))).toBe(true);
     expect(logLines.some((line) => line.includes('smtp_transient_secret_banner'))).toBe(false);
     expect(logLines.some((line) => line.includes(user1.email))).toBe(false);
+  });
+
+  it('deletes expired rate_limits rows older than 24h while keeping recent rows', async () => {
+    const t = await makeApp();
+    const deps = makeDeps(t);
+    const now = t.clock.now();
+
+    await t.db.delete(rateLimits);
+    await t.db.insert(rateLimits).values([
+      {
+        key: 'old-rl:1.2.3.0',
+        windowStart: new Date(now.getTime() - DAY_MS - 1000),
+        count: 5,
+      },
+      {
+        key: 'fresh-rl:1.2.3.0',
+        windowStart: new Date(now.getTime() - 2 * HOUR_MS),
+        count: 2,
+      },
+    ]);
+
+    const report = await runMaintenance(deps);
+    expect(report.deletedExpiredRateLimits).toBe(1);
+
+    const remaining = await t.db.select({ key: rateLimits.key }).from(rateLimits);
+    expect(remaining).toEqual([{ key: 'fresh-rl:1.2.3.0' }]);
+
+    expect((await runMaintenance(deps)).deletedExpiredRateLimits).toBe(0);
+  });
+
+  it('disconnects active SSE streams when 7-day 2FA reset completes', async () => {
+    const t = await makeApp();
+    const deps: AppDeps = {
+      config: t.config,
+      db: t.db,
+      mailer: t.mailer,
+      clock: t.clock,
+      events: t.events,
+    };
+    const { body } = await onboardFull(t, 'sse-reset-2fa@example.com');
+
+    const sseRes = await t.get('/api/sync/events');
+    expect(sseRes.status).toBe(200);
+    if (!sseRes.body) {
+      throw new Error('Răspunsul SSE nu are body');
+    }
+    const reader = sseRes.body.getReader();
+    const decoder = new TextDecoder();
+    const firstChunk = await reader.read();
+    expect(decoder.decode(firstChunk.value)).toContain('event: hello');
+
+    const pub = t.withJar();
+    expect((await pub.post('/api/auth/2fa/lost/request', { email: body.email })).status).toBe(204);
+    const code = lastCode(t.mailer, 'totp_lost_code');
+    expect(
+      (await pub.post('/api/auth/2fa/lost/confirm', { email: body.email, code })).status,
+    ).toBe(200);
+
+    t.clock.advance(7 * DAY_MS);
+    const report = await runMaintenance(deps);
+    expect(report.totpResetsCompleted).toBe(1);
+
+    const nextChunk = await Promise.race([
+      reader.read(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Streamul SSE nu s-a închis după resetarea 2FA')), 2000),
+      ),
+    ]);
+    expect(nextChunk.done).toBe(true);
+    expect(t.events.listenerCount(body.userId)).toBe(0);
   });
 });

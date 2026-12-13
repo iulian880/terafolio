@@ -10,6 +10,7 @@ import type { Db } from './db/client.js';
 import { HttpError } from './errors.js';
 import { extractSqlState, log } from './log.js';
 import type { Mailer } from './mail/mailer.js';
+import { limitContentLength, MAX_AUTH_BODY_BYTES } from './security/body-limit.js';
 import { applySecurityHeaders, securityHeaders } from './security/headers.js';
 import { requireSameOrigin } from './security/origin.js';
 import { SyncEvents } from './sync/events.js';
@@ -18,11 +19,22 @@ import { createSyncRoutes } from './sync/routes.js';
 export interface SyncEventsLike {
   publish(userId: string, lastSeq: number): void;
   subscribe(userId: string, cb: (lastSeq: number) => void): () => void;
+  tryConnect(
+    userId: string,
+    sessionId: string,
+    cb: (lastSeq: number) => void,
+    close: () => void,
+  ): (() => void) | null;
+  disconnectSession(sessionId: string): void;
+  disconnectUser(userId: string, exceptSessionId?: string): void;
 }
 
 export const noopSyncEvents: SyncEventsLike = {
   publish: () => {},
   subscribe: () => () => {},
+  tryConnect: () => () => {},
+  disconnectSession: () => {},
+  disconnectUser: () => {},
 };
 
 export type AppDeps = {
@@ -66,6 +78,9 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('/api/*', requireSameOrigin(deps.config));
 
   app.get('/api/healthz', (c) => c.json({ ok: true }, 200));
+
+  app.use('/api/auth/*', limitContentLength(MAX_AUTH_BODY_BYTES));
+  app.use('/api/recovery-code/rotate', limitContentLength(MAX_AUTH_BODY_BYTES));
 
   app.route('/api/auth', createAuthRoutes(resolvedDeps));
   app.post('/api/recovery-code/rotate', requireSession(resolvedDeps, 'full'), handleRecoveryRotate(resolvedDeps));

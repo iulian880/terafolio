@@ -207,6 +207,124 @@ describe('auth API schemas', () => {
     ).toBe(false);
   });
 
+  it('caps BackupCodeSchema at 64 chars and wrapped DEK envelope ct at 256 chars', () => {
+    const userId = crypto.randomUUID();
+    const requestId = crypto.randomUUID();
+    const oversizedCt = 'A'.repeat(260);
+    const oversizedEnv = { v: 1 as const, iv: iv12, ct: oversizedCt };
+    const maxAllowedEnv = { v: 1 as const, iv: iv12, ct: 'A'.repeat(256) };
+
+    expect(
+      LoginBody.safeParse({ email: 'a@b.ro', authKey: b32, backupCode: 'A'.repeat(64) }).success,
+    ).toBe(true);
+    expect(
+      LoginBody.safeParse({ email: 'a@b.ro', authKey: b32, backupCode: 'A'.repeat(65) }).success,
+    ).toBe(false);
+    expect(TotpSetupBody.safeParse({ backupCode: 'A'.repeat(65) }).success).toBe(false);
+    expect(
+      RecoveryStartBody.safeParse({
+        email: 'a@b.ro',
+        code: '12345678',
+        backupCode: 'A'.repeat(65),
+      }).success,
+    ).toBe(false);
+
+    expect(
+      RegisterBody.safeParse({
+        userId,
+        email: 'a@b.ro',
+        authKey: b32,
+        kdfSalt: b16,
+        kdfParams: KDF_DEFAULT,
+        wrappedDekPassword: maxAllowedEnv,
+        dekProof: b32,
+      }).success,
+    ).toBe(true);
+    expect(
+      RegisterBody.safeParse({
+        userId,
+        email: 'a@b.ro',
+        authKey: b32,
+        kdfSalt: b16,
+        kdfParams: KDF_DEFAULT,
+        wrappedDekPassword: oversizedEnv,
+        dekProof: b32,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      LoginResponse.safeParse({ userId, stage: 'full', wrappedDekPassword: oversizedEnv }).success,
+    ).toBe(false);
+    expect(
+      UnlockResponse.safeParse({ userId, wrappedDekPassword: oversizedEnv }).success,
+    ).toBe(false);
+    expect(
+      RecoveryRotateBody.safeParse({
+        dekProof: b32,
+        recoverySalt: b16,
+        wrappedDekRecovery: oversizedEnv,
+        recoveryCode: validRecoveryCode,
+      }).success,
+    ).toBe(false);
+    expect(
+      PasswordChangeBody.safeParse({
+        currentAuthKey: b32,
+        newAuthKey: b32,
+        newKdfSalt: b16,
+        newKdfParams: KDF_DEFAULT,
+        newWrappedDekPassword: oversizedEnv,
+        dekProof: b32,
+      }).success,
+    ).toBe(false);
+    expect(
+      RecoveryStartResponse.safeParse({
+        userId,
+        recoverySalt: b16,
+        wrappedDekRecovery: oversizedEnv,
+      }).success,
+    ).toBe(false);
+    expect(
+      RecoveryCompleteBody.safeParse({
+        email: 'a@b.ro',
+        code: '12345678',
+        requestId,
+        dekProof: b32,
+        newAuthKey: b32,
+        newKdfSalt: b16,
+        newKdfParams: KDF_DEFAULT,
+        newWrappedDekPassword: oversizedEnv,
+        newRecoverySalt: b16,
+        newWrappedDekRecovery: validEnvelope,
+        newRecoveryCode: validRecoveryCode,
+      }).success,
+    ).toBe(false);
+    expect(
+      RecoveryCompleteBody.safeParse({
+        email: 'a@b.ro',
+        code: '12345678',
+        requestId,
+        dekProof: b32,
+        newAuthKey: b32,
+        newKdfSalt: b16,
+        newKdfParams: KDF_DEFAULT,
+        newWrappedDekPassword: validEnvelope,
+        newRecoverySalt: b16,
+        newWrappedDekRecovery: oversizedEnv,
+        newRecoveryCode: validRecoveryCode,
+      }).success,
+    ).toBe(false);
+    expect(
+      DeviceResetCompleteBody.safeParse({
+        code: '12345678',
+        dekProof: b32,
+        newAuthKey: b32,
+        newKdfSalt: b16,
+        newKdfParams: KDF_DEFAULT,
+        newWrappedDekPassword: oversizedEnv,
+      }).success,
+    ).toBe(false);
+  });
+
   it('validates all auth request and response schemas', () => {
     const userId = crypto.randomUUID();
     const requestId = crypto.randomUUID();

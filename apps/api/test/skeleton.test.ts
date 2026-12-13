@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { createApp, noopSyncEvents } from '../src/app.js';
 import { systemClock } from '../src/clock.js';
 import { ConfigError, loadConfig } from '../src/config.js';
+import { loadMigratorUrl } from '../src/migrate.js';
 import { HttpError } from '../src/errors.js';
 import { MemoryMailer } from '../src/mail/mailer.js';
 import { EXACT_CSP } from '../src/security/headers.js';
@@ -154,7 +155,7 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
   it('loadConfig lists every missing secret and validates fields', () => {
     expect(() => loadConfig({})).toThrow(ConfigError);
     expect(() => loadConfig({})).toThrow(
-      /PUBLIC_ORIGIN.*DATABASE_URL.*DATABASE_URL_MIGRATOR.*APP_ENCRYPTION_KEY.*SERVER_HMAC_SECRET.*SMTP_URL/s,
+      /PUBLIC_ORIGIN.*DATABASE_URL.*APP_ENCRYPTION_KEY.*SERVER_HMAC_SECRET.*SMTP_URL/s,
     );
 
     const key1 = b64u.encode(randomBytes(32));
@@ -163,7 +164,6 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     const cfg = loadConfig({
       PUBLIC_ORIGIN: 'http://localhost:8787',
       DATABASE_URL: 'postgres://dc_app:pw@127.0.0.1:5432/dc',
-      DATABASE_URL_MIGRATOR: 'postgres://postgres:pw@127.0.0.1:5432/dc',
       APP_ENCRYPTION_KEY: key1,
       SERVER_HMAC_SECRET: key2,
       MAIL_TRANSPORT: 'memory',
@@ -172,6 +172,8 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     expect(cfg.nodeEnv).toBe('development');
     expect(cfg.port).toBe(8787);
     expect(cfg.publicOrigin).toBe('http://localhost:8787');
+    expect(cfg.migratorUrl).toBeUndefined();
+    expect(cfg.trustProxy).toBe(false);
     expect(cfg.minKdfMemory).toBe(65536);
     expect(cfg.appEncryptionKey).toHaveLength(32);
     expect(cfg.serverHmacSecret).toHaveLength(32);
@@ -181,17 +183,81 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     });
     expect(cfg.webDist).toBe('');
 
+    const cfgWithProxy = loadConfig({
+      PUBLIC_ORIGIN: 'http://localhost:8787',
+      DATABASE_URL: 'postgres://dc_app:pw@127.0.0.1:5432/dc',
+      DATABASE_URL_MIGRATOR: 'postgres://postgres:pw@127.0.0.1:5432/dc',
+      APP_ENCRYPTION_KEY: key1,
+      SERVER_HMAC_SECRET: key2,
+      MAIL_TRANSPORT: 'memory',
+      TRUST_PROXY: 'true',
+    });
+    expect(cfgWithProxy.trustProxy).toBe(true);
+    expect(cfgWithProxy.migratorUrl).toBe('postgres://postgres:pw@127.0.0.1:5432/dc');
+
+    const cfgWithProxyOne = loadConfig({
+      PUBLIC_ORIGIN: 'http://localhost:8787',
+      DATABASE_URL: 'postgres://dc_app:pw@127.0.0.1:5432/dc',
+      APP_ENCRYPTION_KEY: key1,
+      SERVER_HMAC_SECRET: key2,
+      MAIL_TRANSPORT: 'memory',
+      TRUST_PROXY: '1',
+    });
+    expect(cfgWithProxyOne.trustProxy).toBe(true);
+
     expect(() =>
       loadConfig({
         PUBLIC_ORIGIN: 'http://localhost:8787/extra-path',
         DATABASE_URL: 'postgres://dc_app:pw@127.0.0.1:5432/dc',
-        DATABASE_URL_MIGRATOR: 'postgres://postgres:pw@127.0.0.1:5432/dc',
+        DATABASE_URL_MIGRATOR: 'http://not-postgres',
         APP_ENCRYPTION_KEY: b64u.encode(randomBytes(16)),
         SERVER_HMAC_SECRET: 'not*valid*b64u',
         PORT: 'abc',
         MAIL_TRANSPORT: 'file',
       }),
-    ).toThrow(/PUBLIC_ORIGIN.*APP_ENCRYPTION_KEY.*SERVER_HMAC_SECRET.*PORT.*MAIL_FILE_DIR/s);
+    ).toThrow(
+      /PUBLIC_ORIGIN.*DATABASE_URL_MIGRATOR.*APP_ENCRYPTION_KEY.*SERVER_HMAC_SECRET.*PORT.*MAIL_FILE_DIR/s,
+    );
+  });
+
+  it('loadConfig rejects non-smtp MAIL_TRANSPORT in production and allows missing DATABASE_URL_MIGRATOR', () => {
+    const baseProd = {
+      NODE_ENV: 'production',
+      PUBLIC_ORIGIN: 'https://cabinet.exemplu.ro',
+      DATABASE_URL: 'postgres://dc_app:pw@127.0.0.1:5432/dc',
+      APP_ENCRYPTION_KEY: b64u.encode(randomBytes(32)),
+      SERVER_HMAC_SECRET: b64u.encode(randomBytes(32)),
+    };
+
+    expect(() =>
+      loadConfig({
+        ...baseProd,
+        MAIL_TRANSPORT: 'memory',
+      }),
+    ).toThrow(ConfigError);
+
+    expect(() =>
+      loadConfig({
+        ...baseProd,
+        MAIL_TRANSPORT: 'file',
+        MAIL_FILE_DIR: '/tmp/mail',
+      }),
+    ).toThrow(ConfigError);
+
+    const validProd = loadConfig({
+      ...baseProd,
+      MAIL_TRANSPORT: 'smtp',
+      SMTP_URL: 'smtp://mailpit:1025',
+    });
+    expect(validProd.migratorUrl).toBeUndefined();
+    expect(validProd.trustProxy).toBe(false);
+    expect(validProd.mail.transport).toBe('smtp');
+
+    expect(() => loadMigratorUrl({})).toThrow(ConfigError);
+    expect(() => loadMigratorUrl({ DATABASE_URL_MIGRATOR: 'http://invalid' })).toThrow(ConfigError);
+    expect(
+      loadMigratorUrl({ DATABASE_URL_MIGRATOR: 'postgres://postgres:pw@127.0.0.1:5432/dc' }),
+    ).toBe('postgres://postgres:pw@127.0.0.1:5432/dc');
   });
 
   it('rateLimit allows N then blocks with retryAfter and resets after window', async () => {
