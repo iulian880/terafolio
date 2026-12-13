@@ -30,7 +30,7 @@ export async function buildProtocolPdf({
   const meta = [
     [p.meta.date, fmtDate(session.date)],
     [p.meta.therapist, session.therapistName],
-    ['ID client', session.clientLabel],
+    [p.meta.clientId, session.clientLabel],
     [p.meta.sessionNo, String(session.sessionNo)],
   ] as const;
   return pdf(
@@ -44,7 +44,6 @@ export async function buildProtocolPdf({
           fontFamily: 'Source Sans 3',
           fontSize: 11,
           color: '#182d42',
-          lineHeight: 1.35,
         }}
       >
         <View
@@ -93,7 +92,7 @@ export async function buildProtocolPdf({
             <Text minPresenceAhead={30} style={{ fontWeight: 700, color: navy, marginBottom: 4 }}>
               {p.questions[field]}
             </Text>
-            <Text orphans={2} widows={2}>
+            <Text style={{ lineHeight: 1.35 }} orphans={2} widows={2}>
               {session[field] || ' '}
             </Text>
           </View>
@@ -114,7 +113,9 @@ export async function buildProtocolPdf({
             justifyContent: 'space-between',
           }}
         >
-          <Text style={{ maxWidth: 220 }}>{practiceName}</Text>
+          <Text style={{ maxWidth: 220, maxLines: 1, textOverflow: 'ellipsis' }}>
+            {practiceName}
+          </Text>
           {session.editedAfterFinalizeAt !== null && (
             <Text style={{ color: wine }}>
               {p.editedAfterFinalizeFooter(fmtDate(session.editedAfterFinalizeAt))}

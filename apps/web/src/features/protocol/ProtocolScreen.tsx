@@ -302,7 +302,8 @@ function Protocol({ sessionId }: { sessionId: string }) {
             />
           </label>
           <div>
-            ID client<strong>{data.clientLabel}</strong>
+            {p.meta.clientId}
+            <strong>{data.clientLabel}</strong>
           </div>
           <div>
             {p.meta.sessionNo}

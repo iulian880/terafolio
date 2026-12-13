@@ -1,3 +1,4 @@
+import { inflateSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { CLIENT_DEFAULTS, uuid7, type SessionData } from '@dc/shared';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -53,12 +54,28 @@ it('embeds local fonts and paginates long Romanian answers with revision footers
     paymentAmount: 0,
     appointmentId: null,
   };
-  const blob = await buildProtocolPdf({ session, client, practiceName: 'Cabinet' });
+  const blob = await buildProtocolPdf({ session, client, practiceName: 'WWW '.repeat(30) });
+  const bytes = Buffer.from(await blob.arrayBuffer());
+  let footerCount = 0;
+  // Inspect rendered PDF operators. Only the three footer cells use 9 pt.
+  for (const match of bytes.toString('latin1').matchAll(/stream\n([\s\S]*?)\nendstream/g)) {
+    const commands = inflateSync(Buffer.from(match[1] ?? '', 'latin1')).toString('latin1');
+    if (!commands.includes('BT\n')) continue;
+    expect(commands.match(/ 9 Tf\n/g)).toHaveLength(3);
+    // The final translation at the left page margin must stay below the content
+    // and above the bottom edge (A4 height 842 pt, bottom padding 62 pt).
+    const translations = [...commands.matchAll(/^1 0 0 1 40 ([\d.]+) cm$/gm)];
+    const top = Number(translations.at(-1)?.[1]);
+    expect(top).toBeGreaterThanOrEqual(780);
+    expect(top).toBeLessThan(820);
+    footerCount++;
+  }
   const pdf = new TextDecoder('latin1').decode(await blob.arrayBuffer());
   expect(pdf.startsWith('%PDF-')).toBe(true);
   expect(pdf.match(/\/FontFile2/g)?.length).toBeGreaterThanOrEqual(3);
   const count = pdf.match(/\/Type \/Page\b/g)?.length ?? 0;
   expect(count).toBeGreaterThanOrEqual(2);
+  expect(footerCount).toBe(count);
   expect(footer).toHaveReturnedWith('Modificat după finalizare la 02.03.2026');
   expect(pages).toHaveBeenCalledWith(count, count);
 });

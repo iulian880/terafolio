@@ -438,6 +438,7 @@ export const t = {
     meta: {
       therapist: 'Psihoterapeut',
       client: 'Client',
+      clientId: 'ID client',
       date: 'Data',
       sessionNo: 'Ședința nr.',
       duration: 'Durată (min)',
