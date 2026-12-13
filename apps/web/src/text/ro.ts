@@ -1,6 +1,15 @@
 import type { ErrorCode } from '@dc/shared';
 
 export const t = {
+  kit: {
+    title: 'Kit de recuperare — Dosare clienți',
+    how: 'Cum recuperezi accesul',
+    instructions:
+      'În aplicație, alege „Am uitat parola”. Introdu adresa de email, codul primit prin email, codul de recuperare de mai sus și un cod 2FA sau de rezervă. Alege o parolă nouă și salvează noul kit. Acest cod va expira după recuperare.',
+    keep: 'Păstrează documentul într-un loc sigur, separat de parolă. Nu trimite codul altei persoane.',
+    warning:
+      'Fără parolă, fără acest cod și fără un dispozitiv autentificat, datele nu pot fi recuperate.',
+  },
   app: {
     name: 'Dosare clienți',
     subtitle: 'Cabinet psihoterapie',
@@ -47,7 +56,8 @@ export const t = {
     email_taken: 'Există deja un cont asociat acestei adrese de email.',
     onboarding_required: 'Finalizează configurarea inițială de securitate pentru a continua.',
     dek_proof_invalid: 'Cheia de criptare nu a putut fi verificată. Încearcă din nou.',
-    conflict: 'Datele au fost modificate pe alt dispozitiv. Sincronizează și verifică modificările.',
+    conflict:
+      'Datele au fost modificate pe alt dispozitiv. Sincronizează și verifică modificările.',
     payload_too_large: 'Conținutul depășește dimensiunea maximă permisă.',
     not_found: 'Resursa solicitată nu a fost găsită.',
     internal: 'A apărut o eroare internă. Încearcă din nou.',
