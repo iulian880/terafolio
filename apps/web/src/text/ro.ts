@@ -1,6 +1,59 @@
 import type { ErrorCode } from '@dc/shared';
 
 export const t = {
+  access: {
+    privacy: 'Datele cabinetului sunt criptate pe dispozitiv.',
+    signUp: 'Creează un cont',
+    login: 'Intră în cont',
+    forgot: 'Am uitat parola',
+    lost: 'Am pierdut accesul la 2FA',
+    backup: 'Folosește un cod de rezervă',
+    authenticator: 'Folosește aplicația de autentificare',
+    backupLabel: 'Cod de rezervă',
+    second: 'Confirmă autentificarea',
+    secondHint:
+      'Introdu un cod nou din aplicația de autentificare. Fiecare cod poate fi folosit o singură dată.',
+    invalidFactor: 'Cod greșit sau deja folosit. Încearcă un cod nou.',
+    wait: (sec: number) =>
+      'Prea multe încercări. Încearcă din nou peste ' + Math.ceil(sec / 60) + ' min.',
+    verify: 'Verifică adresa de email',
+    sent: (email: string) =>
+      'Am trimis un cod de 8 cifre la ' + email + '. Codul este valabil 15 minute.',
+    resend: 'Retrimite codul',
+    resendIn: (sec: number) => 'Retrimite codul peste ' + sec + ' s',
+    progress: (n: number) => 'Pasul ' + n + ' din 6',
+    generate: 'Se generează cheile…',
+    mismatch: 'Parolele nu coincid.',
+    minimum: (n: number) => n + ' caractere introduse · minimum 12',
+    manual: 'Cheie pentru configurare manuală',
+    qr: 'Cod QR pentru configurarea aplicației de autentificare',
+    backups: 'Coduri de rezervă',
+    backupsHint:
+      'Dacă nu ai acces la aplicația de autentificare, poți folosi unul dintre aceste coduri. Fiecare funcționează o singură dată.',
+    backupFile: 'Descarcă fișierul TXT',
+    saved: 'Le-am salvat',
+    savedKit: 'Am salvat codul',
+    getKit: 'Descarcă kitul PDF',
+    kitSent:
+      'Ți-am trimis codul și prin email. Descarcă documentul și păstrează-l separat de parolă.',
+    newKit: 'Generează kitul de recuperare',
+    newKitInfo: 'Vei primi un cod pe email și un PDF. Ai nevoie de cod dacă uiți parola.',
+    pinAgain: 'Confirmă PIN-ul',
+    pinMismatch: 'PIN-urile trebuie să coincidă și să conțină între 4 și 12 cifre.',
+    cooldown: (s: number) => 'PIN blocat. Încearcă din nou peste ' + s + ' s.',
+    attempts: (n: number) => 'PIN incorect. Încercări rămase până la blocare — ' + n + '.',
+    firstOffline: 'Ai nevoie de internet pentru prima autentificare pe acest dispozitiv.',
+    other: 'Folosește alt cont',
+    dirty:
+      'Pe acest dispozitiv există modificări nesincronizate. Conectează-te la contul inițial și sincronizează-le înainte de deconectare sau de schimbarea contului.',
+    storage:
+      'Stocarea locală nu este disponibilă. Verifică permisiunile browserului și spațiul liber.',
+    offlinePassword: 'Ai nevoie de internet pentru deblocarea cu parola.',
+    pinMode: 'Folosește PIN-ul',
+    ready: 'Modificările au fost salvate.',
+    refresh: 'Versiune nouă disponibilă',
+    update: 'Actualizează',
+  },
   kit: {
     title: 'Kit de recuperare — Dosare clienți',
     how: 'Cum recuperezi accesul',

@@ -1,0 +1,77 @@
+import { useState, useEffect, useRef } from 'react';
+import { TotpSetupResponse, TotpConfirmResponse } from '@dc/shared';
+import { api } from '../../api/client';
+import { t } from '../../text/ro';
+import { CodeInput, Button, Banner, Spinner } from '../../ui';
+import { advance } from '../auth/auth-state';
+import { Entry, Form, useAction, explain, type Factor } from '../forms';
+import { BackupCodesScreen } from './BackupCodesScreen';
+
+export async function setupTotp(factor?: Factor) {
+  const setup = await api.post('/auth/2fa/setup', factor ?? {}, TotpSetupResponse);
+  const QRCode = await import('qrcode');
+  return {
+    secret: setup.secret,
+    qr: await QRCode.toDataURL(setup.otpauthUri, { margin: 4, width: 280 }),
+  };
+}
+export function ConfirmTotp({
+  setup,
+  onDone,
+}: {
+  setup: Awaited<ReturnType<typeof setupTotp>>;
+  onDone: (codes: string[]) => void;
+}) {
+  const action = useAction();
+  const [totp, setTotp] = useState('');
+  return (
+    <Form
+      action={action}
+      submit={async () => {
+        const result = await api.post('/auth/2fa/confirm', { totp }, TotpConfirmResponse);
+        onDone(result.backupCodes);
+      }}
+      disabled={totp.length !== 6}
+    >
+      <img src={setup.qr} alt={t.access.qr} width="190" height="190" className="qr" />
+      <div>
+        <p className="muted">{t.access.manual}</p>
+        <code className="secret" data-testid="totp-secret">
+          {setup.secret}
+        </code>
+      </div>
+      <CodeInput length={6} label={t.auth.totpLabel} value={totp} onChange={setTotp} />
+    </Form>
+  );
+}
+
+export function Setup2faScreen() {
+  const [setup, setSetup] = useState<Awaited<ReturnType<typeof setupTotp>>>();
+  const [codes, setCodes] = useState<string[]>();
+  const [error, setError] = useState('');
+  const request = useRef<ReturnType<typeof setupTotp> | null>(null);
+  useEffect(() => {
+    request.current ??= setupTotp();
+    void request.current.then(setSetup, (e) => setError(explain(e)));
+  }, []);
+  if (codes)
+    return (
+      <Entry title={t.access.backups} step={4}>
+        <BackupCodesScreen codes={codes} onDone={advance} />
+      </Entry>
+    );
+  return (
+    <Entry title={t.onboarding.totpStepTitle} step={3} hint={t.onboarding.totpStepDescription}>
+      {error ? (
+        <>
+          <Banner tone="danger">{error}</Banner>
+          <Button onPress={() => window.location.reload()}>{t.common.retry}</Button>
+        </>
+      ) : setup ? (
+        <ConfirmTotp setup={setup} onDone={setCodes} />
+      ) : (
+        <Spinner label={t.common.loading} />
+      )}
+    </Entry>
+  );
+}

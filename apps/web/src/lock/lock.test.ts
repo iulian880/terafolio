@@ -1,0 +1,25 @@
+import { it, expect, vi } from 'vitest';
+import { startIdleLock } from './idle';
+import { broadcastLock, onRemoteLock } from './broadcast';
+it('locks after the configured inactivity interval and resets on activity', () => {
+  vi.useFakeTimers();
+  const target = new EventTarget();
+  const onIdle = vi.fn();
+  const stop = startIdleLock({ minutes: () => 2, onIdle, target });
+  vi.advanceTimersByTime(119999);
+  expect(onIdle).not.toHaveBeenCalled();
+  target.dispatchEvent(new Event('keydown'));
+  vi.advanceTimersByTime(119999);
+  expect(onIdle).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(5000);
+  expect(onIdle).toHaveBeenCalledTimes(1);
+  stop();
+  vi.useRealTimers();
+});
+it('broadcasts lock across connections', async () => {
+  const cb = vi.fn();
+  const off = onRemoteLock(cb);
+  broadcastLock();
+  await vi.waitFor(() => expect(cb).toHaveBeenCalledOnce());
+  off();
+});
