@@ -256,12 +256,21 @@ it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in Aut
   await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
   useSession.setState({ me: null, route: '/biblioteca', epoch: vault.epoch });
 
-  for (const path of ['/biblioteca', '/dosare/c1', '/protocoale/s1', '/setari/profil']) {
+  const cases = [
+    ['/biblioteca', 'ok-biblioteca'],
+    ['/biblioteca/c1', 'ok-biblioteca-dosar'],
+    ['/dosare/c1', 'ok-dosar'],
+    ['/protocoale/s1', 'ok-protocol'],
+    ['/setari/profil', 'ok-profil'],
+  ] as const;
+
+  for (const [path, expected] of cases) {
     const view = render(
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route element={<AuthGate />}>
             <Route path="/biblioteca" element={<p>ok-biblioteca</p>} />
+            <Route path="/biblioteca/:clientId" element={<p>ok-biblioteca-dosar</p>} />
             <Route path="/dosare/:clientId" element={<p>ok-dosar</p>} />
             <Route path="/protocoale/:sessionId" element={<p>ok-protocol</p>} />
             <Route path="/setari/profil" element={<p>ok-profil</p>} />
@@ -270,7 +279,33 @@ it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in Aut
         </Routes>
       </MemoryRouter>,
     );
+    expect(screen.getByText(expected)).toBeVisible();
     expect(screen.queryByText('locked')).toBeNull();
+    view.unmount();
+  }
+});
+
+it('redirects locked vault away from Stage 2 workspace routes to /deblocare', async () => {
+  await vault.lock();
+  useSession.setState({ me: null, route: '/biblioteca', epoch: vault.epoch });
+
+  for (const path of ['/biblioteca', '/dosare/c1', '/protocoale/s1']) {
+    const view = render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<AuthGate />}>
+            <Route path="/biblioteca" element={<p>ok-biblioteca</p>} />
+            <Route path="/dosare/:clientId" element={<p>ok-dosar</p>} />
+            <Route path="/protocoale/:sessionId" element={<p>ok-protocol</p>} />
+            <Route path="/deblocare" element={<p>locked</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('locked')).toBeVisible();
+    expect(screen.queryByText('ok-biblioteca')).toBeNull();
+    expect(screen.queryByText('ok-dosar')).toBeNull();
+    expect(screen.queryByText('ok-protocol')).toBeNull();
     view.unmount();
   }
 });

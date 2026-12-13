@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { t } from '../text/ro';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
@@ -12,6 +12,8 @@ export interface ConfirmCodeDialogProps {
   expectedCode: string;
   confirmLabel: string;
   cancelLabel?: string;
+  inputLabel?: string;
+  inputPlaceholder?: string;
   onConfirm: () => void | Promise<void>;
   pending?: boolean;
 }
@@ -29,18 +31,45 @@ function ConfirmCodeDialogContent({
   expectedCode,
   confirmLabel,
   cancelLabel,
+  inputLabel,
+  inputPlaceholder,
   onConfirm,
   pending = false,
 }: ConfirmCodeDialogProps) {
   const [typed, setTyped] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const mountedRef = useRef(true);
+  const descId = useId();
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const normalizedExpected = expectedCode.trim().toUpperCase();
   const matches =
     normalizedExpected.length > 0 && typed.trim().toUpperCase() === normalizedExpected;
-  const canConfirm = matches && !pending;
+  const busy = pending || submitting;
+  const canConfirm = matches && !busy;
 
   const handleConfirm = () => {
-    if (!canConfirm) return;
-    void onConfirm();
+    if (!canConfirm || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    void Promise.resolve()
+      .then(() => onConfirm())
+      .catch(() => {
+        // Callers handle errors inside onConfirm; prevent unhandled rejection on button press.
+      })
+      .finally(() => {
+        submittingRef.current = false;
+        if (mountedRef.current) {
+          setSubmitting(false);
+        }
+      });
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -52,21 +81,22 @@ function ConfirmCodeDialogContent({
     <Dialog
       isOpen={isOpen}
       onOpenChange={(next) => {
+        if (!next && busy) return;
         if (!next) setTyped('');
         onOpenChange(next);
       }}
       title={title}
-      isDismissable={!pending}
+      isDismissable={!busy}
       size="sm"
       footer={
         <>
-          <Button variant="secondary" isDisabled={pending} onPress={() => onOpenChange(false)}>
+          <Button variant="secondary" isDisabled={busy} onPress={() => onOpenChange(false)}>
             {cancelLabel ?? t.common.cancel}
           </Button>
           <Button
             variant="danger"
             isDisabled={!canConfirm}
-            loading={pending}
+            loading={busy}
             onPress={handleConfirm}
           >
             {confirmLabel}
@@ -75,14 +105,17 @@ function ConfirmCodeDialogContent({
       }
     >
       <form className="dc-confirm-code-body" onSubmit={handleSubmit}>
-        <div className="dc-confirm-code-desc">{description}</div>
+        <div id={descId} className="dc-confirm-code-desc">
+          {description}
+        </div>
         <TextField
-          label={t.dossier.deleteCodeLabel(normalizedExpected)}
+          label={inputLabel ?? t.dossier.deleteCodeLabel(normalizedExpected)}
           value={typed}
           onChange={setTyped}
-          placeholder={t.dossier.deleteCodePlaceholder}
+          placeholder={inputPlaceholder ?? t.dossier.deleteCodePlaceholder}
           autoComplete="off"
-          isDisabled={pending}
+          isDisabled={busy}
+          aria-describedby={descId}
           className="dc-field-mono"
         />
       </form>

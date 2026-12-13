@@ -401,15 +401,18 @@
 }
 
 .dc-autogrow-ruled .dc-autogrow-input {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(1.75rem - 1px),
-    var(--color-border) calc(1.75rem - 1px),
-    var(--color-border) 1.75rem
-  );
-  background-origin: content-box;
-  background-attachment: local;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(1.75rem - 1px),
+      var(--color-border) calc(1.75rem - 1px),
+      var(--color-border) 1.75rem
+    ),
+    linear-gradient(var(--color-surface), var(--color-surface));
+  background-origin: content-box, border-box;
+  background-clip: content-box, border-box;
+  background-attachment: local, scroll;
 }
 
 /* SelectField */

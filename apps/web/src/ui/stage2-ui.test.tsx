@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '../shell/AppShell';
 import { NAV_ITEMS } from '../shell/nav';
 import { fmtCount, t } from '../text/ro';
@@ -163,14 +163,13 @@ describe('ConfirmCodeDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it('resets typed code on close/reopen and disables confirm while pending', async () => {
+  it('resets typed code on close/reopen and disables controls when pending switches to true', async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     const { rerender } = render(<ConfirmHarness expectedCode="C01" onConfirm={onConfirm} />);
 
     await user.click(screen.getByRole('button', { name: 'Șterge dosarul' }));
-    const input = screen.getByRole('textbox');
-    await user.type(input, 'c01');
+    await user.type(screen.getByRole('textbox'), 'c01');
     expect(screen.getByRole('button', { name: 'Șterge definitiv' })).toBeEnabled();
 
     // Close and reopen -> input should be cleared and button disabled again
@@ -181,10 +180,54 @@ describe('ConfirmCodeDialog', () => {
     expect(screen.getByRole('textbox')).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Șterge definitiv' })).toBeDisabled();
 
-    // While pending, confirm stays disabled even with exact code
-    rerender(<ConfirmHarness expectedCode="C01" pending onConfirm={onConfirm} />);
+    // Type matching code while pending=false -> enabled; then switch to pending=true -> all controls disabled
     await user.type(screen.getByRole('textbox'), 'C01');
+    expect(screen.getByRole('button', { name: 'Șterge definitiv' })).toBeEnabled();
+
+    rerender(<ConfirmHarness expectedCode="C01" pending onConfirm={onConfirm} />);
     expect(screen.getByRole('button', { name: 'Șterge definitiv' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.common.cancel })).toBeDisabled();
+    expect(screen.getByRole('textbox')).toBeDisabled();
+  });
+
+  it('guards against rapid double-submit for async onConfirm until resolved', async () => {
+    const user = userEvent.setup();
+    let resolveConfirm: (() => void) | undefined;
+    const onConfirm = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveConfirm = resolve;
+        }),
+    );
+
+    render(<ConfirmHarness expectedCode="AM" onConfirm={onConfirm} />);
+
+    await user.click(screen.getByRole('button', { name: 'Șterge dosarul' }));
+    const input = screen.getByRole('textbox');
+    const confirmBtn = screen.getByRole('button', { name: 'Șterge definitiv' });
+    const cancelBtn = screen.getByRole('button', { name: t.common.cancel });
+
+    await user.type(input, 'AM');
+    expect(confirmBtn).toBeEnabled();
+
+    // Trigger rapid double click while async onConfirm is still pending
+    await user.click(confirmBtn);
+    await user.click(confirmBtn);
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(confirmBtn).toBeDisabled();
+    expect(cancelBtn).toBeDisabled();
+    expect(input).toBeDisabled();
+
+    await act(async () => {
+      resolveConfirm?.();
+    });
+
+    await waitFor(() => {
+      expect(confirmBtn).toBeEnabled();
+      expect(cancelBtn).toBeEnabled();
+      expect(input).toBeEnabled();
+    });
   });
 });
 
@@ -209,6 +252,10 @@ describe('fmtCount Romanian pluralization', () => {
 });
 
 describe('Stage 2 navigation & focusMode', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('NAV_ITEMS contains exact [biblioteca, setari] in order with zero cedilla characters', () => {
     expect(NAV_ITEMS.map((item) => item.id)).toEqual(['biblioteca', 'setari']);
     expect(NAV_ITEMS[0]).toMatchObject({ id: 'biblioteca', to: '/biblioteca', icon: 'library' });
@@ -234,5 +281,36 @@ describe('Stage 2 navigation & focusMode', () => {
     expect(screen.queryByTestId('mobile-bottom-nav')).toBeNull();
     expect(container.querySelector('.dc-mobile-header')).toBeNull();
     expect(screen.getByRole('main')).toHaveTextContent('Protocol activ');
+  });
+
+  it('AppShell focusMode hides desktop sidebar rail and desktop topbar at >=1024px', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('1024'),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/protocoale/test']}>
+        <AppShell focusMode headerExtra={<div>Desktop topbar extra</div>}>
+          <div>Protocol desktop</div>
+        </AppShell>
+      </MemoryRouter>,
+    );
+
+    expect(container.querySelector('.dc-shell-focus')).not.toBeNull();
+    expect(screen.queryByTestId('desktop-sidebar')).toBeNull();
+    expect(container.querySelector('.dc-desktop-topbar')).toBeNull();
+    expect(screen.queryByText('Desktop topbar extra')).toBeNull();
+    expect(screen.queryByTestId('mobile-bottom-nav')).toBeNull();
+    expect(screen.getByRole('main')).toHaveTextContent('Protocol desktop');
   });
 });
