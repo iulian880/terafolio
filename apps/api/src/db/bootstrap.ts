@@ -36,7 +36,9 @@ export async function bootstrapRoles(adminUrl: string, appPassword: string): Pro
 export async function runMigrations(migratorUrl: string): Promise<void> {
   const migrationsFolder = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
-    '../../drizzle',
+    path.basename(path.dirname(fileURLToPath(import.meta.url))) === 'dist'
+      ? '../drizzle'
+      : '../../drizzle',
   );
   const pool = new pg.Pool({ connectionString: migratorUrl });
   try {

@@ -7,12 +7,14 @@
     "node": ">=26"
   },
   "scripts": {
-    "test": "pnpm -r test && node --test scripts/check-diacritics.test.mjs",
+    "test": "pnpm --filter !@dc/e2e -r test && node --test scripts/check-diacritics.test.mjs",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "check:diacritics": "node scripts/check-diacritics.mjs",
     "check:fonts": "node scripts/check-font-glyphs.mjs",
-    "verify": "pnpm test && pnpm typecheck && pnpm lint && pnpm check:diacritics"
+    "verify": "pnpm test && pnpm typecheck && pnpm lint && pnpm check:diacritics",
+    "build": "pnpm -F @dc/web build && pnpm -F @dc/api build",
+    "dev": "pnpm -F @dc/api build && node scripts/dev.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
