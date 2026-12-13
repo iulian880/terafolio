@@ -50,7 +50,7 @@ export function AuthGate() {
     const idle = startIdleLock({
       minutes: () => {
         const profile = useEntities.getState().records.get(PROFILE_ID);
-        if (profile) return profile.data.autoLockMin;
+        if (profile?.kind === 'profile') return profile.data.autoLockMin;
         return cachedAutoLockMin.current ?? PROFILE_DEFAULTS.autoLockMin;
       },
       onIdle: () => {

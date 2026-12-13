@@ -1,7 +1,10 @@
+import { z } from 'zod';
 import {
   aadRecord,
+  ClientDataSchema,
   createRecordPayloadSchema,
   ProfileDataSchema,
+  SessionDataSchema,
   utf8,
   type Envelope,
 } from '@dc/shared';
@@ -13,7 +16,11 @@ import { getDeviceId } from './device';
 import { useEntities, type Payload } from './entities';
 import { saveQueue } from './save-queue';
 
-const schema = createRecordPayloadSchema(ProfileDataSchema);
+const schema = z.discriminatedUnion('kind', [
+  createRecordPayloadSchema(ProfileDataSchema).extend({ kind: z.literal('profile') }),
+  createRecordPayloadSchema(ClientDataSchema).extend({ kind: z.literal('client') }),
+  createRecordPayloadSchema(SessionDataSchema).extend({ kind: z.literal('session') }),
+]);
 class Vault {
   private raw: Uint8Array | null = null;
   private key: CryptoKey | null = null;

@@ -1,20 +1,53 @@
-import type { RecordPayload, ConflictEntry } from '@dc/shared';
+import type { ConflictEntry, EntityKind, RecordPayload, SessionRevision } from '@dc/shared';
 
-export function merge3<T extends object>(
-  base: RecordPayload<T> | null,
-  local: RecordPayload<T>,
-  remote: RecordPayload<T>,
+export function mergeRevisions(
+  a: readonly SessionRevision[],
+  b: readonly SessionRevision[],
+): SessionRevision[] {
+  const byId = new Map<string, SessionRevision>();
+  for (const rev of a) {
+    if (!byId.has(rev.id)) byId.set(rev.id, rev);
+  }
+  for (const rev of b) {
+    if (!byId.has(rev.id)) byId.set(rev.id, rev);
+  }
+  return [...byId.values()].sort(
+    (x, y) => x.savedAt - y.savedAt || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0),
+  );
+}
+
+function conflictKey(entry: ConflictEntry): string {
+  return JSON.stringify([entry.field, entry.hlc]);
+}
+
+export function merge3<T extends object, K extends EntityKind = EntityKind>(
+  base: RecordPayload<T, K> | null,
+  local: RecordPayload<T, K>,
+  remote: RecordPayload<T, K>,
   longText: readonly string[],
   now: number,
-): RecordPayload<T> {
+): RecordPayload<T, K> {
   const data = { ...local.data };
   const fields = { ...local.fields };
   const conflicts = new Map<string, ConflictEntry>();
+  const baseConflictKeys = new Set((base?.conflicts ?? []).map(conflictKey));
+  const localConflictKeys = new Set(local.conflicts.map(conflictKey));
+  const remoteConflictKeys = new Set(remote.conflicts.map(conflictKey));
+
   function remember(entry: ConflictEntry) {
-    const key = JSON.stringify([entry.field, entry.hlc]);
+    const key = conflictKey(entry);
     if (!conflicts.has(key)) conflicts.set(key, entry);
   }
-  for (const entry of [...local.conflicts, ...remote.conflicts]) remember(entry);
+
+  for (const entry of [...local.conflicts, ...remote.conflicts]) {
+    const key = conflictKey(entry);
+    // If a conflict existed in base and was removed on either side, it was explicitly resolved.
+    if (baseConflictKeys.has(key) && (!localConflictKeys.has(key) || !remoteConflictKeys.has(key))) {
+      continue;
+    }
+    remember(entry);
+  }
+
   for (const [name, stamp] of Object.entries(remote.fields)) {
     if (stamp > (fields[name] ?? '')) fields[name] = stamp;
   }
@@ -24,6 +57,22 @@ export function merge3<T extends object>(
     const key = name as keyof T;
     const a = local.data[key],
       b = remote.data[key];
+
+    if (local.kind === 'session' && name === 'revisions' && Array.isArray(a) && Array.isArray(b)) {
+      data[key] = mergeRevisions(a as SessionRevision[], b as SessionRevision[]) as T[keyof T];
+      continue;
+    }
+
+    if (
+      name === 'editedAfterFinalizeAt' &&
+      (typeof a === 'number' || a === null) &&
+      (typeof b === 'number' || b === null)
+    ) {
+      if (typeof a === 'number' && typeof b === 'number') data[key] = Math.max(a, b) as T[keyof T];
+      else data[key] = (a ?? b) as T[keyof T];
+      continue;
+    }
+
     if (a === b) continue;
     if (base && a === base.data[key]) data[key] = b;
     else if (!base || b !== base.data[key]) {

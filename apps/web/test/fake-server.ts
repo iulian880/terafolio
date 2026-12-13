@@ -1,10 +1,18 @@
-import { PullQuery, PushBody, type PullRecord, type PushResult } from '@dc/shared';
+import {
+  CounterReleaseBody,
+  PullQuery,
+  PushBody,
+  type CounterName,
+  type PullRecord,
+  type PushResult,
+} from '@dc/shared';
 import type { z } from 'zod';
 import { NetworkError, type api } from '../src/api/client';
 
 type Client = typeof api;
 export class FakeServer implements Client {
   records = new Map<string, PullRecord>();
+  counters = new Map<string, number>();
   lastSeq = 0;
   pageSize = 500;
   offline = false;
@@ -18,6 +26,11 @@ export class FakeServer implements Client {
   events(callback: (seq: number) => void) {
     this.subscribers.add(callback);
     return () => this.subscribers.delete(callback);
+  }
+
+  private counterKey(headers: Record<string, string> | undefined, name: CounterName): string {
+    const user = headers?.['X-DC-User'] ?? 'default';
+    return `${user}:${name}`;
   }
 
   async get<T>(path: string, schema: z.ZodType<T>) {
@@ -38,8 +51,31 @@ export class FakeServer implements Client {
     });
   }
 
-  async post<T>(path: string, body: unknown, schema: z.ZodType<T>) {
+  async post<T>(
+    path: string,
+    body: unknown,
+    schema: z.ZodType<T>,
+    headers?: Record<string, string>,
+  ) {
     if (this.offline) throw new NetworkError();
+    if (path === '/counters/client/next' || path === '/counters/protocol/next') {
+      const name: CounterName = path === '/counters/client/next' ? 'client' : 'protocol';
+      const key = this.counterKey(headers, name);
+      const value = (this.counters.get(key) ?? 0) + 1;
+      this.counters.set(key, value);
+      return schema.parse({ value });
+    }
+    if (path === '/counters/protocol/release') {
+      const { value } = CounterReleaseBody.parse(body);
+      const key = this.counterKey(headers, 'protocol');
+      const current = this.counters.get(key) ?? 0;
+      if (current === value && current > 0) {
+        const next = current - 1;
+        this.counters.set(key, next);
+        return schema.parse({ released: true, value: next });
+      }
+      return schema.parse({ released: false, value: current });
+    }
     if (path !== '/sync/push') throw Error('route');
     const { changes } = PushBody.parse(body);
     this.pushes.push(changes.length);

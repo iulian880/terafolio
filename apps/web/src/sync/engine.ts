@@ -4,7 +4,13 @@ import type { StoreApi } from 'zustand';
 import { api, ApiError, NetworkError } from '../api/client';
 import { localDb, type RecordRow } from '../local/db';
 import { vault } from '../local/vault';
-import { useEntities, type Payload } from '../local/entities';
+import {
+  useEntities,
+  type ClientRecord,
+  type Payload,
+  type ProfileRecord,
+  type SessionRecord,
+} from '../local/entities';
 import { saveQueue, setSyncKick } from '../local/save-queue';
 import { t } from '../text/ro';
 import { merge3 } from './merge';
@@ -19,6 +25,41 @@ interface Dependencies {
   >;
   entities: Pick<StoreApi<{ records: Map<string, Payload> }>, 'getState' | 'setState'>;
   hlc: typeof vault.hlc;
+}
+
+function mergePayload(
+  base: Payload | null,
+  local: Payload,
+  remote: Payload,
+  now: number,
+): Payload {
+  if (local.kind !== remote.kind) throw Error('kind mismatch');
+  switch (local.kind) {
+    case 'profile':
+      return merge3(
+        base?.kind === 'profile' ? base : null,
+        local,
+        remote as ProfileRecord,
+        LONG_TEXT_FIELDS.profile,
+        now,
+      );
+    case 'client':
+      return merge3(
+        base?.kind === 'client' ? base : null,
+        local,
+        remote as ClientRecord,
+        LONG_TEXT_FIELDS.client,
+        now,
+      );
+    case 'session':
+      return merge3(
+        base?.kind === 'session' ? base : null,
+        local,
+        remote as SessionRecord,
+        LONG_TEXT_FIELDS.session,
+        now,
+      );
+  }
 }
 
 export function createSyncEngine() {
@@ -251,7 +292,7 @@ export class SyncEngine {
       if (incoming && env) {
         const local = await Dexie.waitFor(vault.decrypt(id, env));
         const base = row.baseEnv ? await Dexie.waitFor(vault.decrypt(id, row.baseEnv)) : null;
-        const merged = merge3(base, local, incoming, LONG_TEXT_FIELDS[local.kind], Date.now());
+        const merged = mergePayload(base, local, incoming, Date.now());
         env = await Dexie.waitFor(vault.encrypt(id, merged));
         removed = !!merged.deletedHlc;
       }

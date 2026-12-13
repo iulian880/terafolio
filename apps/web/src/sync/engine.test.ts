@@ -4,7 +4,7 @@ import { createStore } from 'zustand';
 import { PROFILE_DEFAULTS, PROFILE_ID as id, type ProfileData } from '@dc/shared';
 import { ApiError, api } from '../api/client';
 import { LocalDb, localDb, wipeLocal } from '../local/db';
-import { useEntities, type Payload } from '../local/entities';
+import { selectProfile, useEntities, type Payload } from '../local/entities';
 import { createHlc } from '../local/hlc';
 import { saveQueue } from '../local/save-queue';
 import { vault } from '../local/vault';
@@ -40,7 +40,10 @@ async function device(db = new LocalDb(crypto.randomUUID())) {
   const entities = createStore(() => ({ records: new Map<string, Payload>() }));
   const engine = new SyncEngine({ api: server, localDb: db, vault, entities, hlc });
   engines.push(engine);
-  const profile = () => entities.getState().records.get(id)?.data;
+  const profile = () => {
+    const record = entities.getState().records.get(id);
+    return record?.kind === 'profile' ? record.data : undefined;
+  };
   const row = () => db.records.get(id);
   async function edit(patch: Partial<ProfileData>) {
     const prev = await row();
@@ -50,7 +53,11 @@ async function device(db = new LocalDb(crypto.randomUUID())) {
     const payload: Payload = {
       kind: 'profile',
       id,
-      data: { ...PROFILE_DEFAULTS, ...prior?.data, ...patch },
+      data: {
+        ...PROFILE_DEFAULTS,
+        ...(prior?.kind === 'profile' ? prior.data : undefined),
+        ...patch,
+      },
       fields,
       deletedHlc: null,
       createdAt: 1,
@@ -329,7 +336,7 @@ it('preserves edits pending in the real save queue and sends the expected accoun
   const post = vi.spyOn(api, 'post').mockImplementation(server.post.bind(server));
   useEntities.getState().put('profile', id, { therapistName: 'local' });
   await engine.syncNow();
-  expect(useEntities.getState().records.get(id)?.data.therapistName).toBe('local');
+  expect(selectProfile(useEntities.getState()).therapistName).toBe('local');
   await saveQueue.flush();
   await engine.syncNow();
   expect(get).toHaveBeenCalledWith(expect.any(String), expect.anything(), { 'X-DC-User': 'alice' });

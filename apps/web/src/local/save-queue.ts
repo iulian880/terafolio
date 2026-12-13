@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { localDb } from './db';
 import { vault } from './vault';
-import type { Envelope, ProfileData } from '@dc/shared';
+import type { Envelope } from '@dc/shared';
 import { useEntities } from './entities';
 import type { Payload } from './entities';
+import { mergeRevisions } from '../sync/merge';
 import { t } from '../text/ro';
 
 const retry = new Map<string, { owner: string; deviceId: string; env: Envelope }>();
@@ -28,6 +29,38 @@ function schedule(item: Payload, delay = 400) {
   );
   useSaveStatus.setState({ pending: pending.size });
 }
+function rebaseLocal(item: Payload, other: Payload): Payload {
+  if (other.kind !== item.kind) return item;
+  const data: Record<string, unknown> = { ...(item.data as Record<string, unknown>) };
+  const otherData = other.data as Record<string, unknown>;
+  const fields = { ...item.fields };
+  for (const field of Object.keys(other.fields)) {
+    const stamp = other.fields[field] ?? '';
+    vault.hlc.observe(stamp);
+    if (item.kind === 'session' && (field === 'revisions' || field === 'editedAfterFinalizeAt')) {
+      if (stamp > (fields[field] ?? '')) fields[field] = stamp;
+      continue;
+    }
+    if (stamp > (fields[field] ?? '')) {
+      data[field] = otherData[field];
+      fields[field] = stamp;
+    }
+  }
+  if (item.kind === 'session' && other.kind === 'session') {
+    data.revisions = mergeRevisions(item.data.revisions, other.data.revisions);
+    const a = item.data.editedAfterFinalizeAt;
+    const b = other.data.editedAfterFinalizeAt;
+    data.editedAfterFinalizeAt = a !== null && b !== null ? Math.max(a, b) : (a ?? b);
+  }
+  return {
+    ...item,
+    data,
+    fields,
+    createdAt: Math.min(item.createdAt, other.createdAt),
+    updatedAt: Math.max(item.updatedAt, other.updatedAt),
+  } as Payload;
+}
+
 async function write(id: string, item: Payload, epoch: number) {
   const owner = vault.userId;
   if (!owner) throw Error('locked');
@@ -40,23 +73,7 @@ async function write(id: string, item: Payload, epoch: number) {
     let merged = item;
     if (source?.env) {
       const other = await vault.decrypt(id, source.env, true);
-      const data = { ...item.data };
-      const fields = { ...item.fields };
-      for (const field of Object.keys(other.fields) as (keyof ProfileData)[]) {
-        const stamp = other.fields[field] ?? '';
-        vault.hlc.observe(stamp);
-        if (stamp > (fields[field] ?? '')) {
-          Object.assign(data, { [field]: other.data[field] });
-          fields[field] = stamp;
-        }
-      }
-      merged = {
-        ...item,
-        data,
-        fields,
-        createdAt: Math.min(item.createdAt, other.createdAt),
-        updatedAt: Math.max(item.updatedAt, other.updatedAt),
-      };
+      merged = rebaseLocal(item, other);
     }
     const env = merged === item ? snapshot : await vault.encrypt(id, merged);
     const saved = await localDb.transaction('rw', localDb.records, localDb.meta, async () => {
