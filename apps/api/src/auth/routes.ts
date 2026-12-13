@@ -14,6 +14,11 @@ import {
 import { handleRegister } from './register.js';
 import { type AppEnv, requireSession } from './session.js';
 import { handleTotpConfirm, handleTotpSetup } from './totp.js';
+import {
+  handleTotpLostCancel,
+  handleTotpLostConfirm,
+  handleTotpLostRequest,
+} from './totp-lost.js';
 import { handleUnlock } from './unlock.js';
 import { handleVerifyEmail, handleVerifyEmailResend } from './verify-email.js';
 
@@ -35,6 +40,9 @@ export function createAuthRoutes(deps: AppDeps): Hono<AppEnv> {
     requireSession(deps, 'full'),
     handleRegenerateBackupCodes(deps),
   );
+  router.post('/2fa/lost/request', handleTotpLostRequest(deps));
+  router.post('/2fa/lost/confirm', handleTotpLostConfirm(deps));
+  router.post('/2fa/lost/cancel', requireSession(deps, 'full'), handleTotpLostCancel(deps));
   router.post('/login', handleLogin(deps));
   router.post('/unlock', requireSession(deps, 'full'), handleUnlock(deps));
   router.post('/password/change', requireSession(deps, 'full'), handlePasswordChange(deps));

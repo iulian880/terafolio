@@ -15,6 +15,13 @@
       "when": 1797178526720,
       "tag": "0001_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797181890089,
+      "tag": "0002_totp_reset_reminders",
+      "breakpoints": true
     }
   ]
 }

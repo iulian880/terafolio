@@ -136,6 +136,8 @@ export const totpResetRequests = pgTable('totp_reset_requests', {
     .references(() => users.id, { onDelete: 'cascade' }),
   requestedAt: timestamp('requested_at', { withTimezone: true }).notNull(),
   effectiveAt: timestamp('effective_at', { withTimezone: true }).notNull(),
+  reminder3At: timestamp('reminder3_at', { withTimezone: true }),
+  reminder6At: timestamp('reminder6_at', { withTimezone: true }),
   cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
   completedAt: timestamp('completed_at', { withTimezone: true }),
 });
