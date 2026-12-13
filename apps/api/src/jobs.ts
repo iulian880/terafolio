@@ -12,6 +12,7 @@ import {
   users,
 } from './db/schema.js';
 import { extractSqlState, log } from './log.js';
+import type { MailMessage } from './mail/mailer.js';
 import { tplTotpLostReminder, tplTotpResetDone } from './mail/templates.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -29,6 +30,22 @@ export type MaintenanceReport = {
   remindersSent: number;
   totpResetsCompleted: number;
 };
+
+async function sendMaintenanceMail(deps: AppDeps, message: MailMessage): Promise<boolean> {
+  try {
+    await deps.mailer.send(message);
+    return true;
+  } catch (err: unknown) {
+    const errorName = err instanceof Error ? err.name : typeof err;
+    const sqlState = extractSqlState(err);
+    log('maintenance_mail_error', {
+      tag: message.tag,
+      errorName,
+      ...(sqlState ? { sqlState } : {}),
+    });
+    return false;
+  }
+}
 
 export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> {
   const now = deps.clock.now();
@@ -133,13 +150,13 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
 
       if (completed) {
         totpResetsCompleted += 1;
+        await audit(deps.db, req.userId, '2fa_resetat', { ip: '0.0.0.0', ua: 'system' }, now);
         const rendered = tplTotpResetDone();
-        await deps.mailer.send({
+        await sendMaintenanceMail(deps, {
           to: req.email,
           ...rendered,
           tag: 'totp_reset_done',
         });
-        await audit(deps.db, req.userId, '2fa_resetat', { ip: '0.0.0.0', ua: 'system' }, now);
       }
     } else {
       const requestedMs = req.requestedAt.getTime();
@@ -160,12 +177,14 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
 
           if (updated.length > 0) {
             const rendered = tplTotpLostReminder(req.effectiveAt, 1);
-            await deps.mailer.send({
+            const sent = await sendMaintenanceMail(deps, {
               to: req.email,
               ...rendered,
               tag: 'totp_lost_reminder',
             });
-            remindersSent += 1;
+            if (sent) {
+              remindersSent += 1;
+            }
           }
         }
       } else if (nowMs >= requestedMs + REMINDER_3_MS) {
@@ -185,12 +204,14 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
 
           if (updated.length > 0) {
             const rendered = tplTotpLostReminder(req.effectiveAt, 4);
-            await deps.mailer.send({
+            const sent = await sendMaintenanceMail(deps, {
               to: req.email,
               ...rendered,
               tag: 'totp_lost_reminder',
             });
-            remindersSent += 1;
+            if (sent) {
+              remindersSent += 1;
+            }
           }
         }
       }

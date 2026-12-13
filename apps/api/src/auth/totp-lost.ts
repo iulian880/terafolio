@@ -164,13 +164,13 @@ export function handleTotpLostConfirm(deps: AppDeps) {
     }
 
     if (outcome.kind === 'created') {
+      await audit(deps.db, outcome.userId, '2fa_pierdut_cerere', meta, now);
       const rendered = tplTotpLostRequested(outcome.effectiveAt);
       await deps.mailer.send({
         to: outcome.email,
         ...rendered,
         tag: 'totp_lost_requested',
       });
-      await audit(deps.db, outcome.userId, '2fa_pierdut_cerere', meta, now);
     }
 
     const response: TotpLostConfirmResponse = {

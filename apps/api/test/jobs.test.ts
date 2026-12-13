@@ -351,4 +351,61 @@ describe('Joburi de întreținere (jobs.ts)', () => {
     // Nu scurge mesajul brut al erorii în log, doar numele erorii redactat
     expect(calls.some((line) => line.includes('simulated_db_failure'))).toBe(false);
   });
+
+  it('isolates SMTP errors in runMaintenance: records audit and still processes subsequent users', async () => {
+    const t = await makeApp();
+    const { body: user1 } = await onboardFull(t.withJar(), 'smtp-fail-u1@example.com');
+    const { body: user2 } = await onboardFull(t.withJar(), 'smtp-ok-u2@example.com');
+
+    for (const u of [user1, user2]) {
+      const pub = t.withJar();
+      expect((await pub.post('/api/auth/2fa/lost/request', { email: u.email })).status).toBe(204);
+      const code = lastCode(t.mailer, 'totp_lost_code');
+      expect((await pub.post('/api/auth/2fa/lost/confirm', { email: u.email, code })).status).toBe(
+        200,
+      );
+    }
+
+    t.clock.advance(7 * DAY_MS);
+
+    const stdoutSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const flakyMailer = {
+      send: async (m: Parameters<AppDeps['mailer']['send']>[0]) => {
+        if (m.to === user1.email) {
+          throw new Error('smtp_transient_secret_banner');
+        }
+        await t.mailer.send(m);
+      },
+    };
+
+    const report = await runMaintenance({ ...makeDeps(t), mailer: flakyMailer });
+    expect(report.totpResetsCompleted).toBe(2);
+
+    // Utilizatorul 1: auditul '2fa_resetat' a fost înregistrat chiar dacă emailul a eșuat
+    const u1Events = await withUser(t.db, user1.userId, (tx) => tx.select().from(auditEvents));
+    expect(u1Events.some((e) => e.type === '2fa_resetat')).toBe(true);
+    const [u1Row] = await t.db
+      .select({ totpEnabledAt: users.totpEnabledAt })
+      .from(users)
+      .where(eq(users.id, user1.userId));
+    expect(u1Row?.totpEnabledAt).toBeNull();
+
+    // Utilizatorul 2: resetarea s-a finalizat, auditul există și emailul a fost trimis în aceeași rulare
+    const u2Events = await withUser(t.db, user2.userId, (tx) => tx.select().from(auditEvents));
+    expect(u2Events.some((e) => e.type === '2fa_resetat')).toBe(true);
+    const [u2Row] = await t.db
+      .select({ totpEnabledAt: users.totpEnabledAt })
+      .from(users)
+      .where(eq(users.id, user2.userId));
+    expect(u2Row?.totpEnabledAt).toBeNull();
+    expect(
+      t.mailer.sent.filter((m) => m.tag === 'totp_reset_done' && m.to === user2.email),
+    ).toHaveLength(1);
+
+    // Eroarea SMTP a fost logată redactat (fără mesaj brut și fără adresa de email)
+    const logLines = stdoutSpy.mock.calls.map((c) => String(c[0]));
+    expect(logLines.some((line) => line.includes('"event":"maintenance_mail_error"'))).toBe(true);
+    expect(logLines.some((line) => line.includes('smtp_transient_secret_banner'))).toBe(false);
+    expect(logLines.some((line) => line.includes(user1.email))).toBe(false);
+  });
 });
