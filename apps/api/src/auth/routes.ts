@@ -1,9 +1,16 @@
 import { Hono } from 'hono';
 import type { AppDeps } from '../app.js';
 import { handleRegenerateBackupCodes } from './backup-codes.js';
+import { handleDeviceResetComplete, handleDeviceResetRequest } from './device-reset.js';
 import { handleLogin } from './login.js';
 import { handleLogout, handleMe } from './me.js';
+import { handlePasswordChange } from './password-change.js';
 import { handlePrelogin } from './prelogin.js';
+import {
+  handleRecoveryComplete,
+  handleRecoveryRequest,
+  handleRecoveryStart,
+} from './recovery.js';
 import { handleRegister } from './register.js';
 import { type AppEnv, requireSession } from './session.js';
 import { handleTotpConfirm, handleTotpSetup } from './totp.js';
@@ -30,6 +37,20 @@ export function createAuthRoutes(deps: AppDeps): Hono<AppEnv> {
   );
   router.post('/login', handleLogin(deps));
   router.post('/unlock', requireSession(deps, 'full'), handleUnlock(deps));
+  router.post('/password/change', requireSession(deps, 'full'), handlePasswordChange(deps));
+  router.post('/recovery/request', handleRecoveryRequest(deps));
+  router.post('/recovery/start', handleRecoveryStart(deps));
+  router.post('/recovery/complete', handleRecoveryComplete(deps));
+  router.post(
+    '/device-reset/request',
+    requireSession(deps, 'full'),
+    handleDeviceResetRequest(deps),
+  );
+  router.post(
+    '/device-reset/complete',
+    requireSession(deps, 'full'),
+    handleDeviceResetComplete(deps),
+  );
   router.get('/me', requireSession(deps, 'any'), handleMe(deps));
   router.post('/logout', requireSession(deps, 'any'), handleLogout(deps));
 

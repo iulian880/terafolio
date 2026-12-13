@@ -82,7 +82,7 @@ export function getSession(c: Context<AppEnv>): SessionInfo {
 }
 
 export async function createSession(
-  db: Db,
+  db: Db | Tx,
   userId: string,
   stage: SessionStage,
   meta: SessionMeta,
@@ -193,7 +193,7 @@ export function requireSession(
 }
 
 export async function revokeSessions(
-  db: Db,
+  db: Db | Tx,
   userId: string,
   exceptId?: Buffer,
   now: Date = new Date(),

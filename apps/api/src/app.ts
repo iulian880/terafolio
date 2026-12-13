@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ZodError } from 'zod';
+import { handleRecoveryRotate } from './auth/recovery-code.js';
 import { createAuthRoutes } from './auth/routes.js';
-import type { AppEnv } from './auth/session.js';
+import { type AppEnv, requireSession } from './auth/session.js';
 import type { Clock } from './clock.js';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
@@ -61,6 +62,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.get('/api/healthz', (c) => c.json({ ok: true }, 200));
 
   app.route('/api/auth', createAuthRoutes(deps));
+  app.post('/api/recovery-code/rotate', requireSession(deps, 'full'), handleRecoveryRotate(deps));
 
   app.onError((err, c) => {
     let res: Response;
