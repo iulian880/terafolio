@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ZodError } from 'zod';
+import { createAuthRoutes } from './auth/routes.js';
+import type { AppEnv } from './auth/session.js';
 import type { Clock } from './clock.js';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
@@ -32,8 +34,8 @@ function isApiPath(path: string): boolean {
   return path === '/api' || path.startsWith('/api/');
 }
 
-export function createApp(deps: AppDeps): Hono {
-  const app = new Hono();
+export function createApp(deps: AppDeps): Hono<AppEnv> {
+  const app = new Hono<AppEnv>();
 
   app.use('*', securityHeaders(deps.config));
 
@@ -57,6 +59,8 @@ export function createApp(deps: AppDeps): Hono {
   app.use('/api/*', requireSameOrigin(deps.config));
 
   app.get('/api/healthz', (c) => c.json({ ok: true }, 200));
+
+  app.route('/api/auth', createAuthRoutes(deps));
 
   app.onError((err, c) => {
     let res: Response;

@@ -1,0 +1,213 @@
+import { and, eq, isNull, ne } from 'drizzle-orm';
+import type { Context, MiddlewareHandler } from 'hono';
+import { getCookie } from 'hono/cookie';
+import type { z } from 'zod';
+import type { Clock } from '../clock.js';
+import type { Db } from '../db/client.js';
+import { sessions, users } from '../db/schema.js';
+import { HttpError } from '../errors.js';
+import { ipTrunc, randomToken, sha256 } from '../security/server-crypto.js';
+
+export const SESSION_COOKIE = '__Host-dc_session';
+
+export const SESSION_IDLE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const SESSION_ABSOLUTE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+
+export type SessionStage = 'onboarding' | 'full';
+
+export type SessionInfo = {
+  id: Buffer;
+  userId: string;
+  stage: SessionStage;
+};
+
+export type AppEnv = {
+  Variables: {
+    session?: SessionInfo;
+  };
+};
+
+export type SessionMeta = {
+  ip: string;
+  ua: string;
+};
+
+export type SessionDeps = {
+  db: Db;
+  clock: Clock;
+};
+
+export function getClientIp(c: Context): string {
+  const xff = c.req.header('x-forwarded-for');
+  if (xff) {
+    const first = xff.split(',')[0]?.trim();
+    if (first) {
+      return first;
+    }
+  }
+  const realIp = c.req.header('x-real-ip')?.trim();
+  if (realIp) {
+    return realIp;
+  }
+  return '0.0.0.0';
+}
+
+export function getRequestMeta(c: Context): SessionMeta {
+  return {
+    ip: getClientIp(c),
+    ua: c.req.header('user-agent') ?? '',
+  };
+}
+
+export async function parseJsonBody<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
+  let raw: unknown;
+  try {
+    raw = await c.req.json();
+  } catch {
+    throw new HttpError(400, 'invalid_input');
+  }
+  return schema.parse(raw);
+}
+
+export function getSession(c: Context<AppEnv>): SessionInfo {
+  const session = c.get('session');
+  if (!session) {
+    throw new HttpError(401, 'unauthorized');
+  }
+  return session;
+}
+
+export async function createSession(
+  db: Db,
+  userId: string,
+  stage: SessionStage,
+  meta: SessionMeta,
+  now: Date,
+): Promise<string> {
+  const token = randomToken(32);
+  const id = sha256(token);
+  const idleExpiresAt = new Date(now.getTime() + SESSION_IDLE_TTL_MS);
+  const absoluteExpiresAt = new Date(now.getTime() + SESSION_ABSOLUTE_TTL_MS);
+
+  await db.insert(sessions).values({
+    id,
+    userId,
+    stage,
+    createdAt: now,
+    lastSeenAt: now,
+    idleExpiresAt,
+    absoluteExpiresAt,
+    ipTrunc: ipTrunc(meta.ip),
+    userAgent: meta.ua.slice(0, 256),
+  });
+
+  return token;
+}
+
+export function setSessionCookie(c: Context, token: string): void {
+  c.header(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/`,
+    { append: true },
+  );
+}
+
+export function clearSessionCookie(c: Context): void {
+  c.header(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`,
+    { append: true },
+  );
+}
+
+export function requireSession(
+  deps: SessionDeps,
+  stage: 'onboarding' | 'full' | 'any',
+): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const token = getCookie(c, SESSION_COOKIE);
+    if (!token) {
+      throw new HttpError(401, 'unauthorized');
+    }
+
+    const id = sha256(token);
+    const rows = await deps.db
+      .select({
+        id: sessions.id,
+        userId: sessions.userId,
+        stage: sessions.stage,
+        revokedAt: sessions.revokedAt,
+        idleExpiresAt: sessions.idleExpiresAt,
+        absoluteExpiresAt: sessions.absoluteExpiresAt,
+        disabledAt: users.disabledAt,
+      })
+      .from(sessions)
+      .innerJoin(users, eq(sessions.userId, users.id))
+      .where(eq(sessions.id, id))
+      .limit(1);
+
+    const row = rows[0];
+    if (!row) {
+      throw new HttpError(401, 'unauthorized');
+    }
+
+    const now = deps.clock.now();
+    const nowMs = now.getTime();
+    if (
+      row.revokedAt !== null ||
+      row.disabledAt !== null ||
+      nowMs >= row.idleExpiresAt.getTime() ||
+      nowMs >= row.absoluteExpiresAt.getTime()
+    ) {
+      throw new HttpError(401, 'unauthorized');
+    }
+
+    if (stage === 'full' && row.stage === 'onboarding') {
+      throw new HttpError(403, 'onboarding_required');
+    }
+    if (stage === 'onboarding' && row.stage === 'full') {
+      throw new HttpError(403, 'forbidden');
+    }
+
+    const nextIdleMs = Math.min(nowMs + SESSION_IDLE_TTL_MS, row.absoluteExpiresAt.getTime());
+    await deps.db
+      .update(sessions)
+      .set({
+        lastSeenAt: now,
+        idleExpiresAt: new Date(nextIdleMs),
+      })
+      .where(eq(sessions.id, row.id));
+
+    c.set('session', {
+      id: row.id,
+      userId: row.userId,
+      stage: row.stage,
+    });
+
+    await next();
+  };
+}
+
+export async function revokeSessions(
+  db: Db,
+  userId: string,
+  exceptId?: Buffer,
+  now: Date = new Date(),
+): Promise<void> {
+  const condition = exceptId
+    ? and(eq(sessions.userId, userId), isNull(sessions.revokedAt), ne(sessions.id, exceptId))
+    : and(eq(sessions.userId, userId), isNull(sessions.revokedAt));
+
+  await db.update(sessions).set({ revokedAt: now }).where(condition);
+}
+
+export async function revokeSessionById(db: Db, id: Buffer, now: Date): Promise<void> {
+  await db
+    .update(sessions)
+    .set({ revokedAt: now })
+    .where(and(eq(sessions.id, id), isNull(sessions.revokedAt)));
+}
+
+export async function upgradeSession(db: Db, sessionId: Buffer): Promise<void> {
+  await db.update(sessions).set({ stage: 'full' }).where(eq(sessions.id, sessionId));
+}

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Hono } from 'hono';
 import type pg from 'pg';
 import { createApp, noopSyncEvents } from '../../src/app.js';
+import { type AppEnv, requireSession } from '../../src/auth/session.js';
 import type { Clock } from '../../src/clock.js';
 import type { Config } from '../../src/config.js';
 import { createDb, type Db } from '../../src/db/client.js';
@@ -15,7 +16,7 @@ export type TestClock = Clock & {
 export type RequestHeaders = Record<string, string | undefined>;
 
 export type TestApp = {
-  app: Hono;
+  app: Hono<AppEnv>;
   config: Config;
   db: Db;
   pool: pg.Pool;
@@ -153,13 +154,15 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
     webDist: '',
   };
 
-  const app = createApp({
+  const deps = {
     config,
     db,
     mailer,
     clock,
     events: noopSyncEvents,
-  });
+  };
+  const app = createApp(deps);
+  app.get('/api/__test/full', requireSession(deps, 'full'), (c) => c.json({ ok: true }));
 
   let closed = false;
   const close = async (): Promise<void> => {
