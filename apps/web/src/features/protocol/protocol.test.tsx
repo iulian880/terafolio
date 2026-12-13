@@ -201,3 +201,29 @@ it('takes a fresh snapshot after reopening and ignores name-only edits', async (
   edit(p.questions.q2, 'a doua editare');
   expect(session()?.data.revisions.map((r) => r.q1)).toEqual(['inițial', 'prima editare']);
 });
+it.each(['flush', 'allocation'])(
+  'retries a failed %s without finalizing twice',
+  async (failure) => {
+    if (failure === 'flush') vi.spyOn(saveQueue, 'flush').mockResolvedValueOnce();
+    else vi.mocked(api.post).mockRejectedValueOnce(Error('allocation'));
+    const user = open();
+    await user.click(screen.getByText(p.finalizeAndNext));
+    const retry = await screen.findByText('Reîncearcă deschiderea ședinței următoare');
+    const stamp = session()?.fields.finalizedAt;
+    const finalizedAt = session()?.data.finalizedAt;
+    expect(finalizedAt).toEqual(expect.any(Number));
+    expect(selectSessionsForClient(useEntities.getState(), clientId)).toHaveLength(1);
+    vi.spyOn(saveQueue, 'flush').mockResolvedValueOnce();
+    edit(p.questions.q1, 'modificare');
+    vi.mocked(api.post).mockClear();
+    await user.click(retry);
+    expect(api.post).not.toHaveBeenCalled();
+    await user.dblClick(await screen.findByText('Reîncearcă deschiderea ședinței următoare'));
+    expect(await screen.findByText('0002')).toBeVisible();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(selectSessionsForClient(useEntities.getState(), clientId)).toHaveLength(2);
+    expect(session()?.data.finalizedAt).toEqual(finalizedAt);
+    expect(session()?.fields.finalizedAt).toEqual(stamp);
+    expect(saveQueue.has(id)).toBe(false);
+  },
+);

@@ -32,6 +32,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
   const [focusMode, setFocusMode] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [retryNext, setRetryNext] = useState(false);
   const pending = useRef(false);
   const mounted = useRef(false);
   const snapshot = useRef<ReturnType<typeof capture> | null>(null);
@@ -115,11 +116,18 @@ function Protocol({ sessionId }: { sessionId: string }) {
   }
   async function finish(next: boolean) {
     const live = selectSession(useEntities.getState(), sessionId);
-    if (!current() || pending.current || !live || (next && live.data.status !== 'in_lucru')) return;
+    if (
+      !current() ||
+      pending.current ||
+      !live ||
+      (next && live.data.status !== 'in_lucru' && !retryNext)
+    )
+      return;
     pending.current = true;
     setBusy(true);
     try {
       if (next) {
+        setRetryNext(false);
         const id = await finalizeAndOpenNext(sessionId, undefined, current);
         if (current()) void navigate('/protocoale/' + id);
       } else {
@@ -130,10 +138,15 @@ function Protocol({ sessionId }: { sessionId: string }) {
       }
     } catch {
       if (!current()) return;
+      const failedNext =
+        next && selectSession(useEntities.getState(), sessionId)?.data.status === 'finalizata';
+      if (failedNext) setRetryNext(true);
       toast(
         saveQueue.has(sessionId)
           ? 'Salvarea este în așteptare. Nu închide aplicația.'
-          : 'Operația nu a putut fi finalizată. Verifică dosarul.',
+          : failedNext
+            ? 'Ședința a fost finalizată, dar următoarea ședință nu a putut fi deschisă.'
+            : 'Operația nu a putut fi finalizată. Verifică dosarul.',
         { tone: 'warning' },
       );
       if (!selectSession(useEntities.getState(), sessionId)) void navigate(dossier);
@@ -165,9 +178,11 @@ function Protocol({ sessionId }: { sessionId: string }) {
         <Button size="sm" isDisabled={busy} onPress={() => void finish(false)}>
           {p.saveAndClose}
         </Button>
-        {data.status === 'in_lucru' && (
+        {(data.status === 'in_lucru' || retryNext) && (
           <Button size="sm" variant="primary" isDisabled={busy} onPress={() => void finish(true)}>
-            {p.finalizeAndNext}
+            {data.status === 'in_lucru'
+              ? p.finalizeAndNext
+              : 'Reîncearcă deschiderea ședinței următoare'}
           </Button>
         )}
         {!canExport.ok && (

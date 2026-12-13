@@ -262,14 +262,19 @@ export async function finalizeAndOpenNext(
   if (!session) {
     throw Error(`Session not found: ${sessionId}`);
   }
-  useEntities.getState().put('session', sessionId, {
-    status: 'finalizata',
-    finalizedAt: session.data.finalizedAt ?? Date.now(),
-  });
+  if (session.data.status === 'in_lucru') {
+    useEntities.getState().put('session', sessionId, {
+      status: 'finalizata',
+      finalizedAt: session.data.finalizedAt ?? Date.now(),
+    });
+  }
   await saveQueue.flush();
   if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
   if (saveQueue.has(sessionId)) throw Error('pending');
-  const stillOpen = () => isActive() && !!selectSession(useEntities.getState(), sessionId);
+  const stillOpen = () =>
+    isActive() &&
+    selectSession(useEntities.getState(), sessionId)?.data.status === 'finalizata' &&
+    !saveQueue.has(sessionId);
   if (!stillOpen()) throw Error('expired');
   return createSessionRecord(session.data.clientId, { isActive: stillOpen }, apiClient);
 }
