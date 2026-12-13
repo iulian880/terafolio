@@ -1,0 +1,184 @@
+import { useState, type ReactNode } from 'react';
+import { Button as AriaButton } from 'react-aria-components';
+import { NavLink } from 'react-router';
+import { t } from '../text/ro';
+import { Icon } from '../ui/Icons';
+import { NAV_ITEMS } from './nav';
+import { useMediaQuery } from './useMediaQuery';
+
+const SIDEBAR_STORAGE_KEY = 'dc.sidebar';
+
+function readSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function writeSidebarCollapsed(collapsed: boolean): void {
+  try {
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, String(collapsed));
+  } catch {
+    // Ignore storage quota or private browsing errors.
+  }
+}
+
+export interface AppShellProps {
+  children: ReactNode;
+  sidebarExtra?: ReactNode;
+  headerExtra?: ReactNode;
+  banner?: ReactNode;
+  onLockNow?: () => void;
+}
+
+export function AppShell({
+  children,
+  sidebarExtra,
+  headerExtra,
+  banner,
+  onLockNow,
+}: AppShellProps) {
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
+
+  const toggleSidebar = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      writeSidebarCollapsed(next);
+      return next;
+    });
+  };
+
+  if (isDesktop) {
+    return (
+      <div className="dc-shell">
+        <a href="#main-content" className="dc-skip-link">
+          {t.app.skipToContent}
+        </a>
+
+        <aside
+          data-testid="desktop-sidebar"
+          data-collapsed={String(collapsed)}
+          className="dc-rail"
+        >
+          <div className="dc-rail-top">
+            <div className="dc-rail-brand">
+              <div className="dc-brand-id">
+                <span className="dc-brand-mark" aria-hidden="true">
+                  DC
+                </span>
+                {!collapsed ? (
+                  <div className="dc-brand-text">
+                    <span className="dc-brand-name">{t.app.name}</span>
+                    <span className="dc-brand-sub">{t.app.subtitle}</span>
+                  </div>
+                ) : null}
+              </div>
+
+              <AriaButton
+                type="button"
+                className="dc-rail-icon-btn"
+                aria-expanded={!collapsed}
+                aria-label={collapsed ? t.nav.expandSidebar : t.nav.collapseSidebar}
+                onPress={toggleSidebar}
+              >
+                <Icon
+                  name={collapsed ? 'chevronRight' : 'chevronLeft'}
+                  className="dc-icon-sm"
+                />
+              </AriaButton>
+            </div>
+
+            <nav aria-label={t.nav.mainNavLabel} className="dc-rail-nav">
+              {NAV_ITEMS.map((item) => (
+                <NavLink
+                  key={item.id}
+                  to={item.to}
+                  className="dc-rail-link"
+                  title={collapsed ? item.label : undefined}
+                  aria-label={collapsed ? item.label : undefined}
+                >
+                  <Icon name={item.icon} />
+                  {!collapsed ? <span>{item.label}</span> : null}
+                </NavLink>
+              ))}
+            </nav>
+
+            {sidebarExtra ? <div>{sidebarExtra}</div> : null}
+          </div>
+
+          <div className="dc-rail-footer">
+            <AriaButton
+              type="button"
+              className="dc-rail-lock"
+              aria-label={collapsed ? t.nav.lockNow : undefined}
+              onPress={onLockNow}
+            >
+              <Icon name="lock" className="dc-icon-sm" />
+              {!collapsed ? <span>{t.nav.lockNow}</span> : null}
+            </AriaButton>
+          </div>
+        </aside>
+
+        <div className="dc-shell-content">
+          {headerExtra ? <header className="dc-desktop-topbar">{headerExtra}</header> : null}
+          {banner ? <div className="dc-shell-banner">{banner}</div> : null}
+          <main id="main-content" className="dc-main">
+            {children}
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="dc-shell dc-shell-mobile">
+      <a href="#main-content" className="dc-skip-link">
+        {t.app.skipToContent}
+      </a>
+
+      <header className="dc-mobile-header">
+        <div className="dc-brand-id">
+          <span className="dc-brand-mark" aria-hidden="true">
+            DC
+          </span>
+          <span className="dc-brand-name">{t.app.name}</span>
+        </div>
+
+        <div className="dc-mobile-header-actions">
+          {headerExtra}
+          {onLockNow ? (
+            <AriaButton
+              type="button"
+              className="dc-rail-icon-btn"
+              aria-label={t.nav.lockNow}
+              onPress={onLockNow}
+            >
+              <Icon name="lock" className="dc-icon-sm" />
+            </AriaButton>
+          ) : null}
+        </div>
+      </header>
+
+      {banner ? <div className="dc-shell-banner">{banner}</div> : null}
+
+      <main id="main-content" className="dc-main dc-main-mobile">
+        {children}
+      </main>
+
+      <nav
+        data-testid="mobile-bottom-nav"
+        aria-label={t.nav.mobileNavLabel}
+        className="dc-bottom-nav"
+      >
+        {NAV_ITEMS.map((item) => (
+          <NavLink key={item.id} to={item.to} className="dc-bottom-link">
+            <Icon name={item.icon} />
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}

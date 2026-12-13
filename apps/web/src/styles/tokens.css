@@ -1,0 +1,237 @@
+/* Self-hosted OFL fonts (Source Sans 3, Literata, Source Code Pro) */
+
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('../assets/fonts/SourceSans3-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('../assets/fonts/SourceSans3-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Source Sans 3';
+  src: url('../assets/fonts/SourceSans3-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Literata';
+  src: url('../assets/fonts/Literata-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Literata';
+  src: url('../assets/fonts/Literata-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Literata';
+  src: url('../assets/fonts/Literata-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Source Code Pro';
+  src: url('../assets/fonts/SourceCodePro-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Source Code Pro';
+  src: url('../assets/fonts/SourceCodePro-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --font-sans: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Literata', Georgia, Cambria, serif;
+  --font-mono: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Light palette */
+  --color-rail: #1b342d;
+  --color-rail-hover: #24443b;
+  --color-rail-text: #eef3ef;
+  --color-rail-muted: #a3bdb4;
+
+  --color-bg: #f7f6f2;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f1eee6;
+  --color-border: #ddd6c7;
+  --color-border-strong: #c8beaa;
+
+  --color-ink: #1a1d1b;
+  --color-ink-muted: #5d5b54;
+
+  --color-brass: #9a6b2f;
+  --color-brass-soft: #f5ebd9;
+
+  --color-primary: #1f7a5a;
+  --color-primary-hover: #186449;
+  --color-primary-soft: #e6f3ee;
+  --color-primary-contrast: #ffffff;
+
+  --color-danger: #c0392b;
+  --color-danger-hover: #a12f23;
+  --color-danger-soft: #fdecea;
+  --color-danger-contrast: #ffffff;
+
+  --color-warning: #8a5610;
+  --color-warning-soft: #f5ebd9;
+  --color-info: #1b4d6e;
+  --color-info-soft: #e9f0f8;
+
+  --color-overlay: rgba(20, 38, 33, 0.48);
+  --color-focus: #9a6b2f;
+  --color-selection-bg: #f5ebd9;
+  --color-selection-ink: #1a1d1b;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(26, 29, 27, 0.06);
+  --shadow-md: 0 6px 20px rgba(26, 29, 27, 0.12);
+  --shadow-lg: 0 16px 36px rgba(26, 29, 27, 0.18);
+
+  /* Radii & shell dimensions */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --rail-width: 228px;
+  --rail-width-collapsed: 68px;
+
+  /* Fixed client status colors */
+  --status-activ: #2e9e4f;
+  --status-pauza: #3b82f6;
+  --status-incheiat: #8a8a8a;
+
+  /* Fixed ACCPI protocol colors */
+  --accpi-title: #1b3a5c;
+  --accpi-nr: #8c1d40;
+  --accpi-q1-bg: #e8f5f2;
+  --accpi-q1-accent: #0f9aa0;
+  --accpi-q2-bg: #f1ecf8;
+  --accpi-q2-accent: #6b3fa0;
+  --accpi-q3-bg: #e9f0f8;
+  --accpi-q3-accent: #1f4e79;
+  --accpi-q4-bg: #fff6e6;
+  --accpi-q4-accent: #d9701a;
+  --accpi-q5-bg: #fbeaf0;
+  --accpi-q5-accent: #8c1d40;
+}
+
+/* Explicit dark theme */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-rail: #142621;
+  --color-rail-hover: #1d352e;
+  --color-rail-text: #eef3ef;
+  --color-rail-muted: #98b2a8;
+
+  --color-bg: #1c1b18;
+  --color-surface: #25231f;
+  --color-surface-alt: #2e2b26;
+  --color-border: #3a362f;
+  --color-border-strong: #4d473d;
+
+  --color-ink: #eeebe3;
+  --color-ink-muted: #aba498;
+
+  --color-brass: #d4a15e;
+  --color-brass-soft: #352b1d;
+
+  --color-primary: #34a87e;
+  --color-primary-hover: #2c926d;
+  --color-primary-soft: #1b342b;
+  --color-primary-contrast: #10211b;
+
+  --color-danger: #e06457;
+  --color-danger-hover: #cf5245;
+  --color-danger-soft: #3a211f;
+  --color-danger-contrast: #1c1b18;
+
+  --color-warning: #e0b270;
+  --color-warning-soft: #352b1d;
+  --color-info: #8ec0e8;
+  --color-info-soft: #1b2c3b;
+
+  --color-overlay: rgba(12, 11, 9, 0.72);
+  --color-focus: #d4a15e;
+  --color-selection-bg: #352b1d;
+  --color-selection-ink: #eeebe3;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.56);
+}
+
+/* System dark theme when data-theme is unset or "system" */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --color-rail: #142621;
+    --color-rail-hover: #1d352e;
+    --color-rail-text: #eef3ef;
+    --color-rail-muted: #98b2a8;
+
+    --color-bg: #1c1b18;
+    --color-surface: #25231f;
+    --color-surface-alt: #2e2b26;
+    --color-border: #3a362f;
+    --color-border-strong: #4d473d;
+
+    --color-ink: #eeebe3;
+    --color-ink-muted: #aba498;
+
+    --color-brass: #d4a15e;
+    --color-brass-soft: #352b1d;
+
+    --color-primary: #34a87e;
+    --color-primary-hover: #2c926d;
+    --color-primary-soft: #1b342b;
+    --color-primary-contrast: #10211b;
+
+    --color-danger: #e06457;
+    --color-danger-hover: #cf5245;
+    --color-danger-soft: #3a211f;
+    --color-danger-contrast: #1c1b18;
+
+    --color-warning: #e0b270;
+    --color-warning-soft: #352b1d;
+    --color-info: #8ec0e8;
+    --color-info-soft: #1b2c3b;
+
+    --color-overlay: rgba(12, 11, 9, 0.72);
+    --color-focus: #d4a15e;
+    --color-selection-bg: #352b1d;
+    --color-selection-ink: #eeebe3;
+
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
+    --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.56);
+  }
+}

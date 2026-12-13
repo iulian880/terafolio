@@ -17,11 +17,22 @@ export default tseslint.config(
   ...tseslint.configs.strict,
   {
     files: ['**/*.{ts,tsx,js,jsx,mjs,cjs}'],
+    languageOptions: {
+      globals: {
+        ...globals.es2024,
+      },
+    },
+    rules: {
+      'no-alert': 'error',
+      'no-restricted-globals': ['error', 'confirm', 'prompt'],
+    },
+  },
+  {
+    files: ['apps/web/**/*.{ts,tsx,js,jsx,mjs,cjs}'],
     ...reactHooks.configs.flat.recommended,
     languageOptions: {
       globals: {
         ...globals.es2024,
-        ...globals.node,
         ...globals.browser,
       },
     },
@@ -29,6 +40,22 @@ export default tseslint.config(
       ...reactHooks.configs.flat.recommended.rules,
       'no-alert': 'error',
       'no-restricted-globals': ['error', 'confirm', 'prompt'],
+    },
+  },
+  {
+    files: [
+      'apps/api/**/*.{ts,js,mjs,cjs}',
+      'packages/**/*.{ts,js,mjs,cjs}',
+      'scripts/**/*.{ts,js,mjs,cjs}',
+      '*.config.{ts,js,mjs,cjs}',
+      'apps/*/vite.config.ts',
+      'apps/*/vitest.config.ts',
+    ],
+    languageOptions: {
+      globals: {
+        ...globals.es2024,
+        ...globals.node,
+      },
     },
   },
 );
