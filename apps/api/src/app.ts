@@ -1,0 +1,106 @@
+import { Hono } from 'hono';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { ZodError } from 'zod';
+import type { Clock } from './clock.js';
+import type { Config } from './config.js';
+import type { Db } from './db/client.js';
+import { HttpError } from './errors.js';
+import { extractSqlState, log } from './log.js';
+import type { Mailer } from './mail/mailer.js';
+import { applySecurityHeaders, securityHeaders } from './security/headers.js';
+import { requireSameOrigin } from './security/origin.js';
+
+export interface SyncEventsLike {
+  publish(userId: string, lastSeq: number): void;
+  subscribe(userId: string, cb: (lastSeq: number) => void): () => void;
+}
+
+export const noopSyncEvents: SyncEventsLike = {
+  publish: () => {},
+  subscribe: () => () => {},
+};
+
+export type AppDeps = {
+  config: Config;
+  db: Db;
+  mailer: Mailer;
+  clock: Clock;
+  events: SyncEventsLike;
+};
+
+function isApiPath(path: string): boolean {
+  return path === '/api' || path.startsWith('/api/');
+}
+
+export function createApp(deps: AppDeps): Hono {
+  const app = new Hono();
+
+  app.use('*', securityHeaders(deps.config));
+
+  app.use('*', async (c, next) => {
+    const startedAt = performance.now();
+    await next();
+    const durationMs = Math.round((performance.now() - startedAt) * 100) / 100;
+    log('http_request', {
+      method: c.req.method,
+      path: c.req.path,
+      status: c.res.status,
+      durationMs,
+    });
+  });
+
+  app.use('/api/*', async (c, next) => {
+    await next();
+    c.res.headers.set('Cache-Control', 'no-store');
+  });
+
+  app.use('/api/*', requireSameOrigin(deps.config));
+
+  app.get('/api/healthz', (c) => c.json({ ok: true }, 200));
+
+  app.onError((err, c) => {
+    let res: Response;
+
+    if (err instanceof HttpError) {
+      const body =
+        err.retryAfterSec !== undefined
+          ? { error: err.code, retryAfterSec: err.retryAfterSec }
+          : { error: err.code };
+      if (err.retryAfterSec !== undefined) {
+        c.header('Retry-After', String(err.retryAfterSec));
+      }
+      res = c.json(body, err.status as ContentfulStatusCode);
+    } else if (err instanceof ZodError) {
+      res = c.json({ error: 'invalid_input' }, 400);
+    } else {
+      const errorName = err instanceof Error ? err.name : typeof err;
+      const sqlState = extractSqlState(err);
+      log('http_error', {
+        method: c.req.method,
+        path: c.req.path,
+        errorName,
+        ...(sqlState ? { sqlState } : {}),
+      });
+      res = c.json({ error: 'internal' }, 500);
+    }
+
+    applySecurityHeaders(res.headers, deps.config);
+    if (isApiPath(c.req.path)) {
+      res.headers.set('Cache-Control', 'no-store');
+    }
+    return res;
+  });
+
+  app.notFound((c) => {
+    const res = isApiPath(c.req.path)
+      ? c.json({ error: 'not_found' }, 404)
+      : c.text('Not Found', 404);
+    applySecurityHeaders(res.headers, deps.config);
+    if (isApiPath(c.req.path)) {
+      res.headers.set('Cache-Control', 'no-store');
+    }
+    return res;
+  });
+
+  return app;
+}
