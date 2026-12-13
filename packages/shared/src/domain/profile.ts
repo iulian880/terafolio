@@ -1,0 +1,30 @@
+import { z } from 'zod';
+
+export const AUTO_LOCK_MINUTES = [1, 2, 5, 10] as const;
+export const AutoLockMinSchema = z.union([z.literal(1), z.literal(2), z.literal(5), z.literal(10)]);
+export type AutoLockMin = z.infer<typeof AutoLockMinSchema>;
+
+export const THEME_MODES = ['system', 'light', 'dark'] as const;
+export const ThemeSchema = z.enum(THEME_MODES);
+export type Theme = z.infer<typeof ThemeSchema>;
+
+export const ProfileDataSchema = z.object({
+  therapistName: z.string().max(120),
+  practiceName: z.string().max(120),
+  autoLockMin: AutoLockMinSchema,
+  theme: ThemeSchema,
+  defaultDurationMin: z.number().int().min(10).max(240),
+  defaultFee: z.number().int().min(0).max(100000),
+});
+export type ProfileData = z.infer<typeof ProfileDataSchema>;
+
+export const PROFILE_DEFAULTS: ProfileData = {
+  therapistName: '',
+  practiceName: '',
+  autoLockMin: 2,
+  theme: 'system',
+  defaultDurationMin: 50,
+  defaultFee: 0,
+};
+
+export const PROFILE_ID = '00000000-0000-7000-8000-000000000001' as const;

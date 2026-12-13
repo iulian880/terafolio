@@ -1,0 +1,48 @@
+import { z } from 'zod';
+
+export const KdfParamsSchema = z.object({
+  alg: z.literal('argon2id'),
+  m: z.number().int().min(1),
+  t: z.number().int().min(1),
+  p: z.number().int().min(1),
+});
+
+export type KdfParams = z.infer<typeof KdfParamsSchema>;
+
+export const KDF_DEFAULT = {
+  alg: 'argon2id',
+  m: 65536,
+  t: 3,
+  p: 1,
+} as const satisfies KdfParams;
+
+export const PIN_KDF = {
+  alg: 'argon2id',
+  m: 32768,
+  t: 2,
+  p: 1,
+} as const satisfies KdfParams;
+
+export const HKDF_INFO = {
+  auth: 'dc/v1/auth',
+  kek: 'dc/v1/kek',
+  recovery: 'dc/v1/recovery',
+  pin: 'dc/v1/pin',
+  dekProof: 'dc/v1/dek-proof',
+} as const;
+
+export const KEY_VERSION = 1;
+
+export type WrapKind = 'password' | 'recovery' | 'pin';
+
+export function aadWrap(userId: string, kind: WrapKind, keyVersion: number = KEY_VERSION): string {
+  return `dc/v1|${userId}|wrap|${kind}|${keyVersion}`;
+}
+
+export function aadRecord(
+  userId: string,
+  recordId: string,
+  keyVersion: number = KEY_VERSION,
+): string {
+  return `dc/v1|${userId}|rec|${recordId}|${keyVersion}`;
+}
