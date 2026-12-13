@@ -6,13 +6,13 @@ import {
   type TotpSetupResponse,
   utf8,
 } from '@dc/shared';
-import { and, eq, isNotNull, isNull, lt, or } from 'drizzle-orm';
+import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import type { Context } from 'hono';
 import * as OTPAuth from 'otpauth';
 import type { AppDeps } from '../app.js';
 import { audit } from '../audit.js';
 import type { Db } from '../db/client.js';
-import { totpBackupCodes, users } from '../db/schema.js';
+import { sessions, totpBackupCodes, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { openServer, sealServer } from '../security/server-crypto.js';
 import { generateBackupCodes, verifySecondFactor } from './backup-codes.js';
@@ -140,6 +140,7 @@ export function handleTotpSetup(deps: AppDeps) {
       .select({
         email: users.email,
         emailVerifiedAt: users.emailVerifiedAt,
+        totpEnabledAt: users.totpEnabledAt,
       })
       .from(users)
       .where(eq(users.id, session.userId))
@@ -151,7 +152,7 @@ export function handleTotpSetup(deps: AppDeps) {
     }
 
     if (session.stage === 'onboarding') {
-      if (user.emailVerifiedAt === null) {
+      if (user.emailVerifiedAt === null || user.totpEnabledAt !== null) {
         throw new HttpError(403, 'forbidden');
       }
     } else {
@@ -168,13 +169,23 @@ export function handleTotpSetup(deps: AppDeps) {
     const secret = new OTPAuth.Secret({ size: 20 });
     const pendingEnc = sealServer(deps.config.appEncryptionKey, utf8(secret.base32));
 
-    await deps.db
+    const setupWhere =
+      session.stage === 'onboarding'
+        ? and(eq(users.id, session.userId), isNull(users.totpEnabledAt))
+        : eq(users.id, session.userId);
+
+    const updated = await deps.db
       .update(users)
       .set({
         totpPendingEnc: pendingEnc,
         updatedAt: now,
       })
-      .where(eq(users.id, session.userId));
+      .where(setupWhere)
+      .returning({ id: users.id });
+
+    if (updated.length !== 1) {
+      throw new HttpError(403, 'forbidden');
+    }
 
     const totp = totpFor(secret.base32, user.email);
     const response: TotpSetupResponse = {
@@ -196,6 +207,7 @@ export function handleTotpConfirm(deps: AppDeps) {
       .select({
         email: users.email,
         totpPendingEnc: users.totpPendingEnc,
+        totpEnabledAt: users.totpEnabledAt,
       })
       .from(users)
       .where(eq(users.id, session.userId))
@@ -204,6 +216,9 @@ export function handleTotpConfirm(deps: AppDeps) {
     const user = rows[0];
     if (!user) {
       throw new HttpError(401, 'unauthorized');
+    }
+    if (session.stage === 'onboarding' && user.totpEnabledAt !== null) {
+      throw new HttpError(403, 'forbidden');
     }
     if (user.totpPendingEnc === null) {
       throw new HttpError(400, 'invalid_input');
@@ -219,6 +234,15 @@ export function handleTotpConfirm(deps: AppDeps) {
     const { display, hashes } = generateBackupCodes(deps.config.serverHmacSecret, session.userId);
 
     await deps.db.transaction(async (tx) => {
+      const confirmWhere =
+        session.stage === 'onboarding'
+          ? and(
+              eq(users.id, session.userId),
+              eq(users.totpPendingEnc, pendingEnc),
+              isNull(users.totpEnabledAt),
+            )
+          : and(eq(users.id, session.userId), eq(users.totpPendingEnc, pendingEnc));
+
       const updated = await tx
         .update(users)
         .set({
@@ -228,10 +252,20 @@ export function handleTotpConfirm(deps: AppDeps) {
           totpLastCounter: matchedCounter,
           updatedAt: now,
         })
-        .where(and(eq(users.id, session.userId), isNotNull(users.totpPendingEnc)))
+        .where(confirmWhere)
         .returning({ id: users.id });
 
       if (updated.length !== 1) {
+        if (session.stage === 'onboarding') {
+          const check = await tx
+            .select({ totpEnabledAt: users.totpEnabledAt })
+            .from(users)
+            .where(eq(users.id, session.userId))
+            .limit(1);
+          if (check[0]?.totpEnabledAt !== null) {
+            throw new HttpError(403, 'forbidden');
+          }
+        }
         throw new HttpError(400, 'invalid_input');
       }
 
@@ -247,6 +281,17 @@ export function handleTotpConfirm(deps: AppDeps) {
       if (session.stage === 'onboarding') {
         await upgradeSession(tx, session.id);
       }
+
+      await tx
+        .update(sessions)
+        .set({ revokedAt: now })
+        .where(
+          and(
+            eq(sessions.userId, session.userId),
+            eq(sessions.stage, 'onboarding'),
+            isNull(sessions.revokedAt),
+          ),
+        );
     });
 
     await audit(deps.db, session.userId, '2fa_configurat', meta, now);

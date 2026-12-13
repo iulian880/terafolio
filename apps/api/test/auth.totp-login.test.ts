@@ -12,6 +12,7 @@ import { eq } from 'drizzle-orm';
 import * as OTPAuth from 'otpauth';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { normalizeBackupCode } from '../src/auth/backup-codes.js';
+import { createSession } from '../src/auth/session.js';
 import { withUser } from '../src/db/client.js';
 import { auditEvents, totpBackupCodes, users } from '../src/db/schema.js';
 import { hmac, openServer } from '../src/security/server-crypto.js';
@@ -678,5 +679,84 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     if (sessionToken) {
       expect(allLogs).not.toContain(sessionToken);
     }
+  });
+
+  it('stale onboarding session cannot hijack 2FA or self-upgrade after another session enables 2FA', async () => {
+    const t = await makeApp();
+    const { body } = await registerAndVerify(t, 'stale-onb@example.com');
+
+    // Session B logs in before 2FA is enabled -> gets a second 'onboarding' session
+    const sessionB = t.withJar();
+    const loginB = await sessionB.post('/api/auth/login', {
+      email: body.email,
+      authKey: body.authKey,
+    });
+    expect(loginB.status).toBe(200);
+    expect(LoginResponse.parse(await loginB.json()).stage).toBe('onboarding');
+
+    // Session A sets up and confirms 2FA -> upgrades Session A and revokes other onboarding sessions
+    const setupA = TotpSetupResponse.parse(await (await t.post('/api/auth/2fa/setup')).json());
+    const confirmA = await t.post('/api/auth/2fa/confirm', {
+      totp: totpToken(setupA.secret, t.clock.now()),
+    });
+    expect(confirmA.status).toBe(200);
+
+    // Session B is now revoked (401 unauthorized) and cannot call setup or confirm
+    const setupB = await sessionB.post('/api/auth/2fa/setup');
+    expect(setupB.status).toBe(401);
+    expect(ApiErrorSchema.parse(await setupB.json())).toEqual({ error: 'unauthorized' });
+
+    const confirmB = await sessionB.post('/api/auth/2fa/confirm', { totp: '123456' });
+    expect(confirmB.status).toBe(401);
+    expect(ApiErrorSchema.parse(await confirmB.json())).toEqual({ error: 'unauthorized' });
+
+    // Defense-in-depth: even if an unrevoked onboarding session exists after 2FA is enabled,
+    // both /2fa/setup and /2fa/confirm reject it with 403 forbidden without overwriting the secret
+    const staleToken = await createSession(
+      t.db,
+      body.userId,
+      'onboarding',
+      { ip: '198.51.100.5', ua: 'StaleOnboardingClient' },
+      t.clock.now(),
+    );
+    const staleCookie = `__Host-dc_session=${staleToken}`;
+
+    const staleSetup = await t.withJar().post('/api/auth/2fa/setup', undefined, {
+      Cookie: staleCookie,
+    });
+    expect(staleSetup.status).toBe(403);
+    expect(ApiErrorSchema.parse(await staleSetup.json())).toEqual({ error: 'forbidden' });
+
+    // Full Session A starts a legitimate reconfig (sets totp_pending_enc)
+    t.clock.advance(30_000);
+    const reconfigSetup = TotpSetupResponse.parse(
+      await (
+        await t.post('/api/auth/2fa/setup', { totp: totpToken(setupA.secret, t.clock.now()) })
+      ).json(),
+    );
+
+    // Stale onboarding session cannot confirm the pending secret or self-upgrade
+    const staleConfirm = await t.withJar().post(
+      '/api/auth/2fa/confirm',
+      { totp: totpToken(reconfigSetup.secret, t.clock.now()) },
+      { Cookie: staleCookie },
+    );
+    expect(staleConfirm.status).toBe(403);
+    expect(ApiErrorSchema.parse(await staleConfirm.json())).toEqual({ error: 'forbidden' });
+
+    // Stale onboarding session is still NOT full and original secret is still intact
+    expect(
+      (await t.withJar().get('/api/__test/full', { Cookie: staleCookie })).status,
+    ).toBe(403);
+
+    const stored = await t.db
+      .select({ totpSecretEnc: users.totpSecretEnc })
+      .from(users)
+      .where(eq(users.id, body.userId));
+    const currentSecret = openServer(
+      t.config.appEncryptionKey,
+      stored[0]?.totpSecretEnc ?? Buffer.alloc(0),
+    ).toString('utf8');
+    expect(currentSecret).toBe(setupA.secret);
   });
 });
