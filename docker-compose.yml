@@ -1,0 +1,56 @@
+# Mediu complet pentru dezvoltare și verificare locală: PostgreSQL, Mailpit și API-ul cu aplicația web.
+# Pornire: cp .env.example .env (completează cele patru secrete), apoi docker compose up --build
+name: dosare-clienti
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Completează POSTGRES_PASSWORD în .env}
+      DC_APP_PASSWORD: ${DC_APP_PASSWORD:?Completează DC_APP_PASSWORD în .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8025:8025'
+      - '127.0.0.1:1025:1025'
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: '8787'
+      PUBLIC_ORIGIN: http://localhost:8787
+      # Parolele sunt base64url, deci pot sta direct în URL.
+      DATABASE_URL: postgresql://dc_app:${DC_APP_PASSWORD}@postgres:5432/postgres
+      DATABASE_URL_MIGRATOR: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?Completează APP_ENCRYPTION_KEY în .env}
+      SERVER_HMAC_SECRET: ${SERVER_HMAC_SECRET:?Completează SERVER_HMAC_SECRET în .env}
+      MIN_KDF_MEMORY: '65536'
+      MAIL_TRANSPORT: smtp
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: 'Dosare clienți <no-reply@dosare-clienti.local>'
+    ports:
+      - '127.0.0.1:8787:8787'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+volumes:
+  pgdata:

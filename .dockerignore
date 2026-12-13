@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/coverage
+**/.impeccable/mocks
+**/.impeccable/config.local.json
+.data
+.git
+.env
+.env.*
+!.env.example
+.superpowers
+apps/e2e/.mail
+apps/e2e/test-results
+docs
+*.log
