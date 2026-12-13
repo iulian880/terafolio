@@ -10,11 +10,12 @@ export function BackupCodesScreen({
   codes: string[];
   onDone: () => void | Promise<void>;
 }) {
+  const [exported, setExported] = useState(false);
   const [saved, setSaved] = useState(false);
   const action = useAction();
   const text = codes.join('\n');
   return (
-    <Form action={action} submit={async () => onDone()} disabled={!saved}>
+    <Form action={action} submit={async () => onDone()} disabled={!saved || !exported}>
       <p>{t.access.backupsHint}</p>
       <div className="codes">
         {codes.map((code) => (
@@ -23,7 +24,7 @@ export function BackupCodesScreen({
       </div>
       <div className="actions">
         <Button
-          onPress={() =>
+          onPress={() => {
             downloadBlob(
               new Blob(
                 [
@@ -38,8 +39,9 @@ export function BackupCodesScreen({
                 { type: 'text/plain;charset=utf-8' },
               ),
               'Coduri-rezerva-2FA-Dosare-clienti.txt',
-            )
-          }
+            );
+            setExported(true);
+          }}
         >
           {t.access.backupFile}
         </Button>
@@ -47,6 +49,7 @@ export function BackupCodesScreen({
           onPress={() =>
             void action.run(async () => {
               await navigator.clipboard.writeText(text);
+              setExported(true);
               toast(t.common.copied);
             })
           }

@@ -1,0 +1,283 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, it, expect, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import {
+  aadWrap,
+  b64u,
+  DeviceResetCompleteBody,
+  KDF_DEFAULT,
+  PasswordChangeBody,
+  RecoveryCompleteBody,
+  type MeResponse,
+} from '@dc/shared';
+import { newRecoveryBundle } from '../../crypto/account';
+import * as dek from '../../crypto/dek';
+import { parseRecoveryCode, recoveryKek } from '../../crypto/recovery';
+import { wipeLocal } from '../../local/db';
+import { vault } from '../../local/vault';
+import { setPin, unlockWithPin } from '../../local/pin';
+import { t } from '../../text/ro';
+import { useSession } from '../auth/auth-state';
+import { SecurityScreen } from '../settings/SecurityScreen';
+import { ForgotPasswordScreen } from './ForgotPasswordScreen';
+import { Lost2faScreen } from './Lost2faScreen';
+import { PendingTotpResetBanner } from './PendingTotpResetBanner';
+
+vi.mock('../../lib/download', () => ({ downloadBlob: vi.fn() }));
+vi.mock('../../pdf/recovery-kit-pdf', () => ({ buildRecoveryKitPdf: async () => new Blob() }));
+vi.mock('qrcode', () => ({ toDataURL: async () => 'data:image/png;base64,QQ==' }));
+
+const me: MeResponse = {
+  userId: crypto.randomUUID(),
+  stage: 'full',
+  email: 'a@example.org',
+  emailVerified: true,
+  totpEnabled: true,
+  recoverySet: true,
+  pendingTotpReset: null,
+  kdfSalt: b64u.encode(new Uint8Array(16)),
+  kdfParams: KDF_DEFAULT,
+};
+const effectiveAt = '2026-12-20T08:30:00Z';
+const backupCodes = Array.from({ length: 10 }, (_, i) => '12345-ABCD' + i);
+const requests: { path: string; body: string }[] = [];
+const bodies = (path: string) =>
+  requests.filter((r) => r.path === '/api/auth/' + path).map((r) => r.body);
+const firstBody = (path: string) => bodies(path)[0] ?? '';
+let raw: Uint8Array;
+let bundle: Awaited<ReturnType<typeof newRecoveryBundle>>;
+let failures: number;
+beforeEach(async () => {
+  requests.length = 0;
+  failures = 0;
+  raw = dek.generateDek();
+  bundle = await newRecoveryBundle(me.userId, raw);
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    requests.push({ path, body: String(init.body) });
+    switch (path) {
+      case '/api/auth/recovery/start':
+        return Response.json({
+          userId: me.userId,
+          recoverySalt: b64u.encode(bundle.recoverySalt),
+          wrappedDekRecovery: bundle.wrappedDekRecovery,
+        });
+      case '/api/auth/recovery/complete':
+        if (failures-- > 0) throw new TypeError();
+        return Response.json({ userId: me.userId, stage: 'full' });
+      case '/api/auth/2fa/lost/confirm':
+        return Response.json({ effectiveAt });
+      case '/api/auth/2fa/setup':
+        return Response.json({ secret: 'SECRET', otpauthUri: 'otpauth://totp/test' });
+      case '/api/auth/2fa/confirm':
+      case '/api/auth/2fa/backup-codes/regenerate':
+        return Response.json({ backupCodes });
+      case '/api/auth/me':
+        return Response.json(me);
+      default:
+        return new Response(null, { status: 204 });
+    }
+  });
+});
+afterEach(async () => {
+  cleanup();
+  await vault.lock();
+  await wipeLocal();
+  useSession.setState({ me: null, route: '' });
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+function field(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+function digits(label: string, value: string) {
+  field(t.codeInput.digitAriaLabel(label, 1, value.length), value);
+}
+async function press(name: string) {
+  await userEvent.click(screen.getByRole('button', { name }));
+}
+async function requestCode() {
+  field(t.auth.emailLabel, 'A@EXAMPLE.ORG');
+  await press(t.recovery.sendEmailCode);
+  await screen.findByText(t.recovery.emailCodeLabel);
+  digits(t.recovery.emailCodeLabel, '12345678');
+}
+async function start(code = bundle.display) {
+  const view = render(
+    <MemoryRouter>
+      <ForgotPasswordScreen />
+    </MemoryRouter>,
+  );
+  await requestCode();
+  field(t.recovery.codeLabel, code);
+  digits(t.auth.totpLabel, '123456');
+  await press(t.common.continue);
+  return view;
+}
+async function newPassword(label: string) {
+  await screen.findByLabelText(t.auth.newPasswordLabel);
+  field(t.auth.newPasswordLabel, 'test-password-123');
+  field(t.auth.confirmPasswordLabel, 'test-password-123');
+  await press(label);
+}
+async function settings() {
+  await vault.unlock({ userId: me.userId, dekRaw: raw });
+  useSession.setState({ me });
+  render(
+    <MemoryRouter>
+      <SecurityScreen />
+    </MemoryRouter>,
+  );
+}
+it('wrong recovery code never calls complete and can be corrected without consuming another TOTP', async () => {
+  await start((await newRecoveryBundle(me.userId, raw)).display);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Cod de recuperare greșit.');
+  expect(bodies('recovery/complete')).toHaveLength(0);
+  field(t.recovery.codeLabel, bundle.display);
+  await press(t.common.continue);
+  await screen.findByLabelText(t.auth.newPasswordLabel);
+  expect(bodies('recovery/start').map((s) => JSON.parse(s))).toEqual([
+    { email: me.email, code: '12345678', totp: '123456' },
+  ]);
+});
+it('retries complete with the same body, requestId and recovery key', async () => {
+  failures = 1;
+  await start();
+  await newPassword(t.recovery.submit);
+  await screen.findByText(t.access.getKit);
+  const [first, second] = bodies('recovery/complete');
+  expect(first).toBe(second);
+  const body = RecoveryCompleteBody.parse(JSON.parse(first ?? ''));
+  expect(body.dekProof).toBe(b64u.encode(await dek.dekProof(raw)));
+  const kek = await recoveryKek(
+    parseRecoveryCode(body.newRecoveryCode),
+    b64u.decode(body.newRecoverySalt),
+  );
+  expect(
+    await dek.unwrapDek(kek, body.newWrappedDekRecovery, aadWrap(me.userId, 'recovery')),
+  ).toEqual(raw);
+  expect(screen.getByText(body.newRecoveryCode)).toBeVisible();
+});
+it('caps automatic retries at three and manual retry reuses the pending body', async () => {
+  failures = 4;
+  await start();
+  await newPassword(t.recovery.submit);
+  await screen.findByText(t.errors.network);
+  expect(bodies('recovery/complete')).toHaveLength(4);
+  await press(t.common.retry);
+  await screen.findByText(t.access.getKit);
+  expect(new Set(bodies('recovery/complete')).size).toBe(1);
+});
+it('requires kit download and checkbox before unlocking the recovered account and requesting a PIN', async () => {
+  await start();
+  await newPassword(t.recovery.submit);
+  await screen.findByText(t.access.getKit);
+  const go = screen.getByRole('button', { name: t.common.continue });
+  expect(go).toBeDisabled();
+  await userEvent.click(screen.getByRole('checkbox'));
+  expect(go).toBeDisabled();
+  expect(vault.isUnlocked()).toBe(false);
+  await press(t.access.getKit);
+  await waitFor(() => expect(go).toBeEnabled());
+  await press(t.common.continue);
+  await waitFor(() => expect(useSession.getState().route).toBe('/inregistrare/pin'));
+  expect(await vault.dekProof()).toEqual(await dek.dekProof(raw));
+});
+it.each(['unmount', 'lock'])('clears the pending DEK on %s', async (action) => {
+  const spy = vi.spyOn(dek, 'unwrapDek');
+  const view = await start();
+  await screen.findByLabelText(t.auth.newPasswordLabel);
+  const pending = await spy.mock.results[0]?.value;
+  expect(pending).toEqual(raw);
+  if (action === 'lock') await act(() => vault.lock());
+  else view.unmount();
+  expect(pending).toEqual(new Uint8Array(32));
+});
+it('device reset never asks for the old password and proves ownership without R', async () => {
+  await settings();
+  await press('Resetează parola de pe acest dispozitiv');
+  expect(screen.queryByLabelText('Parolă curentă')).toBeNull();
+  await press(t.recovery.sendEmailCode);
+  expect(bodies('device-reset/request')).toHaveLength(1);
+  digits(t.recovery.emailCodeLabel, '12345678');
+  await press(t.common.continue);
+  expect(screen.queryByLabelText('Parolă curentă')).toBeNull();
+  await newPassword(t.recovery.submit);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  const body = DeviceResetCompleteBody.strict().parse(
+    JSON.parse(firstBody('device-reset/complete')),
+  );
+  expect(body.code).toBe('12345678');
+  expect(body.dekProof).toBe(b64u.encode(await dek.dekProof(raw)));
+});
+it('changes password with the current authentication key and a proof', async () => {
+  await settings();
+  await press(t.settings.changePassword);
+  field('Parolă curentă', 'other-password-456');
+  await newPassword(t.common.save);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 3000 });
+  const body = PasswordChangeBody.parse(JSON.parse(firstBody('password/change')));
+  expect(body.currentAuthKey).not.toBe(body.newAuthKey);
+  expect(body.dekProof).toBe(b64u.encode(await dek.dekProof(raw)));
+});
+it('verifies the old PIN locally before replacing it without locking the vault', async () => {
+  await settings();
+  await setPin('9999');
+  await unlockWithPin('9999', Date.now(), me.userId, true);
+  await press(t.settings.changePin);
+  field('PIN curent', '1111');
+  field(t.lock.pinLabel, '2222');
+  field(t.access.pinAgain, '2222');
+  await press(t.common.save);
+  await screen.findByRole('alert');
+  field('PIN curent', '9999');
+  await press(t.common.save);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(await unlockWithPin('2222', Date.now(), me.userId, true)).toEqual({ status: 'ok' });
+  expect(requests).toEqual([]);
+  expect(vault.isUnlocked()).toBe(true);
+});
+it('confirms lost 2FA with email code and displays the effective time in Bucharest', async () => {
+  render(
+    <MemoryRouter>
+      <Lost2faScreen />
+    </MemoryRouter>,
+  );
+  await requestCode();
+  await press(t.common.confirm);
+  expect(await screen.findByText(/20\.12\.2026, 10:30/)).toBeVisible();
+  expect(screen.getByText(/7 zile/)).toBeVisible();
+  expect(bodies('2fa/lost/request')).toHaveLength(1);
+  expect(JSON.parse(firstBody('2fa/lost/confirm'))).toEqual({ email: me.email, code: '12345678' });
+});
+it('pending TOTP reset banner cancels via API and refreshes the session', async () => {
+  useSession.setState({ me: { ...me, pendingTotpReset: { effectiveAt } } });
+  render(<PendingTotpResetBanner />);
+  expect(screen.getByText(/20\.12\.2026, 10:30/)).toBeVisible();
+  await press('Anulează');
+  await waitFor(() => expect(screen.queryByText('Anulează')).toBeNull());
+  expect(bodies('2fa/lost/cancel')).toHaveLength(1);
+  expect(useSession.getState().me?.pendingTotpReset).toBeNull();
+});
+it('reconfigures 2FA using a backup code and confirms the new secret before showing codes', async () => {
+  await settings();
+  await press(t.settings.resetTotp);
+  await press(t.access.backup);
+  field(t.access.backupLabel, '12345-67890');
+  await press(t.common.continue);
+  await screen.findByText('SECRET');
+  expect(JSON.parse(firstBody('2fa/setup'))).toEqual({ backupCode: '12345-67890' });
+  digits(t.auth.totpLabel, '123456');
+  await press(t.common.continue);
+  await screen.findByText(backupCodes[0] ?? '');
+  expect(bodies('2fa/confirm')).toHaveLength(1);
+});
+it('regenerates backup codes with a TOTP', async () => {
+  await settings();
+  await press('Regenerează codurile de rezervă');
+  digits(t.auth.totpLabel, '123456');
+  await press(t.common.continue);
+  await screen.findByText(backupCodes[0] ?? '');
+  expect(bodies('2fa/backup-codes/regenerate')).toHaveLength(1);
+});

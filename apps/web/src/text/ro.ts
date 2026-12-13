@@ -1,6 +1,51 @@
 import type { ErrorCode } from '@dc/shared';
 
 export const t = {
+  security: {
+    wrongCode: 'Cod de recuperare greșit.',
+    recoverHint:
+      'Ai nevoie de acces la email, de codul de recuperare din kit și de un cod 2FA sau de rezervă.',
+    rotateHint:
+      'După schimbarea parolei vei primi un kit nou. Vechiul cod de recuperare nu va mai funcționa.',
+    retryHint:
+      'Nu am primit confirmarea schimbării parolei. Reîncearcă fără să închizi această pagină.',
+    lostHint:
+      'Dacă nu mai ai niciun cod de rezervă, confirmă cererea prin email. Dezactivarea 2FA durează 7 zile.',
+    lostDate: (date: string) => 'Autentificarea în doi pași va fi dezactivată pe ' + date + '.',
+    waiting:
+      'În cele 7 zile de așteptare poți anula cererea de pe un dispozitiv autentificat. La următoarea autentificare după dezactivare vei configura din nou 2FA.',
+    pending: (date: string) =>
+      'A fost cerută dezactivarea 2FA. Se aplică pe ' +
+      date +
+      '. Dacă nu ai fost tu, anulează acum.',
+    cancelReset: 'Anulează',
+    currentPassword: 'Parolă curentă',
+    currentPin: 'PIN curent',
+    passwordMode: 'Folosește parola contului',
+    newPin: 'Alege un PIN nou de 4–12 cifre pentru acest dispozitiv.',
+    resetDevice: 'Resetează parola de pe acest dispozitiv',
+    resetHint:
+      'Îți trimitem un cod de verificare prin email. Folosește-l aici pentru a alege o parolă nouă.',
+    rotate: 'Generează un cod de recuperare nou',
+    rotateWarning: 'Codul vechi nu va mai funcționa. Salvează kitul nou în locul celui vechi.',
+    backups: 'Regenerează codurile de rezervă',
+    backupsWarning:
+      'Codurile vechi vor deveni invalide. Introdu codul din aplicația de autentificare.',
+    verifyFactor: 'Introdu un cod din aplicația actuală de autentificare sau un cod de rezervă.',
+    totalLoss:
+      'Fără parolă, fără codul de recuperare din email sau PDF și fără un dispozitiv autentificat, datele nu pot fi recuperate.',
+  },
+  preferences: {
+    default: 'implicit',
+    offline: (n: number) =>
+      'Offline · ' + n + (n === 1 ? ' modificare în așteptare' : ' modificări în așteptare'),
+    error: 'Eroare de sincronizare · Reîncearcă',
+    sync: 'Starea sincronizării',
+    numberRange: (min: number, max: number) =>
+      'Introdu un număr întreg între ' + min + ' și ' + max + '.',
+    device: 'Pe acest dispozitiv',
+    safety: 'Nu închide aplicația cât timp salvezi.',
+  },
   access: {
     privacy: 'Datele cabinetului sunt criptate pe dispozitiv.',
     signUp: 'Creează un cont',

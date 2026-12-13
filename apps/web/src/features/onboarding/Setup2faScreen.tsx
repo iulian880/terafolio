@@ -3,7 +3,7 @@ import { TotpSetupResponse, TotpConfirmResponse } from '@dc/shared';
 import { api } from '../../api/client';
 import { t } from '../../text/ro';
 import { CodeInput, Button, Banner, Spinner } from '../../ui';
-import { advance } from '../auth/auth-state';
+import { advance, markPending } from '../auth/auth-state';
 import { Entry, Form, useAction, explain, type Factor } from '../forms';
 import { BackupCodesScreen } from './BackupCodesScreen';
 
@@ -11,6 +11,7 @@ export async function setupTotp(factor?: Factor) {
   const setup = await api.post('/auth/2fa/setup', factor ?? {}, TotpSetupResponse);
   const QRCode = await import('qrcode');
   return {
+    reconfigure: !!factor,
     secret: setup.secret,
     qr: await QRCode.toDataURL(setup.otpauthUri, { margin: 4, width: 280 }),
   };
@@ -28,6 +29,7 @@ export function ConfirmTotp({
     <Form
       action={action}
       submit={async () => {
+        if (!setup.reconfigure) await markPending('backup', true);
         const result = await api.post('/auth/2fa/confirm', { totp }, TotpConfirmResponse);
         onDone(result.backupCodes);
       }}
@@ -45,6 +47,38 @@ export function ConfirmTotp({
   );
 }
 
+async function finishBackup() {
+  await markPending('backup', false);
+  await advance();
+}
+export function ResumeBackup() {
+  const [totp, setTotp] = useState('');
+  const [codes, setCodes] = useState<string[]>();
+  const action = useAction();
+  return (
+    <Entry step={4} title={t.access.backups}>
+      {codes ? (
+        <BackupCodesScreen codes={codes} onDone={finishBackup} />
+      ) : (
+        <Form
+          action={action}
+          submit={async () => {
+            const result = await api.post(
+              '/auth/2fa/backup-codes/regenerate',
+              { totp },
+              TotpConfirmResponse,
+            );
+            setCodes(result.backupCodes);
+          }}
+          disabled={totp.length !== 6}
+        >
+          <p>{t.access.secondHint}</p>
+          <CodeInput length={6} label={t.auth.totpLabel} value={totp} onChange={setTotp} />
+        </Form>
+      )}
+    </Entry>
+  );
+}
 export function Setup2faScreen() {
   const [setup, setSetup] = useState<Awaited<ReturnType<typeof setupTotp>>>();
   const [codes, setCodes] = useState<string[]>();
@@ -57,7 +91,7 @@ export function Setup2faScreen() {
   if (codes)
     return (
       <Entry title={t.access.backups} step={4}>
-        <BackupCodesScreen codes={codes} onDone={advance} />
+        <BackupCodesScreen codes={codes} onDone={finishBackup} />
       </Entry>
     );
   return (

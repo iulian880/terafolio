@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { t } from '../../text/ro';
 import { PasswordField, Button } from '../../ui';
 import { useSession, unlockPassword, advance, enter, refreshMe } from './auth-state';
-import { unlockWithPin, clearPin } from '../../local/pin';
+import { unlockWithPin } from '../../local/pin';
 import { Entry, Form, useAction, useCountdown, FormError } from '../forms';
 export function UnlockScreen() {
   const { me, route } = useSession();
@@ -15,8 +15,7 @@ export function UnlockScreen() {
     if (password) {
       if (!navigator.onLine) throw new FormError(t.access.offlinePassword);
       await unlockPassword(await refreshMe(), value);
-      await clearPin();
-      await advance();
+      await advance(true);
       return;
     }
     const result = await unlockWithPin(value, Date.now(), me?.userId);

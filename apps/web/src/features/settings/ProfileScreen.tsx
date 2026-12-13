@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react';
+import { PROFILE_ID, AUTO_LOCK_MINUTES, THEME_MODES, type ProfileData } from '@dc/shared';
+import { useEntities, selectProfile } from '../../local/entities';
+import { localDb } from '../../local/db';
+import { vault } from '../../local/vault';
+import { applyTheme } from '../../theme/apply-theme';
+import { TextField } from '../../ui';
+import { t } from '../../text/ro';
+import { useMediaQuery } from '../../shell/useMediaQuery';
+import { useSaveStatus } from '../../local/save-queue';
+const s = t.settings;
+const themes = { system: s.themeSystem, light: s.themeLight, dark: s.themeDark };
+function update(patch: Partial<ProfileData>) {
+  useEntities.getState().put('profile', PROFILE_ID, patch);
+}
+function NumberField({
+  label,
+  min,
+  max,
+  value,
+  change,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  value: number;
+  change: (n: number) => void;
+}) {
+  const [draft, setDraft] = useState<string>();
+  const invalid =
+    draft !== undefined && (!/^\d+$/.test(draft) || Number(draft) < min || Number(draft) > max);
+  return (
+    <TextField
+      label={label}
+      inputMode="numeric"
+      value={draft ?? String(value)}
+      onChange={(v) => {
+        setDraft(v);
+        if (/^\d+$/.test(v) && Number(v) >= min && Number(v) <= max) change(Number(v));
+      }}
+      onBlur={() => {
+        if (!invalid) setDraft(undefined);
+      }}
+      errorMessage={invalid ? t.preferences.numberRange(min, max) : undefined}
+    />
+  );
+}
+export function usePreferences() {
+  const theme = useEntities((state) => selectProfile(state).theme);
+  const minutes = useEntities((state) => selectProfile(state).autoLockMin);
+  const dark = useMediaQuery('(prefers-color-scheme: dark)');
+  useEffect(() => applyTheme(theme), [theme, dark]);
+  useEffect(() => {
+    const user = vault.userId;
+    if (!user) return;
+    void localDb
+      .transaction('rw', localDb.meta, async () => {
+        if ((await localDb.meta.get('userId'))?.value === user)
+          await localDb.meta.put({ key: 'autoLockMin', value: minutes });
+      })
+      .catch(() => useSaveStatus.setState({ state: 'error', message: t.sync.failedSave }));
+  }, [minutes]);
+}
+export function ProfileScreen() {
+  const p = useEntities(selectProfile);
+  usePreferences();
+  return (
+    <section className="preferences">
+      <div>
+        <h2>{s.profileTitle}</h2>
+        <p className="muted">{s.profileDescription}</p>
+      </div>
+      <div className="field-pair">
+        <TextField
+          label={s.therapistName}
+          autoComplete="off"
+          maxLength={120}
+          value={p.therapistName}
+          onChange={(therapistName) => update({ therapistName })}
+        />
+        <TextField
+          label={s.practiceName}
+          autoComplete="off"
+          maxLength={120}
+          value={p.practiceName}
+          onChange={(practiceName) => update({ practiceName })}
+        />
+        <NumberField
+          label={s.defaultDurationLabel}
+          value={p.defaultDurationMin}
+          min={10}
+          max={240}
+          change={(defaultDurationMin) => update({ defaultDurationMin })}
+        />
+        <NumberField
+          label={s.defaultFeeLabel}
+          value={p.defaultFee}
+          min={0}
+          max={100000}
+          change={(defaultFee) => update({ defaultFee })}
+        />
+      </div>
+      <fieldset>
+        <legend>{s.autoLockLabel}</legend>
+        <div className="choices">
+          {AUTO_LOCK_MINUTES.map((m) => (
+            <label key={m}>
+              <input
+                type="radio"
+                name="lock"
+                checked={p.autoLockMin === m}
+                onChange={() => update({ autoLockMin: m })}
+              />
+              {s.autoLockMinutes(m)}
+              {m === 2 && ' (' + t.preferences.default + ')'}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{s.themeLabel}</legend>
+        <div className="choices">
+          {THEME_MODES.map((theme) => (
+            <label key={theme}>
+              <input
+                type="radio"
+                name="theme"
+                checked={p.theme === theme}
+                onChange={() => update({ theme })}
+              />
+              {themes[theme]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </section>
+  );
+}

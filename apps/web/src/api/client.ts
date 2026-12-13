@@ -12,6 +12,14 @@ export class ApiError extends Error {
 }
 export class NetworkError extends Error {}
 
+let scope: () => string | null = () => null;
+let generation = 0;
+export function bindAccount(provider: () => string | null) {
+  scope = provider;
+}
+export function invalidateRequests() {
+  generation++;
+}
 type RequestHeaders = Record<string, string>;
 
 async function request<T>(
@@ -20,6 +28,16 @@ async function request<T>(
   body?: unknown,
   headers?: RequestHeaders,
 ): Promise<T> {
+  const before = generation;
+  const owner = scope();
+  if (
+    owner &&
+    /^\/(?:auth\/(?:me|logout|2fa\/(?!lost\/(?:request|confirm))|unlock|verify-email|device-reset|password)|recovery-code)/.test(
+      path,
+    )
+  ) {
+    headers = { 'X-DC-User': owner, ...headers };
+  }
   let response: Response;
   let raw: string;
   try {
@@ -39,6 +57,7 @@ async function request<T>(
   } catch {
     throw new NetworkError();
   }
+  if (before !== generation) throw new ApiError(401, 'unauthorized');
   let value: unknown;
   try {
     value = raw ? JSON.parse(raw) : undefined;

@@ -18,8 +18,17 @@ it('locks after the configured inactivity interval and resets on activity', () =
 });
 it('broadcasts lock across connections', async () => {
   const cb = vi.fn();
-  const off = onRemoteLock(cb);
+  const off = onRemoteLock(cb, 'another');
   broadcastLock();
   await vi.waitFor(() => expect(cb).toHaveBeenCalledOnce());
   off();
+});
+
+it('does not receive its own lock', async () => {
+  const cb = vi.fn();
+  const off = onRemoteLock(cb);
+  broadcastLock();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  off();
+  expect(cb).not.toHaveBeenCalled();
 });

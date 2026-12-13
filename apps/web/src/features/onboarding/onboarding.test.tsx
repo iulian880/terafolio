@@ -23,6 +23,8 @@ it('requires backup confirmation', async () => {
   const go = screen.getByRole('button', { name: t.common.continue });
   expect(go).toBeDisabled();
   await userEvent.click(screen.getByRole('checkbox'));
+  expect(go).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: t.access.backupFile }));
   expect(go).toBeEnabled();
 });
 it('requires a new kit download and explicit confirmation', async () => {

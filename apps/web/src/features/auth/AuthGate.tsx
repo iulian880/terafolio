@@ -18,8 +18,7 @@ export function AuthGate() {
       return;
     }
     const off = onRemoteLock(() => {
-      if (vault.isUnlocked()) void lock(true);
-      else void boot();
+      void lock(true).then(boot);
     });
     const expired = () => {
       void lock().then(boot);
@@ -33,7 +32,12 @@ export function AuthGate() {
       minutes: () => selectProfile(useEntities.getState()).autoLockMin,
       onIdle: () => {
         if (vault.isUnlocked()) void lock();
-        else window.location.reload();
+        else if (
+          pathname === '/recuperare' ||
+          pathname.startsWith('/inregistrare') ||
+          pathname === '/2fa-pierdut'
+        )
+          window.location.reload();
       },
     });
     return () => {
@@ -42,7 +46,7 @@ export function AuthGate() {
       window.removeEventListener('dc-unauthorized', expired);
       window.removeEventListener('online', online);
     };
-  }, [route, epoch]);
+  }, [route, epoch, pathname]);
   if (!route)
     return (
       <main className="dc-auth-page">

@@ -1,127 +1,100 @@
-import {
-  NavLink,
-  Navigate,
-  Outlet,
-  createBrowserRouter,
-  type RouteObject,
-} from 'react-router';
+import { NavLink, Navigate, Outlet, createBrowserRouter, type RouteObject } from 'react-router';
 import { AppShell } from './shell/AppShell';
+import { useMediaQuery } from './shell/useMediaQuery';
+import { SyncIndicator } from './shell/SyncIndicator';
 import { t } from './text/ro';
-import { Icon } from './ui/Icons';
+import { Banner, Button, Icon } from './ui';
+import { useSaveStatus } from './local/save-queue';
+import { AuthGate } from './features/auth/AuthGate';
+import { LoginScreen } from './features/auth/LoginScreen';
+import { UnlockScreen } from './features/auth/UnlockScreen';
+import { lock, boot } from './features/auth/auth-state';
+import { RegisterScreen } from './features/onboarding/RegisterScreen';
+import { VerifyEmailScreen } from './features/onboarding/VerifyEmailScreen';
+import { Setup2faScreen, ResumeBackup } from './features/onboarding/Setup2faScreen';
+import { KitStep } from './features/onboarding/KitStep';
+import { SetPinScreen } from './features/onboarding/SetPinScreen';
+import { Entry } from './features/forms';
+import { ForgotPasswordScreen } from './features/recovery/ForgotPasswordScreen';
+import { Lost2faScreen } from './features/recovery/Lost2faScreen';
+import { PendingTotpResetBanner } from './features/recovery/PendingTotpResetBanner';
+import { ProfileScreen, usePreferences } from './features/settings/ProfileScreen';
+import { SecurityScreen } from './features/settings/SecurityScreen';
 
-function ShellLayout() {
+function SettingsLayout() {
+  const error = useSaveStatus((s) => s.message);
+  const desktop = useMediaQuery('(min-width: 1024px)');
+  usePreferences();
   return (
-    <AppShell>
-      <Outlet />
+    <AppShell
+      onLockNow={() => void lock()}
+      sidebarExtra={<SyncIndicator />}
+      headerExtra={desktop ? null : <SyncIndicator mobile />}
+      banner={
+        <>
+          {error && <Banner tone="danger">{error}</Banner>}
+          <PendingTotpResetBanner />
+        </>
+      }
+    >
+      <section className="settings">
+        <h1>{t.settings.title}</h1>
+        <nav aria-label={t.settings.title} className="dc-tabs-nav">
+          <NavLink to="/setari/profil" className="dc-tab-link">
+            <Icon name="user" />
+            {t.settings.profileTab}
+          </NavLink>
+          <NavLink to="/setari/securitate" className="dc-tab-link">
+            <Icon name="shield" />
+            {t.settings.securityTab}
+          </NavLink>
+        </nav>
+        <div className="dc-page-card">
+          <Outlet />
+        </div>
+      </section>
     </AppShell>
   );
 }
-
-function SettingsLayout() {
+function Unavailable({ storage = false }: { storage?: boolean }) {
   return (
-    <section>
-      <h1 className="dc-page-title">{t.settings.title}</h1>
-      <p className="dc-page-subtitle">{t.settings.subtitle}</p>
-      <nav aria-label={t.settings.title} className="dc-tabs-nav">
-        <NavLink to="/setari/profil" className="dc-tab-link">
-          <Icon name="user" className="dc-icon-sm" />
-          <span>{t.settings.profileTab}</span>
-        </NavLink>
-        <NavLink to="/setari/securitate" className="dc-tab-link">
-          <Icon name="shield" className="dc-icon-sm" />
-          <span>{t.settings.securityTab}</span>
-        </NavLink>
-      </nav>
-      <div className="dc-page-card">
-        <Outlet />
-      </div>
-    </section>
+    <Entry
+      title={storage ? t.errors.unknown : t.lock.offlineFirstTitle}
+      hint={storage ? t.access.storage : t.access.firstOffline}
+    >
+      <Button onPress={() => void boot()}>{t.common.retry}</Button>
+    </Entry>
   );
 }
-
-function SettingsProfilePlaceholder() {
-  return (
-    <div>
-      <h2>{t.settings.profileTitle}</h2>
-      <p className="dc-page-subtitle">{t.settings.profileDescription}</p>
-    </div>
-  );
-}
-
-function SettingsSecurityPlaceholder() {
-  return (
-    <div>
-      <h2>{t.settings.securityTitle}</h2>
-      <p className="dc-page-subtitle">{t.settings.securityDescription}</p>
-    </div>
-  );
-}
-
-function AuthPlaceholder({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <main className="dc-auth-page">
-      <div className="dc-card">
-        <h1 className="dc-page-title">{title}</h1>
-        <p className="dc-page-subtitle">{subtitle}</p>
-      </div>
-    </main>
-  );
-}
-
 export const routes: RouteObject[] = [
   {
-    path: '/',
-    element: <ShellLayout />,
+    element: <AuthGate />,
     children: [
-      { index: true, element: <Navigate to="/setari/profil" replace /> },
+      { path: 'autentificare', element: <LoginScreen /> },
+      { path: 'inregistrare', element: <RegisterScreen /> },
+      { path: 'inregistrare/verificare', element: <VerifyEmailScreen /> },
+      { path: 'inregistrare/2fa', element: <Setup2faScreen /> },
+      { path: 'inregistrare/coduri', element: <ResumeBackup /> },
+      { path: 'inregistrare/kit-recuperare', element: <KitStep /> },
+      { path: 'inregistrare/pin', element: <SetPinScreen /> },
+      { path: 'deblocare', element: <UnlockScreen /> },
+      { path: 'recuperare', element: <ForgotPasswordScreen /> },
+      { path: '2fa-pierdut', element: <Lost2faScreen /> },
+      { path: 'offline-prima-autentificare', element: <Unavailable /> },
+      { path: 'indisponibil', element: <Unavailable storage /> },
       {
         path: 'setari',
         element: <SettingsLayout />,
         children: [
           { index: true, element: <Navigate to="/setari/profil" replace /> },
-          { path: 'profil', element: <SettingsProfilePlaceholder /> },
-          { path: 'securitate', element: <SettingsSecurityPlaceholder /> },
+          { path: 'profil', element: <ProfileScreen /> },
+          { path: 'securitate', element: <SecurityScreen /> },
         ],
       },
+      { path: '*', element: <Navigate to="/setari/profil" replace /> },
     ],
   },
-  {
-    path: '/autentificare',
-    element: <AuthPlaceholder title={t.auth.loginTitle} subtitle={t.auth.loginSubtitle} />,
-  },
-  {
-    path: '/inregistrare',
-    element: <AuthPlaceholder title={t.auth.registerTitle} subtitle={t.auth.registerSubtitle} />,
-  },
-  {
-    path: '/deblocare',
-    element: <AuthPlaceholder title={t.lock.title} subtitle={t.lock.subtitle} />,
-  },
-  {
-    path: '/recuperare',
-    element: <AuthPlaceholder title={t.recovery.title} subtitle={t.recovery.subtitle} />,
-  },
-  {
-    path: '/2fa-pierdut',
-    element: (
-      <AuthPlaceholder title={t.recovery.lostTotpTitle} subtitle={t.recovery.lostTotpSubtitle} />
-    ),
-  },
-  {
-    path: '/offline-prima-autentificare',
-    element: (
-      <AuthPlaceholder
-        title={t.lock.offlineFirstTitle}
-        subtitle={t.lock.offlineFirstDescription}
-      />
-    ),
-  },
-  {
-    path: '*',
-    element: <Navigate to="/setari/profil" replace />,
-  },
 ];
-
 export function createAppRouter() {
   return createBrowserRouter(routes);
 }

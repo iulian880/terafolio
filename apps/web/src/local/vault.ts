@@ -41,6 +41,25 @@ class Vault {
       dekRaw.fill(0);
       throw Error('expired');
     }
+    if (globalThis.navigator?.locks) {
+      await new Promise<void>((resolve, reject) => {
+        void navigator.locks
+          .request('dc-replica', { mode: 'shared' }, async () => {
+            if (this.epoch !== epoch) {
+              reject(Error('expired'));
+              return;
+            }
+            await new Promise<void>((release) => {
+              const off = this.onLock(() => {
+                off();
+                release();
+              });
+              resolve();
+            });
+          })
+          .catch(reject);
+      });
+    }
     this.deviceId = id;
     this.hlc = createHlc(id);
     this.userId = userId;
