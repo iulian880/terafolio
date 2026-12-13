@@ -398,6 +398,8 @@ describe('Sync API (push, pull, SSE & SyncEvents)', () => {
     } finally {
       await reader.cancel();
     }
+
+    expect(t.events.listenerCount()).toBe(0);
   });
 
   it('events endpoint receives changed on push for same user and not for another user', async () => {
@@ -627,5 +629,39 @@ describe('Sync API (push, pull, SSE & SyncEvents)', () => {
         },
       ],
     });
+  });
+
+  it('concurrent pushes for the same user and record serialize via FOR UPDATE (one ok, one conflict)', async () => {
+    const t = await makeApp();
+    await onboardFull(t, 'sync-concurrent@exemplu.ro');
+
+    const recordId = randomUUID();
+    const env1 = makeEnvelope(40);
+    const env2 = makeEnvelope(56);
+
+    const [res1, res2] = await Promise.all([
+      t.post('/api/sync/push', {
+        changes: [{ id: recordId, baseSeq: 0, envelope: env1, deleted: false }],
+      }),
+      t.post('/api/sync/push', {
+        changes: [{ id: recordId, baseSeq: 0, envelope: env2, deleted: false }],
+      }),
+    ]);
+
+    expect(res1.status).toBe(200);
+    expect(res2.status).toBe(200);
+
+    const p1 = PushResponse.parse(await res1.json());
+    const p2 = PushResponse.parse(await res2.json());
+    const combined = [...p1.results, ...p2.results];
+
+    const oks = combined.filter((r) => r.status === 'ok');
+    const conflicts = combined.filter((r) => r.status === 'conflict');
+
+    expect(oks).toHaveLength(1);
+    expect(oks[0]).toEqual({ id: recordId, status: 'ok', seq: 1 });
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]?.current.seq).toBe(1);
+    expect(conflicts[0]?.current.deleted).toBe(false);
   });
 });

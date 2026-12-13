@@ -94,7 +94,26 @@ export function createSyncRoutes(deps: SyncRouteDeps): Hono<AppEnv> {
 
   router.get('/events', requireSession(deps, 'full'), async (c) => {
     const session = getSession(c);
-    const lastSeq = await getUserLastSeq(deps.db, session.userId);
+
+    let helloSent = false;
+    let pendingSeq: number | null = null;
+    let onLiveEvent: ((seq: number) => void) | null = null;
+
+    const unsubscribe = deps.events.subscribe(session.userId, (seq) => {
+      if (onLiveEvent) {
+        onLiveEvent(seq);
+      } else if (!helloSent) {
+        pendingSeq = pendingSeq === null ? seq : Math.max(pendingSeq, seq);
+      }
+    });
+
+    let lastSeq: number;
+    try {
+      lastSeq = await getUserLastSeq(deps.db, session.userId);
+    } catch (err) {
+      unsubscribe();
+      throw err;
+    }
 
     return streamSSE(c, async (stream) => {
       let cleanedUp = false;
@@ -103,10 +122,37 @@ export function createSyncRoutes(deps: SyncRouteDeps): Hono<AppEnv> {
         resolveDone = resolve;
       });
 
-      let helloSent = false;
-      let pendingSeq: number | null = null;
+      let pingTimer: ReturnType<typeof setInterval> | undefined;
 
-      const unsubscribe = deps.events.subscribe(session.userId, (seq) => {
+      const cleanup = (): void => {
+        if (cleanedUp) {
+          return;
+        }
+        cleanedUp = true;
+        onLiveEvent = null;
+        if (pingTimer !== undefined) {
+          clearInterval(pingTimer);
+          pingTimer = undefined;
+        }
+        unsubscribe();
+        c.req.raw.signal.removeEventListener('abort', cleanup);
+        resolveDone?.();
+      };
+
+      const writeSafe = async (message: { event: string; data: string }): Promise<boolean> => {
+        if (cleanedUp || stream.aborted || stream.closed) {
+          return false;
+        }
+        try {
+          await stream.writeSSE(message);
+          return true;
+        } catch {
+          cleanup();
+          return false;
+        }
+      };
+
+      onLiveEvent = (seq: number) => {
         if (cleanedUp || stream.aborted || stream.closed) {
           return;
         }
@@ -114,58 +160,49 @@ export function createSyncRoutes(deps: SyncRouteDeps): Hono<AppEnv> {
           pendingSeq = pendingSeq === null ? seq : Math.max(pendingSeq, seq);
           return;
         }
-        void stream.writeSSE({
-          event: 'changed',
-          data: String(seq),
-        });
-      });
+        void writeSafe({ event: 'changed', data: String(seq) });
+      };
 
-      const pingTimer = setInterval(() => {
-        if (cleanedUp || stream.aborted || stream.closed) {
-          return;
-        }
-        void stream.writeSSE({
-          event: 'ping',
-          data: '',
-        });
+      pingTimer = setInterval(() => {
+        void writeSafe({ event: 'ping', data: '' });
       }, SSE_PING_INTERVAL_MS);
       pingTimer.unref();
-
-      const cleanup = (): void => {
-        if (cleanedUp) {
-          return;
-        }
-        cleanedUp = true;
-        clearInterval(pingTimer);
-        unsubscribe();
-        c.req.raw.signal.removeEventListener('abort', cleanup);
-        resolveDone?.();
-      };
 
       stream.onAbort(cleanup);
       c.req.raw.signal.addEventListener('abort', cleanup, { once: true });
 
-      if (stream.aborted || c.req.raw.signal.aborted) {
-        cleanup();
-        return;
-      }
+      try {
+        if (stream.aborted || c.req.raw.signal.aborted) {
+          return;
+        }
 
-      await stream.writeSSE({
-        event: 'hello',
-        data: String(lastSeq),
-      });
-      helloSent = true;
-
-      if (pendingSeq !== null && !cleanedUp && !stream.aborted && !stream.closed) {
-        const seqToSend = pendingSeq;
-        pendingSeq = null;
-        await stream.writeSSE({
-          event: 'changed',
-          data: String(seqToSend),
+        const wroteHello = await writeSafe({
+          event: 'hello',
+          data: String(lastSeq),
         });
-      }
+        if (!wroteHello) {
+          return;
+        }
+        helloSent = true;
 
-      await done;
+        if (pendingSeq !== null && pendingSeq > lastSeq) {
+          const seqToSend = pendingSeq;
+          pendingSeq = null;
+          const wrotePending = await writeSafe({
+            event: 'changed',
+            data: String(seqToSend),
+          });
+          if (!wrotePending) {
+            return;
+          }
+        } else {
+          pendingSeq = null;
+        }
+
+        await done;
+      } finally {
+        cleanup();
+      }
     });
   });
 
