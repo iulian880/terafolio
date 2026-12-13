@@ -12,6 +12,8 @@ import { extractSqlState, log } from './log.js';
 import type { Mailer } from './mail/mailer.js';
 import { applySecurityHeaders, securityHeaders } from './security/headers.js';
 import { requireSameOrigin } from './security/origin.js';
+import { SyncEvents } from './sync/events.js';
+import { createSyncRoutes } from './sync/routes.js';
 
 export interface SyncEventsLike {
   publish(userId: string, lastSeq: number): void;
@@ -28,7 +30,7 @@ export type AppDeps = {
   db: Db;
   mailer: Mailer;
   clock: Clock;
-  events: SyncEventsLike;
+  events?: SyncEventsLike;
 };
 
 function isApiPath(path: string): boolean {
@@ -37,6 +39,10 @@ function isApiPath(path: string): boolean {
 
 export function createApp(deps: AppDeps): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
+  const resolvedDeps = {
+    ...deps,
+    events: deps.events ?? new SyncEvents(),
+  };
 
   app.use('*', securityHeaders(deps.config));
 
@@ -61,8 +67,9 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 
   app.get('/api/healthz', (c) => c.json({ ok: true }, 200));
 
-  app.route('/api/auth', createAuthRoutes(deps));
-  app.post('/api/recovery-code/rotate', requireSession(deps, 'full'), handleRecoveryRotate(deps));
+  app.route('/api/auth', createAuthRoutes(resolvedDeps));
+  app.post('/api/recovery-code/rotate', requireSession(resolvedDeps, 'full'), handleRecoveryRotate(resolvedDeps));
+  app.route('/api/sync', createSyncRoutes(resolvedDeps));
 
   app.onError((err, c) => {
     let res: Response;

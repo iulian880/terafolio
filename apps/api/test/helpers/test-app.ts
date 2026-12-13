@@ -1,12 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import type { Hono } from 'hono';
 import type pg from 'pg';
-import { createApp, noopSyncEvents } from '../../src/app.js';
+import { createApp } from '../../src/app.js';
 import { type AppEnv, requireSession } from '../../src/auth/session.js';
 import type { Clock } from '../../src/clock.js';
 import type { Config } from '../../src/config.js';
 import { createDb, type Db } from '../../src/db/client.js';
 import { MemoryMailer } from '../../src/mail/mailer.js';
+import { SyncEvents } from '../../src/sync/events.js';
 import { requireEnv, truncateAll } from './db.js';
 
 export type TestClock = Clock & {
@@ -22,6 +23,7 @@ export type TestApp = {
   pool: pg.Pool;
   mailer: MemoryMailer;
   clock: TestClock;
+  events: SyncEvents;
   post(path: string, body?: unknown, headers?: RequestHeaders): Promise<Response>;
   get(path: string, headers?: RequestHeaders): Promise<Response>;
   delete(path: string, body?: unknown, headers?: RequestHeaders): Promise<Response>;
@@ -154,12 +156,13 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
     webDist: '',
   };
 
+  const events = new SyncEvents();
   const deps = {
     config,
     db,
     mailer,
     clock,
-    events: noopSyncEvents,
+    events,
   };
   const app = createApp(deps);
   app.get('/api/__test/full', requireSession(deps, 'full'), (c) => c.json({ ok: true }));
@@ -218,6 +221,7 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
       pool,
       mailer,
       clock,
+      events,
       post: (path, body, headers) => sendRequest('POST', path, body, headers),
       get: (path, headers) => sendRequest('GET', path, undefined, headers),
       delete: (path, body, headers) => sendRequest('DELETE', path, body, headers),
