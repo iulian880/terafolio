@@ -1,0 +1,147 @@
+import type { Envelope, KdfParams } from '@dc/shared';
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  check,
+  customType,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+export const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return 'bytea';
+  },
+});
+
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+  authHash: text('auth_hash').notNull(),
+  kdfSalt: bytea('kdf_salt').notNull(),
+  kdfParams: jsonb('kdf_params').$type<KdfParams>().notNull(),
+  wrappedDekPassword: jsonb('wrapped_dek_password').$type<Envelope>().notNull(),
+  wrappedDekRecovery: jsonb('wrapped_dek_recovery').$type<Envelope>(),
+  recoverySalt: bytea('recovery_salt'),
+  recoverySetAt: timestamp('recovery_set_at', { withTimezone: true }),
+  keyVersion: smallint('key_version').notNull().default(1),
+  dekProofHash: bytea('dek_proof_hash').notNull(),
+  totpSecretEnc: bytea('totp_secret_enc'),
+  totpPendingEnc: bytea('totp_pending_enc'),
+  totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+  totpLastCounter: bigint('totp_last_counter', { mode: 'number' }),
+  lastSeq: bigint('last_seq', { mode: 'number' }).notNull().default(0),
+  storageBytes: bigint('storage_bytes', { mode: 'number' }).notNull().default(0),
+  disabledAt: timestamp('disabled_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const totpBackupCodes = pgTable('totp_backup_codes', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  codeHash: bytea('code_hash').notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+});
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: bytea('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    stage: text('stage').$type<'onboarding' | 'full'>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+    idleExpiresAt: timestamp('idle_expires_at', { withTimezone: true }).notNull(),
+    absoluteExpiresAt: timestamp('absolute_expires_at', { withTimezone: true }).notNull(),
+    ipTrunc: text('ip_trunc').notNull(),
+    userAgent: text('user_agent').notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (table) => [check('sessions_stage_check', sql`${table.stage} in ('onboarding', 'full')`)],
+);
+
+export const emailCodes = pgTable(
+  'email_codes',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: text('purpose')
+      .$type<'verify' | 'recovery' | 'device_reset' | 'totp_lost'>()
+      .notNull(),
+    codeHash: bytea('code_hash').notNull(),
+    attempts: smallint('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    requestId: uuid('request_id'),
+  },
+  (table) => [
+    check(
+      'email_codes_purpose_check',
+      sql`${table.purpose} in ('verify', 'recovery', 'device_reset', 'totp_lost')`,
+    ),
+  ],
+);
+
+export const records = pgTable(
+  'records',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    id: uuid('id').notNull(),
+    seq: bigint('seq', { mode: 'number' }).notNull(),
+    envelope: jsonb('envelope').$type<Envelope | null>(),
+    deleted: boolean('deleted').notNull().default(false),
+    size: integer('size').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
+    index('records_user_seq_idx').on(table.userId, table.seq),
+  ],
+);
+
+export const auditEvents = pgTable('audit_events', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  type: text('type').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  ipTrunc: text('ip_trunc').notNull(),
+  userAgent: text('user_agent').notNull(),
+});
+
+export const totpResetRequests = pgTable('totp_reset_requests', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  requestedAt: timestamp('requested_at', { withTimezone: true }).notNull(),
+  effectiveAt: timestamp('effective_at', { withTimezone: true }).notNull(),
+  cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+});
+
+export const rateLimits = pgTable('rate_limits', {
+  key: text('key').primaryKey(),
+  windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
+  count: integer('count').notNull(),
+});
