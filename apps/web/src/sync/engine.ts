@@ -12,6 +12,7 @@ import {
   type SessionRecord,
 } from '../local/entities';
 import { saveQueue, setSyncKick } from '../local/save-queue';
+import { reconcileProvisionals } from '../local/numbering';
 import { t } from '../text/ro';
 import { merge3 } from './merge';
 import { useSyncStatus } from './status';
@@ -74,6 +75,7 @@ export class SyncEngine {
   private timer?: ReturnType<typeof setTimeout>;
   private cleanup?: () => void;
   private refreshVersion = 0;
+  private refreshSettled: Promise<void> = Promise.resolve();
   private displayed = new Map<string, string | null>();
 
   constructor(private readonly deps: Dependencies) {
@@ -195,7 +197,21 @@ export class SyncEngine {
     return this.owned('r', () => this.deps.localDb.records.toArray());
   }
 
-  private async refresh(rows: RecordRow[]) {
+  private refresh(rows: RecordRow[]): Promise<void> {
+    const work = this.doRefresh(rows);
+    this.refreshSettled = work.catch(() => {});
+    return work;
+  }
+
+  private async awaitLatestRefresh(): Promise<void> {
+    for (;;) {
+      const current = this.refreshSettled;
+      await current;
+      if (current === this.refreshSettled) return;
+    }
+  }
+
+  private async doRefresh(rows: RecordRow[]) {
     const version = ++this.refreshVersion;
     const { entities, vault, localDb: db } = this.deps;
     const previous = entities.getState().records;
@@ -255,12 +271,76 @@ export class SyncEngine {
         if (!page.hasMore) break;
         since = page.lastSeq;
       }
+      if (this.active()) {
+        await this.refresh(await this.readReplica());
+        await this.awaitLatestRefresh();
+      }
+      if (this.active()) await this.reconcile(headers);
       const dirty = await this.owned('r', () => db.records.where('dirty').equals(1).toArray());
       for (let i = 0; i < dirty.length; i += 200) await this.push(dirty.slice(i, i + 200));
     } finally {
       if (this.active()) await this.refresh(await this.readReplica());
     }
     if (this.active()) useSyncStatus.setState({ state: 'idle', lastSyncAt: Date.now() });
+  }
+
+  private async reconcile(headers: Record<string, string>) {
+    if (this.deps.entities === useEntities && this.deps.localDb === localDb) {
+      await reconcileProvisionals(this.deps.api, headers, {
+        isActive: () => this.active(),
+      });
+      return;
+    }
+    const touched = new Set<string>();
+    const { entities, hlc, vault, localDb: db } = this.deps;
+    await reconcileProvisionals(this.deps.api, headers, {
+      isActive: () => this.active(),
+      getState: () => entities.getState(),
+      put: (kind, id, patch) => {
+        const prev = entities.getState().records.get(id);
+        if (!prev || prev.kind !== kind) return;
+        const prevData = prev.data as Record<string, unknown>;
+        const nextData: Record<string, unknown> = { ...prevData };
+        const fields = { ...prev.fields };
+        for (const [key, value] of Object.entries(patch as Record<string, unknown>)) {
+          if (value === undefined) continue;
+          if (prevData[key] !== value) fields[key] = hlc.tick();
+          nextData[key] = value;
+        }
+        const record = {
+          ...prev,
+          data: nextData,
+          fields,
+          updatedAt: Date.now(),
+        } as Payload;
+        const records = new Map(entities.getState().records);
+        records.set(id, record);
+        entities.setState({ records });
+        touched.add(id);
+      },
+      flush: async () => {
+        for (const id of touched) {
+          if (!this.active()) return;
+          const record = entities.getState().records.get(id);
+          if (!record) continue;
+          const env = await vault.encrypt(id, record);
+          await this.owned('rw', async () => {
+            const prev = await db.records.get(id);
+            await db.records.put({
+              id,
+              seq: prev?.seq ?? 0,
+              dirty: 1,
+              env,
+              deleted: !!record.deletedHlc,
+              baseEnv: prev?.dirty ? prev.baseEnv : (prev?.env ?? null),
+              baseSeq: prev?.dirty ? prev.baseSeq : (prev?.seq ?? 0),
+              baseDeleted: prev?.dirty ? prev.baseDeleted : (prev?.deleted ?? false),
+            });
+          });
+        }
+        touched.clear();
+      },
+    });
   }
 
   private async accept(remote: PullRecord) {
