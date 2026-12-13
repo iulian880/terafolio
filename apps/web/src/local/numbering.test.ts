@@ -257,6 +257,7 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
     expect(selectSession(useEntities.getState(), sFirstId)?.data).toMatchObject({
       clientLabel: '#003 · AA',
       protocolNo: 5,
+      allocationId: expect.any(String),
       protocolProvisional: false,
     });
     expect(selectSession(useEntities.getState(), sSecondId)?.data).toMatchObject({
@@ -382,18 +383,107 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
     expect((await localDb.records.get(sessionId))?.dirty).toBe(0);
   });
 
+  function attachSync() {
+    const engine = new SyncEngine({
+      api: server,
+      localDb,
+      vault,
+      entities: useEntities,
+      hlc: vault.hlc,
+    });
+    engines.push(engine);
+    vi.spyOn(saveQueue, 'syncNow').mockImplementation(() => engine.syncNow());
+    return engine;
+  }
+
+  it('does not release on failed local persistence', async () => {
+    const id = await createSessionRecord(
+      await createClientRecord(makeClientInput(), server),
+      undefined,
+      server,
+    );
+    await saveQueue.flush();
+    vi.spyOn(localDb.records, 'put').mockRejectedValueOnce(Error('quota'));
+    const post = vi.spyOn(server, 'post');
+    await expect(closeOrDiscardSession(id, server)).rejects.toThrow('pending');
+    expect(post).not.toHaveBeenCalled();
+    expect((await localDb.records.get(id))?.deleted).toBe(false);
+  });
+
+  it('keeps remote notes and the allocation when an empty draft closes concurrently', async () => {
+    const engine = attachSync();
+    const id = await createSessionRecord(
+      await createClientRecord(makeClientInput(), server),
+      undefined,
+      server,
+    );
+    await saveQueue.flush();
+    await engine.syncNow();
+    const session = must(selectSession(useEntities.getState(), id));
+    const edited = {
+      ...session,
+      fields: { ...session.fields, q1: vault.hlc.tick() },
+      data: { ...session.data, q1: 'Notă' },
+    };
+    server.records.set(id, {
+      id,
+      seq: ++server.lastSeq,
+      deleted: false,
+      envelope: await vault.encrypt(id, edited),
+    });
+    expect(await closeOrDiscardSession(id, server)).toBe('saved');
+    expect(selectSession(useEntities.getState(), id)?.data.q1).toBe('Notă');
+    expect(server.counters.get('alice:protocol')).toBe(1);
+  });
+
+  it('keeps offline notes after a concurrent tombstone and reconciles before retrying push', async () => {
+    const engine = attachSync();
+    const id = await createSessionRecord(
+      await createClientRecord(makeClientInput(), server),
+      undefined,
+      server,
+    );
+    await saveQueue.flush();
+    await engine.syncNow();
+    const original = must(selectSession(useEntities.getState(), id)).data.allocationId;
+    useEntities.getState().put('session', id, { q3: 'Offline' });
+    await saveQueue.flush();
+    server.beforePush = async () => {
+      server.beforePush = undefined;
+      server.records.set(id, { id, seq: ++server.lastSeq, deleted: true, envelope: null });
+    };
+    await engine.syncNow();
+    expect(server.records.get(id)?.deleted).toBe(true);
+    expect(selectSession(useEntities.getState(), id)?.data).toMatchObject({
+      q3: 'Offline',
+      protocolProvisional: true,
+    });
+    await engine.syncNow();
+    const restored = await vault.decrypt(id, must(server.records.get(id)?.envelope));
+    expect(restored.data).toMatchObject({
+      q3: 'Offline',
+      protocolNo: 2,
+      protocolProvisional: false,
+      allocationId: expect.any(String),
+    });
+    expect(restored.data).not.toMatchObject({ allocationId: original });
+  });
+
   it('closeOrDiscardSession handles empty draft + release, non-empty draft, finalized, offline provisional, and NetworkError on release', async () => {
     const clientId = await createClientRecord(makeClientInput({ code: 'CD' }), server);
 
     // 1. Empty in_lucru online -> discarded + protocol counter released
     const s1Id = await createSessionRecord(clientId, undefined, server);
     expect(selectSession(useEntities.getState(), s1Id)?.data.protocolNo).toBe(1);
+    const engine = attachSync();
+    await saveQueue.flush();
+    await engine.syncNow();
     const postSpy = vi.spyOn(server, 'post');
     expect(await closeOrDiscardSession(s1Id, server)).toBe('discarded');
     expect(selectSession(useEntities.getState(), s1Id)).toBeUndefined();
     expect(postSpy).toHaveBeenCalledWith(
       '/counters/protocol/release',
-      { value: 1 },
+      { value: 1, allocationId: expect.any(String) },
       expect.anything(),
       { 'X-DC-User': 'alice' },
     );

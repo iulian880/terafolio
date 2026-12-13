@@ -30,6 +30,7 @@ export const SessionDataSchema = z.object({
   clientId: z.string().uuid(),
   protocolNo: z.number().int().min(1),
   protocolProvisional: z.boolean(),
+  allocationId: z.string().uuid().optional(),
   sessionNo: z.number().int().min(1),
   date: IsoDateSchema,
   durationMin: z.number().int().min(10).max(240),

@@ -1,5 +1,11 @@
 import Dexie, { liveQuery } from 'dexie';
-import { LONG_TEXT_FIELDS, PullResponse, PushResponse, type PullRecord } from '@dc/shared';
+import {
+  isSessionEmpty,
+  LONG_TEXT_FIELDS,
+  PullResponse,
+  PushResponse,
+  type PullRecord,
+} from '@dc/shared';
 import type { StoreApi } from 'zustand';
 import { api, ApiError, NetworkError } from '../api/client';
 import { localDb, type RecordRow } from '../local/db';
@@ -11,7 +17,7 @@ import {
   type ProfileRecord,
   type SessionRecord,
 } from '../local/entities';
-import { saveQueue, setSyncKick } from '../local/save-queue';
+import { provisionalAfterDeletion, saveQueue, setSyncKick } from '../local/save-queue';
 import { reconcileProvisionals } from '../local/numbering';
 import { t } from '../text/ro';
 import { merge3 } from './merge';
@@ -28,12 +34,7 @@ interface Dependencies {
   hlc: typeof vault.hlc;
 }
 
-function mergePayload(
-  base: Payload | null,
-  local: Payload,
-  remote: Payload,
-  now: number,
-): Payload {
+function mergePayload(base: Payload | null, local: Payload, remote: Payload, now: number): Payload {
   if (local.kind !== remote.kind) throw Error('kind mismatch');
   switch (local.kind) {
     case 'profile':
@@ -106,9 +107,12 @@ export class SyncEngine {
     const interval = setInterval(run, 60000);
     globalThis.window?.addEventListener('focus', run);
     globalThis.window?.addEventListener('online', run);
-    setSyncKick(() => {
-      if (!this.reconciling) this.syncSoon();
-    });
+    setSyncKick(
+      () => {
+        if (!this.reconciling) this.syncSoon();
+      },
+      () => this.syncNow(),
+    );
     // IndexedDB is shared. Other tabs can advance the cursor without this
     // tab ever receiving those records in its own pull.
     const subscription = liveQuery(() => this.readReplica()).subscribe({
@@ -389,9 +393,26 @@ export class SyncEngine {
       if (incoming && env) {
         const local = await Dexie.waitFor(vault.decrypt(id, env));
         const base = row.baseEnv ? await Dexie.waitFor(vault.decrypt(id, row.baseEnv)) : null;
-        const merged = mergePayload(base, local, incoming, Date.now());
+        let merged = mergePayload(base, local, incoming, Date.now());
+        if (
+          local.kind === 'session' &&
+          local.deletedHlc &&
+          isSessionEmpty(local.data) &&
+          incoming.kind === 'session' &&
+          (!isSessionEmpty(incoming.data) ||
+            incoming.conflicts.length ||
+            incoming.data.status === 'finalizata')
+        ) {
+          merged = incoming;
+        }
         env = await Dexie.waitFor(vault.encrypt(id, merged));
         removed = !!merged.deletedHlc;
+      } else if (deleted && env && !removed) {
+        const local = await Dexie.waitFor(vault.decrypt(id, env));
+        if (local.kind === 'session') {
+          const provisional = provisionalAfterDeletion(local, this.deps.hlc.tick());
+          env = await Dexie.waitFor(vault.encrypt(id, provisional));
+        }
       }
       await db.records.put({
         ...row,
@@ -409,6 +430,20 @@ export class SyncEngine {
     const { api, localDb: db } = this.deps;
     for (let round = 0; round < 3; round++) {
       if (!this.active()) return;
+      // A save may resurrect a session after the reconciliation snapshot.
+      const ready: RecordRow[] = [];
+      for (const row of batch) {
+        if (row.baseDeleted && !row.deleted && row.env) {
+          const record = await this.deps.vault.decrypt(row.id, row.env);
+          if (record.kind === 'session' && record.data.protocolProvisional) {
+            this.syncSoon();
+            continue;
+          }
+        }
+        ready.push(row);
+      }
+      batch = ready;
+      if (!batch.length || !this.active()) return;
       const changes = batch.map(({ id, baseSeq, env, deleted }) => ({
         id,
         baseSeq,

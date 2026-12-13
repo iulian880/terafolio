@@ -75,7 +75,10 @@ describe('Counters API & Postgres RLS', () => {
     // Utilizatorul B are propriile sale contoare independente
     const bProtocolRes = await tB.post('/api/counters/protocol/next');
     expect(bProtocolRes.status).toBe(200);
-    expect(CounterNextResponse.parse(await bProtocolRes.json())).toEqual({ value: 1 });
+    expect(CounterNextResponse.parse(await bProtocolRes.json())).toMatchObject({
+      value: 1,
+      allocationId: expect.any(String),
+    });
 
     const bClientRes = await tB.post('/api/counters/client/next');
     expect(bClientRes.status).toBe(200);
@@ -116,7 +119,7 @@ describe('Counters API & Postgres RLS', () => {
 
       // User A vede propriul rând, user B vede 0 rânduri, fără withUser întoarce 0 rânduri
       expect(await withUser(appConn.db, userA, (tx) => tx.select().from(counters))).toEqual([
-        { userId: userA, name: 'protocol', value: 5 },
+        { userId: userA, name: 'protocol', value: 5, allocationId: null },
       ]);
       expect(await withUser(appConn.db, userB, (tx) => tx.select().from(counters))).toEqual([]);
       expect(await appConn.db.select().from(counters)).toEqual([]);
@@ -156,9 +159,10 @@ describe('Counters API & Postgres RLS', () => {
     await onboardFull(tB, 'counters-iso-b@exemplu.ro');
 
     const nextA = await tA.post('/api/counters/protocol/next');
-    expect(CounterNextResponse.parse(await nextA.json())).toEqual({ value: 1 });
+    const grant = CounterNextResponse.parse(await nextA.json());
+    expect(grant.value).toBe(1);
 
-    const releaseByB = await tB.post('/api/counters/protocol/release', { value: 1 });
+    const releaseByB = await tB.post('/api/counters/protocol/release', grant);
     expect(releaseByB.status).toBe(200);
     expect(CounterReleaseResponse.parse(await releaseByB.json())).toEqual({
       released: false,
@@ -167,7 +171,7 @@ describe('Counters API & Postgres RLS', () => {
 
     // Contorul lui A rămâne la 1, deci următorul next pentru A este 2
     const nextA2 = await tA.post('/api/counters/protocol/next');
-    expect(CounterNextResponse.parse(await nextA2.json())).toEqual({ value: 2 });
+    expect(CounterNextResponse.parse(await nextA2.json())).toMatchObject({ value: 2 });
   });
 
   it('10 cereri concurente POST /api/counters/protocol/next întorc exact 1..10 fără duplicate', async () => {
@@ -192,38 +196,23 @@ describe('Counters API & Postgres RLS', () => {
     const t = await makeApp();
     await onboardFull(t, 'counters-release-latest@exemplu.ro');
 
-    expect(
-      CounterNextResponse.parse(await (await t.post('/api/counters/protocol/next')).json()),
-    ).toEqual({ value: 1 });
-    expect(
-      CounterNextResponse.parse(await (await t.post('/api/counters/protocol/next')).json()),
-    ).toEqual({ value: 2 });
-
-    const releaseRes = await t.post('/api/counters/protocol/release', { value: 2 });
-    expect(releaseRes.status).toBe(200);
-    expect(CounterReleaseResponse.parse(await releaseRes.json())).toEqual({
-      released: true,
-      value: 1,
-    });
-
-    const nextAfterRelease = await t.post('/api/counters/protocol/next');
-    expect(nextAfterRelease.status).toBe(200);
-    expect(CounterNextResponse.parse(await nextAfterRelease.json())).toEqual({ value: 2 });
-
-    // Eliberare de la 1 la 0
-    expect(
+    const next = async () =>
+      CounterNextResponse.parse(await (await t.post('/api/counters/protocol/next')).json());
+    const release = async (grant: CounterNextResponse) =>
       CounterReleaseResponse.parse(
-        await (await t.post('/api/counters/protocol/release', { value: 2 })).json(),
-      ),
-    ).toEqual({ released: true, value: 1 });
-    expect(
-      CounterReleaseResponse.parse(
-        await (await t.post('/api/counters/protocol/release', { value: 1 })).json(),
-      ),
-    ).toEqual({ released: true, value: 0 });
-    expect(
-      CounterNextResponse.parse(await (await t.post('/api/counters/protocol/next')).json()),
-    ).toEqual({ value: 1 });
+        await (await t.post('/api/counters/protocol/release', grant)).json(),
+      );
+    const first = await next();
+    expect(first).toEqual({ value: 1, allocationId: expect.any(String) });
+    expect(await release(first)).toEqual({ released: true, value: 0 });
+    const replacement = await next();
+    expect(replacement.value).toBe(1);
+    expect(replacement.allocationId).not.toBe(first.allocationId);
+    expect(await release(first)).toEqual({ released: false, value: 1 });
+    const second = await next();
+    expect(second.value).toBe(2);
+    expect(await release(second)).toEqual({ released: true, value: 1 });
+    expect(await release(replacement)).toEqual({ released: false, value: 1 });
   });
 
   it('POST /api/counters/protocol/release pe un număr mai vechi nu modifică contorul', async () => {
@@ -231,7 +220,10 @@ describe('Counters API & Postgres RLS', () => {
     await onboardFull(t, 'counters-release-older@exemplu.ro');
 
     // Eliberare când contorul nu există încă → { released: false, value: 0 }
-    const emptyRelease = await t.post('/api/counters/protocol/release', { value: 1 });
+    const emptyRelease = await t.post('/api/counters/protocol/release', {
+      value: 1,
+      allocationId: randomUUID(),
+    });
     expect(emptyRelease.status).toBe(200);
     expect(CounterReleaseResponse.parse(await emptyRelease.json())).toEqual({
       released: false,
@@ -239,10 +231,12 @@ describe('Counters API & Postgres RLS', () => {
     });
 
     await t.post('/api/counters/protocol/next'); // 1
-    await t.post('/api/counters/protocol/next'); // 2
+    const older = CounterNextResponse.parse(
+      await (await t.post('/api/counters/protocol/next')).json(),
+    );
     await t.post('/api/counters/protocol/next'); // 3
 
-    const olderRelease = await t.post('/api/counters/protocol/release', { value: 2 });
+    const olderRelease = await t.post('/api/counters/protocol/release', older);
     expect(olderRelease.status).toBe(200);
     expect(CounterReleaseResponse.parse(await olderRelease.json())).toEqual({
       released: false,
@@ -252,7 +246,7 @@ describe('Counters API & Postgres RLS', () => {
     // Următorul next este 4 (contorul nu a fost modificat)
     const nextRes = await t.post('/api/counters/protocol/next');
     expect(nextRes.status).toBe(200);
-    expect(CounterNextResponse.parse(await nextRes.json())).toEqual({ value: 4 });
+    expect(CounterNextResponse.parse(await nextRes.json())).toMatchObject({ value: 4 });
   });
 
   it('POST /api/counters/client/release → 404 not_found și POST /api/counters/unknown/next → 400 invalid_input', async () => {

@@ -22,6 +22,7 @@ import {
   type EntitiesState,
   type SessionRecord,
 } from './entities';
+import { localDb } from './db';
 import { saveQueue } from './save-queue';
 import { vault } from './vault';
 
@@ -135,12 +136,14 @@ export async function createSessionRecord(
   }
 
   let protocolNo: number | null = null;
+  let allocationId: string | undefined;
   let protocolProvisional = true;
 
   if (isOnline()) {
     try {
       const res = await apiClient.post('/counters/protocol/next', {}, CounterNextResponse, headers);
       protocolNo = res.value;
+      allocationId = res.allocationId;
       protocolProvisional = false;
     } catch (err) {
       if (!(err instanceof NetworkError)) throw err;
@@ -171,6 +174,7 @@ export async function createSessionRecord(
   useEntities.getState().create('session', id, {
     clientId,
     protocolNo,
+    ...(allocationId ? { allocationId } : {}),
     protocolProvisional,
     sessionNo,
     date: opts?.date ?? todayIsoDate(),
@@ -230,11 +234,20 @@ export async function closeOrDiscardSession(
     if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
     if (saveQueue.has(sessionId)) throw Error('pending');
 
-    if (!session.data.protocolProvisional && isOnline()) {
+    const { allocationId } = session.data;
+    if (!session.data.protocolProvisional && allocationId && isOnline()) {
+      // A concurrent edit may win during sync. Only return a number once
+      // the tombstone has been acknowledged and is still the local state.
+      await saveQueue.syncNow();
+      const row = await localDb.records.get(sessionId);
+      if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
+      if (saveQueue.has(sessionId)) throw Error('pending');
+      if (!row?.deleted || selectSession(useEntities.getState(), sessionId)) return 'saved';
+      if (row.dirty || !row.seq) return 'discarded';
       try {
         await apiClient.post(
           '/counters/protocol/release',
-          { value: session.data.protocolNo },
+          { value: session.data.protocolNo, allocationId },
           CounterReleaseResponse,
           headers,
         );
@@ -339,7 +352,7 @@ export async function reconcileProvisionals(
 
       for (const session of provisionalSessions) {
         if (!isActive()) return changed;
-        const { value: officialProto } = await apiClient.post(
+        const { value: officialProto, allocationId } = await apiClient.post(
           '/counters/protocol/next',
           {},
           CounterNextResponse,
@@ -349,7 +362,11 @@ export async function reconcileProvisionals(
         const current = selectSession(getState(), session.id);
         if (!current || !current.data.protocolProvisional) continue;
 
-        put('session', current.id, { protocolNo: officialProto, protocolProvisional: false });
+        put('session', current.id, {
+          protocolNo: officialProto,
+          protocolProvisional: false,
+          allocationId,
+        });
         changed = true;
         dirty = true;
       }

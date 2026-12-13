@@ -324,27 +324,23 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
       value: 1,
     });
 
-    expect(await server.post('/counters/protocol/next', {}, CounterNextResponse, alice)).toEqual({
-      value: 1,
-    });
-    expect(await server.post('/counters/protocol/next', {}, CounterNextResponse, alice)).toEqual({
-      value: 2,
-    });
+    const next = () => server.post('/counters/protocol/next', {}, CounterNextResponse, alice);
+    expect((await next()).value).toBe(1);
+    const grant = await next();
+    expect(grant.value).toBe(2);
 
     // Release matching latest protocol counter succeeds
     expect(
-      await server.post('/counters/protocol/release', { value: 2 }, CounterReleaseResponse, alice),
+      await server.post('/counters/protocol/release', grant, CounterReleaseResponse, alice),
     ).toEqual({ released: true, value: 1 });
 
     // Release non-matching value fails without decrementing
     expect(
-      await server.post('/counters/protocol/release', { value: 2 }, CounterReleaseResponse, alice),
+      await server.post('/counters/protocol/release', grant, CounterReleaseResponse, alice),
     ).toEqual({ released: false, value: 1 });
 
     // Next protocol counter reuses 2
-    expect(await server.post('/counters/protocol/next', {}, CounterNextResponse, alice)).toEqual({
-      value: 2,
-    });
+    expect((await next()).value).toBe(2);
   });
 
   it('rebases session edits across tabs preserving union of revisions[] and max editedAfterFinalizeAt', async () => {

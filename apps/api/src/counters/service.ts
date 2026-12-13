@@ -1,9 +1,15 @@
-import type { CounterName } from '@dc/shared';
+import { randomUUID } from 'node:crypto';
+import type { CounterName, CounterNextResponse } from '@dc/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import { type Db, withUser } from '../db/client.js';
 import { counters } from '../db/schema.js';
 
-export async function nextCounter(db: Db, userId: string, name: CounterName): Promise<number> {
+export async function nextCounter(
+  db: Db,
+  userId: string,
+  name: CounterName,
+): Promise<CounterNextResponse> {
+  const allocationId = name === 'protocol' ? randomUUID() : null;
   return withUser(db, userId, async (tx) => {
     const rows = await tx
       .insert(counters)
@@ -11,10 +17,12 @@ export async function nextCounter(db: Db, userId: string, name: CounterName): Pr
         userId,
         name,
         value: 1,
+        allocationId,
       })
       .onConflictDoUpdate({
         target: [counters.userId, counters.name],
         set: {
+          allocationId,
           value: sql`${counters.value} + 1`,
         },
       })
@@ -24,7 +32,7 @@ export async function nextCounter(db: Db, userId: string, name: CounterName): Pr
     if (!row) {
       throw new Error('Interogarea counters nu a returnat niciun rând');
     }
-    return row.value;
+    return allocationId ? { value: row.value, allocationId } : row;
   });
 }
 
@@ -32,15 +40,22 @@ export async function releaseProtocolCounter(
   db: Db,
   userId: string,
   value: number,
+  allocationId: string,
 ): Promise<{ released: boolean; value: number }> {
   return withUser(db, userId, async (tx) => {
     const updated = await tx
       .update(counters)
       .set({
+        allocationId: null,
         value: sql`${counters.value} - 1`,
       })
       .where(
-        and(eq(counters.userId, userId), eq(counters.name, 'protocol'), eq(counters.value, value)),
+        and(
+          eq(counters.userId, userId),
+          eq(counters.name, 'protocol'),
+          eq(counters.value, value),
+          eq(counters.allocationId, allocationId),
+        ),
       )
       .returning({ value: counters.value });
 

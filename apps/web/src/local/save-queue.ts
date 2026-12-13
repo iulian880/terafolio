@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import { localDb } from './db';
 import { vault } from './vault';
-import type { ConflictEntry, Envelope } from '@dc/shared';
+import { isSessionEmpty, type ConflictEntry, type Envelope } from '@dc/shared';
 import { useEntities } from './entities';
-import type { Payload } from './entities';
+import type { Payload, SessionRecord } from './entities';
 import { conflictKey, mergeRevisions } from '../sync/merge';
 import { t } from '../text/ro';
 
@@ -12,7 +12,9 @@ const pending = new Map<string, Payload>();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 let running: Promise<void> | undefined;
 let kick = () => {};
-export const setSyncKick = (fn: () => void) => {
+let syncNow: (() => Promise<void>) | undefined;
+export const setSyncKick = (fn: () => void, sync?: () => Promise<void>) => {
+  syncNow = sync;
   kick = fn;
 };
 export const useSaveStatus = create<{ state: 'ok' | 'error'; message?: string; pending: number }>(
@@ -90,6 +92,17 @@ function rebaseLocal(item: Payload, other: Payload): Payload {
   } as Payload;
 }
 
+// The previous allocation may already belong to another session.
+export function provisionalAfterDeletion(record: SessionRecord, stamp: string): SessionRecord {
+  const data = { ...record.data, protocolProvisional: true };
+  delete data.allocationId;
+  return {
+    ...record,
+    data,
+    fields: { ...record.fields, protocolProvisional: stamp, allocationId: stamp },
+  };
+}
+
 async function write(id: string, item: Payload, epoch: number) {
   const owner = vault.userId;
   if (!owner) throw Error('locked');
@@ -103,6 +116,23 @@ async function write(id: string, item: Payload, epoch: number) {
     if (source?.env) {
       const other = await vault.decrypt(id, source.env, true);
       merged = rebaseLocal(item, other);
+      // A stale tab closing an empty draft must not erase another tab's notes.
+      if (
+        item.kind === 'session' &&
+        item.deletedHlc &&
+        isSessionEmpty(item.data) &&
+        other.kind === 'session' &&
+        !other.deletedHlc &&
+        merged.kind === 'session' &&
+        (!isSessionEmpty(merged.data) ||
+          merged.conflicts.length ||
+          merged.data.status === 'finalizata')
+      ) {
+        merged = { ...merged, deletedHlc: null };
+      }
+    }
+    if (source?.deleted && !merged.deletedHlc && merged.kind === 'session') {
+      merged = provisionalAfterDeletion(merged, vault.hlc.tick());
     }
     const env = merged === item ? snapshot : await vault.encrypt(id, merged);
     const saved = await localDb.transaction('rw', localDb.records, localDb.meta, async () => {
@@ -176,6 +206,7 @@ function flush(only?: string): Promise<void> {
 }
 export const saveQueue = {
   schedule,
+  syncNow: () => syncNow?.(),
   flush,
   entries: () => [...pending.values()],
   has: (id: string) => pending.has(id),

@@ -468,9 +468,15 @@ describe('api/counters', () => {
     expect(CounterNextResponse.safeParse({ value: -1 }).success).toBe(false);
     expect(CounterNextResponse.safeParse({ value: 1.5 }).success).toBe(false);
 
-    expect(CounterReleaseBody.parse({ value: 42 })).toEqual({ value: 42 });
-    expect(CounterReleaseBody.safeParse({ value: 0 }).success).toBe(false);
-    expect(CounterReleaseBody.safeParse({ value: 2.5 }).success).toBe(false);
+    const allocationId = uuid7();
+    expect(CounterReleaseBody.parse({ value: 42, allocationId })).toEqual({
+      value: 42,
+      allocationId,
+    });
+    expect(CounterReleaseBody.safeParse({ value: 42 }).success).toBe(false);
+    expect(CounterReleaseBody.safeParse({ value: 2147483648, allocationId }).success).toBe(false);
+    expect(CounterReleaseBody.safeParse({ value: 0, allocationId }).success).toBe(false);
+    expect(CounterReleaseBody.safeParse({ value: 2.5, allocationId }).success).toBe(false);
 
     expect(CounterReleaseResponse.parse({ released: true, value: 0 })).toEqual({
       released: true,

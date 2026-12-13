@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { FakeServer } from '../../../test/fake-server';
+import { SyncEngine } from '../../sync/engine';
 import { api } from '../../api/client';
 import { localDb, wipeLocal } from '../../local/db';
 import { selectSession, selectSessionsForClient, useEntities } from '../../local/entities';
@@ -116,7 +118,8 @@ it.each(['empty', 'text', 'finalized', 'conflict'])('closes a %s session safely'
   expect(await screen.findByText('Dosar')).toBeVisible();
   if (kind === 'empty') {
     expect(session()).toBeUndefined();
-    expect(vi.mocked(api.post).mock.calls[0]?.[0]).toBe('/counters/protocol/release');
+    // Legacy protocols have no allocation grant.
+    expect(api.post).not.toHaveBeenCalled();
   } else {
     expect(session()).toBeDefined();
     expect(api.post).not.toHaveBeenCalled();
@@ -160,6 +163,31 @@ it('prevents provisional exports', () => {
   expect(screen.getByText(t.pdf.exportAction)).toBeDisabled();
   expect(screen.getByText(p.provisionalExportBlocked)).toBeVisible();
 });
+it('reuses an empty protocol after autosave and an acknowledged deletion', async () => {
+  const server = new FakeServer();
+  vi.mocked(api.post).mockImplementation(server.post.bind(server));
+  id = await createSessionRecord(clientId);
+  const engine = new SyncEngine({
+    api: server,
+    localDb,
+    vault,
+    entities: useEntities,
+    hlc: vault.hlc,
+  });
+  engine.start();
+  try {
+    const user = open();
+    await vi.waitFor(() => expect(saveQueue.has(id)).toBe(false));
+    await user.click(screen.getByText(p.saveAndClose));
+    expect(await screen.findByText('Dosar')).toBeVisible();
+    expect(server.records.get(id)?.deleted).toBe(true);
+    const next = await createSessionRecord(clientId);
+    expect(selectSession(useEntities.getState(), next)?.data.protocolNo).toBe(1);
+  } finally {
+    engine.stop();
+  }
+});
+
 it('does not release an unsaved deletion', async () => {
   vi.spyOn(saveQueue, 'flush').mockResolvedValue();
   const user = open();

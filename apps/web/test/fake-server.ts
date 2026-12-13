@@ -12,6 +12,7 @@ import { NetworkError, type api } from '../src/api/client';
 type Client = typeof api;
 export class FakeServer implements Client {
   records = new Map<string, PullRecord>();
+  grants = new Map<string, string>();
   counters = new Map<string, number>();
   lastSeq = 0;
   pageSize = 500;
@@ -63,13 +64,17 @@ export class FakeServer implements Client {
       const key = this.counterKey(headers, name);
       const value = (this.counters.get(key) ?? 0) + 1;
       this.counters.set(key, value);
-      return schema.parse({ value });
+      if (name === 'client') return schema.parse({ value });
+      const allocationId = crypto.randomUUID();
+      this.grants.set(key, allocationId);
+      return schema.parse({ value, allocationId });
     }
     if (path === '/counters/protocol/release') {
-      const { value } = CounterReleaseBody.parse(body);
+      const { value, allocationId } = CounterReleaseBody.parse(body);
       const key = this.counterKey(headers, 'protocol');
       const current = this.counters.get(key) ?? 0;
-      if (current === value && current > 0) {
+      if (current === value && this.grants.get(key) === allocationId) {
+        this.grants.delete(key);
         const next = current - 1;
         this.counters.set(key, next);
         return schema.parse({ released: true, value: next });

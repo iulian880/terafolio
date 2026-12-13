@@ -156,6 +156,7 @@ export const counters = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').$type<'client' | 'protocol'>().notNull(),
     value: integer('value').notNull().default(0),
+    allocationId: uuid('allocation_id'),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.name] }),

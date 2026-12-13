@@ -37,8 +37,7 @@ export function createCounterRoutes(deps: AppDeps): Hono<AppEnv> {
       throw new HttpError(400, 'invalid_input');
     }
 
-    const value = await nextCounter(deps.db, session.userId, parsedName.data);
-    const body: CounterNextResponse = { value };
+    const body: CounterNextResponse = await nextCounter(deps.db, session.userId, parsedName.data);
     return c.json(body, 200);
   });
 
@@ -62,6 +61,7 @@ export function createCounterRoutes(deps: AppDeps): Hono<AppEnv> {
       deps.db,
       session.userId,
       parsed.value,
+      parsed.allocationId,
     );
     return c.json(result, 200);
   });
