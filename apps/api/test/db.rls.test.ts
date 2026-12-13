@@ -198,7 +198,9 @@ describe('Postgres schema, RLS & case-insensitive email uniqueness', () => {
     );
   });
 
-  it('bootstrapRoles is idempotent', async () => {
+  it('bootstrapRoles is idempotent and rejects empty or NUL passwords', async () => {
     await expect(bootstrapRoles(adminUrl, 'dc_app_test_password')).resolves.toBeUndefined();
+    await expect(bootstrapRoles(adminUrl, '')).rejects.toThrow(/nevidă/);
+    await expect(bootstrapRoles(adminUrl, 'bad\0pass')).rejects.toThrow(/NUL/);
   });
 });

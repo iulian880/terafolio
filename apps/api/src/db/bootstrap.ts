@@ -5,8 +5,8 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 
 export async function bootstrapRoles(adminUrl: string, appPassword: string): Promise<void> {
-  if (appPassword.includes('\0')) {
-    throw new Error('Parola rolului nu poate conține octeți NUL');
+  if (!appPassword || appPassword.includes('\0')) {
+    throw new Error('Parola rolului trebuie să fie nevidă și să nu conțină octeți NUL');
   }
 
   const client = new pg.Client({ connectionString: adminUrl });
