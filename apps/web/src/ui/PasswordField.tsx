@@ -33,7 +33,7 @@ export function PasswordField({
   ...rest
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
-  const invalid = isInvalid ?? Boolean(errorMessage);
+  const invalid = isInvalid ?? (errorMessage ? true : undefined);
   const classes = className ? `dc-field ${className}` : 'dc-field';
 
   return (
@@ -62,7 +62,7 @@ export function PasswordField({
           {description}
         </Text>
       ) : null}
-      {errorMessage ? <FieldError className="dc-field-error">{errorMessage}</FieldError> : null}
+      <FieldError className="dc-field-error">{errorMessage}</FieldError>
     </AriaTextField>
   );
 }

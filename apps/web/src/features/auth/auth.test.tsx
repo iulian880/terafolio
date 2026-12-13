@@ -1,13 +1,36 @@
 import 'fake-indexeddb/auto';
-import { it, expect, vi } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { afterEach, it, expect, vi } from 'vitest';
+import { cleanup, render, screen, act, waitFor } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
-import { decideRoute, unlockPassword } from './auth-state';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import {
+  advance,
+  boot,
+  checkpoint,
+  decideRoute,
+  enter,
+  logout,
+  unlockPassword,
+  useSession,
+} from './auth-state';
+import { AuthGate } from './AuthGate';
+import { PendingTotpResetBanner } from '../recovery/PendingTotpResetBanner';
 import { vault } from '../../local/vault';
-import { api } from '../../api/client';
+import { api, NetworkError } from '../../api/client';
 import { createAccountKeys } from '../../crypto/account';
-import { b64u } from '@dc/shared';
+import { b64u, KDF_DEFAULT, PROFILE_ID, type MeResponse } from '@dc/shared';
 import { localDb, wipeLocal } from '../../local/db';
+import { setPin } from '../../local/pin';
+import { useEntities } from '../../local/entities';
+import { saveQueue } from '../../local/save-queue';
+
+afterEach(async () => {
+  cleanup();
+  await vault.lock();
+  await wipeLocal();
+  useSession.setState({ me: null, route: '', engine: undefined });
+  vi.restoreAllMocks();
+});
 const full = { stage: 'full', userId: 'u1' } as const;
 it.each([
   ['unauthorized', true, 'u1', '/autentificare'],
@@ -50,4 +73,172 @@ it('password after eviction uses unlock without TOTP and restores access, lock c
   expect(screen.queryByText('Ioana Pop')).toBeNull();
   await wipeLocal();
   post.mockRestore();
+});
+
+it('logout wipes IndexedDB records, meta and device tables', async () => {
+  const keys = await createAccountKeys('test-password-1234');
+  await vault.unlock({ userId: keys.userId, dekRaw: keys.dekRaw });
+  await setPin('1234');
+  useEntities.getState().put('profile', PROFILE_ID, { therapistName: 'Ioana Pop' });
+  await saveQueue.flush();
+  await localDb.records.update(PROFILE_ID, { dirty: 0 });
+  expect(await localDb.records.count()).toBe(1);
+  expect(await localDb.meta.count()).toBeGreaterThan(0);
+  expect(await localDb.device.count()).toBe(1);
+
+  vi.spyOn(api, 'post').mockResolvedValue(undefined);
+  await logout();
+
+  expect(vault.isUnlocked()).toBe(false);
+  expect(useSession.getState().route).toBe('/autentificare');
+  expect(await localDb.records.count()).toBe(0);
+  expect(await localDb.meta.count()).toBe(0);
+  expect(await localDb.device.count()).toBe(0);
+
+  // Also tolerates NetworkError on /auth/logout when there are no dirty records
+  await vault.unlock({ userId: keys.userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  await setPin('1234');
+  vi.spyOn(api, 'post').mockRejectedValueOnce(new NetworkError());
+  await logout();
+  expect(vault.isUnlocked()).toBe(false);
+  expect(await localDb.records.count()).toBe(0);
+  expect(await localDb.meta.count()).toBe(0);
+  expect(await localDb.device.count()).toBe(0);
+});
+
+it('never persists plaintext email in localDb.meta after unlock', async () => {
+  const keys = await createAccountKeys('test-password-1234');
+  const me: MeResponse = {
+    userId: keys.userId,
+    kdfSalt: b64u.encode(keys.kdfSalt),
+    kdfParams: keys.kdfParams,
+    email: 'terapeut@example.org',
+    stage: 'full',
+    emailVerified: true,
+    totpEnabled: true,
+    recoverySet: true,
+    pendingTotpReset: null,
+  };
+  vi.spyOn(api, 'post').mockResolvedValue({
+    userId: keys.userId,
+    wrappedDekPassword: keys.wrappedDekPassword,
+  });
+  await unlockPassword(me, 'test-password-1234');
+  expect(await localDb.meta.get('email')).toBeUndefined();
+});
+
+it('routes locked full-stage onboarding user to password unlock first and resumes kit/pin after unlock', async () => {
+  const keys = await createAccountKeys('test-password-1234');
+  const meIncomplete: MeResponse = {
+    userId: keys.userId,
+    kdfSalt: b64u.encode(keys.kdfSalt),
+    kdfParams: keys.kdfParams,
+    email: 'onboarding@example.org',
+    stage: 'full',
+    emailVerified: true,
+    totpEnabled: true,
+    recoverySet: false,
+    pendingTotpReset: null,
+  };
+  expect(
+    decideRoute({
+      online: true,
+      me: meIncomplete,
+      local: { userId: keys.userId, hasPin: false },
+    }),
+  ).toBe('/deblocare?mod=parola');
+
+  vi.spyOn(api, 'get').mockResolvedValue(meIncomplete);
+  vi.spyOn(api, 'post').mockResolvedValue({
+    userId: keys.userId,
+    wrappedDekPassword: keys.wrappedDekPassword,
+  });
+
+  await advance();
+  expect(useSession.getState().route).toBe('/deblocare?mod=parola');
+
+  await unlockPassword(meIncomplete, 'test-password-1234');
+  await advance(true);
+  expect(useSession.getState().route).toBe('/inregistrare/kit-recuperare');
+
+  // If vault locks while on KitStep, route returns to password unlock (not PIN pad)
+  await act(() => vault.lock());
+  expect(useSession.getState().route).toBe('/deblocare?mod=parola');
+});
+
+it('honors backupPending and kitPending checkpoints in decideRoute and boot', async () => {
+  expect(
+    decideRoute({
+      online: true,
+      me: full,
+      local: { userId: 'u1', hasPin: false, backupPending: true },
+    }),
+  ).toBe('/inregistrare/coduri');
+  expect(
+    decideRoute({
+      online: true,
+      me: full,
+      local: { userId: 'u1', hasPin: true, unlocked: true, kitPending: true },
+    }),
+  ).toBe('/inregistrare/kit-recuperare');
+
+  const userId = crypto.randomUUID();
+  const me: MeResponse = {
+    userId,
+    email: 'a@example.org',
+    stage: 'full',
+    emailVerified: true,
+    totpEnabled: true,
+    recoverySet: false,
+    kdfSalt: b64u.encode(new Uint8Array(16)),
+    kdfParams: KDF_DEFAULT,
+    pendingTotpReset: null,
+  };
+  await localDb.meta.put({ key: checkpoint('backup', userId), value: 1 });
+  vi.spyOn(api, 'get').mockResolvedValue(me);
+  await boot();
+  expect(useSession.getState().route).toBe('/inregistrare/coduri');
+
+  // enter() enforces kit-pending checkpoint after unlock
+  await localDb.meta.delete(checkpoint('backup', userId));
+  await localDb.meta.put({ key: checkpoint('kit', userId), value: 1 });
+  await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  await enter();
+  expect(useSession.getState().route).toBe('/inregistrare/kit-recuperare');
+});
+
+it('refreshes me on online reconnect after offline PIN unlock and renders PendingTotpResetBanner', async () => {
+  const userId = crypto.randomUUID();
+  const effectiveAt = '2026-12-20T08:30:00Z';
+  const meWithReset: MeResponse = {
+    userId,
+    email: 'a@example.org',
+    stage: 'full',
+    emailVerified: true,
+    totpEnabled: true,
+    recoverySet: true,
+    kdfSalt: b64u.encode(new Uint8Array(16)),
+    kdfParams: KDF_DEFAULT,
+    pendingTotpReset: { effectiveAt },
+  };
+  await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  useSession.setState({ me: null, route: '/setari/profil', epoch: vault.epoch });
+  vi.spyOn(api, 'get').mockResolvedValue(meWithReset);
+
+  render(
+    <MemoryRouter initialEntries={['/setari/profil']}>
+      <Routes>
+        <Route element={<AuthGate />}>
+          <Route path="/setari/profil" element={<PendingTotpResetBanner />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  expect(screen.queryByText(/20\.12\.2026, 10:30/)).toBeNull();
+  act(() => {
+    window.dispatchEvent(new Event('online'));
+  });
+  expect(await screen.findByText(/20\.12\.2026, 10:30/)).toBeVisible();
+  await waitFor(() => expect(useSession.getState().me?.pendingTotpReset).not.toBeNull());
 });

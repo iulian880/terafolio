@@ -18,7 +18,7 @@ const child = fork(resolve('../api/dist/main.js'), [], {
     ...db.env,
     PATH: process.env.PATH,
     SYSTEMROOT: process.env.SYSTEMROOT,
-    NODE_ENV: 'production',
+    NODE_ENV: 'test',
     PORT: '8787',
     PUBLIC_ORIGIN: 'http://localhost:8787',
     WEB_DIST: resolve('../web/dist'),

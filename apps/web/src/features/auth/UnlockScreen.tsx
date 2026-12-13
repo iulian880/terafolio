@@ -1,19 +1,30 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { t } from '../../text/ro';
 import { PasswordField, Button } from '../../ui';
 import { useSession, unlockPassword, advance, enter, refreshMe } from './auth-state';
-import { unlockWithPin } from '../../local/pin';
+import { hasPin, unlockWithPin } from '../../local/pin';
 import { PinPad } from './PinPad';
 import { Entry, Form, useAction, useCountdown, FormError } from '../forms';
 export function UnlockScreen() {
   const { me, route } = useSession();
-  const [password, setPassword] = useState(route.includes('parola'));
+  const [password, setPassword] = useState(false);
+  const showPassword = password || route.includes('parola');
   const [value, setValue] = useState('');
   const timer = useCountdown(),
     action = useAction();
+  useEffect(() => {
+    if (showPassword) return;
+    let live = true;
+    void hasPin(me?.userId).then((ok) => {
+      if (live && !ok) setPassword(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [showPassword, me?.userId]);
   async function unlock() {
-    if (password) {
+    if (showPassword) {
       if (!navigator.onLine) throw new FormError(t.access.offlinePassword);
       await unlockPassword(await refreshMe(), value);
       await advance(true);
@@ -34,8 +45,8 @@ export function UnlockScreen() {
     await enter();
   }
   return (
-    <Entry title={t.lock.title} hint={password ? me?.email : t.lock.subtitle}>
-      {password ? (
+    <Entry title={t.lock.title} hint={showPassword ? me?.email : t.lock.subtitle}>
+      {showPassword ? (
         <Form action={action} submit={unlock} label={t.lock.unlockButton}>
           <PasswordField
             key="password"
@@ -66,7 +77,7 @@ export function UnlockScreen() {
         </div>
       )}
       <div className="entry-links">
-        {!password && (
+        {!showPassword && (
           <Button
             variant="ghost"
             onPress={() => {

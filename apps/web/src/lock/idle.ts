@@ -3,11 +3,13 @@ export function startIdleLock({
   onIdle,
   now = Date.now,
   target = window,
+  doc = globalThis.document,
 }: {
   minutes: () => number;
   onIdle: () => void;
   now?: () => number;
   target?: EventTarget;
+  doc?: Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'>;
 }) {
   let last = now(),
     done = false;
@@ -21,16 +23,21 @@ export function startIdleLock({
     check();
     last = now();
   };
+  const onVisibility = () => {
+    if (doc?.visibilityState === 'visible') check();
+  };
   const events = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'];
   for (const event of events)
     target.addEventListener(event, activity, { capture: true, passive: true });
   target.addEventListener('focus', check);
   target.addEventListener('pageshow', check);
+  doc?.addEventListener('visibilitychange', onVisibility);
   const timer = setInterval(check, 5000);
   return () => {
     clearInterval(timer);
     for (const event of events) target.removeEventListener(event, activity, true);
     target.removeEventListener('focus', check);
     target.removeEventListener('pageshow', check);
+    doc?.removeEventListener('visibilitychange', onVisibility);
   };
 }

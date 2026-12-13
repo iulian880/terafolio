@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Navigate } from 'react-router';
 import { b64u } from '@dc/shared';
 import { submit } from '../../api/client';
 import { newRecoveryBundle } from '../../crypto/account';
@@ -10,12 +11,18 @@ import { RecoveryKitScreen } from './RecoveryKitScreen';
 export function GenerateKit({
   email,
   onDone,
+  onLockChange,
 }: {
   email: string;
   onDone: () => void | Promise<void>;
+  onLockChange?: (locked: boolean) => void;
 }) {
   const action = useAction();
   const [display, setDisplay] = useState('');
+  useEffect(() => {
+    onLockChange?.(Boolean(display));
+    return () => onLockChange?.(false);
+  }, [display, onLockChange]);
   async function generate() {
     const userId = vault.userId;
     if (!userId) throw Error('locked');
@@ -30,6 +37,9 @@ export function GenerateKit({
         wrappedDekRecovery: bundle.wrappedDekRecovery,
       });
       setDisplay(bundle.display);
+    } catch (e) {
+      await markPending('kit', false).catch(() => {});
+      throw e;
     } finally {
       proof.fill(0);
     }
@@ -52,6 +62,7 @@ export function GenerateKit({
 }
 export function KitStep() {
   const me = useSession((s) => s.me);
+  if (!vault.isUnlocked()) return <Navigate to="/deblocare?mod=parola" replace />;
   return (
     <Entry step={5} title={t.onboarding.recoveryStepTitle}>
       <GenerateKit email={me?.email ?? ''} onDone={() => advance()} />

@@ -19,7 +19,7 @@ import { passwordKeys } from '../../crypto/kdf';
 import { unwrapDek } from '../../crypto/dek';
 import { vault } from '../../local/vault';
 import { localDb, wipeLocal } from '../../local/db';
-import { clearPin, hasPin } from '../../local/pin';
+import { hasPin } from '../../local/pin';
 import { saveQueue, useSaveStatus } from '../../local/save-queue';
 import { loadAll } from '../../local/entities';
 import { createSyncEngine, type SyncEngine } from '../../sync/engine';
@@ -32,14 +32,42 @@ import { clearToasts } from '../../ui';
 type Input = {
   online: boolean;
   me: MeResponse | Pick<MeResponse, 'stage' | 'userId'> | 'unauthorized' | 'offline';
-  local: { userId?: string; hasPin: boolean };
+  local: {
+    userId?: string;
+    hasPin: boolean;
+    unlocked?: boolean;
+    backupPending?: boolean;
+    kitPending?: boolean;
+  };
 };
 export function decideRoute({ me, local }: Input) {
   if (me === 'unauthorized') return '/autentificare';
   if (me === 'offline') return local.hasPin ? '/deblocare' : '/offline-prima-autentificare';
-  if (me.stage === 'onboarding' && 'emailVerified' in me)
-    return nextOnboardingStep(me, local.hasPin);
+  if (me.stage === 'onboarding' && 'emailVerified' in me) {
+    if (!me.emailVerified) return '/inregistrare/verificare';
+    if (!me.totpEnabled) return '/inregistrare/2fa';
+    if (!local.unlocked) return '/deblocare?mod=parola';
+    return nextOnboardingStep(me, local.hasPin && local.userId === me.userId);
+  }
+  if (local.backupPending && (!('totpEnabled' in me) || me.totpEnabled)) {
+    return '/inregistrare/coduri';
+  }
+  if (local.unlocked) {
+    if (local.kitPending && (!('recoverySet' in me) || me.recoverySet)) {
+      return '/inregistrare/kit-recuperare';
+    }
+    if ('emailVerified' in me) {
+      return nextOnboardingStep(me, local.hasPin && local.userId === me.userId) ?? '/setari/profil';
+    }
+    return '/setari/profil';
+  }
   return local.hasPin && local.userId === me.userId ? '/deblocare' : '/deblocare?mod=parola';
+}
+async function withReplicaLock<T>(fn: () => Promise<T>): Promise<T> {
+  if (globalThis.navigator?.locks) {
+    return navigator.locks.request('dc-replica', { signal: AbortSignal.timeout(3000) }, fn);
+  }
+  return fn();
 }
 type Session = { route: string; me: MeResponse | null; epoch: number; engine?: SyncEngine };
 export const useSession = create<Session>(() => ({ route: '', me: null, epoch: 0 }));
@@ -59,6 +87,19 @@ export async function refreshMe() {
   set({ me });
   return me;
 }
+export async function refreshMeIfOnline() {
+  if (!navigator.onLine) return null;
+  try {
+    return await refreshMe();
+  } catch (e) {
+    if ((e instanceof ApiError && e.status === 401) || e instanceof FormError) {
+      globalThis.window?.dispatchEvent(new Event('dc-unauthorized'));
+    } else if (!(e instanceof NetworkError)) {
+      return null;
+    }
+    return null;
+  }
+}
 export async function boot() {
   const epoch = vault.epoch;
   set({ me: null, route: '' });
@@ -66,7 +107,6 @@ export async function boot() {
     const owner = await localDb.meta.get('userId');
     const pin = await localDb.device.get('pin');
     const userId = owner ? String(owner.value) : undefined;
-    const local = { userId, hasPin: !!pin && pin.userId === userId };
     let me: MeResponse | 'unauthorized' | 'offline' = 'offline';
     if (navigator.onLine) {
       try {
@@ -76,6 +116,20 @@ export async function boot() {
         else if (!(e instanceof NetworkError)) throw e;
       }
     }
+    const targetUserId = typeof me === 'object' ? me.userId : userId;
+    const backupPending = targetUserId
+      ? Boolean(await localDb.meta.get(checkpoint('backup', targetUserId)))
+      : false;
+    const kitPending = targetUserId
+      ? Boolean(await localDb.meta.get(checkpoint('kit', targetUserId)))
+      : false;
+    const local = {
+      userId,
+      hasPin: !!pin && pin.userId === userId,
+      unlocked: vault.isUnlocked(),
+      backupPending,
+      kitPending,
+    };
     if (epoch !== vault.epoch || vault.isUnlocked()) return;
     set({
       me: typeof me === 'object' ? me : null,
@@ -85,36 +139,41 @@ export async function boot() {
     if (epoch === vault.epoch) set({ route: '/indisponibil' });
   }
 }
-export async function openVault(userId: string, email: string, dekRaw: Uint8Array) {
+export async function openVault(userId: string, _email: string, dekRaw: Uint8Array) {
   try {
     const owner = await localDb.meta.get('userId');
     if (owner && owner.value !== userId) {
       broadcastLock();
-      const replace = () =>
+      await withReplicaLock(() =>
         localDb.transaction('rw', localDb.tables, async () => {
           if (await localDb.records.where('dirty').equals(1).count())
             throw new FormError(t.access.dirty);
           if ((await localDb.meta.get('userId'))?.value !== owner.value)
             throw new FormError(t.access.dirty);
           await wipeLocal();
-        });
-      if (navigator.locks)
-        await navigator.locks.request('dc-replica', { signal: AbortSignal.timeout(3000) }, replace);
-      else await replace();
+        }),
+      );
     }
     await vault.unlock({ userId, dekRaw });
-    await localDb.transaction('rw', localDb.meta, async () => {
-      if ((await localDb.meta.get('userId'))?.value !== userId) throw Error('expired');
-      await localDb.meta.put({ key: 'email', value: email });
-    });
   } catch (e) {
-    dekRaw.fill(0);
     if (vault.isUnlocked()) await vault.lock();
     throw e;
+  } finally {
+    dekRaw.fill(0);
   }
 }
 export async function enter() {
   const epoch = vault.epoch;
+  const userId = vault.userId;
+  if (!vault.isUnlocked() || !userId) return;
+  if (await localDb.meta.get(checkpoint('backup', userId))) {
+    set({ route: '/inregistrare/coduri' });
+    return;
+  }
+  if (await localDb.meta.get(checkpoint('kit', userId))) {
+    set({ route: '/inregistrare/kit-recuperare' });
+    return;
+  }
   await loadAll();
   if (!vault.isUnlocked() || epoch !== vault.epoch) return;
   void navigator.storage?.persist?.().catch(() => {});
@@ -122,24 +181,37 @@ export async function enter() {
   const engine = createSyncEngine();
   engine.start();
   set({ route: '/setari/profil', engine });
+  if (navigator.onLine && !useSession.getState().me) {
+    void refreshMeIfOnline();
+  }
 }
 export async function advance(replacePin = false) {
   const me = await refreshMe();
-  if (me.stage === 'full' && !vault.isUnlocked()) {
-    set({ route: '/deblocare?mod=parola' });
-    return;
-  }
   if (me.totpEnabled && (await localDb.meta.get(checkpoint('backup', me.userId)))) {
     set({ route: '/inregistrare/coduri' });
+    return;
+  }
+  if (me.stage === 'full' && !vault.isUnlocked()) {
+    set({ route: '/deblocare?mod=parola' });
     return;
   }
   if (me.recoverySet && (await localDb.meta.get(checkpoint('kit', me.userId)))) {
     set({ route: '/inregistrare/kit-recuperare' });
     return;
   }
-  const next = nextOnboardingStep(me, !replacePin && (await hasPin()));
-  if (next) set({ route: next });
-  else await enter();
+  const next = nextOnboardingStep(me, !replacePin && (await hasPin(me.userId)));
+  if (next) {
+    if (
+      (next === '/inregistrare/kit-recuperare' || next === '/inregistrare/pin') &&
+      !vault.isUnlocked()
+    ) {
+      set({ route: '/deblocare?mod=parola' });
+      return;
+    }
+    set({ route: next });
+  } else {
+    await enter();
+  }
 }
 export async function signIn(email: string, password: string, factor?: Factor) {
   const pre = await api.post('/auth/prelogin', { email }, PreloginResponse);
@@ -151,7 +223,7 @@ export async function signIn(email: string, password: string, factor?: Factor) {
       LoginResponse,
     );
     set({ me: null });
-    if (result.stage === 'full' && result.wrappedDekPassword) {
+    if (result.wrappedDekPassword) {
       const raw = await unwrapDek(
         kek,
         result.wrappedDekPassword,
@@ -191,11 +263,13 @@ export async function logout() {
     (await localDb.records.where('dirty').equals(1).count())
   )
     throw new FormError(t.access.dirty);
-  await submit('/auth/logout');
-  await localDb.transaction('rw', localDb.device, async () => {
-    if ((await localDb.device.get('pin'))?.userId === vault.userId) await clearPin();
-  });
+  try {
+    await submit('/auth/logout');
+  } catch (e) {
+    if (!(e instanceof NetworkError) && !(e instanceof ApiError && e.status === 401)) throw e;
+  }
   await lock();
+  await withReplicaLock(() => wipeLocal());
   set({ route: '/autentificare', me: null });
 }
 export async function lock(remote = false) {
@@ -204,11 +278,21 @@ export async function lock(remote = false) {
   await vault.lock();
 }
 vault.onLock(() => {
-  const { engine, me } = useSession.getState();
+  const { engine, me, route } = useSession.getState();
   engine?.stop();
   clearToasts();
+  const needsPassword =
+    (me !== null && !me.recoverySet) ||
+    route === '/inregistrare/kit-recuperare' ||
+    route === '/inregistrare/pin';
+  const nextRoute =
+    me?.stage === 'onboarding'
+      ? '/autentificare'
+      : needsPassword
+        ? '/deblocare?mod=parola'
+        : '/deblocare';
   set({
-    route: me?.stage === 'onboarding' ? '/autentificare' : '/deblocare',
+    route: nextRoute,
     engine: undefined,
     epoch: vault.epoch,
   });

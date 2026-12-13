@@ -32,3 +32,28 @@ it('does not receive its own lock', async () => {
   off();
   expect(cb).not.toHaveBeenCalled();
 });
+it('locks immediately on visibilitychange when returning after idle threshold', () => {
+  vi.useFakeTimers();
+  let state: DocumentVisibilityState = 'hidden';
+  const fakeDoc = new EventTarget();
+  Object.defineProperty(fakeDoc, 'visibilityState', {
+    configurable: true,
+    get: () => state,
+  });
+  vi.stubGlobal('document', fakeDoc);
+  try {
+    let current = 1000;
+    const target = new EventTarget();
+    const onIdle = vi.fn();
+    const stop = startIdleLock({ minutes: () => 2, onIdle, now: () => current, target });
+    current += 120001;
+    expect(onIdle).not.toHaveBeenCalled();
+    state = 'visible';
+    fakeDoc.dispatchEvent(new Event('visibilitychange'));
+    expect(onIdle).toHaveBeenCalledTimes(1);
+    stop();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});

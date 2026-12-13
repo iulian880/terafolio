@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { hasPin } from '../../local/pin';
 import { t } from '../../text/ro';
 import { Banner, Button, Icon, Sheet, toast } from '../../ui';
@@ -11,8 +11,17 @@ import { Reconfigure2faSheet } from './Reconfigure2faSheet';
 import { RegenerateBackupCodesSheet } from './RegenerateBackupCodesSheet';
 import { RegenerateRecoveryCodeSheet } from './RegenerateRecoveryCodeSheet';
 
+type SheetContentProps = {
+  onDone: () => void;
+  onLockChange?: (locked: boolean) => void;
+};
+type Option = {
+  label: string;
+  hint: string;
+  Content: ComponentType<SheetContentProps>;
+};
 const h = t.settings.hints;
-const options = [
+const options: Option[] = [
   { label: t.settings.changePassword, hint: h.changePassword, Content: ChangePasswordSheet },
   { label: t.settings.changePin, hint: h.changePin, Content: ChangePinSheet },
   { label: t.security.resetDevice, hint: h.resetDevice, Content: DeviceResetSheet },
@@ -20,7 +29,6 @@ const options = [
   { label: t.security.backups, hint: h.backups, Content: RegenerateBackupCodesSheet },
   { label: t.security.rotate, hint: h.rotate, Content: RegenerateRecoveryCodeSheet },
 ];
-type Option = (typeof options)[number];
 
 function Row({
   option,
@@ -58,6 +66,7 @@ function Row({
 
 export function SecurityScreen() {
   const [selected, setSelected] = useState<Option>();
+  const [sheetLocked, setSheetLocked] = useState(false);
   const [pin, setPin] = useState<boolean>();
   const me = useSession((s) => s.me);
   const action = useAction();
@@ -69,6 +78,7 @@ export function SecurityScreen() {
     };
   }, [selected]);
   function done() {
+    setSheetLocked(false);
     setSelected(undefined);
     toast(t.access.ready, { tone: 'success' });
     if (selected?.Content === ChangePasswordSheet || selected?.Content === DeviceResetSheet)
@@ -76,6 +86,7 @@ export function SecurityScreen() {
   }
   async function open(option: Option) {
     if (!me && option.Content !== ChangePinSheet) await refreshMe();
+    setSheetLocked(false);
     setSelected(option);
   }
   const state = (option: Option) => {
@@ -110,8 +121,15 @@ export function SecurityScreen() {
         </Button>
       </div>
       {selected && (
-        <Sheet isOpen title={selected.label} onOpenChange={() => setSelected(undefined)}>
-          <selected.Content onDone={done} />
+        <Sheet
+          isOpen
+          title={selected.label}
+          isDismissable={!sheetLocked}
+          onOpenChange={(isOpen) => {
+            if (!isOpen && !sheetLocked) setSelected(undefined);
+          }}
+        >
+          <selected.Content onDone={done} onLockChange={setSheetLocked} />
         </Sheet>
       )}
     </section>

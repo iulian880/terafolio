@@ -24,7 +24,7 @@ export function TextField({
   className,
   ...rest
 }: TextFieldProps) {
-  const invalid = isInvalid ?? Boolean(errorMessage);
+  const invalid = isInvalid ?? (errorMessage ? true : undefined);
   const classes = className ? `dc-field ${className}` : 'dc-field';
 
   return (
@@ -36,7 +36,7 @@ export function TextField({
           {description}
         </Text>
       ) : null}
-      {errorMessage ? <FieldError className="dc-field-error">{errorMessage}</FieldError> : null}
+      <FieldError className="dc-field-error">{errorMessage}</FieldError>
     </AriaTextField>
   );
 }

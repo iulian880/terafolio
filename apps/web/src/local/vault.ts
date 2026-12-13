@@ -15,8 +15,8 @@ import { saveQueue } from './save-queue';
 
 const schema = createRecordPayloadSchema(ProfileDataSchema);
 class Vault {
-  private raw?: Uint8Array;
-  private key?: CryptoKey;
+  private raw: Uint8Array | null = null;
+  private key: CryptoKey | null = null;
   private listeners = new Set<() => void>();
   private closing?: Promise<void>;
   userId: string | null = null;
@@ -30,42 +30,56 @@ class Vault {
     if (this.closing) await this.closing;
     if (this.key) await this.lock();
     const epoch = this.epoch;
-    const key = await importDek(dekRaw);
-    const id = await localDb.transaction('rw', localDb.meta, async () => {
-      const owner = await localDb.meta.get('userId');
-      if (owner && owner.value !== userId) throw Error('different account');
-      await localDb.meta.put({ key: 'userId', value: userId });
-      return getDeviceId();
-    });
-    if (this.epoch !== epoch || this.key) {
-      dekRaw.fill(0);
-      throw Error('expired');
-    }
-    if (globalThis.navigator?.locks) {
-      await new Promise<void>((resolve, reject) => {
-        void navigator.locks
-          .request('dc-replica', { mode: 'shared' }, async () => {
-            if (this.epoch !== epoch) {
-              reject(Error('expired'));
-              return;
-            }
-            await new Promise<void>((release) => {
-              const off = this.onLock(() => {
-                off();
-                release();
-              });
-              resolve();
-            });
-          })
-          .catch(reject);
+    const rawCopy = new Uint8Array(dekRaw);
+    let releaseLock: (() => void) | undefined;
+    try {
+      const key = await importDek(rawCopy);
+      const id = await localDb.transaction('rw', localDb.meta, async () => {
+        const owner = await localDb.meta.get('userId');
+        if (owner && owner.value !== userId) throw Error('different account');
+        await localDb.meta.put({ key: 'userId', value: userId });
+        return getDeviceId();
       });
+      if (this.epoch !== epoch || this.key) {
+        throw Error('expired');
+      }
+      if (globalThis.navigator?.locks) {
+        await new Promise<void>((resolve, reject) => {
+          void navigator.locks
+            .request('dc-replica', { mode: 'shared' }, async () => {
+              if (this.epoch !== epoch) {
+                reject(Error('expired'));
+                return;
+              }
+              await new Promise<void>((release) => {
+                const done = () => {
+                  off();
+                  release();
+                };
+                const off = this.onLock(done);
+                releaseLock = done;
+                resolve();
+              });
+            })
+            .catch(reject);
+        });
+      }
+      this.deviceId = id;
+      this.hlc = createHlc(id);
+      this.userId = userId;
+      this.raw = rawCopy;
+      this.key = key;
+      await saveQueue.resume(userId);
+    } catch (e) {
+      rawCopy.fill(0);
+      this.raw = null;
+      this.key = null;
+      this.userId = null;
+      this.epoch++;
+      saveQueue.clear();
+      releaseLock?.();
+      throw e;
     }
-    this.deviceId = id;
-    this.hlc = createHlc(id);
-    this.userId = userId;
-    this.raw = dekRaw;
-    this.key = key;
-    await saveQueue.resume(userId);
   }
   lock() {
     return (this.closing ??= this.clear().finally(() => {
@@ -84,8 +98,8 @@ class Vault {
     } finally {
       clearTimeout(timeout);
       this.raw?.fill(0);
-      this.raw = undefined;
-      this.key = undefined;
+      this.raw = null;
+      this.key = null;
       this.userId = null;
       this.epoch++;
       saveQueue.clear();

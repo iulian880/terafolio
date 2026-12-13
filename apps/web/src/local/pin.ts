@@ -5,8 +5,10 @@ import { DecryptError } from '../crypto/aead';
 import { vault } from './vault';
 import { localDb } from './db';
 
-export async function hasPin() {
-  return !!(await localDb.device.get('pin'));
+export async function hasPin(userId?: string): Promise<boolean> {
+  const pin = await localDb.device.get('pin');
+  const owner = userId ?? vault.userId;
+  return !!pin && (!owner || pin.userId === owner);
 }
 export function clearPin() {
   return localDb.device.delete('pin');

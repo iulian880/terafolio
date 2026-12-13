@@ -1,0 +1,67 @@
+# Note de securitate — Revizia Etapei 1
+
+Acest document rezumă revizia de securitate efectuată la finalul Etapei 1 (fundație: criptografie zero-knowledge, autentificare cu 2FA obligatoriu, recuperare, sincronizare criptată și PWA offline), remedierile aplicate în **Val A** (backend, contracte partajate și infrastructură) și **Val B** (frontend, criptografie client, stocare locală și PWA), deciziile asumate de design, precum și lista constatărilor **Minore** planificate pentru întărire în **Etapa 5 (producție)**.
+
+---
+
+## 1. Rezumatul reviziei și remedierilor aplicate
+
+### Val A — Backend, contracte partajate și infrastructură
+
+1. **Încredere controlată în antetele de proxy (`TRUST_PROXY`):** `getRequestMeta()` ignoră `X-Forwarded-For` și `X-Real-IP` când `TRUST_PROXY=false` (implicit), eliminând posibilitatea ocolirii rate-limit-ului și falsificării `sessions.ip_trunc`.
+2. **Acoperire completă de rate-limiting pe rutele critice:** s-au introdus limite explicite (`429 rate_limited`) pe `2fa/setup`, `2fa/confirm`, `2fa/backup-codes/regenerate`, `password/change`, `recovery-code/rotate`, `verify-email`, `device-reset/complete`, `sync/pull`, `2fa/lost/confirm`, `recovery/complete` (per IP și per email), precum și limitare silențioasă per IP pe `recovery/request` și `2fa/lost/request` (răspunzând în continuare `204`).
+3. **Limitare strictă a dimensiunii corpurilor JSON și a schemelor de intrare:** `readLimitedText()` limitează corpurile pe rutele de autentificare la 64 KiB atât prin `Content-Length`, cât și în streaming (chunked), iar schemele partajate validează strict dimensiunile pentru `backupCode` și `WrappedDekEnvelopeSchema`.
+4. **Anti-enumerare uniformă pe fluxurile neautentificate:** rutele de recuperare și resetare 2FA returnează uniform `400 invalid_code` la eșecuri de cod (invalid, expirat sau prea multe încercări), iar erorile SMTP din `recovery/request` și `2fa/lost/request` sunt tratate fără a expune existența contului (răspuns `204`).
+5. **Prevenirea ocolirii 2FA după resetarea de 7 zile:** `POST /api/auth/recovery/complete` emite o sesiune în stadiul `stage: 'onboarding'` atunci când `totpEnabledAt === null`, forțând reconfigurarea 2FA înainte de accesul complet la seif și sincronizare.
+6. **Întărirea sesiunilor SSE (`/api/sync/events`) și a fluxului de sincronizare:** deconectarea activă a stream-urilor SSE la `logout`, `password/change`, `recovery/complete`, `device-reset/complete`, limită de conexiuni concurente per utilizator (10), și validarea strictă a dimensiunilor pe `sync/push`.
+7. **Separarea privilegiilor pentru migrările PostgreSQL:** separarea punctului de intrare `migrate.ts` (rulat cu `DATABASE_URL_MIGRATOR`) față de procesul aplicației (`DATABASE_URL` cu privilegii minime) și actualizarea `docker-compose.yml`.
+
+### Val B — Frontend, criptografie client și PWA
+
+1. **Ștergere completă a IndexedDB la `logout()`:** după `POST /api/auth/logout` (tolerând erorile de rețea sau `401` când nu există modificări nesincronizate) și `lock()` (care notifică toate tab-urile și eliberează blocarea partajată), se achiziționează blocarea exclusivă Web Lock `'dc-replica'` și se apelează `wipeLocal()`, garantând zero înregistrări criptate, zero metadate și zero date PIN pe disc după deconectare.
+2. **Eliminarea blocajului în onboarding când seiful se blochează sau pagina se reîncarcă:** `decideRoute()`, `advance()`, `AuthGate`, `KitStep` și `SetPinScreen` nu permit niciodată rutarea către `/inregistrare/kit-recuperare` sau `/inregistrare/pin` cât timp `!vault.isUnlocked()`, direcționând mai întâi către `/deblocare?mod=parola` și reluând pasul de onboarding după deblocare. `ForgotPasswordScreen` acceptă `stage: 'onboarding'` din `/api/auth/recovery/complete` (după resetarea 2FA de 7 zile) și direcționează curat spre `/inregistrare/2fa`.
+3. **Eliminarea adresei de email în clar din `localDb.meta`:** s-a eliminat scrierea cheii `email` din `openVault()`, astfel încât adresa de email a psihoterapeutului (PII) nu este niciodată persistată în IndexedDB.
+4. **Întărirea punctelor de control obligatorii (`BackupCodesScreen` / `RecoveryKitScreen`) și a foilor de securitate:**
+   - `boot()`, `decideRoute()` și `enter()` verifică `backup-pending-<userId>` și `kit-pending-<userId>` pentru a împiedica sărirea peste salvarea codurilor de rezervă sau a kitului de recuperare prin reîncărcarea paginii.
+   - `KitStep` și `ConfirmTotp` fac rollback pe flag-ul `pending` dacă cererea către server eșuează înainte de confirmare.
+   - `SecurityScreen` dezactivează închiderea foii (`isDismissable={false}` — fără Escape, fără clic în afară, fără buton X) cât timp sunt afișate noile coduri de rezervă sau noul cod de recuperare `R`, până la descărcarea și confirmarea explicită a utilizatorului.
+5. **Atomicitatea `vault.unlock()` și izolarea buffer-ului DEK:** `vault.unlock()` clonează `dekRaw` (`new Uint8Array(dekRaw)`) pentru ca zeroizarea din blocul `finally` al apelantului să nu poată corupe buffer-ul activ al seifului; în caz de eșec în `saveQueue.resume(userId)` (sau pe orice pas intermediar), copia este zeroizată, starea internă este resetată (`raw = null`, `key = null`, `userId = null`, `epoch++`), iar blocarea partajată `'dc-replica'` este eliberată.
+6. **Verificare imediată la revenirea în tab (`visibilitychange`):** `startIdleLock()` ascultă `visibilitychange` pe `document` și verifică imediat pragul de inactivitate la revenirea în starea `'visible'`, evitând fereastra de până la 5 secunde dintre tick-urile `setInterval`.
+7. **Reîmprospătarea sesiunii `/api/auth/me` la reconectare după deblocare offline cu PIN:** atât `enter()` (când aplicația este online și `me === null`), cât și listener-ul `online` din `AuthGate` declanșează `refreshMeIfOnline()`, permițând afișarea imediată a `PendingTotpResetBanner` la revenirea conexiunii (și tratarea expirării `401` prin evenimentul `dc-unauthorized`).
+8. **Izolarea `hasPin(userId?)` per cont:** `hasPin(userId?)` verifică potrivirea proprietarului (`userId ?? vault.userId`), împiedicând tratarea unui PIN aparținând altui cont drept valid pentru utilizatorul curent.
+9. **Afișarea corectă a erorilor React Aria `validate` în `PasswordField` și `TextField`:** s-a eliminat suprascrierea `isInvalid={false}` atunci când `errorMessage` lipsește (`const invalid = isInvalid ?? (errorMessage ? true : undefined)`) și s-a păstrat randarea `<FieldError>` pentru mesajele de validare nativă/React Aria (ex. neconcordanță parolă/PIN în `NewPassword` și `NewPin`).
+
+---
+
+## 2. Decizii conștiente de design și compromisuri asumate
+
+### 2.1. Stocarea `meta.autoLockMin` în IndexedDB
+- **Decizie:** cheia `autoLockMin` (`1 | 2 | 5 | 10`, valoare numerică strictă, fără date cu caracter personal / non-PII) rămâne oglindită în `localDb.meta`, conform specificației din Sarcina 18.
+- **Justificare:** intervalul de blocare automată trebuie să fie disponibil înainte de deblocarea seifului (de exemplu pe ecranele de onboarding/recuperare sau imediat după deblocare, înainte de hidratarea completă a profilului criptat din IndexedDB). `AuthGate` folosește valoarea din profilul criptat hidratat atunci când este disponibilă și revine automat la `meta.autoLockMin` (validată împotriva `AUTO_LOCK_MINUTES`) ca fallback. La `logout()`, `wipeLocal()` șterge inclusiv această cheie.
+
+### 2.2. Răspunsul `409 email_taken` pe `/api/auth/register`
+- **Decizie:** ruta `/api/auth/register` continuă să returneze `409 email_taken` când adresa de email există deja.
+- **Justificare:** compromis asumat pentru claritatea UX a psihoterapeutului la înregistrare (evită confuzia unui cont aparent creat fără email de verificare). Suprafața de enumerare este atenuată prin rate-limiting strict per IP, protejat de configurarea explicită `TRUST_PROXY` astfel încât antetele `X-Forwarded-For` nu pot fi falsificate.
+
+---
+
+## 3. Constatări Minore de urmărit și întărit în Etapa 5 (producție)
+
+Următoarele elemente nu blochează Etapa 1 și au fost centralizate pentru implementare sistematică în etapa de pregătire pentru producție (Etapa 5):
+
+### 3.1. Backend și infrastructură
+- **Igienizare `User-Agent` în emailul de dispozitiv nou (`tplNewDevice`):** eliminarea caracterelor CR/LF și trunchierea șirului `User-Agent` înainte de interpolare în corpul mesajului.
+- **Servirea fișierelor statice (`/assets/*`):** asigurarea că răspunsurile `404` pentru rute inexistente sub `/assets/*` nu moștenesc antetul `Cache-Control: immutable`, precum și verificarea `realpath` pentru protecție împotriva symlink-urilor în afara directorului de distribuție.
+- **AAD pe criptarea server-side pentru TOTP (`sealServer` / `openServer`):** legarea criptografică a secretelor TOTP criptate pe server de `userId` și scop (`totp_secret` / `totp_pending`) prin Additional Authenticated Data.
+- **Fixare explicită a parametrilor Argon2id în `hashAuthKey`:** declararea explicită în cod a parametrilor Argon2id (`memoryCost`, `timeCost`, `parallelism`) folosiți pentru hash-ul `authKey`, fără a depinde de valorile implicite ale bibliotecii.
+- **Limite superioare și minime pe `KdfParamsSchema`:** introducerea limitelor minime și maxime explicite pentru `t` (iterații) și `p` (paralelism) în schema partajată `KdfParamsSchema`, complementare pragului minim de memorie `m`.
+- **Igienizare automată `totp_reset_requests` și audit extins:** anularea automată a cererilor active de resetare TOTP (`totp_reset_requests`) la reconfigurarea voluntară a 2FA și adăugarea de evenimente în jurnalul de audit pentru eșecurile de verificare 2FA și deblocare (`/auth/unlock`).
+- **Egalizare temporală și coadă asincronă SMTP:** mutarea trimiterii SMTP pe o coadă asincronă cu prag inferior constant de latență (constant latency floor) pe `/api/auth/recovery/request` și `/api/auth/2fa/lost/request`, pentru a reduce și mai mult canalele laterale de timp.
+- **Întărirea containerelor de producție (`docker-compose.prod.yml`):** fixarea imaginilor Docker prin digest SHA-256 și activarea politicilor `read_only: true`, `cap_drop: [ALL]` și `security_opt: [no-new-privileges:true]`.
+
+### 3.2. Frontend și criptografie client
+- **Revocare imediată a URL-urilor `blob:` în `downloadBlob`:** urmărirea URL-urilor active create cu `URL.createObjectURL()` și revocarea imediată la `vault.onLock()` și `pagehide` (în completarea timer-ului de revocare).
+- **Curățare stare `pending` pe erori 4xx permanente în `ForgotPasswordScreen`:** resetarea stării `pending` la erori `4xx` nerecuperabile din `/auth/recovery/complete`, astfel încât utilizatorul să poată corecta fluxul fără a retrimite un payload respins permanent.
+- **Gardă `busy` și `try/catch` în `UpdatePrompt`:** prevenirea apelurilor concurente la actualizarea Service Worker-ului și tratarea grațioasă a eventualelor erori de actualizare.
+- **Reducerea duratei de viață a secretelor în starea UI:** curățarea mai timpurie a stării `setup` (secret TOTP + QR) în `Setup2faScreen` și `Reconfigure2faSheet` imediat după confirmare, precum și golirea câmpurilor sensibile din `/autentificare` și `/deblocare` la expirarea timer-ului de inactivitate.
+- **Rotirea `deviceSecret` la `setPin()` și zeroizare defensivă în `account.ts`:** generarea unui nou `deviceSecret` aleator la fiecare apel `setPin()` (în loc de reutilizarea celui anterior) și zeroizarea garantată a `authKey` și `dekRaw` pe toate căile de eroare din `apps/web/src/crypto/account.ts`.

@@ -15,12 +15,13 @@ import {
 import { newRecoveryBundle } from '../../crypto/account';
 import * as dek from '../../crypto/dek';
 import { parseRecoveryCode, recoveryKek } from '../../crypto/recovery';
-import { wipeLocal } from '../../local/db';
+import { wipeLocal, localDb } from '../../local/db';
 import { vault } from '../../local/vault';
 import { setPin, unlockWithPin } from '../../local/pin';
 import { t } from '../../text/ro';
 import * as authState from '../auth/auth-state';
-import { useSession } from '../auth/auth-state';
+import { checkpoint, useSession } from '../auth/auth-state';
+import { GenerateKit } from '../onboarding/KitStep';
 import { SecurityScreen } from '../settings/SecurityScreen';
 import { ForgotPasswordScreen } from './ForgotPasswordScreen';
 import { Lost2faScreen } from './Lost2faScreen';
@@ -315,4 +316,75 @@ it('regenerates backup codes with a TOTP', async () => {
   await press(t.common.continue);
   await screen.findByText(backupCodes[0] ?? '');
   expect(bodies('2fa/backup-codes/regenerate')).toHaveLength(1);
+});
+it('handles recovery/complete returning stage onboarding (after 7-day 2FA reset) and routes to 2FA setup', async () => {
+  const onboardingMe: MeResponse = { ...me, stage: 'onboarding', totpEnabled: false };
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    requests.push({ path, body: String(init.body) });
+    switch (path) {
+      case '/api/auth/recovery/start':
+        return Response.json({
+          userId: me.userId,
+          recoverySalt: b64u.encode(bundle.recoverySalt),
+          wrappedDekRecovery: bundle.wrappedDekRecovery,
+        });
+      case '/api/auth/recovery/complete':
+        return Response.json({ userId: me.userId, stage: 'onboarding' });
+      case '/api/auth/me':
+        return Response.json(onboardingMe);
+      default:
+        return new Response(null, { status: 204 });
+    }
+  });
+  await start();
+  await newPassword(t.recovery.submit);
+  await screen.findByText(t.access.getKit);
+  await userEvent.click(screen.getByRole('checkbox'));
+  await press(t.access.getKit);
+  const go = screen.getByRole('button', { name: t.common.continue });
+  await waitFor(() => expect(go).toBeEnabled());
+  await press(t.common.continue);
+  await waitFor(() => expect(useSession.getState().route).toBe('/inregistrare/2fa'));
+  expect(vault.isUnlocked()).toBe(true);
+});
+it('rolls back kit-pending checkpoint when recovery-code/rotate fails', async () => {
+  await vault.unlock({ userId: me.userId, dekRaw: raw });
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ error: 'internal' }), { status: 500 }));
+  render(<GenerateKit email={me.email} onDone={vi.fn()} />);
+  await press(t.access.newKit);
+  await screen.findByRole('alert');
+  expect(await localDb.meta.get(checkpoint('kit', me.userId))).toBeUndefined();
+});
+it('locks SecurityScreen sheet dismissal while newly generated backup codes or recovery kit await confirmation', async () => {
+  const user = userEvent.setup();
+  await settings();
+
+  // 1. RegenerateBackupCodesSheet
+  await press(row(t.security.backups));
+  expect(screen.getByRole('button', { name: t.common.close })).toBeVisible();
+  digits(t.auth.totpLabel, '123456');
+  await press(t.common.continue);
+  await screen.findByText(backupCodes[0] ?? '');
+  expect(screen.queryByRole('button', { name: t.common.close })).toBeNull();
+  await user.keyboard('{Escape}');
+  await user.click(document.body);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  await press(t.access.backupFile);
+  await user.click(screen.getByRole('checkbox'));
+  await press(t.common.continue);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  // 2. RegenerateRecoveryCodeSheet
+  await press(row(t.security.rotate));
+  expect(screen.getByRole('button', { name: t.common.close })).toBeVisible();
+  await press(t.access.newKit);
+  await screen.findByText(t.access.getKit);
+  expect(screen.queryByRole('button', { name: t.common.close })).toBeNull();
+  await user.keyboard('{Escape}');
+  await user.click(document.body);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  await press(t.access.getKit);
+  await user.click(screen.getByRole('checkbox'));
+  await press(t.common.continue);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });

@@ -153,6 +153,27 @@ describe('PasswordField', () => {
     expect(input.type).toBe('password');
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
   });
+
+  it('renders React Aria validate errors on PasswordField and TextField without errorMessage prop', async () => {
+    const user = userEvent.setup();
+    render(
+      <form onSubmit={(e) => e.preventDefault()}>
+        <PasswordField
+          label="Parolă test"
+          validate={(v) => (v === 'bad' ? 'Parolă invalidă' : null)}
+        />
+        <TextField label="Text test" validate={(v) => (v === 'bad' ? 'Valoare invalidă' : null)} />
+        <Button type="submit">Trimite</Button>
+      </form>,
+    );
+
+    await user.type(screen.getByLabelText('Parolă test'), 'bad');
+    await user.type(screen.getByLabelText('Text test'), 'bad');
+    await user.click(screen.getByRole('button', { name: 'Trimite' }));
+
+    expect(await screen.findByText('Parolă invalidă')).toBeVisible();
+    expect(await screen.findByText('Valoare invalidă')).toBeVisible();
+  });
 });
 
 it('provides the React Aria pressable rule in an external stylesheet before mounting', () => {

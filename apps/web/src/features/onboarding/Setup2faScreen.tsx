@@ -30,8 +30,13 @@ export function ConfirmTotp({
       action={action}
       submit={async () => {
         if (!setup.reconfigure) await markPending('backup', true);
-        const result = await api.post('/auth/2fa/confirm', { totp }, TotpConfirmResponse);
-        onDone(result.backupCodes);
+        try {
+          const result = await api.post('/auth/2fa/confirm', { totp }, TotpConfirmResponse);
+          onDone(result.backupCodes);
+        } catch (e) {
+          if (!setup.reconfigure) await markPending('backup', false).catch(() => {});
+          throw e;
+        }
       }}
       disabled={totp.length !== 6}
     >

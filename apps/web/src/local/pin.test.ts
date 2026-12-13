@@ -36,3 +36,11 @@ it('never unlocks a PIN belonging to another local user', async () => {
   expect((await unlockWithPin('1234', now)).status).toBe('wiped');
   expect(vault.isUnlocked()).toBe(false);
 });
+it('scopes hasPin to the requested userId', async () => {
+  await wipeLocal();
+  await vault.unlock({ userId: 'user-a', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  await setPin('5678');
+  await vault.lock();
+  expect(await hasPin('user-a')).toBe(true);
+  expect(await hasPin('user-b')).toBe(false);
+});

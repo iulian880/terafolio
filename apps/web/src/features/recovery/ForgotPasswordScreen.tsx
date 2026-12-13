@@ -162,7 +162,7 @@ export function ForgotPasswordScreen() {
     for (let attempt = 0; live(id); attempt++) {
       try {
         const result = await api.post('/auth/recovery/complete', body, LoginResponse);
-        if (result.stage !== 'full' || result.userId !== verified.userId)
+        if (result.userId !== verified.userId)
           throw new FormError(t.errors.unauthorized);
         if (live(id)) {
           setPending(undefined);

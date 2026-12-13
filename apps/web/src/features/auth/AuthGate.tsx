@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { useSession, boot, lock } from './auth-state';
+import { AUTO_LOCK_MINUTES, PROFILE_DEFAULTS, PROFILE_ID } from '@dc/shared';
+import { useSession, boot, lock, refreshMeIfOnline } from './auth-state';
+import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
-import { selectProfile, useEntities } from '../../local/entities';
+import { useEntities } from '../../local/entities';
 import { onRemoteLock } from '../../lock/broadcast';
 import { startIdleLock } from '../../lock/idle';
 import { Spinner } from '../../ui';
@@ -12,6 +14,22 @@ const publicPaths = ['/autentificare', '/inregistrare', '/recuperare', '/2fa-pie
 export function AuthGate() {
   const { route, epoch } = useSession();
   const { pathname, search } = useLocation();
+  const cachedAutoLockMin = useRef<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    void localDb.meta
+      .get('autoLockMin')
+      .then((row) => {
+        if (!live) return;
+        const val = typeof row?.value === 'number' ? row.value : null;
+        cachedAutoLockMin.current =
+          val !== null && (AUTO_LOCK_MINUTES as readonly number[]).includes(val) ? val : null;
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [route, epoch]);
   useEffect(() => {
     if (!route) {
       void boot();
@@ -25,11 +43,16 @@ export function AuthGate() {
     };
     const online = () => {
       if (!vault.isUnlocked()) void boot();
+      else if (!useSession.getState().me) void refreshMeIfOnline();
     };
     window.addEventListener('dc-unauthorized', expired);
     window.addEventListener('online', online);
     const idle = startIdleLock({
-      minutes: () => selectProfile(useEntities.getState()).autoLockMin,
+      minutes: () => {
+        const profile = useEntities.getState().records.get(PROFILE_ID);
+        if (profile) return profile.data.autoLockMin;
+        return cachedAutoLockMin.current ?? PROFILE_DEFAULTS.autoLockMin;
+      },
       onIdle: () => {
         if (vault.isUnlocked()) void lock();
         else if (
@@ -53,12 +76,17 @@ export function AuthGate() {
         <Spinner label={t.app.loading} />
       </main>
     );
-  const ready = route === '/setari/profil' && vault.isUnlocked();
+  const needsVault =
+    route === '/setari/profil' ||
+    route === '/inregistrare/kit-recuperare' ||
+    route === '/inregistrare/pin';
+  const targetRoute = needsVault && !vault.isUnlocked() ? '/deblocare?mod=parola' : route;
+  const ready = targetRoute === '/setari/profil' && vault.isUnlocked();
   const allowed = ready
     ? pathname.startsWith('/setari')
-    : pathname + search === route ||
-      ((route === '/autentificare' || route.startsWith('/deblocare')) &&
+    : pathname + search === targetRoute ||
+      ((targetRoute === '/autentificare' || targetRoute.startsWith('/deblocare')) &&
         publicPaths.includes(pathname));
-  if (!allowed) return <Navigate to={route} replace />;
+  if (!allowed) return <Navigate to={targetRoute} replace />;
   return <Outlet key={epoch} />;
 }

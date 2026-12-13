@@ -44,9 +44,13 @@ it('flushes immediately on pagehide', async () => {
   off();
 });
 it('flushes, wipes all references and rejects decryption on lock', async () => {
+  let internal!: Uint8Array;
+  await vault.withDekRaw(async (b) => {
+    internal = b;
+  });
   edit();
   await vault.lock();
-  expect(raw.every((x) => x === 0)).toBe(true);
+  expect(internal.every((x) => x === 0)).toBe(true);
   expect(useEntities.getState().records.size).toBe(0);
   const env = (await row())?.env;
   if (!env) throw Error();
@@ -105,13 +109,17 @@ it('preserves an encrypted retry across lock when storage is full', async () => 
   expect((await row())?.dirty).toBe(1);
 });
 it('signals failure if encryption times out while locking', async () => {
+  let internal!: Uint8Array;
+  await vault.withDekRaw(async (b) => {
+    internal = b;
+  });
   vi.spyOn(vault, 'encrypt').mockReturnValueOnce(new Promise(() => {}));
   edit();
   const lock = vault.lock();
   await vi.advanceTimersByTimeAsync(2001);
   await lock;
   expect(useSaveStatus.getState().state).toBe('error');
-  expect(raw.every((x) => x === 0)).toBe(true);
+  expect(internal.every((x) => x === 0)).toBe(true);
 });
 it('never saves to a wiped or switched account', async () => {
   edit();
@@ -149,4 +157,22 @@ it.each([true, false])('keeps unsaved fields only for the same replica, wipe=%s'
   await saveQueue.flush();
   await loadAll();
   expect(selectProfile(useEntities.getState()).therapistName).toBe(wipe ? '' : 'Ioana Pop');
+});
+it('remains locked and clears state if saveQueue.resume fails during unlock', async () => {
+  await vault.lock();
+  vi.spyOn(saveQueue, 'resume').mockRejectedValueOnce(new Error('resume-failed'));
+  const candidate = crypto.getRandomValues(new Uint8Array(32));
+  await expect(vault.unlock({ userId: 'alice', dekRaw: candidate })).rejects.toThrow(
+    'resume-failed',
+  );
+  expect(vault.isUnlocked()).toBe(false);
+  expect(vault.userId).toBeNull();
+});
+it('clones dekRaw so caller zeroing cannot corrupt the unlocked vault', async () => {
+  await vault.lock();
+  const candidate = crypto.getRandomValues(new Uint8Array(32));
+  await vault.unlock({ userId: 'alice', dekRaw: candidate });
+  const proofBefore = await vault.dekProof();
+  candidate.fill(0);
+  expect(await vault.dekProof()).toEqual(proofBefore);
 });
