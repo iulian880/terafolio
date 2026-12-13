@@ -11,6 +11,7 @@ import {
 } from '@dc/shared';
 import { api, NetworkError } from '../api/client';
 import {
+  isClientCodeTaken,
   selectAllSessions,
   selectClient,
   selectClients,
@@ -74,6 +75,8 @@ function maxNumber(values: number[]): number {
   return max;
 }
 
+export class DuplicateClientCodeError extends Error {}
+
 export async function createClientRecord(
   input: Omit<ClientData, 'number' | 'numberProvisional'>,
   apiClient: PostClient = api,
@@ -97,15 +100,19 @@ export async function createClientRecord(
 
   if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
 
+  // Sync may have added a matching client while the counter request was pending.
+  const state = useEntities.getState();
+  const code = input.code.trim().toUpperCase();
+  if (isClientCodeTaken(state, code)) throw new DuplicateClientCodeError();
+
   if (number === null) {
-    const existing = selectClients(useEntities.getState()).map((c) => c.data.number);
+    const existing = selectClients(state).map((c) => c.data.number);
     number = maxNumber(existing) + 1;
     numberProvisional = true;
   }
 
   const id = uuid7();
-  const code = input.code.trim().toUpperCase();
-  useEntities.getState().create('client', id, {
+  state.create('client', id, {
     ...input,
     code,
     number,

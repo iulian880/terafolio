@@ -294,6 +294,27 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     expect(document.querySelector('[style]')).toBeNull();
   });
 
+  it('keeps the form open if sync adds a paused dossier while reserving the number', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.post).mockImplementationOnce(async () => {
+      await Promise.resolve();
+      seedClient({ code: 'PP', status: 'pauza' });
+      return { value: 2 };
+    });
+    renderLibrary();
+    await user.click(screen.getByRole('button', { name: t.library.newClient }));
+    const dialog = await screen.findByRole('dialog', { name: t.library.newClientTitle });
+    const code = within(dialog).getByLabelText(t.dossier.fields.code);
+    await user.type(code, 'pp');
+    await user.click(within(dialog).getByRole('button', { name: t.library.createSubmit }));
+
+    expect(await within(dialog).findByText(t.library.codeDuplicateError)).toBeVisible();
+    expect(code).toBeEnabled();
+    expect(code).toHaveValue('PP');
+    expect(selectClients(useEntities.getState())).toHaveLength(1);
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/biblioteca$/);
+  });
+
   it('rejects duplicate code among open dossiers (activ and pauza) but allows reusing code from incheiat dossier', async () => {
     const user = userEvent.setup();
     seedClient({ number: 1, code: 'AA', status: 'activ' });

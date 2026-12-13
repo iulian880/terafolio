@@ -358,7 +358,7 @@ export const t = {
     },
     currency: 'RON',
     createSubmit: 'Creează dosarul',
-    codeDuplicateError: 'Există deja un dosar activ cu acest cod.',
+    codeDuplicateError: 'Există deja un dosar activ sau în pauză cu acest cod.',
     codeInvalidError: 'Introdu un cod de 1–4 caractere (ex. AM, C01).',
     ageRangeError: 'Introdu o vârstă între 1 și 120 de ani.',
     feeRangeError: 'Introdu un tarif între 0 și 100000 RON.',

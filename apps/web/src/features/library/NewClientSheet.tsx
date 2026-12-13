@@ -9,7 +9,7 @@ import {
   type ClientStatus,
 } from '@dc/shared';
 import { isClientCodeTaken, selectClient, selectProfile, useEntities } from '../../local/entities';
-import { createClientRecord, todayIsoDate } from '../../local/numbering';
+import { createClientRecord, DuplicateClientCodeError, todayIsoDate } from '../../local/numbering';
 import { t } from '../../text/ro';
 import {
   AutoGrowTextarea,
@@ -163,11 +163,15 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
       }
       onOpenChange(false);
       onCreated?.(id);
-    } catch {
+    } catch (error) {
       submittingRef.current = false;
       if (mountedRef.current) {
         setSubmitting(false);
-        setSubmitError(t.library.createError);
+        if (error instanceof DuplicateClientCodeError) {
+          setErrors({ code: t.library.codeDuplicateError });
+        } else {
+          setSubmitError(t.library.createError);
+        }
       }
     }
   };
