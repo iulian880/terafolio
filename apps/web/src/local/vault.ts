@@ -1,0 +1,105 @@
+import {
+  aadRecord,
+  createRecordPayloadSchema,
+  ProfileDataSchema,
+  utf8,
+  type Envelope,
+} from '@dc/shared';
+import { open, seal } from '../crypto/aead';
+import { dekProof, importDek } from '../crypto/dek';
+import { createHlc } from './hlc';
+import { getDeviceId } from './device';
+import { useEntities, type Payload } from './entities';
+import { saveQueue } from './save-queue';
+
+const schema = createRecordPayloadSchema(ProfileDataSchema);
+class Vault {
+  private raw?: Uint8Array;
+  private key?: CryptoKey;
+  private listeners = new Set<() => void>();
+  private closing?: Promise<void>;
+  userId: string | null = null;
+  epoch = 0;
+  hlc = createHlc('');
+  isUnlocked() {
+    return !!this.key && !this.closing;
+  }
+  async unlock({ userId, dekRaw }: { userId: string; dekRaw: Uint8Array }) {
+    if (this.closing) await this.closing;
+    if (this.key) await this.lock();
+    const epoch = this.epoch;
+    const [key, id] = await Promise.all([importDek(dekRaw), getDeviceId()]);
+    if (this.epoch !== epoch || this.key) {
+      dekRaw.fill(0);
+      throw Error('expired');
+    }
+    this.hlc = createHlc(id);
+    this.userId = userId;
+    this.raw = dekRaw;
+    this.key = key;
+  }
+  lock() {
+    return (this.closing ??= this.clear().finally(() => {
+      this.closing = undefined;
+    }));
+  }
+  private async clear() {
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        saveQueue.flush(),
+        new Promise<void>((r) => {
+          timeout = setTimeout(r, 2000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timeout);
+      this.raw?.fill(0);
+      this.raw = undefined;
+      this.key = undefined;
+      this.userId = null;
+      this.epoch++;
+      saveQueue.clear();
+      useEntities.getState().reset();
+      for (const fn of this.listeners) fn();
+    }
+  }
+  onLock(cb: () => void) {
+    this.listeners.add(cb);
+    return () => {
+      this.listeners.delete(cb);
+    };
+  }
+  async withDekRaw<T>(fn: (raw: Uint8Array) => Promise<T>) {
+    if (!this.raw || this.closing) throw Error('locked');
+    const epoch = this.epoch;
+    const result = await fn(this.raw);
+    if (epoch !== this.epoch || this.closing) throw Error('expired');
+    return result;
+  }
+  dekProof() {
+    return this.withDekRaw(dekProof);
+  }
+  async encrypt(id: string, payload: Payload) {
+    if (!this.key || !this.userId || id !== payload.id) throw Error('locked');
+    const bytes = utf8(JSON.stringify(schema.parse(payload)));
+    try {
+      return await seal(this.key, bytes, aadRecord(this.userId, id));
+    } finally {
+      bytes.fill(0);
+    }
+  }
+  async decrypt(id: string, env: Envelope): Promise<Payload> {
+    if (!this.key || !this.userId || this.closing) throw Error('locked');
+    const epoch = this.epoch;
+    const bytes = await open(this.key, env, aadRecord(this.userId, id));
+    try {
+      const payload = schema.parse(JSON.parse(new TextDecoder().decode(bytes)));
+      if (epoch !== this.epoch || payload.id !== id || this.closing) throw Error('expired');
+      return payload;
+    } finally {
+      bytes.fill(0);
+    }
+  }
+}
+export const vault = new Vault();

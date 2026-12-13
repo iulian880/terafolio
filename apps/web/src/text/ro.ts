@@ -148,6 +148,7 @@ export const t = {
     logout: 'Deconectează-te',
   },
   sync: {
+    failedSave: 'Modificările nu au putut fi salvate pe acest dispozitiv. Nu închide aplicația.',
     synced: 'Sincronizat',
     syncing: 'Se sincronizează...',
     offline: 'Mod offline',

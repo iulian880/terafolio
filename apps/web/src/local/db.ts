@@ -1,0 +1,36 @@
+import Dexie, { type Table } from 'dexie';
+import type { Envelope } from '@dc/shared';
+export interface RecordRow {
+  id: string;
+  seq: number;
+  env: Envelope | null;
+  deleted: boolean;
+  dirty: 0 | 1;
+  baseEnv: Envelope | null;
+  baseSeq: number;
+  baseDeleted: boolean;
+}
+export interface PinRow {
+  key: 'pin';
+  userId: string;
+  pinSalt: Uint8Array;
+  deviceSecret: Uint8Array;
+  wrappedDekPin: Envelope;
+  failures: number;
+  lockedUntil: number;
+}
+export class LocalDb extends Dexie {
+  declare records: Table<RecordRow, string>;
+  declare meta: Table<{ key: string; value: string | number }, string>;
+  declare device: Table<PinRow, string>;
+  constructor(name = 'dosare-clienti') {
+    super(name);
+    this.version(1).stores({ records: 'id, dirty', meta: 'key', device: 'key' });
+  }
+}
+export const localDb = new LocalDb();
+export async function wipeLocal() {
+  await localDb.transaction('rw', localDb.tables, async () => {
+    for (const table of localDb.tables) await table.clear();
+  });
+}

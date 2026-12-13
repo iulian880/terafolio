@@ -1,0 +1,92 @@
+import 'fake-indexeddb/auto';
+import { it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { PROFILE_ID as id } from '@dc/shared';
+import { createHlc } from './hlc';
+import { localDb, wipeLocal } from './db';
+import { vault } from './vault';
+import { saveQueue, useSaveStatus, bindSaveEvents } from './save-queue';
+import { useEntities, loadAll, selectProfile } from './entities';
+
+let raw: Uint8Array;
+beforeEach(async () => {
+  raw = crypto.getRandomValues(new Uint8Array(32));
+  await vault.unlock({ userId: 'alice', dekRaw: raw });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  await vault.lock();
+  await wipeLocal();
+});
+const edit = (therapistName = 'Ioana Pop') =>
+  useEntities.getState().put('profile', id, { therapistName });
+const row = () => localDb.records.get(id);
+it('debounces edits and stores only ciphertext', async () => {
+  edit('I');
+  edit();
+  await vi.advanceTimersByTimeAsync(399);
+  expect(await row()).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(1);
+  await saveQueue.flush();
+  expect((await row())?.dirty).toBe(1);
+  expect(JSON.stringify(await row())).not.toContain('Ioana');
+  useEntities.getState().reset();
+  await loadAll();
+  expect(selectProfile(useEntities.getState()).therapistName).toBe('Ioana Pop');
+});
+it('flushes immediately on pagehide', async () => {
+  const target = new EventTarget();
+  const off = bindSaveEvents(target, target as Document);
+  edit();
+  target.dispatchEvent(new Event('pagehide'));
+  await vi.waitFor(async () => expect(await row()).toBeDefined());
+  off();
+});
+it('flushes, wipes all references and rejects decryption on lock', async () => {
+  edit();
+  await vault.lock();
+  expect(raw.every((x) => x === 0)).toBe(true);
+  expect(useEntities.getState().records.size).toBe(0);
+  const env = (await row())?.env;
+  if (!env) throw Error();
+  await expect(vault.decrypt(id, env)).rejects.toThrow();
+});
+it('refuses another record AAD and preserves the original base', async () => {
+  edit();
+  await saveQueue.flush();
+  const env = (await row())?.env;
+  if (!env) throw Error();
+  await expect(vault.decrypt('other', env)).rejects.toThrow();
+  await localDb.records.update(id, { seq: 5, dirty: 0 });
+  edit('B');
+  await saveQueue.flush();
+  edit('C');
+  await saveQueue.flush();
+  expect(await row()).toMatchObject({ baseSeq: 5, baseEnv: env });
+});
+it('recovers from quota failure without replacing data', async () => {
+  edit();
+  await saveQueue.flush();
+  const before = await row();
+  vi.spyOn(localDb.records, 'put').mockRejectedValueOnce(
+    new DOMException('quota', 'QuotaExceededError'),
+  );
+  edit('new');
+  await saveQueue.flush();
+  expect(useSaveStatus.getState().state).toBe('error');
+  expect(await row()).toEqual(before);
+  await vi.advanceTimersByTimeAsync(5000);
+  await saveQueue.flush();
+  expect(useSaveStatus.getState().state).toBe('ok');
+  expect((await row())?.env).not.toEqual(before?.env);
+});
+it('advances past a remote clock and increments under frozen time', () => {
+  const clock = createHlc('a', () => 1);
+  const future = createHlc('b', () => 9999999999).tick();
+  clock.observe(future);
+  const a = clock.tick(),
+    b = clock.tick(),
+    c = clock.tick();
+  expect(a > future && b > a && c > b).toBe(true);
+});
