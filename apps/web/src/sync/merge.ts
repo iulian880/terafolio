@@ -16,7 +16,7 @@ export function mergeRevisions(
   );
 }
 
-function conflictKey(entry: ConflictEntry): string {
+export function conflictKey(entry: ConflictEntry): string {
   return JSON.stringify([entry.field, entry.hlc]);
 }
 
@@ -64,6 +64,7 @@ export function merge3<T extends object, K extends EntityKind = EntityKind>(
     }
 
     if (
+      local.kind === 'session' &&
       name === 'editedAfterFinalizeAt' &&
       (typeof a === 'number' || a === null) &&
       (typeof b === 'number' || b === null)

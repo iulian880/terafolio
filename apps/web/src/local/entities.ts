@@ -153,7 +153,8 @@ export const useEntities = create<Entities>((set, get) => ({
       throw Error(`Session record not found: ${sessionId}`);
     }
     const exists = prev.data.revisions.some((entry) => entry.id === revision.id);
-    const revisions = exists ? prev.data.revisions : [...prev.data.revisions, revision];
+    if (exists && prev.data.editedAfterFinalizeAt === editedAfterFinalizeAt) return;
+    const revisions = exists ? prev.data.revisions : [...prev.data.revisions, { ...revision }];
     const now = Date.now();
     const fields = {
       ...prev.fields,

@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 import { localDb } from './db';
 import { vault } from './vault';
-import type { Envelope } from '@dc/shared';
+import type { ConflictEntry, Envelope } from '@dc/shared';
 import { useEntities } from './entities';
 import type { Payload } from './entities';
-import { mergeRevisions } from '../sync/merge';
+import { conflictKey, mergeRevisions } from '../sync/merge';
 import { t } from '../text/ro';
 
 const retry = new Map<string, { owner: string; deviceId: string; env: Envelope }>();
@@ -52,10 +52,39 @@ function rebaseLocal(item: Payload, other: Payload): Payload {
     const b = other.data.editedAfterFinalizeAt;
     data.editedAfterFinalizeAt = a !== null && b !== null ? Math.max(a, b) : (a ?? b);
   }
+  const itemConflictKeys = new Set(item.conflicts.map(conflictKey));
+  const otherConflictKeys = new Set(other.conflicts.map(conflictKey));
+  const reconciledConflicts = new Map<string, ConflictEntry>();
+
+  for (const entry of other.conflicts) {
+    if (entry.hlc) vault.hlc.observe(entry.hlc);
+  }
+
+  for (const entry of item.conflicts) {
+    const key = conflictKey(entry);
+    const resolvedInOther =
+      !otherConflictKeys.has(key) &&
+      (other.fields[entry.field] ?? '') > (item.fields[entry.field] ?? '');
+    if (!resolvedInOther && !reconciledConflicts.has(key)) {
+      reconciledConflicts.set(key, entry);
+    }
+  }
+
+  for (const entry of other.conflicts) {
+    const key = conflictKey(entry);
+    const resolvedInItem =
+      !itemConflictKeys.has(key) &&
+      (item.fields[entry.field] ?? '') > (other.fields[entry.field] ?? '');
+    if (!resolvedInItem && !reconciledConflicts.has(key)) {
+      reconciledConflicts.set(key, entry);
+    }
+  }
+
   return {
     ...item,
     data,
     fields,
+    conflicts: [...reconciledConflicts.values()],
     createdAt: Math.min(item.createdAt, other.createdAt),
     updatedAt: Math.max(item.updatedAt, other.updatedAt),
   } as Payload;

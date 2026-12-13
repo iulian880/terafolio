@@ -203,6 +203,7 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
     expect(isClientCodeTaken(state, 'CD')).toBe(false);
     expect(isClientCodeTaken(state, 'EF')).toBe(false);
     expect(isClientCodeTaken(state, 'ZZ')).toBe(false);
+    expect(isClientCodeTaken(state, '   ')).toBe(false);
   });
 
   it('appendRevision appends unique revisions, updates editedAfterFinalizeAt and HLCs, and persists', async () => {
@@ -215,8 +216,18 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
     const beforeFields = { ...must(selectSession(useEntities.getState(), sessionId)).fields };
 
     useEntities.getState().appendRevision(sessionId, rev1, 2500);
-    useEntities.getState().appendRevision(sessionId, rev1, 2600); // duplicate id ignored
+    const afterFirstRev1 = selectSession(useEntities.getState(), sessionId);
+    useEntities.getState().appendRevision(sessionId, rev1, 2500); // exact duplicate -> early return no-op
+    expect(selectSession(useEntities.getState(), sessionId)).toBe(afterFirstRev1);
+
+    useEntities.getState().appendRevision(sessionId, rev1, 2600); // duplicate id ignored, timestamp updated
     useEntities.getState().appendRevision(sessionId, rev2, 3500);
+
+    // Mutating caller's revision object does not mutate store state
+    rev1.q1 = 'Mutat extern';
+    expect(selectSession(useEntities.getState(), sessionId)?.data.revisions[0]?.q1).toBe(
+      'Snapshot 1',
+    );
 
     const updated = must(selectSession(useEntities.getState(), sessionId));
     expect(updated.data.revisions.map((r) => r.id)).toEqual([rev1.id, rev2.id]);
@@ -360,6 +371,169 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
     const merged = must(selectSession(useEntities.getState(), sessionId));
     expect(merged.data.revisions.map((r) => r.id)).toEqual([revTabA.id, revTabB.id]);
     expect(merged.data.editedAfterFinalizeAt).toBe(2500);
+  });
+
+  it('preserves a newly synced conflict in IndexedDB while flushing a debounced local edit to another field', async () => {
+    const clientId = uuid7();
+    const sessionId = uuid7();
+    const initial = useEntities
+      .getState()
+      .create('session', sessionId, makeSessionData(clientId, { q1: 'Inițial Q1', q2: 'Inițial Q2' }));
+    await saveQueue.flush();
+
+    // User starts a debounced local edit on q2 (pending in saveQueue, not yet flushed)
+    useEntities.getState().put('session', sessionId, { q2: 'Edit local Q2' });
+
+    // During the 400ms debounce window, a sync pull writes a long-text conflict on q1 into IndexedDB
+    const syncedConflict = {
+      field: 'q1',
+      value: 'Text de pe alt dispozitiv',
+      hlc: '9999999999999-00001-remote',
+      detectedAt: 5000,
+    };
+    const syncedRecord: SessionRecord = {
+      ...initial,
+      data: { ...initial.data, q1: 'Text sincronizat Q1' },
+      fields: { ...initial.fields, q1: '9999999999999-00002-remote' },
+      conflicts: [syncedConflict],
+      updatedAt: 5000,
+    };
+    const existingRow = must(await localDb.records.get(sessionId));
+    await localDb.records.put({
+      ...existingRow,
+      seq: 1,
+      dirty: 0,
+      env: await vault.encrypt(sessionId, syncedRecord),
+      baseEnv: null,
+      baseSeq: 1,
+      baseDeleted: false,
+    });
+
+    await saveQueue.flush();
+
+    const inStore = must(selectSession(useEntities.getState(), sessionId));
+    expect(inStore.data.q2).toBe('Edit local Q2');
+    expect(inStore.data.q1).toBe('Text sincronizat Q1');
+    expect(inStore.conflicts).toEqual([syncedConflict]);
+
+    const rowAfter = must(await localDb.records.get(sessionId));
+    const inDb = await vault.decrypt(sessionId, must(rowAfter.env));
+    expect(inDb.conflicts).toEqual([syncedConflict]);
+    expect(inDb.kind).toBe('session');
+    if (inDb.kind === 'session') {
+      expect(inDb.data.q2).toBe('Edit local Q2');
+      expect(inDb.data.q1).toBe('Text sincronizat Q1');
+    }
+  });
+
+  it('does not resurrect a conflict resolved by another tab when this tab flushes a stale edit to another field', async () => {
+    const clientId = uuid7();
+    const sessionId = uuid7();
+    const created = useEntities
+      .getState()
+      .create('session', sessionId, makeSessionData(clientId, { q1: 'Text Q1', q2: 'Text Q2' }));
+
+    const staleConflict = {
+      field: 'q1',
+      value: 'Text conflict Q1',
+      hlc: '0000000000001-00001-remote',
+      detectedAt: 1000,
+    };
+    const withConflict: SessionRecord = {
+      ...created,
+      conflicts: [staleConflict],
+    };
+    useEntities.getState().hydrate([withConflict]);
+    const existingRow = await localDb.records.get(sessionId);
+    await localDb.records.put({
+      id: sessionId,
+      seq: existingRow?.seq ?? 1,
+      dirty: 0,
+      deleted: false,
+      env: await vault.encrypt(sessionId, withConflict),
+      baseEnv: null,
+      baseSeq: existingRow?.seq ?? 1,
+      baseDeleted: false,
+    });
+
+    // Tab A makes a stale local edit on q2 while still holding staleConflict in memory
+    useEntities.getState().put('session', sessionId, { q2: 'Edit Tab A pe Q2' });
+
+    // Before Tab A flushes, Tab B resolves the conflict on q1 in IndexedDB and advances fields.q1
+    const resolvedByTabB: SessionRecord = {
+      ...withConflict,
+      data: { ...withConflict.data, q1: 'Rezolvat de Tab B' },
+      fields: { ...withConflict.fields, q1: '9999999999999-00005-tabB' },
+      conflicts: [],
+      updatedAt: 6000,
+    };
+    await localDb.records.put({
+      id: sessionId,
+      seq: 1,
+      dirty: 1,
+      deleted: false,
+      env: await vault.encrypt(sessionId, resolvedByTabB),
+      baseEnv: null,
+      baseSeq: 1,
+      baseDeleted: false,
+    });
+
+    await saveQueue.flush();
+
+    const inStore = must(selectSession(useEntities.getState(), sessionId));
+    expect(inStore.conflicts).toEqual([]);
+    expect(inStore.data.q1).toBe('Rezolvat de Tab B');
+    expect(inStore.data.q2).toBe('Edit Tab A pe Q2');
+
+    const rowAfter = must(await localDb.records.get(sessionId));
+    const inDb = await vault.decrypt(sessionId, must(rowAfter.env));
+    expect(inDb.conflicts).toEqual([]);
+  });
+
+  it('keeps local resolveConflict removed when flushing against an older IndexedDB row that still contains the conflict', async () => {
+    const clientId = uuid7();
+    const sessionId = uuid7();
+    const created = useEntities
+      .getState()
+      .create('session', sessionId, makeSessionData(clientId, { q1: 'Text curent Q1' }));
+
+    const existingConflict = {
+      field: 'q1',
+      value: 'Text conflict Q1',
+      hlc: '0000000000001-00001-remote',
+      detectedAt: 1000,
+    };
+    const withConflict: SessionRecord = {
+      ...created,
+      conflicts: [existingConflict],
+    };
+    // Older IndexedDB row still contains existingConflict
+    await localDb.records.put({
+      id: sessionId,
+      seq: 1,
+      dirty: 0,
+      deleted: false,
+      env: await vault.encrypt(sessionId, withConflict),
+      baseEnv: null,
+      baseSeq: 1,
+      baseDeleted: false,
+    });
+    useEntities.getState().hydrate([withConflict]);
+
+    useEntities.getState().resolveConflict(sessionId, 'q1', existingConflict.hlc, 'take_conflict');
+    await saveQueue.flush();
+
+    const inStore = must(selectSession(useEntities.getState(), sessionId));
+    expect(inStore.conflicts).toEqual([]);
+    expect(inStore.data.q1).toBe('Text conflict Q1');
+
+    const rowAfter = must(await localDb.records.get(sessionId));
+    const inDb = await vault.decrypt(sessionId, must(rowAfter.env));
+    expect(inDb.conflicts).toEqual([]);
+    expect(inDb.kind).toBe('session');
+    if (inDb.kind === 'session') {
+      expect(inDb.data.q1).toBe('Text conflict Q1');
+    }
   });
 
   it('syncs session revisions union and conflict resolution end-to-end across two devices via SyncEngine', async () => {
