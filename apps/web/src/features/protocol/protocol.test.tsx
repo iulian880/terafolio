@@ -15,6 +15,11 @@ import { clearToasts, ToastRegion } from '../../ui';
 import { ProtocolScreen } from './ProtocolScreen';
 import { diffText } from './text-diff';
 
+import { buildProtocolPdf } from '../../pdf/protocol-pdf';
+import { shareOrDownloadPdf } from '../../lib/share-or-download';
+vi.mock('../../pdf/protocol-pdf', () => ({ buildProtocolPdf: vi.fn() }));
+vi.mock('../../lib/share-or-download', () => ({ shareOrDownloadPdf: vi.fn() }));
+
 const clientId = uuid7();
 let id: string;
 const p = t.protocol;
@@ -227,3 +232,40 @@ it.each(['flush', 'allocation'])(
     expect(saveQueue.has(id)).toBe(false);
   },
 );
+it('prevents provisional dossier exports including keyboard printing', () => {
+  useEntities.getState().put('client', clientId, { numberProvisional: true });
+  open();
+  expect(screen.getByText(t.pdf.printAction)).toBeDisabled();
+  expect(screen.getByText(t.pdf.exportAction)).toBeDisabled();
+  expect(screen.getByText(p.provisionalClientBlocked)).toBeVisible();
+  expect(document.querySelector('.dc-accpi-sheet')).toHaveAttribute('data-print-blocked', 'true');
+  expect(fireEvent.keyDown(window, { key: 'p', ctrlKey: true })).toBe(false);
+});
+
+it.each([true, false])('guards PDF delivery after async work, lock=%s', async (lock) => {
+  const blob = new Blob(['mock PDF']);
+  let complete!: (file: Blob) => void;
+  vi.mocked(buildProtocolPdf)
+    .mockClear()
+    .mockReturnValueOnce(
+      new Promise<Blob>((resolve) => {
+        complete = resolve;
+      }),
+    );
+  vi.mocked(shareOrDownloadPdf).mockClear();
+  const user = open();
+  await user.click(screen.getByText(t.pdf.exportAction));
+  await vi.waitFor(() => expect(buildProtocolPdf).toHaveBeenCalledOnce());
+  if (lock) await act(async () => vault.lock());
+  await act(async () => {
+    complete(blob);
+  });
+  if (lock) expect(shareOrDownloadPdf).not.toHaveBeenCalled();
+  else
+    expect(shareOrDownloadPdf).toHaveBeenCalledWith(
+      blob,
+      'Protocol-0001-AM-sed1.pdf',
+      'Protocol 0001',
+      expect.any(Function),
+    );
+});

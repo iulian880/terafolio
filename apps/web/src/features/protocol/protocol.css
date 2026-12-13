@@ -168,13 +168,3 @@
     grid-template-columns: 1fr;
   }
 }
-@media print {
-  .dc-protocol-toolbar {
-    display: none;
-  }
-  .dc-accpi-sheet {
-    box-shadow: none;
-    border: 0;
-    padding: 0;
-  }
-}

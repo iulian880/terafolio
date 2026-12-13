@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import './print.css';
 
 @theme {
   --color-rail: var(--color-rail);

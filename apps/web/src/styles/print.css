@@ -1,0 +1,74 @@
+.dc-print-only {
+  display: none;
+}
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  /* Print only the sheet and its ancestors, even with an overlay open. */
+  body:has(.dc-accpi-sheet) :not(.dc-accpi-sheet, .dc-accpi-sheet *, :has(.dc-accpi-sheet)),
+  body:has(.dc-accpi-sheet[data-print-blocked='true']),
+  .dc-accpi-sheet :is(input, textarea, .dc-accpi-edited) {
+    display: none !important;
+  }
+  body:has(.dc-accpi-sheet) {
+    background: white;
+  }
+  body .dc-shell:has(.dc-accpi-sheet),
+  body .dc-shell-content:has(.dc-accpi-sheet),
+  body .dc-main:has(.dc-accpi-sheet),
+  body .dc-accpi-sheet {
+    display: block;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    box-shadow: none;
+    background: white;
+  }
+  body .dc-accpi-sheet {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .dc-accpi-sheet .dc-print-only {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .dc-print-only::after {
+    content: attr(data-value);
+  }
+  .dc-accpi-sheet .dc-accpi-header {
+    flex-direction: row;
+    break-inside: avoid;
+  }
+  .dc-accpi-sheet .dc-accpi-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    break-inside: avoid;
+  }
+  .dc-accpi-sheet .dc-accpi-box,
+  .dc-accpi-sheet .dc-autogrow,
+  .dc-accpi-sheet .dc-autogrow-mirror {
+    display: block;
+  }
+  .dc-accpi-sheet .dc-label {
+    display: block;
+    break-after: avoid;
+  }
+  .dc-accpi-sheet .dc-autogrow-mirror {
+    visibility: visible;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+    font-size: 11pt;
+    line-height: 1.4;
+    min-height: 2em;
+  }
+  .dc-accpi-sheet footer {
+    text-align: center;
+    color: var(--accpi-nr);
+    margin-top: 1rem;
+    break-before: avoid;
+  }
+}

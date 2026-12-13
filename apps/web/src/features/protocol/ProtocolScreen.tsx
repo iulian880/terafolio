@@ -1,7 +1,14 @@
-import { formatProtocolNumber, IsoDateSchema, uuid7, type SessionData } from '@dc/shared';
+import {
+  formatProtocolNumber,
+  protocolPdfFilename,
+  IsoDateSchema,
+  uuid7,
+  type SessionData,
+} from '@dc/shared';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { selectClient, selectSession, useEntities } from '../../local/entities';
+import { shareOrDownloadPdf } from '../../lib/share-or-download';
+import { selectClient, selectProfile, selectSession, useEntities } from '../../local/entities';
 import {
   canExportProtocol,
   closeOrDiscardSession,
@@ -33,6 +40,18 @@ function Protocol({ sessionId }: { sessionId: string }) {
   const [focusMode, setFocusMode] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const canExport = session && canExportProtocol(session.data, client?.data);
+  const blocked = !canExport?.ok;
+  useLayoutEffect(() => {
+    if (!blocked) return;
+    const preventPrint = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p')
+        event.preventDefault();
+    };
+    window.addEventListener('keydown', preventPrint);
+    return () => window.removeEventListener('keydown', preventPrint);
+  }, [blocked]);
   const [retryNext, setRetryNext] = useState(false);
   const pending = useRef(false);
   const mounted = useRef(false);
@@ -80,7 +99,39 @@ function Protocol({ sessionId }: { sessionId: string }) {
     );
   const { data } = session;
   const dossier = '/biblioteca/' + data.clientId;
-  const canExport = canExportProtocol(data, client?.data);
+  async function exportPdf() {
+    if (blocked || !current() || pending.current || exporting) return;
+    setExporting(true);
+    const available = () => {
+      const state = useEntities.getState();
+      const live = selectSession(state, sessionId);
+      return (
+        current() &&
+        !!live &&
+        canExportProtocol(live.data, selectClient(state, live.data.clientId)?.data).ok
+      );
+    };
+    try {
+      const { buildProtocolPdf } = await import('../../pdf/protocol-pdf');
+      if (!available()) return;
+      const blob = await buildProtocolPdf({
+        session: data,
+        client: client?.data,
+        practiceName: selectProfile(useEntities.getState()).practiceName,
+      });
+      if (!available()) return;
+      await shareOrDownloadPdf(
+        blob,
+        protocolPdfFilename(data.protocolNo, client?.data.code ?? '', data.sessionNo),
+        t.pdf.shareTitle(formatProtocolNumber(data.protocolNo)),
+        available,
+      );
+    } catch {
+      if (current()) toast(t.pdf.exportError, { tone: 'danger' });
+    } finally {
+      if (current()) setExporting(false);
+    }
+  }
 
   function beforeMutate() {
     const store = useEntities.getState();
@@ -170,10 +221,14 @@ function Protocol({ sessionId }: { sessionId: string }) {
             {t.revisions.button(data.revisions.length)}
           </Button>
         )}
-        <Button size="sm" isDisabled>
-          {t.pdf.exportAction}
+        <Button
+          size="sm"
+          isDisabled={blocked || busy || exporting}
+          onPress={() => void exportPdf()}
+        >
+          {exporting ? t.pdf.exporting : t.pdf.exportAction}
         </Button>
-        <Button size="sm" isDisabled={!canExport.ok || busy} onPress={() => window.print()}>
+        <Button size="sm" isDisabled={blocked || busy} onPress={() => window.print()}>
           {t.pdf.printAction}
         </Button>
         <Button size="sm" isDisabled={busy} onPress={() => void finish(false)}>
@@ -186,7 +241,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
               : 'Reîncearcă deschiderea ședinței următoare'}
           </Button>
         )}
-        {!canExport.ok && (
+        {canExport && !canExport.ok && (
           <p>
             {canExport.reason === 'protocol_provisional'
               ? p.provisionalExportBlocked
@@ -195,7 +250,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
         )}
       </div>
       <ConflictBanner record={session} beforeMutate={beforeMutate} />
-      <article className="dc-accpi-sheet">
+      <article className="dc-accpi-sheet" data-print-blocked={blocked}>
         <header className="dc-accpi-header">
           <svg width="64" height="56" viewBox="0 0 64 56" aria-hidden="true">
             <g stroke="currentColor" fill="none" strokeWidth="1.5">
@@ -228,6 +283,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
         <div className="dc-accpi-meta">
           <label>
             {p.meta.date}
+            <span className="dc-print-only" aria-hidden="true" data-value={fmtDate(data.date)} />
             <input
               type="date"
               disabled={busy}
@@ -237,6 +293,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
           </label>
           <label>
             {p.meta.therapist}
+            <span className="dc-print-only" aria-hidden="true" data-value={data.therapistName} />
             <input
               disabled={busy}
               value={data.therapistName}
@@ -264,6 +321,11 @@ function Protocol({ sessionId }: { sessionId: string }) {
             maxLength={20000}
           />
         ))}
+        {data.editedAfterFinalizeAt !== null && (
+          <footer className="dc-print-only">
+            {p.editedAfterFinalizeFooter(fmtDate(data.editedAfterFinalizeAt))}
+          </footer>
+        )}
       </article>
       {historyOpen && <RevisionsSheet data={data} onClose={() => setHistoryOpen(false)} />}
     </WorkspaceShell>
