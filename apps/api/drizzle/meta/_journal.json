@@ -22,6 +22,20 @@
       "when": 1797181890089,
       "tag": "0002_totp_reset_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797198168740,
+      "tag": "0003_counters",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797198168985,
+      "tag": "0004_counters_rls",
+      "breakpoints": true
     }
   ]
 }

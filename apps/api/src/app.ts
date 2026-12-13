@@ -6,6 +6,7 @@ import { createAuthRoutes } from './auth/routes.js';
 import { type AppEnv, requireSession } from './auth/session.js';
 import type { Clock } from './clock.js';
 import type { Config } from './config.js';
+import { createCounterRoutes } from './counters/routes.js';
 import type { Db } from './db/client.js';
 import { HttpError } from './errors.js';
 import { extractSqlState, log } from './log.js';
@@ -81,10 +82,12 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 
   app.use('/api/auth/*', limitContentLength(MAX_AUTH_BODY_BYTES));
   app.use('/api/recovery-code/rotate', limitContentLength(MAX_AUTH_BODY_BYTES));
+  app.use('/api/counters/*', limitContentLength(MAX_AUTH_BODY_BYTES));
 
   app.route('/api/auth', createAuthRoutes(resolvedDeps));
   app.post('/api/recovery-code/rotate', requireSession(resolvedDeps, 'full'), handleRecoveryRotate(resolvedDeps));
   app.route('/api/sync', createSyncRoutes(resolvedDeps));
+  app.route('/api/counters', createCounterRoutes(resolvedDeps));
 
   app.onError((err, c) => {
     let res: Response;

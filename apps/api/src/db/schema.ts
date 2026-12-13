@@ -147,3 +147,18 @@ export const rateLimits = pgTable('rate_limits', {
   windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
   count: integer('count').notNull(),
 });
+
+export const counters = pgTable(
+  'counters',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').$type<'client' | 'protocol'>().notNull(),
+    value: integer('value').notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.name] }),
+    check('counters_name_check', sql`${table.name} in ('client', 'protocol')`),
+  ],
+);

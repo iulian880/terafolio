@@ -44,6 +44,7 @@ export async function truncateAll(adminUrl: string): Promise<void> {
   try {
     await client.query(`
       TRUNCATE TABLE
+        counters,
         records,
         audit_events,
         sessions,
