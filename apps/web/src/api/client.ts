@@ -12,7 +12,14 @@ export class ApiError extends Error {
 }
 export class NetworkError extends Error {}
 
-async function request<T>(path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+type RequestHeaders = Record<string, string>;
+
+async function request<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  body?: unknown,
+  headers?: RequestHeaders,
+): Promise<T> {
   let response: Response;
   let raw: string;
   try {
@@ -21,10 +28,10 @@ async function request<T>(path: string, schema: z.ZodType<T>, body?: unknown): P
       cache: 'no-store',
       signal: AbortSignal.timeout(30000),
       ...(body === undefined
-        ? {}
+        ? { headers }
         : {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { ...headers, 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
           }),
     });
@@ -46,8 +53,10 @@ async function request<T>(path: string, schema: z.ZodType<T>, body?: unknown): P
 }
 
 export const api = {
-  get: <T>(path: string, schema: z.ZodType<T>) => request(path, schema),
-  post: <T>(path: string, body: unknown, schema: z.ZodType<T>) => request(path, schema, body),
+  get: <T>(path: string, schema: z.ZodType<T>, headers?: RequestHeaders) =>
+    request(path, schema, undefined, headers),
+  post: <T>(path: string, body: unknown, schema: z.ZodType<T>, headers?: RequestHeaders) =>
+    request(path, schema, body, headers),
   events(onChanged: (lastSeq: number) => void) {
     const stream = new EventSource('/api/sync/events');
     function handle(e: MessageEvent<string>) {

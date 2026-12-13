@@ -1,0 +1,320 @@
+import Dexie, { liveQuery } from 'dexie';
+import { LONG_TEXT_FIELDS, PullResponse, PushResponse, type PullRecord } from '@dc/shared';
+import type { StoreApi } from 'zustand';
+import { api, ApiError, NetworkError } from '../api/client';
+import { localDb, type RecordRow } from '../local/db';
+import { vault } from '../local/vault';
+import { useEntities, type Payload } from '../local/entities';
+import { saveQueue, setSyncKick } from '../local/save-queue';
+import { t } from '../text/ro';
+import { merge3 } from './merge';
+import { useSyncStatus } from './status';
+
+interface Dependencies {
+  api: typeof api;
+  localDb: typeof localDb;
+  vault: Pick<
+    typeof vault,
+    'epoch' | 'userId' | 'deviceId' | 'isUnlocked' | 'onLock' | 'encrypt' | 'decrypt'
+  >;
+  entities: Pick<StoreApi<{ records: Map<string, Payload> }>, 'getState' | 'setState'>;
+  hlc: typeof vault.hlc;
+}
+
+export function createSyncEngine() {
+  return new SyncEngine({ api, localDb, vault, entities: useEntities, hlc: vault.hlc });
+}
+
+export class SyncEngine {
+  private readonly epoch: number;
+  private readonly owner: string;
+  private stopped = false;
+  private running = false;
+  private timer?: ReturnType<typeof setTimeout>;
+  private cleanup?: () => void;
+  private refreshVersion = 0;
+  private displayed = new Map<string, string | null>();
+
+  constructor(private readonly deps: Dependencies) {
+    const { userId, epoch } = deps.vault;
+    if (!userId) throw Error('locked');
+    this.owner = userId;
+    this.epoch = epoch;
+  }
+
+  private active() {
+    const { vault } = this.deps;
+    return (
+      !this.stopped &&
+      vault.isUnlocked() &&
+      vault.userId === this.owner &&
+      vault.epoch === this.epoch
+    );
+  }
+
+  start() {
+    if (this.cleanup || !this.active()) return;
+    useSyncStatus.setState(useSyncStatus.getInitialState(), true);
+    const kick = () => this.syncSoon();
+    const run = () => void this.syncNow();
+    const offEvents = this.deps.api.events(kick);
+    const offLock = this.deps.vault.onLock(() => this.stop());
+    const interval = setInterval(run, 60000);
+    globalThis.window?.addEventListener('focus', run);
+    globalThis.window?.addEventListener('online', run);
+    setSyncKick(kick);
+    // IndexedDB is shared. Other tabs can advance the cursor without this
+    // tab ever receiving those records in its own pull.
+    const subscription = liveQuery(() => this.readReplica()).subscribe({
+      next: (rows) => void this.refresh(rows).catch(() => this.fail()),
+      error: () => this.fail(),
+    });
+    this.cleanup = () => {
+      offEvents();
+      offLock();
+      subscription.unsubscribe();
+      clearInterval(interval);
+      globalThis.window?.removeEventListener('focus', run);
+      globalThis.window?.removeEventListener('online', run);
+      setSyncKick(() => {});
+    };
+    run();
+  }
+
+  stop() {
+    if (this.stopped) return;
+    this.stopped = true;
+    clearTimeout(this.timer);
+    this.cleanup?.();
+    this.cleanup = undefined;
+  }
+
+  syncSoon() {
+    if (!this.active()) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      if (this.running) this.syncSoon();
+      else void this.syncNow();
+    }, 1000);
+  }
+
+  async syncNow(): Promise<void> {
+    if (!this.active() || this.running) return;
+    this.running = true;
+    try {
+      const locks = globalThis.navigator?.locks;
+      if (locks)
+        await locks.request('dc-sync', { ifAvailable: true }, async (lock) => {
+          if (lock) await this.run();
+        });
+      else await this.run();
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private fail(error?: unknown) {
+    if (!this.active()) return;
+    if (error instanceof NetworkError)
+      useSyncStatus.setState({ state: 'offline', error: undefined });
+    else useSyncStatus.setState({ state: 'error', error: t.sync.error });
+    if (error instanceof ApiError && error.code === 'unauthorized') {
+      globalThis.window?.dispatchEvent(new Event('dc-unauthorized'));
+    }
+  }
+
+  private async owned<T>(mode: 'r' | 'rw', work: () => Promise<T>) {
+    const db = this.deps.localDb;
+    return db.transaction(mode, db.meta, db.records, async () => {
+      const [user, device] = await db.meta.bulkGet(['userId', 'deviceId']);
+      if (
+        !this.active() ||
+        user?.value !== this.owner ||
+        device?.value !== this.deps.vault.deviceId
+      ) {
+        this.stop();
+        throw Error('expired');
+      }
+      const result = await work();
+      if (!this.active()) throw Error('expired');
+      return result;
+    });
+  }
+
+  private observe(payload: Payload) {
+    const { hlc } = this.deps;
+    for (const stamp of Object.values(payload.fields)) hlc.observe(stamp);
+    if (payload.deletedHlc) hlc.observe(payload.deletedHlc);
+    for (const conflict of payload.conflicts) hlc.observe(conflict.hlc);
+  }
+
+  private readReplica() {
+    return this.owned('r', () => this.deps.localDb.records.toArray());
+  }
+
+  private async refresh(rows: RecordRow[]) {
+    const version = ++this.refreshVersion;
+    const { entities, vault, localDb: db } = this.deps;
+    const previous = entities.getState().records;
+    const updates = new Map<string, { payload: Payload | null; iv: string | null }>();
+    for (const row of rows) {
+      if (!this.active() || version !== this.refreshVersion) return;
+      const iv = row.deleted ? null : (row.env?.iv ?? null);
+      if (this.displayed.get(row.id) === iv) continue;
+      const payload = row.env && !row.deleted ? await vault.decrypt(row.id, row.env) : null;
+      updates.set(row.id, { payload, iv });
+    }
+    // A save can finish during decryption, clearing saveQueue.has(id)
+    // before this snapshot would replace the newer in-memory edit.
+    const latest = await this.owned('r', () => db.records.bulkGet([...updates.keys()]));
+    if (!this.active() || version !== this.refreshVersion) return;
+    const records = new Map(entities.getState().records);
+    let changed = false;
+    for (const row of latest) {
+      if (!row) continue;
+      const id = row.id;
+      const update = updates.get(id);
+      if (!update || update.iv !== (row.deleted ? null : (row.env?.iv ?? null))) continue;
+      const { payload, iv } = update;
+      if (payload) this.observe(payload);
+      if (saveQueue.has(id) || records.get(id) !== previous.get(id)) continue;
+      this.displayed.set(id, iv);
+      changed = true;
+      if (payload) records.set(id, payload);
+      else records.delete(id);
+    }
+    if (changed) entities.setState({ records });
+    useSyncStatus.setState({ pending: rows.filter((r) => r.dirty).length });
+  }
+
+  private async run() {
+    const { localDb: db, api } = this.deps;
+    const headers = { 'X-DC-User': this.owner };
+    let since = await this.owned('r', async () =>
+      Number((await db.meta.get('lastSeq'))?.value ?? 0),
+    );
+    if (!this.active()) return;
+    useSyncStatus.setState({ state: 'syncing', error: undefined });
+    try {
+      for (;;) {
+        const page = await api.get(
+          '/sync/pull?since=' + since + '&limit=500',
+          PullResponse,
+          headers,
+        );
+        if (page.hasMore && page.lastSeq <= since) throw Error('invalid cursor');
+        for (const row of page.records) await this.accept(row);
+        // Never move another tab's cursor backwards.
+        await this.owned('rw', async () => {
+          const current = Number((await db.meta.get('lastSeq'))?.value ?? 0);
+          if (page.lastSeq > current) await db.meta.put({ key: 'lastSeq', value: page.lastSeq });
+        });
+        if (!page.hasMore) break;
+        since = page.lastSeq;
+      }
+      const dirty = await this.owned('r', () => db.records.where('dirty').equals(1).toArray());
+      for (let i = 0; i < dirty.length; i += 200) await this.push(dirty.slice(i, i + 200));
+    } finally {
+      if (this.active()) await this.refresh(await this.readReplica());
+    }
+    if (this.active()) useSyncStatus.setState({ state: 'idle', lastSyncAt: Date.now() });
+  }
+
+  private async accept(remote: PullRecord) {
+    const { vault, localDb: db } = this.deps;
+    const { id, seq, envelope, deleted } = remote;
+    if (!this.active() || deleted !== (envelope === null)) throw Error('invalid record');
+    const incoming = envelope ? await vault.decrypt(id, envelope) : null;
+    await this.owned('rw', async () => {
+      const row = await db.records.get(id);
+      if (incoming) this.observe(incoming);
+      if (row && seq > 0 && seq <= (row.dirty ? row.baseSeq : row.seq)) return;
+      if (!row?.dirty) {
+        await db.records.put({
+          id,
+          seq,
+          env: envelope,
+          deleted,
+          dirty: 0,
+          baseEnv: null,
+          baseSeq: seq,
+          baseDeleted: deleted,
+        });
+        return;
+      }
+      let env = row.env;
+      let removed = row.deleted;
+      // The protocol sends a bare tombstone without an HLC. In the absence
+      // of a comparable clock, preserve an unsynced local edit.
+      if (incoming && env) {
+        const local = await Dexie.waitFor(vault.decrypt(id, env));
+        const base = row.baseEnv ? await Dexie.waitFor(vault.decrypt(id, row.baseEnv)) : null;
+        const merged = merge3(base, local, incoming, LONG_TEXT_FIELDS[local.kind], Date.now());
+        env = await Dexie.waitFor(vault.encrypt(id, merged));
+        removed = !!merged.deletedHlc;
+      }
+      await db.records.put({
+        ...row,
+        seq,
+        env,
+        deleted: removed,
+        baseEnv: envelope,
+        baseSeq: seq,
+        baseDeleted: deleted,
+      });
+    });
+  }
+
+  private async push(batch: RecordRow[]) {
+    const { api, localDb: db } = this.deps;
+    for (let round = 0; round < 3; round++) {
+      if (!this.active()) return;
+      const changes = batch.map(({ id, baseSeq, env, deleted }) => ({
+        id,
+        baseSeq,
+        envelope: deleted ? null : env,
+        deleted,
+      }));
+      const { results } = await api.post('/sync/push', { changes }, PushResponse, {
+        'X-DC-User': this.owner,
+      });
+      const conflicts: string[] = [];
+      const sent = new Map(batch.map((row) => [row.id, row]));
+      for (const result of results) {
+        const { id } = result;
+        const source = sent.get(id);
+        if (!source) throw Error('invalid acknowledgement');
+        sent.delete(id);
+        if (result.status === 'conflict') {
+          await this.accept({ id, ...result.current });
+          conflicts.push(id);
+          continue;
+        }
+        await this.owned('rw', async () => {
+          const row = await db.records.get(id);
+          if (!row?.dirty || row.baseSeq !== source.baseSeq) return;
+          const unchanged = row.env?.iv === source.env?.iv && row.deleted === source.deleted;
+          await db.records.update(id, {
+            seq: result.seq,
+            baseSeq: result.seq,
+            baseDeleted: source.deleted,
+            dirty: unchanged ? 0 : 1,
+            baseEnv: unchanged || source.deleted ? null : source.env,
+          });
+          // A gap indicates an intervening write that still needs a pull.
+          const cursor = Number((await db.meta.get('lastSeq'))?.value ?? 0);
+          if (result.seq === cursor + 1) await db.meta.put({ key: 'lastSeq', value: result.seq });
+        });
+      }
+      if (sent.size) throw Error('missing acknowledgement');
+      if (!conflicts.length) return;
+      batch = await this.owned('r', async () =>
+        (await db.records.bulkGet(conflicts)).filter((row): row is RecordRow => !!row?.dirty),
+      );
+      if (!batch.length) return;
+    }
+    throw Error('conflict');
+  }
+}
