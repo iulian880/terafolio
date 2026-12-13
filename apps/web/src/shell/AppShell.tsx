@@ -50,18 +50,14 @@ export function AppShell({
     });
   };
 
-  if (isDesktop) {
-    return (
-      <div className="dc-shell">
-        <a href="#main-content" className="dc-skip-link">
-          {t.app.skipToContent}
-        </a>
+  return (
+    <div className={isDesktop ? 'dc-shell' : 'dc-shell dc-shell-mobile'}>
+      <a href="#main-content" className="dc-skip-link">
+        {t.app.skipToContent}
+      </a>
 
-        <aside
-          data-testid="desktop-sidebar"
-          data-collapsed={String(collapsed)}
-          className="dc-rail"
-        >
+      {isDesktop ? (
+        <aside data-testid="desktop-sidebar" data-collapsed={String(collapsed)} className="dc-rail">
           <div className="dc-rail-top">
             <div className="dc-rail-brand">
               <div className="dc-brand-id">
@@ -83,10 +79,7 @@ export function AppShell({
                 aria-label={collapsed ? t.nav.expandSidebar : t.nav.collapseSidebar}
                 onPress={toggleSidebar}
               >
-                <Icon
-                  name={collapsed ? 'chevronRight' : 'chevronLeft'}
-                  className="dc-icon-sm"
-                />
+                <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} className="dc-icon-sm" />
               </AriaButton>
             </div>
 
@@ -108,77 +101,72 @@ export function AppShell({
             {sidebarExtra ? <div>{sidebarExtra}</div> : null}
           </div>
 
-          <div className="dc-rail-footer">
-            <AriaButton
-              type="button"
-              className="dc-rail-lock"
-              aria-label={collapsed ? t.nav.lockNow : undefined}
-              onPress={onLockNow}
-            >
-              <Icon name="lock" className="dc-icon-sm" />
-              {!collapsed ? <span>{t.nav.lockNow}</span> : null}
-            </AriaButton>
-          </div>
-        </aside>
-
-        <div className="dc-shell-content">
-          {headerExtra ? <header className="dc-desktop-topbar">{headerExtra}</header> : null}
-          {banner ? <div className="dc-shell-banner">{banner}</div> : null}
-          <main id="main-content" className="dc-main">
-            {children}
-          </main>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="dc-shell dc-shell-mobile">
-      <a href="#main-content" className="dc-skip-link">
-        {t.app.skipToContent}
-      </a>
-
-      <header className="dc-mobile-header">
-        <div className="dc-brand-id">
-          <span className="dc-brand-mark" aria-hidden="true">
-            DC
-          </span>
-          <span className="dc-brand-name">{t.app.name}</span>
-        </div>
-
-        <div className="dc-mobile-header-actions">
-          {headerExtra}
           {onLockNow ? (
-            <AriaButton
-              type="button"
-              className="dc-rail-icon-btn"
-              aria-label={t.nav.lockNow}
-              onPress={onLockNow}
-            >
-              <Icon name="lock" className="dc-icon-sm" />
-            </AriaButton>
+            <div className="dc-rail-footer">
+              <AriaButton
+                type="button"
+                className="dc-rail-lock"
+                aria-label={collapsed ? t.nav.lockNow : undefined}
+                onPress={onLockNow}
+              >
+                <Icon name="lock" className="dc-icon-sm" />
+                {!collapsed ? <span>{t.nav.lockNow}</span> : null}
+              </AriaButton>
+            </div>
           ) : null}
-        </div>
-      </header>
+        </aside>
+      ) : null}
 
-      {banner ? <div className="dc-shell-banner">{banner}</div> : null}
+      <div className="dc-shell-content">
+        {isDesktop ? (
+          headerExtra ? (
+            <header className="dc-desktop-topbar">{headerExtra}</header>
+          ) : null
+        ) : (
+          <header className="dc-mobile-header">
+            <div className="dc-brand-id">
+              <span className="dc-brand-mark" aria-hidden="true">
+                DC
+              </span>
+              <span className="dc-brand-name">{t.app.name}</span>
+            </div>
 
-      <main id="main-content" className="dc-main dc-main-mobile">
-        {children}
-      </main>
+            <div className="dc-mobile-header-actions">
+              {headerExtra}
+              {onLockNow ? (
+                <AriaButton
+                  type="button"
+                  className="dc-rail-icon-btn"
+                  aria-label={t.nav.lockNow}
+                  onPress={onLockNow}
+                >
+                  <Icon name="lock" className="dc-icon-sm" />
+                </AriaButton>
+              ) : null}
+            </div>
+          </header>
+        )}
 
-      <nav
-        data-testid="mobile-bottom-nav"
-        aria-label={t.nav.mobileNavLabel}
-        className="dc-bottom-nav"
-      >
-        {NAV_ITEMS.map((item) => (
-          <NavLink key={item.id} to={item.to} className="dc-bottom-link">
-            <Icon name={item.icon} />
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
-      </nav>
+        {banner ? <div className="dc-shell-banner">{banner}</div> : null}
+        <main id="main-content" className={isDesktop ? 'dc-main' : 'dc-main dc-main-mobile'}>
+          {children}
+        </main>
+      </div>
+
+      {!isDesktop ? (
+        <nav
+          data-testid="mobile-bottom-nav"
+          aria-label={t.nav.mobileNavLabel}
+          className="dc-bottom-nav"
+        >
+          {NAV_ITEMS.map((item) => (
+            <NavLink key={item.id} to={item.to} className="dc-bottom-link">
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      ) : null}
     </div>
   );
 }

@@ -221,7 +221,7 @@
 
 .dc-btn-secondary {
   background-color: var(--color-surface);
-  border-color: var(--color-border-strong);
+  border-color: var(--color-control-border);
   color: var(--color-ink);
   box-shadow: var(--shadow-sm);
 }
@@ -276,7 +276,7 @@
   min-height: 2.625rem;
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   background-color: var(--color-surface);
   color: var(--color-ink);
   font-size: 0.9375rem;
@@ -339,7 +339,7 @@
 .dc-field-error {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--color-danger);
+  color: var(--color-danger-hover);
   margin: 0;
 }
 
@@ -360,7 +360,7 @@
   font-size: 1.25rem;
   font-weight: 600;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control-border);
   background-color: var(--color-surface);
   color: var(--color-ink);
 }
@@ -380,6 +380,11 @@
 }
 
 /* Dialog & Sheet */
+html:has(.dc-modal-overlay) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 .dc-modal-overlay {
   position: fixed;
   inset: 0;
@@ -389,6 +394,7 @@
   justify-content: center;
   padding: 1rem;
   background-color: var(--color-overlay);
+  overscroll-behavior: contain;
 }
 
 .dc-modal-overlay-sheet {
@@ -521,7 +527,7 @@
 
 .dc-banner-success .dc-banner-icon,
 .dc-banner-success .dc-banner-title {
-  color: var(--color-primary);
+  color: var(--color-primary-hover);
 }
 
 .dc-banner-warning {
@@ -541,7 +547,7 @@
 
 .dc-banner-danger .dc-banner-icon,
 .dc-banner-danger .dc-banner-title {
-  color: var(--color-danger);
+  color: var(--color-danger-hover);
 }
 
 /* Toast region */
@@ -663,6 +669,11 @@
   flex-direction: column;
 }
 
+.dc-rail,
+.dc-mobile-header {
+  --color-focus: var(--color-rail-accent);
+}
+
 .dc-rail {
   width: var(--rail-width);
   flex-shrink: 0;
@@ -715,7 +726,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: var(--radius-sm);
-  background-color: var(--color-brass);
+  background-color: var(--color-rail-accent);
   color: #142621;
   font-family: var(--font-serif);
   font-weight: 700;

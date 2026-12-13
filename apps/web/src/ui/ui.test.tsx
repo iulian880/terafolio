@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { readFileSync } from 'node:fs';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -113,6 +114,23 @@ describe('CodeInput', () => {
     expect(cells.map((el) => (el as HTMLInputElement).value).join('')).toBe('123');
     expect(onComplete).not.toHaveBeenCalled();
   });
+
+  it('keeps later digits in place when replacing a deleted digit', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    render(<CodeHarness length={6} onComplete={onComplete} />);
+    const cells = screen.getAllByRole('textbox');
+    await user.click(cellAt(cells, 0));
+    await user.paste('123456');
+    await user.click(cellAt(cells, 2));
+    await user.keyboard('{Backspace}');
+    expect(cellAt(cells, 2)).toHaveValue('');
+    expect(cellAt(cells, 3)).toHaveValue('4');
+    await user.keyboard('9');
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    expect(onComplete).toHaveBeenLastCalledWith('129456');
+    expect(cellAt(cells, 3)).toHaveFocus();
+  });
 });
 
 describe('PasswordField', () => {
@@ -137,13 +155,25 @@ describe('PasswordField', () => {
   });
 });
 
-describe('Dialog', () => {
+it('provides the React Aria pressable rule in an external stylesheet before mounting', () => {
+  const html = readFileSync('index.html', 'utf8');
+  const head = new DOMParser().parseFromString(html, 'text/html').head;
+  const href = head
+    .querySelector('link#react-aria-pressable-style[rel="stylesheet"]')
+    ?.getAttribute('href');
+  expect(href).toMatch(/^\/[^/]/);
+  expect(readFileSync(`public${href}`, 'utf8')).toMatch(
+    /\[data-react-aria-pressable\]\s*\{\s*touch-action:\s*pan-x pan-y pinch-zoom/,
+  );
+});
+
+describe.each([{ Overlay: Dialog }, { Overlay: Sheet }])('$Overlay.name', ({ Overlay }) => {
   function DialogHarness() {
     const [open, setOpen] = useState(false);
     return (
       <div>
         <Button onPress={() => setOpen(true)}>Deschide dialog</Button>
-        <Dialog
+        <Overlay
           isOpen={open}
           onOpenChange={setOpen}
           title="Confirmă acțiunea"
@@ -154,12 +184,12 @@ describe('Dialog', () => {
           }
         >
           <TextField label="Notă rapidă" />
-        </Dialog>
+        </Overlay>
       </div>
     );
   }
 
-  it('Dialog traps focus and closes on Escape returning focus to trigger', async () => {
+  it('opens without inline styles and traps focus until Escape restores the trigger', async () => {
     const user = userEvent.setup();
     render(<DialogHarness />);
 
@@ -167,23 +197,54 @@ describe('Dialog', () => {
     await user.click(trigger);
 
     const dialog = await screen.findByRole('dialog', { name: 'Confirmă acțiunea' });
-    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(document.querySelector('style, [style]')).toBeNull();
     expect(dialog.contains(document.activeElement)).toBe(true);
 
-    // Tab several times and ensure focus stays trapped inside the dialog
+    // Both ends of the tab order wrap inside the surface.
     await user.tab();
-    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('button', { name: t.common.close })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Confirmă' })).toHaveFocus();
     await user.tab();
-    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('button', { name: t.common.close })).toHaveFocus();
     await user.tab();
-    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole('textbox')).toHaveFocus();
 
     await user.keyboard('{Escape}');
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
     });
-    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('dismisses on outside click and close button', async () => {
+    const user = userEvent.setup();
+    render(<DialogHarness />);
+    const trigger = screen.getByRole('button', { name: 'Deschide dialog' });
+    await user.click(trigger);
+    await user.click(document.body);
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: t.common.close }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('keeps a non-dismissable surface open on Escape and outside clicks', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <Overlay isOpen onOpenChange={onOpenChange} isDismissable={false} title="Detalii">
+        Conținut
+      </Overlay>,
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(screen.queryByRole('button', { name: t.common.close })).toBeNull();
+    await user.keyboard('{Escape}');
+    await user.click(document.body);
+    expect(dialog).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });
 

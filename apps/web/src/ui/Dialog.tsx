@@ -1,11 +1,6 @@
-import type { ReactNode } from 'react';
-import {
-  Button as AriaButton,
-  Dialog as AriaDialog,
-  Heading,
-  Modal,
-  ModalOverlay,
-} from 'react-aria-components';
+import { useRef, type ReactNode } from 'react';
+import { Overlay, useOverlay } from 'react-aria';
+import { Button as AriaButton, Dialog as AriaDialog, Heading } from 'react-aria-components';
 import { t } from '../text/ro';
 import { Icon } from './Icons';
 
@@ -19,50 +14,58 @@ export interface DialogProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-export function Dialog({
-  isOpen,
+export function Dialog(props: DialogProps) {
+  return props.isOpen ? <DialogSurface {...props} /> : null;
+}
+
+// ModalOverlay writes viewport and scroll-lock styles inline. Overlay keeps
+// React Aria's portal and focus scope while CSS handles layout and scrolling.
+export function DialogSurface({
   onOpenChange,
   title,
   children,
   footer,
   isDismissable = true,
   size = 'md',
-}: DialogProps) {
+  sheet = false,
+}: Omit<DialogProps, 'isOpen'> & { sheet?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const close = () => onOpenChange(false);
+  const { overlayProps, underlayProps } = useOverlay(
+    { isOpen: true, isDismissable, isKeyboardDismissDisabled: !isDismissable, onClose: close },
+    ref,
+  );
+  const overlayClass = sheet ? 'dc-modal-overlay dc-modal-overlay-sheet' : 'dc-modal-overlay';
   const modalClass = size === 'md' ? 'dc-modal' : `dc-modal dc-modal-${size}`;
 
   return (
-    <ModalOverlay
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      isDismissable={isDismissable}
-      isKeyboardDismissDisabled={!isDismissable}
-      className="dc-modal-overlay"
-    >
-      <Modal className={modalClass}>
-        <AriaDialog className="dc-dialog-surface">
-          {({ close }) => (
-            <>
-              <div className="dc-dialog-header">
-                <Heading slot="title" className="dc-dialog-title">
-                  {title}
-                </Heading>
-                {isDismissable ? (
-                  <AriaButton
-                    type="button"
-                    className="dc-btn dc-btn-ghost dc-btn-sm"
-                    aria-label={t.common.close}
-                    onPress={close}
-                  >
-                    <Icon name="x" className="dc-icon-sm" />
-                  </AriaButton>
-                ) : null}
-              </div>
-              <div className="dc-dialog-body">{children}</div>
-              {footer ? <div className="dc-dialog-footer">{footer}</div> : null}
-            </>
-          )}
-        </AriaDialog>
-      </Modal>
-    </ModalOverlay>
+    <Overlay shouldContainFocus restoreFocus>
+      <div {...underlayProps} className={overlayClass}>
+        <div {...overlayProps} ref={ref} className={sheet ? 'dc-sheet-modal' : modalClass}>
+          <AriaDialog
+            className="dc-dialog-surface"
+            render={(props) => <section {...props} aria-modal="true" />}
+          >
+            <div className="dc-dialog-header">
+              <Heading slot="title" className="dc-dialog-title">
+                {title}
+              </Heading>
+              {isDismissable ? (
+                <AriaButton
+                  type="button"
+                  className="dc-btn dc-btn-ghost dc-btn-sm"
+                  aria-label={t.common.close}
+                  onPress={close}
+                >
+                  <Icon name="x" className="dc-icon-sm" />
+                </AriaButton>
+              ) : null}
+            </div>
+            <div className="dc-dialog-body">{children}</div>
+            {footer ? <div className="dc-dialog-footer">{footer}</div> : null}
+          </AriaDialog>
+        </div>
+      </div>
+    </Overlay>
   );
 }

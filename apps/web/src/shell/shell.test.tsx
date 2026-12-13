@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,15 +6,15 @@ import { AppShell } from './AppShell';
 import { NAV_ITEMS } from './nav';
 
 function mockMatchMedia(matchesDesktop: boolean) {
-  const listeners = new Set<(e: MediaQueryListEvent) => void>();
+  const listeners = new Set<() => void>();
   const mql = {
     matches: matchesDesktop,
     media: '(min-width: 1024px)',
     onchange: null,
-    addEventListener: vi.fn((_event: string, cb: (e: MediaQueryListEvent) => void) => {
+    addEventListener: vi.fn((_event: string, cb: () => void) => {
       listeners.add(cb);
     }),
-    removeEventListener: vi.fn((_event: string, cb: (e: MediaQueryListEvent) => void) => {
+    removeEventListener: vi.fn((_event: string, cb: () => void) => {
       listeners.delete(cb);
     }),
     addListener: vi.fn(),
@@ -30,6 +30,12 @@ function mockMatchMedia(matchesDesktop: boolean) {
       matches: query.includes('1024') ? matchesDesktop : false,
     })),
   );
+  return (matches: boolean) => {
+    matchesDesktop = matches;
+    act(() => {
+      for (const listener of listeners) listener();
+    });
+  };
 }
 
 describe('NAV_ITEMS', () => {
@@ -46,6 +52,36 @@ describe('NAV_ITEMS', () => {
 describe('AppShell', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  it('keeps unsaved input and focus across live mobile/desktop changes', async () => {
+    const resize = mockMatchMedia(false);
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <AppShell>
+          <input aria-label="Notă" />
+        </AppShell>
+      </MemoryRouter>,
+    );
+    const input = screen.getByRole('textbox');
+    await user.type(input, 'În lucru');
+    for (const desktop of [true, false]) {
+      resize(desktop);
+      expect(screen.getByTestId(desktop ? 'desktop-sidebar' : 'mobile-bottom-nav')).toBeVisible();
+      expect(screen.getByRole('textbox')).toHaveValue('În lucru');
+      expect(input).toHaveFocus();
+    }
+  });
+
+  it('omits the desktop lock action without a handler', () => {
+    mockMatchMedia(true);
+    render(
+      <MemoryRouter>
+        <AppShell>Conținut</AppShell>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('button', { name: /blochează acum/i })).toBeNull();
   });
 
   it('AppShell renders bottom bar under 1024px and sidebar at >=1024px', () => {

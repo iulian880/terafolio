@@ -1,0 +1,6 @@
+/* The link ID tells React Aria's usePress that this rule is already loaded. */
+@layer {
+  [data-react-aria-pressable] {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+}

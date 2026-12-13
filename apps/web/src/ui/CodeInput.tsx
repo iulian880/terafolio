@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ChangeEvent,
   type ClipboardEvent,
   type KeyboardEvent,
@@ -24,6 +25,10 @@ export interface CodeInputProps {
 
 function sanitizeDigits(raw: string): string {
   return raw.replace(/\D/g, '');
+}
+
+function toCells(digits: string, length: number): string[] {
+  return Array.from({ length }, (_, i) => digits[i] ?? '');
 }
 
 export function CodeInput({
@@ -50,7 +55,11 @@ export function CodeInput({
   const lastCompletedRef = useRef<string | null>(null);
 
   const normalized = sanitizeDigits(value).slice(0, length);
-  const cells = Array.from({ length }, (_, i) => normalized[i] ?? '');
+  // Keep the public value digits-only while remembering gaps during an edit.
+  const [cells, setCells] = useState(() => toCells(normalized, length));
+  if (cells.length !== length || cells.join('') !== normalized) {
+    setCells(toCells(normalized, length));
+  }
 
   useEffect(() => {
     if (normalized.length < length) {
@@ -69,8 +78,9 @@ export function CodeInput({
     inputsRef.current[clamped]?.focus();
   };
 
-  const commit = (nextDigits: string) => {
-    const clean = sanitizeDigits(nextDigits).slice(0, length);
+  const commit = (next: string[]) => {
+    const clean = next.join('');
+    setCells(next);
     if (clean !== normalized) {
       onChange(clean);
     }
@@ -97,7 +107,7 @@ export function CodeInput({
     if (digits.length === 0) {
       const next = [...cells];
       next[index] = '';
-      commit(next.join(''));
+      commit(next);
       return;
     }
 
@@ -107,7 +117,7 @@ export function CodeInput({
       const replacement = digits.slice(0, idx) + digits.slice(idx + 1);
       const next = [...cells];
       next[index] = replacement;
-      commit(next.join(''));
+      commit(next);
       if (index + 1 < length) {
         focusCell(index + 1);
       }
@@ -116,15 +126,14 @@ export function CodeInput({
 
     if (digits.length > 1) {
       const distributed = digits.slice(0, length);
-      commit(distributed);
+      commit(toCells(distributed, length));
       focusCell(Math.min(distributed.length, length - 1));
       return;
     }
 
     const next = [...cells];
     next[index] = digits;
-    const joined = next.join('');
-    commit(joined);
+    commit(next);
     if (index + 1 < length) {
       focusCell(index + 1);
     }
@@ -135,7 +144,7 @@ export function CodeInput({
     e.preventDefault();
     const pasted = sanitizeDigits(e.clipboardData.getData('text')).slice(0, length);
     if (pasted.length === 0) return;
-    commit(pasted);
+    commit(toCells(pasted, length));
     focusCell(Math.min(pasted.length, length - 1));
   };
 
@@ -147,10 +156,10 @@ export function CodeInput({
       const next = [...cells];
       if (next[index]) {
         next[index] = '';
-        commit(next.join(''));
+        commit(next);
       } else if (index > 0) {
         next[index - 1] = '';
-        commit(next.join(''));
+        commit(next);
         focusCell(index - 1);
       }
       return;
