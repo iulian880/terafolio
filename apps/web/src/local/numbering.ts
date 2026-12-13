@@ -123,7 +123,7 @@ export async function createClientRecord(
 
 export async function createSessionRecord(
   clientId: string,
-  opts?: { date?: string; appointmentId?: string | null },
+  opts?: { date?: string; appointmentId?: string | null; isActive?: () => boolean },
   apiClient: PostClient = api,
 ): Promise<string> {
   if (!vault.isUnlocked()) throw Error('locked');
@@ -149,6 +149,7 @@ export async function createSessionRecord(
 
   if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
 
+  if (opts?.isActive && !opts.isActive()) throw Error('expired');
   const state = useEntities.getState();
   const client = selectClient(state, clientId);
   if (!client) {
@@ -214,13 +215,20 @@ export async function closeOrDiscardSession(
   sessionId: string,
   apiClient: PostClient = api,
 ): Promise<'discarded' | 'saved'> {
+  const epoch = vault.epoch;
   const session = selectSession(useEntities.getState(), sessionId);
   if (!session) return 'saved';
 
-  if (session.data.status === 'in_lucru' && isSessionEmpty(session.data)) {
+  if (
+    session.data.status === 'in_lucru' &&
+    !session.conflicts.length &&
+    isSessionEmpty(session.data)
+  ) {
     const headers = userHeaders();
     useEntities.getState().remove('session', sessionId);
     await saveQueue.flush();
+    if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
+    if (saveQueue.has(sessionId)) throw Error('pending');
 
     if (!session.data.protocolProvisional && isOnline()) {
       try {
@@ -238,12 +246,15 @@ export async function closeOrDiscardSession(
   }
 
   await saveQueue.flush();
+  if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
+  if (saveQueue.has(sessionId)) throw Error('pending');
   return 'saved';
 }
 
 export async function finalizeAndOpenNext(
   sessionId: string,
   apiClient: PostClient = api,
+  isActive: () => boolean = () => true,
 ): Promise<string> {
   if (!vault.isUnlocked()) throw Error('locked');
   const epoch = vault.epoch;
@@ -257,7 +268,10 @@ export async function finalizeAndOpenNext(
   });
   await saveQueue.flush();
   if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
-  return createSessionRecord(session.data.clientId, undefined, apiClient);
+  if (saveQueue.has(sessionId)) throw Error('pending');
+  const stillOpen = () => isActive() && !!selectSession(useEntities.getState(), sessionId);
+  if (!stillOpen()) throw Error('expired');
+  return createSessionRecord(session.data.clientId, { isActive: stillOpen }, apiClient);
 }
 
 export async function reconcileProvisionals(

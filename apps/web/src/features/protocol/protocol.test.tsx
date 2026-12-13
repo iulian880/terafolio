@@ -1,0 +1,203 @@
+import 'fake-indexeddb/auto';
+import { CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Routes, Route } from 'react-router';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { api } from '../../api/client';
+import { localDb, wipeLocal } from '../../local/db';
+import { selectSession, selectSessionsForClient, useEntities } from '../../local/entities';
+import { createSessionRecord } from '../../local/numbering';
+import { saveQueue } from '../../local/save-queue';
+import { vault } from '../../local/vault';
+import { fmtDate, t } from '../../text/ro';
+import { clearToasts, ToastRegion } from '../../ui';
+import { ProtocolScreen } from './ProtocolScreen';
+import { diffText } from './text-diff';
+
+const clientId = uuid7();
+let id: string;
+const p = t.protocol;
+const session = () => selectSession(useEntities.getState(), id);
+function open() {
+  render(
+    <MemoryRouter initialEntries={['/protocoale/' + id]}>
+      <ToastRegion />
+      <Routes>
+        <Route path="/protocoale/:sessionId" element={<ProtocolScreen />} />
+        <Route path={'/biblioteca/' + clientId} element={<h1>Dosar</h1>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  return userEvent.setup();
+}
+function edit(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+beforeEach(async () => {
+  await vault.unlock({
+    userId: 'protocol-test',
+    dekRaw: crypto.getRandomValues(new Uint8Array(32)),
+  });
+  useEntities.getState().create('client', clientId, {
+    ...CLIENT_DEFAULTS,
+    number: 1,
+    numberProvisional: false,
+    code: 'AM',
+    startDate: '2026-03-01',
+  });
+  vi.spyOn(api, 'post').mockResolvedValueOnce({ value: 1 }).mockResolvedValue({ value: 2 });
+  id = await createSessionRecord(clientId, { date: '2026-03-01' });
+  vi.mocked(api.post).mockClear();
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  clearToasts();
+  await vault.lock();
+  await wipeLocal();
+});
+it('shows the ACCPI form and persists every answer encrypted', async () => {
+  open();
+  expect(screen.getByRole('heading', { name: 'PROTOCOL DE ȘEDINȚĂ TERAPEUTICĂ' })).toBeVisible();
+  for (const text of [
+    'PROTOCOL Nr.',
+    '0001',
+    'Ședință standard 50 min',
+    'Data',
+    'Psihoterapeut',
+    'ID client',
+    '#001 · AM',
+    'Ședința nr.',
+  ])
+    expect(screen.getByText(text)).toBeVisible();
+  expect(document.querySelectorAll('.dc-accpi-meta > *')).toHaveLength(4);
+  for (const [key, label] of Object.entries(p.questions)) {
+    expect(screen.getByLabelText(label).closest('.dc-autogrow-ruled')).toBeTruthy();
+    edit(label, key);
+  }
+  expect(document.querySelector('[style]')).toBeNull();
+  const data = { q1: 'q1', q2: 'q2', q3: 'q3', q4: 'q4', q5: 'q5' };
+  expect(session()?.data).toMatchObject(data);
+  await act(async () => saveQueue.flush());
+  const row = await localDb.records.get(id);
+  if (!row?.env) throw Error('Missing encrypted protocol');
+  expect(await vault.decrypt(id, row.env)).toMatchObject({ data });
+});
+it('finalizes once and opens the next numbered session', async () => {
+  const user = open();
+  await user.dblClick(screen.getByText(p.finalizeAndNext));
+  expect(await screen.findByText('0002')).toBeVisible();
+  expect(session()?.data.status).toBe('finalizata');
+  expect(selectSessionsForClient(useEntities.getState(), clientId).map((s) => s.data)).toEqual(
+    expect.arrayContaining([expect.objectContaining({ sessionNo: 2, protocolNo: 2 })]),
+  );
+  expect(api.post).toHaveBeenCalledTimes(1);
+});
+it.each(['empty', 'text', 'finalized', 'conflict'])('closes a %s session safely', async (kind) => {
+  const store = useEntities.getState();
+  if (kind === 'text') store.put('session', id, { q2: 'Notă' });
+  if (kind === 'finalized') store.put('session', id, { status: 'finalizata' });
+  const record = session();
+  if (kind === 'conflict' && record)
+    store.hydrate([
+      ...store.records.values(),
+      {
+        ...record,
+        conflicts: [{ field: 'q1', detectedAt: Date.now(), hlc: vault.hlc.tick(), value: 'Notă' }],
+      },
+    ]);
+  const user = open();
+  await user.click(screen.getByText(p.saveAndClose));
+  expect(await screen.findByText('Dosar')).toBeVisible();
+  if (kind === 'empty') {
+    expect(session()).toBeUndefined();
+    expect(vi.mocked(api.post).mock.calls[0]?.[0]).toBe('/counters/protocol/release');
+  } else {
+    expect(session()).toBeDefined();
+    expect(api.post).not.toHaveBeenCalled();
+  }
+});
+it('records the opening snapshot once, shows read-only changes and isolates Escape', async () => {
+  useEntities.getState().put('session', id, { status: 'finalizata', q1: 'vechi' });
+  const user = open();
+  await user.click(screen.getByText(p.focusEnter));
+  edit('Data', '2026-04-04');
+  edit(p.questions.q1, 'nou');
+  edit(p.questions.q2, 'text');
+  expect(session()?.data.revisions).toEqual([
+    expect.objectContaining({
+      date: '2026-03-01',
+      q1: 'vechi',
+      q2: '',
+      q3: '',
+      q4: '',
+      q5: '',
+      deviceId: vault.deviceId,
+    }),
+  ]);
+  expect(screen.getByText(p.editedAfterFinalizeAt(fmtDate(Date.now())))).toBeVisible();
+  await user.click(screen.getByText('Versiuni anterioare (1)'));
+  const dialog = screen.getByRole('dialog');
+  expect(within(dialog).getByText('vechi', { selector: 'del' })).toBeVisible();
+  expect(within(dialog).getByText('nou', { selector: 'ins' })).toBeVisible();
+  expect(within(dialog).queryByRole('button', { name: /șterge/i })).toBeNull();
+  expect(document.querySelector('[style]')).toBeNull();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.querySelector('.dc-shell-focus')).toBeTruthy();
+  await user.keyboard('{Escape}');
+  expect(document.querySelector('.dc-shell-focus')).toBeNull();
+});
+it('prevents provisional exports', () => {
+  useEntities.getState().put('session', id, { protocolProvisional: true });
+  open();
+  expect(screen.getByText(t.pdf.printAction)).toBeDisabled();
+  expect(screen.getByText(t.pdf.exportAction)).toBeDisabled();
+  expect(screen.getByText(p.provisionalExportBlocked)).toBeVisible();
+});
+it('does not release an unsaved deletion', async () => {
+  vi.spyOn(saveQueue, 'flush').mockResolvedValue();
+  const user = open();
+  await user.click(screen.getByText(p.saveAndClose));
+  expect(api.post).not.toHaveBeenCalled();
+  expect(screen.queryByText(p.discardedToast)).toBeNull();
+});
+it('diffs words and bounds work on very long input', () => {
+  expect(diffText('da', 'da')).toEqual([{ kind: 'same', text: 'da' }]);
+  expect(diffText('da nu', 'da și')).toEqual([
+    { kind: 'same', text: 'da ' },
+    { kind: 'removed', text: 'nu' },
+    { kind: 'added', text: 'și' },
+  ]);
+  const before = 'da\n'.repeat(6000),
+    after = 'nu\n'.repeat(6000);
+  expect(diffText(before, after)).toEqual([
+    { kind: 'removed', text: before },
+    { kind: 'added', text: after },
+  ]);
+});
+it.each([p.saveAndClose, p.finalizeAndNext])(
+  'blocks %s when local changes remain pending',
+  async (action) => {
+    vi.spyOn(saveQueue, 'flush').mockResolvedValue();
+    const user = open();
+    edit(p.questions.q1, 'nesalvat');
+    await user.click(screen.getByText(action));
+    expect(await screen.findByText(/Salvarea este în așteptare/)).toBeVisible();
+    expect(screen.queryByText(p.savedToast)).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(p.questions.q1)).toHaveValue('nesalvat');
+  },
+);
+it('takes a fresh snapshot after reopening and ignores name-only edits', async () => {
+  useEntities.getState().put('session', id, { status: 'finalizata', q1: 'inițial' });
+  const user = open();
+  edit(p.meta.therapist, 'Dr. AM');
+  expect(session()?.data.revisions).toHaveLength(0);
+  edit(p.questions.q1, 'prima editare');
+  await user.click(screen.getByText(p.saveAndClose));
+  await screen.findByText('Dosar');
+  open();
+  edit(p.questions.q2, 'a doua editare');
+  expect(session()?.data.revisions.map((r) => r.q1)).toEqual(['inițial', 'prima editare']);
+});

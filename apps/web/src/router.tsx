@@ -1,3 +1,4 @@
+import { ProtocolScreen } from './features/protocol/ProtocolScreen';
 import {
   NavLink,
   Navigate,
@@ -93,16 +94,6 @@ function SettingsLayout() {
     </WorkspaceShell>
   );
 }
-function WorkspacePlaceholder({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <WorkspaceShell>
-      <section className="dc-page-card">
-        <h1 className="dc-page-title">{title}</h1>
-        <p className="dc-page-subtitle">{subtitle}</p>
-      </section>
-    </WorkspaceShell>
-  );
-}
 function SettingsTopbar() {
   const security = useLocation().pathname.startsWith('/setari/securitate');
   return (
@@ -152,12 +143,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'protocoale/:sessionId',
-        element: (
-          <WorkspacePlaceholder
-            title={t.protocol.title}
-            subtitle={t.protocol.placeholderSubtitle}
-          />
-        ),
+        element: <ProtocolScreen />,
       },
       {
         path: 'setari',
