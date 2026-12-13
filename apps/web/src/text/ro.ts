@@ -32,6 +32,8 @@ export const t = {
     backupsWarning:
       'Codurile vechi vor deveni invalide. Introdu codul din aplicația de autentificare.',
     verifyFactor: 'Introdu un cod din aplicația actuală de autentificare sau un cod de rezervă.',
+    interrupted:
+      'Recuperarea a fost întreruptă pentru că aplicația s-a blocat sau te-ai deconectat în alt tab. Dacă ai trimis deja parola nouă, intră în cont cu ea și generează un cod de recuperare nou din Setări → Securitate. Altfel, începe din nou.',
     totalLoss:
       'Fără parolă, fără codul de recuperare din email sau PDF și fără un dispozitiv autentificat, datele nu pot fi recuperate.',
   },
@@ -248,7 +250,7 @@ export const t = {
   sync: {
     failedSave: 'Modificările nu au putut fi salvate pe acest dispozitiv. Nu închide aplicația.',
     synced: 'Sincronizat',
-    syncing: 'Se sincronizează...',
+    syncing: 'Se sincronizează…',
     offline: 'Mod offline',
     pending: 'Modificări locale în așteptare',
     error: 'Sincronizarea a eșuat',

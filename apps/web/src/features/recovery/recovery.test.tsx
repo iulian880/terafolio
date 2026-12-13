@@ -19,6 +19,7 @@ import { wipeLocal } from '../../local/db';
 import { vault } from '../../local/vault';
 import { setPin, unlockWithPin } from '../../local/pin';
 import { t } from '../../text/ro';
+import * as authState from '../auth/auth-state';
 import { useSession } from '../auth/auth-state';
 import { SecurityScreen } from '../settings/SecurityScreen';
 import { ForgotPasswordScreen } from './ForgotPasswordScreen';
@@ -46,6 +47,8 @@ const requests: { path: string; body: string }[] = [];
 const bodies = (path: string) =>
   requests.filter((r) => r.path === '/api/auth/' + path).map((r) => r.body);
 const firstBody = (path: string) => bodies(path)[0] ?? '';
+const firstBodyCode = () =>
+  RecoveryCompleteBody.parse(JSON.parse(firstBody('recovery/complete'))).newRecoveryCode;
 let raw: Uint8Array;
 let bundle: Awaited<ReturnType<typeof newRecoveryBundle>>;
 let failures: number;
@@ -183,6 +186,36 @@ it('requires kit download and checkbox before unlocking the recovered account an
   await press(t.common.continue);
   await waitFor(() => expect(useSession.getState().route).toBe('/inregistrare/pin'));
   expect(await vault.dekProof()).toEqual(await dek.dekProof(raw));
+});
+it('retrying the kit step after a failed vault open still unlocks with the real DEK', async () => {
+  const real = authState.openVault;
+  vi.spyOn(authState, 'openVault').mockImplementationOnce(async (_u, _e, dekRaw) => {
+    dekRaw.fill(0);
+    throw Error('expired');
+  });
+  await start();
+  await newPassword(t.recovery.submit);
+  await screen.findByText(t.access.getKit);
+  await userEvent.click(screen.getByRole('checkbox'));
+  await press(t.access.getKit);
+  const go = screen.getByRole('button', { name: t.common.continue });
+  await waitFor(() => expect(go).toBeEnabled());
+  await press(t.common.continue);
+  await screen.findByRole('alert');
+  expect(vault.isUnlocked()).toBe(false);
+  vi.mocked(authState.openVault).mockImplementation(real);
+  await press(t.common.continue);
+  await waitFor(() => expect(useSession.getState().route).toBe('/inregistrare/pin'));
+  expect(await vault.dekProof()).toEqual(await dek.dekProof(raw));
+});
+it('a lock during recovery clears the secrets and restarts the flow with an explanation', async () => {
+  await start();
+  await newPassword(t.recovery.submit);
+  await screen.findByText(t.access.getKit);
+  await act(() => vault.lock());
+  expect(await screen.findByText(t.security.interrupted)).toBeVisible();
+  expect(screen.getByLabelText(t.auth.emailLabel)).toBeVisible();
+  expect(screen.queryByText(firstBodyCode())).toBeNull();
 });
 it.each(['unmount', 'lock'])('clears the pending DEK on %s', async (action) => {
   const spy = vi.spyOn(dek, 'unwrapDek');

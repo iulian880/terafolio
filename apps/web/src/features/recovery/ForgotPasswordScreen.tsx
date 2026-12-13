@@ -15,7 +15,7 @@ import { unwrapDek } from '../../crypto/dek';
 import { parseRecoveryCode, recoveryKek } from '../../crypto/recovery';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
-import { PasswordField } from '../../ui';
+import { Banner, PasswordField } from '../../ui';
 import { advance, openVault } from '../auth/auth-state';
 import {
   EmailCode,
@@ -94,26 +94,43 @@ export function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
   const [verified, setVerified] = useState<Verified>();
   const [password, setPassword] = useState('');
+  // Holds the pending request (new authKey, wrapped keys and R) so a retry resends the same body.
   const [pending, setPending] = useState<RecoveryCompleteBody>();
   const [display, setDisplay] = useState('');
+  const [interrupted, setInterrupted] = useState(false);
   const action = useAction();
-  const active = useRef(false);
+  // Each lock or unmount starts a new flow; steps still running for an older flow stop there.
+  const flow = useRef(0);
+  const mounted = useRef(false);
   const key = useRef<Uint8Array | null>(null);
+  const live = (id: number) => mounted.current && flow.current === id;
   useLayoutEffect(() => {
-    active.current = true;
+    mounted.current = true;
     function clear() {
-      active.current = false;
+      flow.current++;
       key.current?.fill(0);
       key.current = null;
     }
-    const off = vault.onLock(clear);
+    const off = vault.onLock(() => {
+      clear();
+      // Another tab locked or signed out: drop every secret of this attempt and start over.
+      setEmail('');
+      setVerified(undefined);
+      setPassword('');
+      setPending(undefined);
+      setDisplay('');
+      action.setError('');
+      setInterrupted(true);
+    });
     return () => {
       off();
+      mounted.current = false;
       clear();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setError is stable for the screen's life
   }, []);
-  function remember(details: Verified, raw: Uint8Array) {
-    if (!active.current) {
+  function remember(id: number, details: Verified, raw: Uint8Array) {
+    if (!live(id)) {
       raw.fill(0);
       return;
     }
@@ -121,14 +138,15 @@ export function ForgotPasswordScreen() {
     setVerified(details);
   }
   async function complete() {
+    const id = flow.current;
     const raw = key.current;
     if (!verified || !raw) return;
     let body = pending;
     if (!body) {
       const update = await passwordUpdate(verified.userId, raw, password);
-      if (!active.current) return;
+      if (!live(id)) return;
       const bundle = await newRecoveryBundle(verified.userId, raw);
-      if (!active.current) return;
+      if (!live(id)) return;
       body = {
         email,
         code: verified.code,
@@ -141,12 +159,12 @@ export function ForgotPasswordScreen() {
       setPassword('');
       setPending(body);
     }
-    for (let attempt = 0; active.current; attempt++) {
+    for (let attempt = 0; live(id); attempt++) {
       try {
         const result = await api.post('/auth/recovery/complete', body, LoginResponse);
         if (result.stage !== 'full' || result.userId !== verified.userId)
           throw new FormError(t.errors.unauthorized);
-        if (active.current) {
+        if (live(id)) {
           setPending(undefined);
           setDisplay(body.newRecoveryCode);
         }
@@ -157,15 +175,17 @@ export function ForgotPasswordScreen() {
     }
   }
   async function finish() {
-    if (!verified || !active.current) return;
+    const id = flow.current;
     const raw = key.current;
+    if (!verified || !live(id)) return;
     if (raw) {
-      await openVault(verified.userId, email, raw);
-      if (!active.current) {
+      // openVault zeroes what it is given on failure; keep the original so the step can be retried.
+      await openVault(verified.userId, email, raw.slice());
+      if (!live(id)) {
         if (vault.userId === verified.userId) await vault.lock();
         return;
       }
-      // Ownership passes to the vault only after the persistent account check.
+      raw.fill(0);
       key.current = null;
     }
     await advance();
@@ -176,15 +196,23 @@ export function ForgotPasswordScreen() {
         <RecoveryKitScreen email={email} display={display} onDone={finish} />
       </Entry>
     );
+  const id = flow.current;
   return (
     <Entry title={t.recovery.title}>
+      {interrupted && <Banner tone="warning">{t.security.interrupted}</Banner>}
       {!email ? (
         <>
           <p className="intro">{t.security.recoverHint}</p>
-          <RequestCode path="/auth/recovery/request" onSent={setEmail} />
+          <RequestCode
+            path="/auth/recovery/request"
+            onSent={(value) => {
+              setInterrupted(false);
+              setEmail(value);
+            }}
+          />
         </>
       ) : !verified ? (
-        <VerifyRecovery email={email} onVerified={remember} />
+        <VerifyRecovery email={email} onVerified={(details, raw) => remember(id, details, raw)} />
       ) : (
         <Form
           action={action}
