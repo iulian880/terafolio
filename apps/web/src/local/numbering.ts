@@ -2,6 +2,7 @@ import {
   CounterNextResponse,
   CounterReleaseResponse,
   formatClientLabel,
+  formatDossierNumber,
   isSessionEmpty,
   uuid7,
   type ClientData,
@@ -34,6 +35,8 @@ export interface ReconcileAdapter {
     patch: Partial<EntityDataMap[K]>,
   ) => void;
   flush?: () => Promise<void>;
+  skipOnlineCheck?: boolean;
+  throwOnNetworkError?: boolean;
 }
 
 const BUCHAREST_DATE_FORMAT = new Intl.DateTimeFormat('en-CA', {
@@ -230,6 +233,7 @@ export async function finalizeAndOpenNext(
   apiClient: PostClient = api,
 ): Promise<string> {
   if (!vault.isUnlocked()) throw Error('locked');
+  const epoch = vault.epoch;
   const session = selectSession(useEntities.getState(), sessionId);
   if (!session) {
     throw Error(`Session not found: ${sessionId}`);
@@ -239,6 +243,7 @@ export async function finalizeAndOpenNext(
     finalizedAt: session.data.finalizedAt ?? Date.now(),
   });
   await saveQueue.flush();
+  if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
   return createSessionRecord(session.data.clientId, undefined, apiClient);
 }
 
@@ -255,12 +260,15 @@ export async function reconcileProvisionals(
   const put: NonNullable<ReconcileAdapter['put']> =
     adapter?.put ?? ((kind, id, patch) => useEntities.getState().put(kind, id, patch));
   const flush = adapter?.flush ?? (() => saveQueue.flush());
+  const skipOnlineCheck = adapter?.skipOnlineCheck ?? false;
+  const throwOnNetworkError = adapter?.throwOnNetworkError ?? false;
   const reqHeaders = userHeaders(headers);
 
   let changed = false;
+  let dirty = false;
 
   try {
-    if (isOnline()) {
+    if (skipOnlineCheck || isOnline()) {
       const provisionalClients = selectClients(getState())
         .filter((c) => c.data.numberProvisional)
         .sort(byCreatedAsc);
@@ -277,15 +285,17 @@ export async function reconcileProvisionals(
         const current = selectClient(getState(), client.id);
         if (!current || !current.data.numberProvisional) continue;
 
-        const oldLabel = formatClientLabel(current.data.number, current.data.code);
-        const newLabel = formatClientLabel(officialNo, current.data.code);
+        const oldPrefix = `${formatDossierNumber(current.data.number)} · `;
+        const newPrefix = `${formatDossierNumber(officialNo)} · `;
         put('client', current.id, { number: officialNo, numberProvisional: false });
         changed = true;
+        dirty = true;
 
-        if (oldLabel !== newLabel) {
+        if (oldPrefix !== newPrefix) {
           for (const session of selectSessionsForClient(getState(), current.id)) {
-            if (session.data.clientLabel === oldLabel) {
-              put('session', session.id, { clientLabel: newLabel });
+            if (session.data.clientLabel.startsWith(oldPrefix)) {
+              const nextLabel = `${newPrefix}${session.data.clientLabel.slice(oldPrefix.length)}`;
+              put('session', session.id, { clientLabel: nextLabel.slice(0, 32) });
             }
           }
         }
@@ -309,11 +319,15 @@ export async function reconcileProvisionals(
 
         put('session', current.id, { protocolNo: officialProto, protocolProvisional: false });
         changed = true;
+        dirty = true;
       }
     }
   } catch (err) {
-    if (!(err instanceof NetworkError)) {
-      if (changed && isActive()) await flush();
+    if (dirty && isActive()) {
+      await flush();
+      dirty = false;
+    }
+    if (!(err instanceof NetworkError) || throwOnNetworkError) {
       throw err;
     }
   }
@@ -356,11 +370,12 @@ export async function reconcileProvisionals(
         used.add(nextNo);
         put('session', draft.id, { sessionNo: nextNo });
         changed = true;
+        dirty = true;
       }
     }
   }
 
-  if (changed && isActive()) {
+  if (dirty && isActive()) {
     await flush();
   }
   return changed;

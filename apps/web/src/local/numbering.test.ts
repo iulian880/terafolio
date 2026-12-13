@@ -27,6 +27,7 @@ import { createHlc } from './hlc';
 import { saveQueue } from './save-queue';
 import { vault } from './vault';
 import { SyncEngine } from '../sync/engine';
+import { useSyncStatus } from '../sync/status';
 import {
   canExportProtocol,
   closeOrDiscardSession,
@@ -670,5 +671,204 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
     await expect(deleteClientCascade(uuid7())).rejects.toThrow('locked');
     await expect(finalizeAndOpenNext(uuid7(), server)).rejects.toThrow('locked');
     expect(await reconcileProvisionals(server)).toBe(false);
+  });
+
+  it('SyncEngine.syncNow() aborts before push on mid-reconciliation NetworkError while flushing partial progress, then completes on next sync', async () => {
+    server.offline = true;
+    vi.spyOn(Date, 'now').mockReturnValueOnce(1000);
+    const c1Id = await createClientRecord(makeClientInput({ code: 'AA' }), server);
+    vi.spyOn(Date, 'now').mockReturnValueOnce(2000);
+    const c2Id = await createClientRecord(makeClientInput({ code: 'BB' }), server);
+    await saveQueue.flush();
+
+    server.offline = false;
+    let counterCalls = 0;
+    let failSecond = true;
+    const flakyServer: typeof api = {
+      get: (path, schema) => server.get(path, schema),
+      events: (cb) => server.events(cb),
+      post(path, body, schema, headers) {
+        if (path === '/counters/client/next') {
+          counterCalls++;
+          if (failSecond && counterCalls === 2) {
+            return Promise.reject(new NetworkError());
+          }
+        }
+        return server.post(path, body, schema, headers);
+      },
+    };
+
+    const engine = new SyncEngine({
+      api: flakyServer,
+      localDb,
+      vault,
+      entities: useEntities,
+      hlc: vault.hlc,
+    });
+    engines.push(engine);
+
+    // First sync: 1st client reconciled, 2nd fails with NetworkError -> push MUST NOT run!
+    await engine.syncNow();
+
+    expect(selectClient(useEntities.getState(), c1Id)?.data).toMatchObject({
+      number: 1,
+      numberProvisional: false,
+    });
+    const c1Row = must(await localDb.records.get(c1Id));
+    expect(c1Row.dirty).toBe(1);
+    const c1Decrypted = await vault.decrypt(c1Id, must(c1Row.env));
+    expect(c1Decrypted.kind === 'client' && c1Decrypted.data).toMatchObject({
+      number: 1,
+      numberProvisional: false,
+    });
+
+    expect(selectClient(useEntities.getState(), c2Id)?.data).toMatchObject({
+      number: 2,
+      numberProvisional: true,
+    });
+    expect(server.pushes).toEqual([]);
+    expect(server.records.size).toBe(0);
+    expect(useSyncStatus.getState().state).toBe('offline');
+
+    // Second sync after transient error clears -> reconciles c2 and pushes BOTH official records
+    failSecond = false;
+    await engine.syncNow();
+
+    expect(selectClient(useEntities.getState(), c1Id)?.data).toMatchObject({
+      number: 1,
+      numberProvisional: false,
+    });
+    expect(selectClient(useEntities.getState(), c2Id)?.data).toMatchObject({
+      number: 2,
+      numberProvisional: false,
+    });
+    expect(server.records.size).toBe(2);
+    for (const [id, expectedNo] of [
+      [c1Id, 1],
+      [c2Id, 2],
+    ] as const) {
+      const serverRow = must(server.records.get(id));
+      const decrypted = await vault.decrypt(id, must(serverRow.envelope));
+      expect(decrypted.kind === 'client' && decrypted.data).toMatchObject({
+        number: expectedNo,
+        numberProvisional: false,
+      });
+      expect((await localDb.records.get(id))?.dirty).toBe(0);
+    }
+    expect(useSyncStatus.getState().state).toBe('idle');
+  });
+
+  it('SyncEngine.syncNow() reconciles provisionals even when navigator.onLine reports a false negative', async () => {
+    server.offline = true;
+    const cId = await createClientRecord(makeClientInput({ code: 'FN' }), server);
+    await saveQueue.flush();
+
+    server.offline = false;
+    vi.stubGlobal('navigator', { onLine: false });
+    const engine = new SyncEngine({
+      api: server,
+      localDb,
+      vault,
+      entities: useEntities,
+      hlc: vault.hlc,
+    });
+    engines.push(engine);
+
+    await engine.syncNow();
+
+    expect(selectClient(useEntities.getState(), cId)?.data).toMatchObject({
+      number: 1,
+      numberProvisional: false,
+    });
+    const serverRow = must(server.records.get(cId));
+    const decrypted = await vault.decrypt(cId, must(serverRow.envelope));
+    expect(decrypted.kind === 'client' && decrypted.data.numberProvisional).toBe(false);
+  });
+
+  it('aborts createClientRecord, createSessionRecord, and reconcileProvisionals cleanly if vault epoch changes mid-await', async () => {
+    // 1. createClientRecord: vault locks & re-unlocks while /counters/client/next is in flight
+    const gateClient = Promise.withResolvers<undefined>();
+    const delayedClientApi: Pick<typeof api, 'post'> = {
+      async post(path, body, schema, headers) {
+        await gateClient.promise;
+        return server.post(path, body, schema, headers);
+      },
+    };
+    const pendingClient = createClientRecord(makeClientInput({ code: 'LC' }), delayedClientApi);
+    await vault.lock();
+    await vault.unlock({ userId: 'alice', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+    gateClient.resolve(undefined);
+    await expect(pendingClient).rejects.toThrow('expired');
+    expect(selectClients(useEntities.getState())).toHaveLength(0);
+
+    // 2. createSessionRecord: vault locks & re-unlocks while /counters/protocol/next is in flight
+    const clientId = await createClientRecord(makeClientInput({ code: 'LS' }), server);
+    const gateSession = Promise.withResolvers<undefined>();
+    const delayedSessionApi: Pick<typeof api, 'post'> = {
+      async post(path, body, schema, headers) {
+        await gateSession.promise;
+        return server.post(path, body, schema, headers);
+      },
+    };
+    const pendingSession = createSessionRecord(clientId, undefined, delayedSessionApi);
+    await vault.lock();
+    await vault.unlock({ userId: 'alice', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+    gateSession.resolve(undefined);
+    await expect(pendingSession).rejects.toThrow('expired');
+    expect(selectAllSessions(useEntities.getState())).toHaveLength(0);
+
+    // 3. reconcileProvisionals: vault locks & re-unlocks while /counters/client/next is in flight
+    server.offline = true;
+    const provClientId = await createClientRecord(makeClientInput({ code: 'PR' }), server);
+    await saveQueue.flush();
+    server.offline = false;
+
+    const gateReconcile = Promise.withResolvers<undefined>();
+    const delayedReconcileApi: Pick<typeof api, 'post'> = {
+      async post(path, body, schema, headers) {
+        await gateReconcile.promise;
+        return server.post(path, body, schema, headers);
+      },
+    };
+    const pendingReconcile = reconcileProvisionals(delayedReconcileApi, { 'X-DC-User': 'alice' });
+    await vault.lock();
+    await wipeLocal();
+    await vault.unlock({ userId: 'bob', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+    gateReconcile.resolve(undefined);
+    expect(await pendingReconcile).toBe(false);
+    expect(selectClient(useEntities.getState(), provClientId)).toBeUndefined();
+    expect(await localDb.records.get(provClientId)).toBeUndefined();
+  });
+
+  it('reconcileProvisionals updates session clientLabel prefix even if client code was edited while provisional', async () => {
+    const headers = { 'X-DC-User': 'alice' };
+    for (let i = 0; i < 4; i++) {
+      await server.post('/counters/client/next', {}, CounterNextResponse, headers);
+    }
+
+    server.offline = true;
+    const cId = await createClientRecord(makeClientInput({ code: 'AA' }), server);
+    const sBeforeEdit = await createSessionRecord(cId, undefined, server);
+    useEntities.getState().put('client', cId, { code: 'ZZ' });
+    const sAfterEdit = await createSessionRecord(cId, undefined, server);
+    const sCustom = await createSessionRecord(cId, undefined, server);
+    useEntities.getState().put('session', sCustom, { clientLabel: 'Etichetă manuală' });
+
+    expect(selectSession(useEntities.getState(), sBeforeEdit)?.data.clientLabel).toBe('#001 · AA');
+    expect(selectSession(useEntities.getState(), sAfterEdit)?.data.clientLabel).toBe('#001 · ZZ');
+
+    server.offline = false;
+    expect(await reconcileProvisionals(server, headers)).toBe(true);
+
+    expect(selectClient(useEntities.getState(), cId)?.data).toMatchObject({
+      number: 5,
+      numberProvisional: false,
+      code: 'ZZ',
+    });
+    expect(selectSession(useEntities.getState(), sBeforeEdit)?.data.clientLabel).toBe('#005 · AA');
+    expect(selectSession(useEntities.getState(), sAfterEdit)?.data.clientLabel).toBe('#005 · ZZ');
+    expect(selectSession(useEntities.getState(), sCustom)?.data.clientLabel).toBe(
+      'Etichetă manuală',
+    );
   });
 });

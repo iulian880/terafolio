@@ -72,6 +72,7 @@ export class SyncEngine {
   private readonly owner: string;
   private stopped = false;
   private running = false;
+  private reconciling = false;
   private timer?: ReturnType<typeof setTimeout>;
   private cleanup?: () => void;
   private refreshVersion = 0;
@@ -105,7 +106,9 @@ export class SyncEngine {
     const interval = setInterval(run, 60000);
     globalThis.window?.addEventListener('focus', run);
     globalThis.window?.addEventListener('online', run);
-    setSyncKick(kick);
+    setSyncKick(() => {
+      if (!this.reconciling) this.syncSoon();
+    });
     // IndexedDB is shared. Other tabs can advance the cursor without this
     // tab ever receiving those records in its own pull.
     const subscription = liveQuery(() => this.readReplica()).subscribe({
@@ -285,62 +288,76 @@ export class SyncEngine {
   }
 
   private async reconcile(headers: Record<string, string>) {
-    if (this.deps.entities === useEntities && this.deps.localDb === localDb) {
+    this.reconciling = true;
+    try {
+      if (
+        this.deps.entities === useEntities &&
+        this.deps.localDb === localDb &&
+        this.deps.vault === vault &&
+        this.deps.hlc === vault.hlc
+      ) {
+        await reconcileProvisionals(this.deps.api, headers, {
+          isActive: () => this.active(),
+          skipOnlineCheck: true,
+          throwOnNetworkError: true,
+        });
+        return;
+      }
+      const touched = new Set<string>();
+      const { entities, hlc, vault: depVault, localDb: db } = this.deps;
       await reconcileProvisionals(this.deps.api, headers, {
         isActive: () => this.active(),
-      });
-      return;
-    }
-    const touched = new Set<string>();
-    const { entities, hlc, vault, localDb: db } = this.deps;
-    await reconcileProvisionals(this.deps.api, headers, {
-      isActive: () => this.active(),
-      getState: () => entities.getState(),
-      put: (kind, id, patch) => {
-        const prev = entities.getState().records.get(id);
-        if (!prev || prev.kind !== kind) return;
-        const prevData = prev.data as Record<string, unknown>;
-        const nextData: Record<string, unknown> = { ...prevData };
-        const fields = { ...prev.fields };
-        for (const [key, value] of Object.entries(patch as Record<string, unknown>)) {
-          if (value === undefined) continue;
-          if (prevData[key] !== value) fields[key] = hlc.tick();
-          nextData[key] = value;
-        }
-        const record = {
-          ...prev,
-          data: nextData,
-          fields,
-          updatedAt: Date.now(),
-        } as Payload;
-        const records = new Map(entities.getState().records);
-        records.set(id, record);
-        entities.setState({ records });
-        touched.add(id);
-      },
-      flush: async () => {
-        for (const id of touched) {
-          if (!this.active()) return;
-          const record = entities.getState().records.get(id);
-          if (!record) continue;
-          const env = await vault.encrypt(id, record);
-          await this.owned('rw', async () => {
-            const prev = await db.records.get(id);
-            await db.records.put({
-              id,
-              seq: prev?.seq ?? 0,
-              dirty: 1,
-              env,
-              deleted: !!record.deletedHlc,
-              baseEnv: prev?.dirty ? prev.baseEnv : (prev?.env ?? null),
-              baseSeq: prev?.dirty ? prev.baseSeq : (prev?.seq ?? 0),
-              baseDeleted: prev?.dirty ? prev.baseDeleted : (prev?.deleted ?? false),
+        skipOnlineCheck: true,
+        throwOnNetworkError: true,
+        getState: () => entities.getState(),
+        put: (kind, id, patch) => {
+          const prev = entities.getState().records.get(id);
+          if (!prev || prev.kind !== kind) return;
+          const prevData = prev.data as Record<string, unknown>;
+          const nextData: Record<string, unknown> = { ...prevData };
+          const fields = { ...prev.fields };
+          for (const [key, value] of Object.entries(patch as Record<string, unknown>)) {
+            if (value === undefined) continue;
+            if (prevData[key] !== value) fields[key] = hlc.tick();
+            nextData[key] = value;
+          }
+          const record = {
+            ...prev,
+            data: nextData,
+            fields,
+            updatedAt: Date.now(),
+          } as Payload;
+          const records = new Map(entities.getState().records);
+          records.set(id, record);
+          entities.setState({ records });
+          touched.add(id);
+        },
+        flush: async () => {
+          for (const id of touched) {
+            if (!this.active()) return;
+            const record = entities.getState().records.get(id);
+            if (!record) continue;
+            const env = await depVault.encrypt(id, record);
+            await this.owned('rw', async () => {
+              const prev = await db.records.get(id);
+              await db.records.put({
+                id,
+                seq: prev?.seq ?? 0,
+                dirty: 1,
+                env,
+                deleted: !!record.deletedHlc,
+                baseEnv: prev?.dirty ? prev.baseEnv : (prev?.env ?? null),
+                baseSeq: prev?.dirty ? prev.baseSeq : (prev?.seq ?? 0),
+                baseDeleted: prev?.dirty ? prev.baseDeleted : (prev?.deleted ?? false),
+              });
             });
-          });
-        }
-        touched.clear();
-      },
-    });
+          }
+          touched.clear();
+        },
+      });
+    } finally {
+      this.reconciling = false;
+    }
   }
 
   private async accept(remote: PullRecord) {
