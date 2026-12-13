@@ -6,16 +6,14 @@ import {
   useLocation,
   type RouteObject,
 } from 'react-router';
-import { AppShell } from './shell/AppShell';
+import { WorkspaceShell } from './shell/WorkspaceShell';
 import { useMediaQuery } from './shell/useMediaQuery';
-import { SyncIndicator } from './shell/SyncIndicator';
 import { t } from './text/ro';
-import { Banner, Button, Icon } from './ui';
-import { useSaveStatus } from './local/save-queue';
+import { Button, Icon } from './ui';
 import { AuthGate } from './features/auth/AuthGate';
 import { LoginScreen } from './features/auth/LoginScreen';
 import { UnlockScreen } from './features/auth/UnlockScreen';
-import { lock, boot } from './features/auth/auth-state';
+import { boot } from './features/auth/auth-state';
 import { RegisterScreen } from './features/onboarding/RegisterScreen';
 import { VerifyEmailScreen } from './features/onboarding/VerifyEmailScreen';
 import { Setup2faScreen, ResumeBackup } from './features/onboarding/Setup2faScreen';
@@ -24,28 +22,15 @@ import { SetPinScreen } from './features/onboarding/SetPinScreen';
 import { Entry } from './features/forms';
 import { ForgotPasswordScreen } from './features/recovery/ForgotPasswordScreen';
 import { Lost2faScreen } from './features/recovery/Lost2faScreen';
-import { PendingTotpResetBanner } from './features/recovery/PendingTotpResetBanner';
-import { ProfileScreen, usePreferences } from './features/settings/ProfileScreen';
+import { ProfileScreen } from './features/settings/ProfileScreen';
 import { SecurityScreen } from './features/settings/SecurityScreen';
 import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
 
 function SettingsLayout() {
-  const error = useSaveStatus((s) => s.message);
   const desktop = useMediaQuery('(min-width: 1024px)');
   const security = useLocation().pathname.startsWith('/setari/securitate');
-  usePreferences();
   return (
-    <AppShell
-      onLockNow={() => void lock()}
-      sidebarExtra={<SyncIndicator />}
-      headerExtra={desktop ? null : <SyncIndicator mobile />}
-      banner={
-        <>
-          {error && <Banner tone="danger">{error}</Banner>}
-          <PendingTotpResetBanner />
-        </>
-      }
-    >
+    <WorkspaceShell>
       {desktop ? (
         <section className="settings settings-split">
           <aside className="settings-master">
@@ -97,7 +82,17 @@ function SettingsLayout() {
           </div>
         </section>
       )}
-    </AppShell>
+    </WorkspaceShell>
+  );
+}
+function WorkspacePlaceholder({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <WorkspaceShell>
+      <section className="dc-page-card">
+        <h1 className="dc-page-title">{title}</h1>
+        <p className="dc-page-subtitle">{subtitle}</p>
+      </section>
+    </WorkspaceShell>
   );
 }
 function SettingsTopbar() {
@@ -139,6 +134,27 @@ export const routes: RouteObject[] = [
       { path: 'offline-prima-autentificare', element: <Unavailable /> },
       { path: 'indisponibil', element: <Unavailable storage /> },
       {
+        path: 'biblioteca',
+        element: <WorkspacePlaceholder title={t.library.title} subtitle={t.library.subtitle} />,
+      },
+      {
+        path: 'biblioteca/:clientId',
+        element: <WorkspacePlaceholder title={t.dossier.title} subtitle={t.dossier.subtitle} />,
+      },
+      {
+        path: 'dosare/:clientId',
+        element: <WorkspacePlaceholder title={t.dossier.title} subtitle={t.dossier.subtitle} />,
+      },
+      {
+        path: 'protocoale/:sessionId',
+        element: (
+          <WorkspacePlaceholder
+            title={t.protocol.title}
+            subtitle={t.protocol.placeholderSubtitle}
+          />
+        ),
+      },
+      {
         path: 'setari',
         element: <SettingsLayout />,
         children: [
@@ -147,7 +163,7 @@ export const routes: RouteObject[] = [
           { path: 'securitate', element: <SecurityScreen /> },
         ],
       },
-      { path: '*', element: <Navigate to="/setari/profil" replace /> },
+      { path: '*', element: <Navigate to="/biblioteca" replace /> },
     ],
   },
 ];

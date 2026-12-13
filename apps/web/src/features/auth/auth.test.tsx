@@ -242,3 +242,35 @@ it('refreshes me on online reconnect after offline PIN unlock and renders Pendin
   expect(await screen.findByText(/20\.12\.2026, 10:30/)).toBeVisible();
   await waitFor(() => expect(useSession.getState().me?.pendingTotpReset).not.toBeNull());
 });
+
+it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in AuthGate', async () => {
+  expect(
+    decideRoute({
+      online: true,
+      me: full,
+      local: { userId: 'u1', hasPin: true, unlocked: true },
+    }),
+  ).toBe('/biblioteca');
+
+  const userId = crypto.randomUUID();
+  await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  useSession.setState({ me: null, route: '/biblioteca', epoch: vault.epoch });
+
+  for (const path of ['/biblioteca', '/dosare/c1', '/protocoale/s1', '/setari/profil']) {
+    const view = render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<AuthGate />}>
+            <Route path="/biblioteca" element={<p>ok-biblioteca</p>} />
+            <Route path="/dosare/:clientId" element={<p>ok-dosar</p>} />
+            <Route path="/protocoale/:sessionId" element={<p>ok-protocol</p>} />
+            <Route path="/setari/profil" element={<p>ok-profil</p>} />
+            <Route path="/deblocare" element={<p>locked</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('locked')).toBeNull();
+    view.unmount();
+  }
+});

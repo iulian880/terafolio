@@ -11,6 +11,13 @@ import { Spinner } from '../../ui';
 import { t } from '../../text/ro';
 
 const publicPaths = ['/autentificare', '/inregistrare', '/recuperare', '/2fa-pierdut'];
+const workspacePrefixes = ['/biblioteca', '/dosare', '/protocoale', '/setari'];
+
+function isWorkspacePath(pathname: string): boolean {
+  return workspacePrefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
 export function AuthGate() {
   const { route, epoch } = useSession();
   const { pathname, search } = useLocation();
@@ -76,14 +83,16 @@ export function AuthGate() {
         <Spinner label={t.app.loading} />
       </main>
     );
+  const isWorkspaceRoute = route === '/biblioteca' || route === '/setari/profil';
   const needsVault =
-    route === '/setari/profil' ||
+    isWorkspaceRoute ||
     route === '/inregistrare/kit-recuperare' ||
     route === '/inregistrare/pin';
   const targetRoute = needsVault && !vault.isUnlocked() ? '/deblocare?mod=parola' : route;
-  const ready = targetRoute === '/setari/profil' && vault.isUnlocked();
+  const ready =
+    (targetRoute === '/biblioteca' || targetRoute === '/setari/profil') && vault.isUnlocked();
   const allowed = ready
-    ? pathname.startsWith('/setari')
+    ? isWorkspacePath(pathname)
     : pathname + search === targetRoute ||
       ((targetRoute === '/autentificare' || targetRoute.startsWith('/deblocare')) &&
         publicPaths.includes(pathname));

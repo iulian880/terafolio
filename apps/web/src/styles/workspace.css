@@ -741,3 +741,20 @@
     padding-right: 3.25rem;
   }
 }
+
+/* ConfirmCodeDialog */
+.dc-confirm-code-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dc-confirm-code-desc {
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.dc-confirm-code-desc p {
+  margin: 0;
+}

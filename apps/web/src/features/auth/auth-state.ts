@@ -57,9 +57,9 @@ export function decideRoute({ me, local }: Input) {
       return '/inregistrare/kit-recuperare';
     }
     if ('emailVerified' in me) {
-      return nextOnboardingStep(me, local.hasPin && local.userId === me.userId) ?? '/setari/profil';
+      return nextOnboardingStep(me, local.hasPin && local.userId === me.userId) ?? '/biblioteca';
     }
-    return '/setari/profil';
+    return '/biblioteca';
   }
   return local.hasPin && local.userId === me.userId ? '/deblocare' : '/deblocare?mod=parola';
 }
@@ -180,7 +180,7 @@ export async function enter() {
   useSession.getState().engine?.stop();
   const engine = createSyncEngine();
   engine.start();
-  set({ route: '/setari/profil', engine });
+  set({ route: '/biblioteca', engine });
   if (navigator.onLine && !useSession.getState().me) {
     void refreshMeIfOnline();
   }

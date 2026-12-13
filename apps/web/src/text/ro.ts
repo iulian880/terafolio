@@ -118,6 +118,7 @@ export const t = {
     loading: 'Se încarcă...',
   },
   nav: {
+    biblioteca: 'Bibliotecă',
     setari: 'Setări',
     collapseSidebar: 'Restrânge meniul lateral',
     expandSidebar: 'Extinde meniul lateral',
@@ -304,7 +305,230 @@ export const t = {
     digitAriaLabel: (label: string, index: number, total: number) =>
       `${label} — cifra ${index} din ${total}`,
   },
+  library: {
+    title: 'Bibliotecă',
+    subtitle: 'Dosarele confidențiale ale cabinetului.',
+    summary: (total: number, todayAppointments = 0) =>
+      `${fmtCount(total, 'dosar', 'dosare')} • ${todayAppointments} cu programare azi`,
+    newClient: '+ Client nou',
+    newClientTitle: 'Client nou',
+    newClientDescription:
+      'Creează un dosar anonimizat. Codul clientului rămâne criptat pe dispozitiv.',
+    searchPlaceholder: 'Caută după cod, număr (#001) sau motiv…',
+    searchLabel: 'Caută dosare',
+    clearSearch: 'Șterge căutarea',
+    viewShelf: 'Mod Raft',
+    viewList: 'Mod Listă',
+    viewSwitchLabel: 'Mod de afișare',
+    filterAll: 'Toate',
+    filterStatusLabel: 'Filtrează după status',
+    status: {
+      activ: 'Activ',
+      pauza: 'În pauză',
+      incheiat: 'Încheiat',
+    },
+    frequency: {
+      saptamanal: 'Săptămânal',
+      bilunar: 'Bilunar',
+      lunar: 'Lunar',
+      la_cerere: 'La cerere',
+    },
+    provisional: 'Provizoriu',
+    provisionalHint: 'Număr provizoriu offline. Se va aloca numărul oficial la sincronizare.',
+    pinned: 'Marcat',
+    pinAction: 'Marchează dosarul',
+    unpinAction: 'Scoate marcajul',
+    dossierPrefix: 'Dosar',
+    emptyTitle: 'Biblioteca este goală',
+    emptyDescription:
+      'Adaugă primul dosar pentru a începe să lucrezi cu protocoalele de ședință.',
+    emptyFilteredTitle: 'Niciun dosar nu corespunde filtrului',
+    emptyFilteredDescription: 'Modifică termenul de căutare sau filtrele de status.',
+    selectDossierPrompt: 'Selectează un dosar din bibliotecă pentru a-i vizualiza detaliile.',
+    columns: {
+      number: '#',
+      code: 'Cod',
+      status: 'Status',
+      sessions: 'Ședințe',
+      frequency: 'Frecvență',
+      fee: 'Tarif',
+      pin: 'Marcaj',
+    },
+    codeDuplicateError: 'Există deja un dosar activ cu acest cod.',
+    codeInvalidError: 'Introdu un cod de 1–4 caractere (ex. AM, C01).',
+    createdToast: (label: string) => `Dosarul ${label} a fost creat.`,
+  },
+  dossier: {
+    title: 'Dosar client',
+    subtitle: 'Date generale, cronologia ședințelor și planul terapeutic.',
+    backToLibrary: 'Înapoi la bibliotecă',
+    notFound: 'Dosarul solicitat nu a fost găsit.',
+    tabsLabel: 'Secțiuni dosar',
+    tabs: {
+      general: 'Date generale',
+      sessions: 'Ședințe',
+      plan: 'Plan terapeutic',
+    },
+    newSession: '+ Ședință nouă',
+    deleteDossier: 'Șterge dosarul',
+    deleteTitle: 'Ștergere definitivă dosar',
+    deleteWarning: (label: string, sessionCount: number) =>
+      `Ești pe cale să ștergi definitiv dosarul ${label} împreună cu ${fmtCount(sessionCount, 'ședință', 'ședințe')}. Această acțiune nu poate fi anulată.`,
+    deleteCodeLabel: (code: string) => `Tastează codul ${code} pentru a confirma`,
+    deleteCodePlaceholder: 'Introdu codul dosarului',
+    deleteConfirm: 'Șterge definitiv',
+    deletedToast: (label: string) => `Dosarul ${label} a fost șters.`,
+    fields: {
+      code: 'Cod client',
+      codeHint: '1–4 caractere (inițiale sau cod anonimizat, ex. AM)',
+      status: 'Status',
+      age: 'Vârstă (ani)',
+      startDate: 'Data începerii',
+      fee: 'Tarif / ședință (RON)',
+      frequency: 'Frecvență',
+      reason: 'Motivul prezentării',
+      notes: 'Observații generale',
+      supervision: 'Dosar în supervizare',
+    },
+    plan: {
+      goals: 'Obiective',
+      approach: 'Abordare / intervenții',
+      evolution: 'Evoluție',
+      followUp: 'De urmărit',
+    },
+    sessions: {
+      emptyTitle: 'Nu există încă ședințe înregistrate',
+      emptyDescription: 'Apasă „+ Ședință nouă” pentru a deschide primul protocol ACCPI.',
+      sessionTitle: (no: number) => `Ședința ${no}`,
+      protocolLabel: (no: string) => `Protocol ${no}`,
+      status: {
+        in_lucru: 'În lucru',
+        finalizata: 'Finalizată',
+      },
+      editedAfterFinalize: 'Modificat după finalizare',
+      noPreview: 'Protocol fără conținut completat.',
+    },
+  },
+  protocol: {
+    title: 'PROTOCOL DE ȘEDINȚĂ TERAPEUTICĂ',
+    subtitle: (min: number) => `Ședință standard ${min} min`,
+    placeholderSubtitle: 'Redactează și arhivează protocolul ședinței terapeutice.',
+    numberBoxLabel: 'PROTOCOL Nr.',
+    backToDossier: 'Înapoi la dosar',
+    notFound: 'Protocolul solicitat nu a fost găsit.',
+    focusEnter: 'Mod Focus',
+    focusExit: 'Ieși din Mod Focus',
+    focusHint: 'Apasă Escape pentru a ieși din Modul Focus.',
+    saveAndClose: 'Salvează și închide',
+    finalizeAndNext: 'Finalizează și deschide ședința următoare',
+    discardedToast: 'Ședința goală a fost eliminată.',
+    savedToast: 'Protocolul a fost salvat.',
+    finalizedToast: (nextSessionNo: number) =>
+      `Ședința a fost finalizată. S-a deschis ședința ${nextSessionNo}.`,
+    editedAfterFinalizeAt: (date: string) => `Modificat după finalizare · ${date}`,
+    editedAfterFinalizeFooter: (date: string) => `Modificat după finalizare la ${date}`,
+    meta: {
+      therapist: 'Psihoterapeut',
+      client: 'Client',
+      date: 'Data',
+      sessionNo: 'Ședința nr.',
+      duration: 'Durată (min)',
+    },
+    questions: {
+      q1: '1. Cum este clientul astăzi?',
+      q2: '2. Ce se conturează în această ședință?',
+      q3: '3. Ce am lucrat astăzi?',
+      q4: '4. Ce am făcut ca terapeut?',
+      q5: '5. Cu ce rămân după această ședință și ce urmăresc mai departe?',
+    },
+    questionPlaceholder: 'Scrie observațiile clinice…',
+    provisionalExportBlocked:
+      'Exportul PDF și printarea sunt disponibile după sincronizarea numărului oficial.',
+    provisionalClientBlocked:
+      'Exportul PDF și printarea sunt disponibile după sincronizarea numărului oficial al dosarului.',
+  },
+  revisions: {
+    button: (count: number) => `Versiuni anterioare (${count})`,
+    title: 'Versiuni anterioare',
+    description: 'Istoric read-only al modificărilor salvate după finalizarea protocolului.',
+    empty: 'Nu există versiuni anterioare.',
+    savedAt: (dateTime: string) => `Salvat la ${dateTime}`,
+    currentVersion: 'Versiunea curentă',
+    previousVersion: 'Versiunea anterioară',
+    unchanged: 'Fără modificări față de versiunea curentă.',
+  },
+  conflicts: {
+    bannerTitle: 'Există o versiune paralelă de pe alt dispozitiv',
+    bannerDescription: 'Un câmp de text lung a fost modificat simultan pe două dispozitive.',
+    compareAction: 'Compară și rezolvă',
+    sheetTitle: 'Rezolvare conflicte',
+    detectedAt: (dateTime: string) => `Detectat la ${dateTime}`,
+    currentLabel: 'Versiunea curentă',
+    parallelLabel: 'Versiunea paralelă',
+    keepCurrent: 'Păstrează versiunea curentă',
+    takeParallel: 'Preia versiunea paralelă',
+    combineBoth: 'Combină ambele',
+    resolvedToast: 'Conflictul a fost rezolvat.',
+    fields: {
+      notes: 'Observații generale',
+      planGoals: 'Obiective',
+      planApproach: 'Abordare / intervenții',
+      planEvolution: 'Evoluție',
+      planFollowUp: 'De urmărit',
+      q1: '1. Cum este clientul astăzi?',
+      q2: '2. Ce se conturează în această ședință?',
+      q3: '3. Ce am lucrat astăzi?',
+      q4: '4. Ce am făcut ca terapeut?',
+      q5: '5. Cu ce rămân după această ședință și ce urmăresc mai departe?',
+    },
+  },
+  command: {
+    trigger: 'Căutare rapidă',
+    shortcutHint: 'Ctrl+K',
+    title: 'Căutare rapidă și acțiuni',
+    placeholder: 'Caută un dosar, un protocol sau o acțiune…',
+    empty: 'Niciun rezultat găsit.',
+    groups: {
+      actions: 'Acțiuni rapide',
+      dossiers: 'Dosare',
+      protocols: 'Protocoale',
+    },
+    actions: {
+      newClient: '+ Client nou',
+      newSession: '+ Ședință nouă',
+      focusEnter: 'Mod Focus',
+      focusExit: 'Ieși din Mod Focus',
+      lockNow: 'Blochează acum',
+      library: 'Bibliotecă',
+      settings: 'Setări',
+    },
+  },
+  pdf: {
+    exportAction: 'Export PDF A4',
+    exporting: 'Se generează PDF…',
+    printAction: 'Printare',
+    shareTitle: (protocolNo: string) => `Protocol ${protocolNo}`,
+    pageOf: (page: number, total: number) => `Pagina ${page} din ${total}`,
+    exportError: 'Nu am putut genera documentul PDF. Încearcă din nou.',
+  },
 } as const;
+
+/**
+ * Formats a Romanian count with the official `de` rule:
+ * - `1` -> `1 dosar`
+ * - `0` -> `0 dosare`
+ * - `n % 100 === 0 || n % 100 >= 20` -> `20 de dosare`, `100 de dosare`, `120 de dosare`
+ * - otherwise (`2..19`, `101..119`, ...) -> `2 dosare`, `101 dosare`
+ */
+export function fmtCount(n: number, singular: string, plural: string): string {
+  if (n === 1) return `1 ${singular}`;
+  if (n === 0) return `0 ${plural}`;
+  const mod100 = Math.abs(n) % 100;
+  if (mod100 === 0 || mod100 >= 20) {
+    return `${n} de ${plural}`;
+  }
+  return `${n} ${plural}`;
+}
 
 const BUCHAREST_TZ = 'Europe/Bucharest';
 

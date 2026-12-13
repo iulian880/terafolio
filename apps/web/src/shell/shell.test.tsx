@@ -39,9 +39,14 @@ function mockMatchMedia(matchesDesktop: boolean) {
 }
 
 describe('NAV_ITEMS', () => {
-  it('Stage 1 contains only setari', () => {
-    expect(NAV_ITEMS).toHaveLength(1);
+  it('Stage 2 contains biblioteca and setari in order', () => {
+    expect(NAV_ITEMS).toHaveLength(2);
     expect(NAV_ITEMS[0]).toMatchObject({
+      id: 'biblioteca',
+      to: '/biblioteca',
+      icon: 'library',
+    });
+    expect(NAV_ITEMS[1]).toMatchObject({
       id: 'setari',
       to: '/setari',
       icon: 'settings',

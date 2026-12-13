@@ -30,6 +30,7 @@ export interface AppShellProps {
   headerExtra?: ReactNode;
   banner?: ReactNode;
   onLockNow?: () => void;
+  focusMode?: boolean;
 }
 
 export function AppShell({
@@ -38,6 +39,7 @@ export function AppShell({
   headerExtra,
   banner,
   onLockNow,
+  focusMode = false,
 }: AppShellProps) {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
@@ -50,13 +52,27 @@ export function AppShell({
     });
   };
 
+  const shellClass = focusMode
+    ? isDesktop
+      ? 'dc-shell dc-shell-focus'
+      : 'dc-shell dc-shell-mobile dc-shell-focus'
+    : isDesktop
+      ? 'dc-shell'
+      : 'dc-shell dc-shell-mobile';
+
+  const mainClass = focusMode
+    ? 'dc-main dc-main-focus'
+    : isDesktop
+      ? 'dc-main'
+      : 'dc-main dc-main-mobile';
+
   return (
-    <div className={isDesktop ? 'dc-shell' : 'dc-shell dc-shell-mobile'}>
+    <div className={shellClass}>
       <a href="#main-content" className="dc-skip-link">
         {t.app.skipToContent}
       </a>
 
-      {isDesktop ? (
+      {!focusMode && isDesktop ? (
         <aside data-testid="desktop-sidebar" data-collapsed={String(collapsed)} className="dc-rail">
           <div className="dc-rail-top">
             <div className="dc-rail-brand">
@@ -118,42 +134,44 @@ export function AppShell({
       ) : null}
 
       <div className="dc-shell-content">
-        {isDesktop ? (
-          headerExtra ? (
-            <header className="dc-desktop-topbar">{headerExtra}</header>
-          ) : null
-        ) : (
-          <header className="dc-mobile-header">
-            <div className="dc-brand-id">
-              <span className="dc-brand-mark" aria-hidden="true">
-                DC
-              </span>
-              <span className="dc-brand-name">{t.app.name}</span>
-            </div>
+        {!focusMode ? (
+          isDesktop ? (
+            headerExtra ? (
+              <header className="dc-desktop-topbar">{headerExtra}</header>
+            ) : null
+          ) : (
+            <header className="dc-mobile-header">
+              <div className="dc-brand-id">
+                <span className="dc-brand-mark" aria-hidden="true">
+                  DC
+                </span>
+                <span className="dc-brand-name">{t.app.name}</span>
+              </div>
 
-            <div className="dc-mobile-header-actions">
-              {headerExtra}
-              {onLockNow ? (
-                <AriaButton
-                  type="button"
-                  className="dc-rail-icon-btn"
-                  aria-label={t.nav.lockNow}
-                  onPress={onLockNow}
-                >
-                  <Icon name="lock" className="dc-icon-sm" />
-                </AriaButton>
-              ) : null}
-            </div>
-          </header>
-        )}
+              <div className="dc-mobile-header-actions">
+                {headerExtra}
+                {onLockNow ? (
+                  <AriaButton
+                    type="button"
+                    className="dc-rail-icon-btn"
+                    aria-label={t.nav.lockNow}
+                    onPress={onLockNow}
+                  >
+                    <Icon name="lock" className="dc-icon-sm" />
+                  </AriaButton>
+                ) : null}
+              </div>
+            </header>
+          )
+        ) : null}
 
         {banner ? <div className="dc-shell-banner">{banner}</div> : null}
-        <main id="main-content" className={isDesktop ? 'dc-main' : 'dc-main dc-main-mobile'}>
+        <main id="main-content" className={mainClass}>
           {children}
         </main>
       </div>
 
-      {!isDesktop ? (
+      {!focusMode && !isDesktop ? (
         <nav
           data-testid="mobile-bottom-nav"
           aria-label={t.nav.mobileNavLabel}

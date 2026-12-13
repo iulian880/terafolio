@@ -10,6 +10,12 @@ export interface NavItem {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   {
+    id: 'biblioteca',
+    label: t.nav.biblioteca,
+    icon: 'library',
+    to: '/biblioteca',
+  },
+  {
     id: 'setari',
     label: t.nav.setari,
     icon: 'settings',

@@ -125,10 +125,11 @@
   --rail-width: 228px;
   --rail-width-collapsed: 68px;
 
-  /* Fixed client status colors */
+  /* Fixed client status & pin colors */
   --status-activ: #2e9e4f;
   --status-pauza: #3b82f6;
   --status-incheiat: #8a8a8a;
+  --color-dossier-pin: #2563eb;
 
   /* Fixed ACCPI protocol colors */
   --accpi-title: #1b3a5c;
