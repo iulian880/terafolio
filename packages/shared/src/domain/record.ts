@@ -1,6 +1,9 @@
 import { z } from 'zod';
+import type { ClientData } from './client.js';
+import type { ProfileData } from './profile.js';
+import type { SessionData } from './session.js';
 
-export const ENTITY_KINDS = ['profile'] as const;
+export const ENTITY_KINDS = ['profile', 'client', 'session'] as const;
 export const EntityKindSchema = z.enum(ENTITY_KINDS);
 export type EntityKind = z.infer<typeof EntityKindSchema>;
 
@@ -25,8 +28,8 @@ export const ConflictEntrySchema = z
     detectedAt: entry.detectedAt,
   }));
 
-export interface RecordPayload<D> {
-  kind: EntityKind;
+export interface RecordPayload<D, K extends EntityKind = EntityKind> {
+  kind: K;
   id: string;
   data: D;
   fields: Record<string, string>;
@@ -35,6 +38,17 @@ export interface RecordPayload<D> {
   createdAt: number;
   updatedAt: number;
 }
+
+export type EntityDataMap = {
+  profile: ProfileData;
+  client: ClientData;
+  session: SessionData;
+};
+
+export type AnyRecordPayload =
+  | RecordPayload<ProfileData, 'profile'>
+  | RecordPayload<ClientData, 'client'>
+  | RecordPayload<SessionData, 'session'>;
 
 export function createRecordPayloadSchema<T extends z.ZodTypeAny>(dataSchema: T) {
   return z.object({
@@ -51,4 +65,6 @@ export function createRecordPayloadSchema<T extends z.ZodTypeAny>(dataSchema: T)
 
 export const LONG_TEXT_FIELDS: Record<EntityKind, readonly string[]> = {
   profile: [],
+  client: ['notes', 'planGoals', 'planApproach', 'planEvolution', 'planFollowUp'],
+  session: ['q1', 'q2', 'q3', 'q4', 'q5'],
 };
