@@ -1,0 +1,186 @@
+import { writeFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { test, expect } from '../fixtures/csp';
+import {
+  button,
+  digits,
+  emailAddress,
+  field,
+  kit,
+  login,
+  logout,
+  pin,
+  submit,
+} from '../fixtures/flow';
+import { codeFrom, readMail, recoveryCodeFrom } from '../fixtures/mail';
+import { totpFresh } from '../fixtures/totp';
+
+test('capture every Phase 1 surface', async ({ page, context }, info) => {
+  const dir = '../web/.impeccable/review/' + info.project.name + '/';
+  let n = 0;
+  const audit: Record<string, unknown>[] = [];
+  // DC_AUDIT=1: WCAG 2.2 AA (axe) and touch-target sizes at every captured state.
+  const check = async (name: string, p: Page) => {
+    if (!process.env.DC_AUDIT) return;
+    const axe = await new AxeBuilder({ page: p })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    const targets = await p.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          'button, a[href], input, [role="button"], label:has(input)',
+        ),
+      ]
+        .filter((el) => el.offsetParent !== null && !el.closest('.sr-only'))
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            tag: el.tagName.toLowerCase(),
+            text: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40),
+            w: Math.round(r.width),
+            h: Math.round(r.height),
+          };
+        })
+        .filter((t) => t.w > 0 && (t.w < 44 || t.h < 44)),
+    );
+    const overflow = await p.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    audit.push({
+      state: name,
+      overflow,
+      violations: axe.violations.map((v) => ({
+        id: v.id,
+        impact: v.impact,
+        help: v.help,
+        nodes: v.nodes
+          .slice(0, 4)
+          .map((x) => x.target.join(' ') + ' :: ' + (x.failureSummary ?? '').slice(0, 160)),
+      })),
+      smallTargets: targets,
+    });
+  };
+  const shot = async (name: string, p: Page = page) => {
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(250);
+    await check(name, p);
+    // Grow the viewport to the content so fixed bars sit at the true bottom, not over fields.
+    const size = p.viewportSize();
+    const height = await p.evaluate(() => document.documentElement.scrollHeight);
+    if (size && height > size.height) await p.setViewportSize({ width: size.width, height });
+    await p.screenshot({ path: dir + String(++n).padStart(2, '0') + '-' + name + '.png' });
+    if (size && height > size.height) await p.setViewportSize(size);
+  };
+  const email = emailAddress();
+  const password = 'parola-de-test-' + Date.now();
+
+  await page.goto('/inregistrare');
+  await shot('register');
+  await field(page, 'Adresă de email').fill(email);
+  await field(page, 'Parolă nouă').fill('scurt');
+  await field(page, 'Confirmă parola').fill('altceva');
+  await page.keyboard.press('Tab');
+  await shot('register-errors');
+  await field(page, 'Parolă nouă').fill(password);
+  await field(page, 'Confirmă parola').fill(password);
+  await submit(page);
+  await expect(page).toHaveURL(/verificare$/);
+  await shot('verify-email');
+  await digits(page, codeFrom((await readMail('verify', email)).text, 8));
+  await submit(page);
+  const secret = await page.getByTestId('totp-secret').innerText();
+  await expect(page.locator('img.qr')).toBeVisible();
+  await shot('setup-2fa');
+  await digits(page, await totpFresh(secret));
+  await submit(page);
+  await expect(page.locator('.codes code')).toHaveCount(10);
+  await shot('backup-codes');
+  const downloaded = page.waitForEvent('download');
+  await button(page, 'Descarcă fișierul TXT').click();
+  await downloaded;
+  await field(page, 'Le-am salvat').check();
+  await submit(page);
+  await shot('kit-intro');
+  await button(page, 'Generează kitul de recuperare').click();
+  await expect(page.locator('code.secret')).toBeVisible();
+  await shot('kit-code');
+  await kit(page);
+  await shot('pin-setup');
+  await pin(page);
+  await field(page, 'Nume psihoterapeut').fill('Ioana Pop');
+  await field(page, 'Denumire cabinet').fill('Cabinet Pânza');
+  await page.waitForTimeout(1200);
+  await shot('profile');
+  await page.getByRole('link', { name: /^Securitate/ }).click();
+  await shot('security');
+  await page.getByRole('button', { name: /^Schimbă PIN-ul/ }).click();
+  await shot('security-change-pin-sheet');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('link', { name: /^Profil/ }).click();
+  await context.setOffline(true);
+  await field(page, 'Denumire cabinet').fill('Cabinet Pânza offline');
+  await expect(page.getByRole('button', { name: /Offline · 1 modificare/ }).first()).toBeAttached({
+    timeout: 15000,
+  });
+  await shot('profile-offline-pending');
+  await context.setOffline(false);
+  await expect(page.getByRole('button', { name: 'Sincronizat' }).first()).toBeAttached({
+    timeout: 15000,
+  });
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Seif blocat' })).toBeVisible();
+  await shot('unlock-pin');
+  await field(page, 'PIN de deblocare').fill('0000');
+  await submit(page);
+  await expect(page.getByRole('alert')).toBeVisible();
+  await shot('unlock-pin-wrong');
+  await button(page, 'Deblochează cu parola contului').click();
+  await shot('unlock-password');
+  await field(page, 'Parolă').fill(password);
+  await button(page, 'Deblochează').click();
+  // Unlocking with the password means the PIN was forgotten: a new one is chosen (design §5).
+  await pin(page);
+
+  await logout(page);
+  await shot('login');
+  await login(page, email, password);
+  await expect(page.getByRole('heading', { name: 'Confirmă autentificarea' })).toBeVisible();
+  await shot('login-totp');
+  await button(page, 'Folosește un cod de rezervă').click();
+  await shot('login-backup');
+
+  await page.goto('/recuperare');
+  await shot('recovery-request');
+  const since = Date.now();
+  await field(page, 'Adresă de email').fill(email);
+  await button(page, 'Trimite cod pe email').click();
+  await readMail('recovery_code', email, since);
+  await shot('recovery-verify');
+  await field(page, 'Cod de recuperare').fill('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA');
+  await shot('recovery-verify-filled');
+
+  await page.goto('/2fa-pierdut');
+  await shot('lost-2fa');
+  const lostSince = Date.now();
+  await field(page, 'Adresă de email').fill(email);
+  await button(page, 'Trimite cod pe email').click();
+  await digits(page, codeFrom((await readMail('totp_lost_code', email, lostSince)).text, 8));
+  await shot('lost-2fa-code');
+  await submit(page);
+  await expect(page.getByText(/7 zile/).first()).toBeVisible();
+  await shot('lost-2fa-confirmed');
+
+  await page.goto('/autentificare');
+  await login(page, email, password);
+  await digits(page, await totpFresh(secret));
+  await submit(page);
+  await pin(page);
+  await expect(page.getByText(/A fost cerută dezactivarea 2FA/)).toBeVisible();
+  await shot('profile-pending-2fa-reset-banner');
+  void recoveryCodeFrom;
+  if (process.env.DC_AUDIT)
+    writeFileSync(dir + '../audit-' + info.project.name + '.json', JSON.stringify(audit, null, 1));
+});

@@ -11,8 +11,10 @@ import {
 import { t } from '../text/ro';
 import { Icon } from './Icons';
 
-export interface PasswordFieldProps
-  extends Omit<AriaTextFieldProps, 'className' | 'children' | 'type'> {
+export interface PasswordFieldProps extends Omit<
+  AriaTextFieldProps,
+  'className' | 'children' | 'type'
+> {
   label: string;
   description?: string;
   errorMessage?: string;

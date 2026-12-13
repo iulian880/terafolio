@@ -57,7 +57,7 @@ export async function onboard(page: Page, email = emailAddress()) {
   return { email, password, totpSecret, backupCodes, recoveryCode };
 }
 export async function logout(page: Page) {
-  await page.getByRole('link', { name: 'Securitate', exact: true }).click();
+  await page.getByRole('link', { name: /^Securitate/ }).click();
   await button(page, 'Deconectează-te').click();
   await expect(page).toHaveURL(/autentificare$/);
 }

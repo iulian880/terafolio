@@ -10,3 +10,4 @@ coverage/
 .impeccable/mocks/
 apps/web/.impeccable/mocks/
 .superpowers/
+apps/web/.impeccable/review/

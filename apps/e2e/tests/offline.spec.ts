@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/csp';
-import { button, field, onboard } from '../fixtures/flow';
+import { field, onboard, submit } from '../fixtures/flow';
 
 test('works offline from the service worker and syncs pending edits on reconnect', async ({
   page,
@@ -15,7 +15,7 @@ test('works offline from the service worker and syncs pending edits on reconnect
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Seif blocat' })).toBeVisible();
   await field(page, 'PIN de deblocare').fill('124678');
-  await button(page, 'Deblochează').click();
+  await submit(page);
   await field(page, 'Denumire cabinet').fill('Cabinet Offline');
   await expect(
     page.getByRole('button', { name: 'Offline · 1 modificare în așteptare' }).first(),
@@ -27,6 +27,6 @@ test('works offline from the service worker and syncs pending edits on reconnect
   });
   await page.reload();
   await field(page, 'PIN de deblocare').fill('124678');
-  await button(page, 'Deblochează').click();
+  await submit(page);
   await expect(field(page, 'Denumire cabinet')).toHaveValue('Cabinet Offline');
 });

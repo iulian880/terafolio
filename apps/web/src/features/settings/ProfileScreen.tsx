@@ -32,6 +32,7 @@ function NumberField({
   return (
     <TextField
       label={label}
+      className="dc-field-mono"
       inputMode="numeric"
       value={draft ?? String(value)}
       onChange={(v) => {
@@ -66,10 +67,6 @@ export function ProfileScreen() {
   usePreferences();
   return (
     <section className="preferences">
-      <div>
-        <h2>{s.profileTitle}</h2>
-        <p className="muted">{s.profileDescription}</p>
-      </div>
       <div className="field-pair">
         <TextField
           label={s.therapistName}

@@ -97,9 +97,11 @@ function field(label: string, value: string) {
 function digits(label: string, value: string) {
   field(t.codeInput.digitAriaLabel(label, 1, value.length), value);
 }
-async function press(name: string) {
+async function press(name: string | RegExp) {
   await userEvent.click(screen.getByRole('button', { name }));
 }
+/** Ledger rows announce label, hint and state; match on the leading label. */
+const row = (label: string) => new RegExp('^' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 async function requestCode() {
   field(t.auth.emailLabel, 'A@EXAMPLE.ORG');
   await press(t.recovery.sendEmailCode);
@@ -229,7 +231,7 @@ it.each(['unmount', 'lock'])('clears the pending DEK on %s', async (action) => {
 });
 it('device reset never asks for the old password and proves ownership without R', async () => {
   await settings();
-  await press('Resetează parola de pe acest dispozitiv');
+  await press(row(t.security.resetDevice));
   expect(screen.queryByLabelText('Parolă curentă')).toBeNull();
   await press(t.recovery.sendEmailCode);
   expect(bodies('device-reset/request')).toHaveLength(1);
@@ -246,7 +248,7 @@ it('device reset never asks for the old password and proves ownership without R'
 });
 it('changes password with the current authentication key and a proof', async () => {
   await settings();
-  await press(t.settings.changePassword);
+  await press(row(t.settings.changePassword));
   field('Parolă curentă', 'other-password-456');
   await newPassword(t.common.save);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 3000 });
@@ -258,7 +260,7 @@ it('verifies the old PIN locally before replacing it without locking the vault',
   await settings();
   await setPin('9999');
   await unlockWithPin('9999', Date.now(), me.userId, true);
-  await press(t.settings.changePin);
+  await press(row(t.settings.changePin));
   field('PIN curent', '1111');
   field(t.lock.pinLabel, '2222');
   field(t.access.pinAgain, '2222');
@@ -295,7 +297,7 @@ it('pending TOTP reset banner cancels via API and refreshes the session', async 
 });
 it('reconfigures 2FA using a backup code and confirms the new secret before showing codes', async () => {
   await settings();
-  await press(t.settings.resetTotp);
+  await press(row(t.settings.resetTotp));
   await press(t.access.backup);
   field(t.access.backupLabel, '12345-67890');
   await press(t.common.continue);
@@ -308,7 +310,7 @@ it('reconfigures 2FA using a backup code and confirms the new secret before show
 });
 it('regenerates backup codes with a TOTP', async () => {
   await settings();
-  await press('Regenerează codurile de rezervă');
+  await press(row(t.security.backups));
   digits(t.auth.totpLabel, '123456');
   await press(t.common.continue);
   await screen.findByText(backupCodes[0] ?? '');

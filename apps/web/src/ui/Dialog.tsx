@@ -57,6 +57,7 @@ export function DialogSurface({
             className="dc-dialog-surface"
             render={(props) => <section {...props} aria-modal="true" />}
           >
+            {sheet ? <div className="dc-sheet-handle" aria-hidden="true" /> : null}
             <div className="dc-dialog-header">
               <Heading slot="title" className="dc-dialog-title">
                 {title}

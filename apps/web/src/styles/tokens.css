@@ -74,6 +74,7 @@
 
   /* Light palette */
   --color-rail: #1b342d;
+  --color-pin: #1b342d;
   --color-rail-hover: #24443b;
   --color-rail-text: #eef3ef;
   --color-rail-muted: #a3bdb4;
@@ -149,6 +150,7 @@
   color-scheme: dark;
 
   --color-rail: #142621;
+  --color-pin: #d4a15e;
   --color-rail-hover: #1d352e;
   --color-rail-text: #eef3ef;
   --color-rail-muted: #98b2a8;
@@ -196,6 +198,7 @@
     color-scheme: dark;
 
     --color-rail: #142621;
+    --color-pin: #d4a15e;
     --color-rail-hover: #1d352e;
     --color-rail-text: #eef3ef;
     --color-rail-muted: #98b2a8;

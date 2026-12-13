@@ -370,3 +370,374 @@
     white-space: normal;
   }
 }
+
+/* Lock screen: PIN dots and keypad (approved mockup, screen 6) */
+.lock-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-top: 3px solid var(--color-brass);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: clamp(1.1rem, 4vw, 1.6rem);
+}
+.pin-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+}
+.pin-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+.pin-field {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-width: 13rem;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-md);
+}
+.pin-field:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.pin-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.pin-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  max-width: 16rem;
+}
+.pin-dot {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border-strong);
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+.pin-dot.is-filled {
+  background: var(--color-pin);
+  border-color: var(--color-pin);
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(3.6rem, 4.4rem));
+  gap: 0.55rem;
+}
+.key {
+  min-height: 3rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
+  font: 600 1.15rem/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.key:hover:not(:disabled) {
+  background: var(--color-brass-soft);
+}
+.key:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.key:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.key-text {
+  font: 600 0.85rem/1 var(--font-sans);
+}
+.key-ok {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+.key-ok:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+/* Alternate-mode controls read as the links beside them */
+.entry-links .dc-btn-ghost,
+.dc-dialog-body .dc-btn-ghost {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-brass);
+  text-underline-offset: 0.28em;
+  min-height: 2.75rem;
+}
+.entry-links .dc-btn-ghost:hover:not(:disabled):not([data-disabled]),
+.dc-dialog-body .dc-btn-ghost:hover:not(:disabled):not([data-disabled]) {
+  background: transparent;
+  color: var(--color-primary);
+}
+
+/* Sheets: drag handle on mobile */
+.dc-sheet-handle {
+  width: 2.6rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: var(--color-border-strong);
+  margin: 0.6rem auto 0;
+}
+
+/* Numbers in mono tabular figures */
+.dc-field-mono .dc-input {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Settings: master-detail on desktop (approved mockup, screen 7) */
+.settings-split {
+  max-width: 76rem;
+  display: grid;
+  grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  align-items: start;
+}
+.settings-master {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  position: sticky;
+  top: 1.5rem;
+}
+.settings-split h1 {
+  margin-bottom: 0.25rem;
+}
+.settings-sections {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.settings-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.85rem 0.95rem;
+  color: var(--color-ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--color-border);
+}
+.settings-row:last-child {
+  border-bottom: 0;
+}
+.settings-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.settings-row small {
+  color: var(--color-ink-muted);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.settings-row:hover {
+  background: var(--color-surface-alt);
+}
+.settings-row[aria-current='page'] {
+  background: var(--color-brass-soft);
+  box-shadow: inset 0 0 0 1px var(--color-brass);
+}
+.settings-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.settings-topbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin: 0.25rem 0 1rem;
+}
+.settings-split .settings-topbar {
+  margin: 0;
+  padding-top: 3.1rem;
+}
+.settings-topbar > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.settings-topbar p {
+  margin: 0;
+  max-width: 60ch;
+}
+.settings > .security-status {
+  margin-bottom: 1rem;
+}
+.save-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  flex: none;
+  max-width: 15rem;
+  line-height: 1.3;
+}
+.save-badge::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+.save-badge[data-tone='pending'] {
+  border-color: var(--color-brass);
+  background: var(--color-brass-soft);
+}
+.save-badge[data-tone='pending']::before {
+  background: var(--color-brass);
+}
+.save-badge[data-tone='danger'] {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+.save-badge[data-tone='danger']::before {
+  background: var(--color-danger);
+}
+.security-status {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 1rem 1.1rem;
+}
+.settings .security-status h2 {
+  font: 600 1.05rem/1.35 var(--font-serif);
+  margin: 0 0 0.6rem;
+}
+.security-status dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.security-status dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.92rem;
+}
+.security-status dt {
+  color: var(--color-ink-muted);
+}
+.security-status dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.security-status dd[data-ok='true'] {
+  color: var(--color-primary);
+}
+
+/* Security actions as a ledger of rows */
+.ledger {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--color-border);
+}
+.ledger li + li {
+  border-top: 1px solid var(--color-border);
+}
+.ledger-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.85rem 0.5rem;
+  min-height: 3.5rem;
+  background: transparent;
+  color: var(--color-ink);
+  border: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.ledger-row:hover:not(:disabled) {
+  background: var(--color-surface-alt);
+}
+.ledger-row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.ledger-row:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.ledger-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.ledger-text small {
+  color: var(--color-ink-muted);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.ledger-state {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+.ledger-exit {
+  border-top: 1px solid var(--color-border);
+  padding-top: 1.25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-dot,
+  .key {
+    transition: none;
+  }
+}
+@media (max-width: 1023px) {
+  .settings-topbar {
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+}
+
+/* Touch: icon-only controls reach the 44px comfort target (WCAG 2.5.5). */
+@media (pointer: coarse) {
+  .dc-password-toggle,
+  .dc-rail-icon-btn,
+  .dc-dialog-header .dc-btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .dc-password-toggle {
+    right: 0.125rem;
+  }
+
+  .dc-input-with-action {
+    min-height: 2.75rem;
+    padding-right: 3.25rem;
+  }
+}

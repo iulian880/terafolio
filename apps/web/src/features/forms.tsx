@@ -84,12 +84,15 @@ export function Form({
   submit,
   label = t.common.continue,
   disabled = false,
+  ownSubmit = false,
 }: {
   children?: ReactNode;
   action: ReturnType<typeof useAction>;
   submit: () => Promise<unknown>;
   label?: string;
   disabled?: boolean;
+  /** The children render their own submit control (e.g. the PIN keypad's OK key). */
+  ownSubmit?: boolean;
 }) {
   return (
     <form
@@ -101,9 +104,17 @@ export function Form({
     >
       {children}
       {action.error && <Banner tone="danger">{action.error}</Banner>}
-      <Button type="submit" variant="primary" size="lg" isDisabled={disabled} loading={action.busy}>
-        {label}
-      </Button>
+      {!ownSubmit && (
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          isDisabled={disabled}
+          loading={action.busy}
+        >
+          {label}
+        </Button>
+      )}
     </form>
   );
 }

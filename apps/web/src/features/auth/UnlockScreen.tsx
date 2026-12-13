@@ -4,6 +4,7 @@ import { t } from '../../text/ro';
 import { PasswordField, Button } from '../../ui';
 import { useSession, unlockPassword, advance, enter, refreshMe } from './auth-state';
 import { unlockWithPin } from '../../local/pin';
+import { PinPad } from './PinPad';
 import { Entry, Form, useAction, useCountdown, FormError } from '../forms';
 export function UnlockScreen() {
   const { me, route } = useSession();
@@ -34,24 +35,36 @@ export function UnlockScreen() {
   }
   return (
     <Entry title={t.lock.title} hint={password ? me?.email : t.lock.subtitle}>
-      <Form
-        action={action}
-        submit={unlock}
-        label={t.lock.unlockButton}
-        disabled={!password && (timer.seconds > 0 || value.length < 4)}
-      >
-        <PasswordField
-          key={String(password)}
-          label={password ? t.auth.passwordLabel : t.lock.pinLabel}
-          isRequired
-          inputMode={password ? 'text' : 'numeric'}
-          maxLength={password ? undefined : 12}
-          autoComplete={password ? 'current-password' : 'off'}
-          value={value}
-          onChange={(v) => setValue(password ? v : v.replace(/\D/g, ''))}
-        />
-        {!password && timer.seconds > 0 && <p role="status">{t.access.cooldown(timer.seconds)}</p>}
-      </Form>
+      {password ? (
+        <Form action={action} submit={unlock} label={t.lock.unlockButton}>
+          <PasswordField
+            key="password"
+            label={t.auth.passwordLabel}
+            isRequired
+            autoComplete="current-password"
+            value={value}
+            onChange={setValue}
+          />
+        </Form>
+      ) : (
+        <div className="lock-card">
+          <Form
+            action={action}
+            submit={unlock}
+            ownSubmit
+            disabled={timer.seconds > 0 || value.length < 4}
+          >
+            <PinPad
+              value={value}
+              onChange={setValue}
+              disabled={timer.seconds > 0}
+              busy={action.busy}
+              canSubmit={value.length >= 4}
+            />
+            {timer.seconds > 0 && <p role="status">{t.access.cooldown(timer.seconds)}</p>}
+          </Form>
+        </div>
+      )}
       <div className="entry-links">
         {!password && (
           <Button

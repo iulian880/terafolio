@@ -1,0 +1,579 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T19:13:50.654Z",
+  "title": "Design System: Dosare clienți",
+  "extensions": {
+    "colorMeta": {
+      "forest-bookcloth": {
+        "role": "tertiary",
+        "displayName": "Forest Bookcloth",
+        "canonical": "#1b342d",
+        "dark": "#142621",
+        "tonalRamp": [
+          "#0e1c18",
+          "#142621",
+          "#1b342d",
+          "#2a4b41",
+          "#486c5c",
+          "#7c9a8d",
+          "#b5c9c0",
+          "#e6eeea"
+        ]
+      },
+      "burnished-brass": {
+        "role": "secondary",
+        "displayName": "Burnished Brass",
+        "canonical": "#9a6b2f",
+        "dark": "#d4a15e",
+        "tonalRamp": [
+          "#2a1f10",
+          "#4a3519",
+          "#7a5524",
+          "#9a6b2f",
+          "#c08a4a",
+          "#d4a15e",
+          "#e8c99a",
+          "#f5ebd9"
+        ]
+      },
+      "lamplit-brass": {
+        "role": "secondary",
+        "displayName": "Lamplit Brass (dark brass)",
+        "canonical": "#d4a15e",
+        "dark": "#d4a15e",
+        "tonalRamp": [
+          "#2a1f10",
+          "#4a3519",
+          "#7a5524",
+          "#9a6b2f",
+          "#c08a4a",
+          "#d4a15e",
+          "#e8c99a",
+          "#f5ebd9"
+        ]
+      },
+      "pine": {
+        "role": "primary",
+        "displayName": "Therapeutic Pine",
+        "canonical": "#1f7a5a",
+        "dark": "#34a87e",
+        "tonalRamp": [
+          "#0f2a1f",
+          "#164532",
+          "#186449",
+          "#1f7a5a",
+          "#34a87e",
+          "#6cc4a0",
+          "#b3e0cc",
+          "#e6f3ee"
+        ]
+      },
+      "pine-dark": {
+        "role": "primary",
+        "displayName": "Therapeutic Pine (dark)",
+        "canonical": "#34a87e",
+        "dark": "#34a87e",
+        "tonalRamp": [
+          "#0f2a1f",
+          "#164532",
+          "#186449",
+          "#1f7a5a",
+          "#34a87e",
+          "#6cc4a0",
+          "#b3e0cc",
+          "#e6f3ee"
+        ]
+      },
+      "alabaster-canvas": {
+        "role": "neutral",
+        "displayName": "Alabaster Canvas",
+        "canonical": "#f7f6f2",
+        "dark": "#1c1b18",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "dark": "#25231f",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "paper-alt": {
+        "role": "neutral",
+        "displayName": "Paper Alt",
+        "canonical": "#f1eee6",
+        "dark": "#2e2b26",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "linen-border": {
+        "role": "neutral",
+        "displayName": "Linen Border",
+        "canonical": "#ddd6c7",
+        "dark": "#3a362f",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "linen-border-strong": {
+        "role": "neutral",
+        "displayName": "Linen Border Strong",
+        "canonical": "#c8beaa",
+        "dark": "#4d473d",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "#887d6a",
+        "dark": "#887d6a",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1a1d1b",
+        "dark": "#eeebe3",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#5d5b54",
+        "dark": "#aba498",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "danger": {
+        "role": "feedback",
+        "displayName": "Danger",
+        "canonical": "#c0392b",
+        "dark": "#e06457",
+        "tonalRamp": [
+          "#3a211f",
+          "#6e231b",
+          "#a12f23",
+          "#c0392b",
+          "#e06457",
+          "#ef9a90",
+          "#f7c9c3",
+          "#fdecea"
+        ]
+      },
+      "pin-dot": {
+        "role": "component",
+        "displayName": "PIN Dot (--color-pin)",
+        "canonical": "#1b342d",
+        "dark": "#d4a15e",
+        "tonalRamp": [
+          "#0e1c18",
+          "#142621",
+          "#1b342d",
+          "#2a4b41",
+          "#486c5c",
+          "#7c9a8d",
+          "#b5c9c0",
+          "#e6eeea"
+        ]
+      },
+      "status-activ": {
+        "role": "fixed",
+        "displayName": "Status Activ",
+        "canonical": "#2e9e4f",
+        "dark": "#2e9e4f",
+        "tonalRamp": null
+      },
+      "status-pauza": {
+        "role": "fixed",
+        "displayName": "Status În pauză",
+        "canonical": "#3b82f6",
+        "dark": "#3b82f6",
+        "tonalRamp": null
+      },
+      "status-incheiat": {
+        "role": "fixed",
+        "displayName": "Status Încheiat",
+        "canonical": "#8a8a8a",
+        "dark": "#8a8a8a",
+        "tonalRamp": null
+      },
+      "accpi-title": {
+        "role": "fixed",
+        "displayName": "ACCPI Title",
+        "canonical": "#1b3a5c",
+        "dark": "#1b3a5c",
+        "tonalRamp": null
+      },
+      "accpi-nr": {
+        "role": "fixed",
+        "displayName": "ACCPI Protocol Nr.",
+        "canonical": "#8c1d40",
+        "dark": "#8c1d40",
+        "tonalRamp": null
+      }
+    },
+    "darkTheme": {
+      "selector": "[data-theme='dark'], @media (prefers-color-scheme: dark) :root:not([data-theme='light'])",
+      "values": {
+        "--color-rail": "#142621",
+        "--color-pin": "#d4a15e",
+        "--color-rail-hover": "#1d352e",
+        "--color-rail-muted": "#98b2a8",
+        "--color-bg": "#1c1b18",
+        "--color-surface": "#25231f",
+        "--color-surface-alt": "#2e2b26",
+        "--color-border": "#3a362f",
+        "--color-border-strong": "#4d473d",
+        "--color-ink": "#eeebe3",
+        "--color-ink-muted": "#aba498",
+        "--color-brass": "#d4a15e",
+        "--color-brass-soft": "#352b1d",
+        "--color-primary": "#34a87e",
+        "--color-primary-hover": "#47b990",
+        "--color-primary-soft": "#1b342b",
+        "--color-primary-contrast": "#10211b",
+        "--color-danger": "#e06457",
+        "--color-danger-hover": "#ef7c70",
+        "--color-danger-soft": "#3a211f",
+        "--color-danger-contrast": "#1c1b18",
+        "--color-warning": "#e0b270",
+        "--color-warning-soft": "#352b1d",
+        "--color-info": "#8ec0e8",
+        "--color-info-soft": "#1b2c3b",
+        "--color-overlay": "rgba(12, 11, 9, 0.72)",
+        "--color-focus": "#d4a15e"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "h1 on entry, lock and settings screens."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": ".dc-page-title on standalone page cards."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Settings section headings (h2)."
+      },
+      "title-sm": {
+        "displayName": "Title Small",
+        "purpose": "Dialog and sheet titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default UI text and inputs."
+      },
+      "intro": {
+        "displayName": "Intro",
+        "purpose": "Lead sentence under a display heading, muted."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, legends, button text."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Row descriptions, badge text, muted."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Codes, backup codes, secrets; tabular figures."
+      },
+      "mono-key": {
+        "displayName": "Mono Key",
+        "purpose": "PIN keypad digits."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sm",
+        "value": "0 1px 2px rgba(26, 29, 27, 0.06)",
+        "dark": "0 1px 3px rgba(0, 0, 0, 0.28)",
+        "purpose": "Resting cards, page cards, secondary buttons."
+      },
+      {
+        "name": "md",
+        "value": "0 6px 20px rgba(26, 29, 27, 0.12)",
+        "dark": "0 8px 24px rgba(0, 0, 0, 0.42)",
+        "purpose": "Lock card, toasts, mobile bottom bar."
+      },
+      {
+        "name": "lg",
+        "value": "0 16px 36px rgba(26, 29, 27, 0.18)",
+        "dark": "0 18px 42px rgba(0, 0, 0, 0.56)",
+        "purpose": "Dialogs and sheets."
+      }
+    ],
+    "focus": {
+      "value": "2px solid var(--color-focus)",
+      "offset": "2px",
+      "purpose": "Global :focus-visible; brass #9a6b2f light, #d4a15e dark and inside the rail. Ledger rows use offset -2px."
+    },
+    "motion": [
+      {
+        "name": "control",
+        "value": "140ms ease",
+        "purpose": "Button and input color/border transitions."
+      },
+      {
+        "name": "keypad",
+        "value": "120ms ease-out",
+        "purpose": "PIN dot fill and keypad hover."
+      },
+      {
+        "name": "rail-collapse",
+        "value": "160ms ease",
+        "purpose": "Rail width collapse."
+      },
+      {
+        "name": "spinner",
+        "value": "0.85s linear infinite",
+        "purpose": "Spinner rotation."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce -> durations 0.01ms",
+        "purpose": "Global reduced-motion override."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "420px",
+        "purpose": "max-width: tighter codes and entry padding"
+      },
+      {
+        "name": "field-pair",
+        "value": "680px",
+        "purpose": "two-column field pairs"
+      },
+      {
+        "name": "entry-split",
+        "value": "900px",
+        "purpose": "entry cover + form split"
+      },
+      {
+        "name": "desktop",
+        "value": "1024px",
+        "purpose": "rail + master-detail shell; dialogs instead of sheets"
+      }
+    ],
+    "shell": {
+      "railWidth": "228px",
+      "railWidthCollapsed": "68px",
+      "mainMaxWidth": "72rem",
+      "settingsSplitMaxWidth": "76rem",
+      "entryFormMaxWidth": "26rem"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single forward action on a view.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Salvează</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.5rem;padding:.5rem 1rem;border-radius:6px;border:1px solid transparent;font:600 .9375rem/1.2 \"Source Sans 3\",system-ui,sans-serif;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease}.ds-btn-primary{background:#1f7a5a;border-color:#1f7a5a;color:#fff}.ds-btn-primary:hover{background:#186449;border-color:#186449}.ds-btn-primary:active{background:#186449}.ds-btn:focus-visible{outline:2px solid #9a6b2f;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Paper button for alternative actions.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Anulează</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.5rem;padding:.5rem 1rem;border-radius:6px;border:1px solid transparent;font:600 .9375rem/1.2 \"Source Sans 3\",system-ui,sans-serif;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease}.ds-btn-secondary{background:#fff;border-color:#887d6a;color:#1a1d1b;box-shadow:0 1px 2px rgba(26,29,27,.06)}.ds-btn-secondary:hover{background:#f1eee6;border-color:#9a6b2f}.ds-btn-secondary:active{background:#f5ebd9}.ds-btn:focus-visible{outline:2px solid #9a6b2f;outline-offset:2px}"
+    },
+    {
+      "name": "Link-styled Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Mode-switch control that reads as the brass-underlined links beside it.",
+      "html": "<button class=\"ds-link-btn\">Deblochează cu parola contului</button>",
+      "css": ".ds-link-btn{min-height:2.75rem;padding:.5rem 1rem;background:transparent;border:0;border-radius:6px;color:#1a1d1b;font:600 .9375rem/1.2 \"Source Sans 3\",system-ui,sans-serif;text-decoration:underline;text-decoration-color:#9a6b2f;text-underline-offset:.28em;cursor:pointer}.ds-link-btn:hover{color:#1f7a5a}.ds-link-btn:active{color:#186449}.ds-link-btn:focus-visible{outline:2px solid #9a6b2f;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labeled input with brass hover and focus.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Adresă de email</span><input class=\"ds-input\" placeholder=\"nume@cabinet.ro\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:.375rem;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-label{font-size:.9375rem;font-weight:600;color:#1a1d1b}.ds-input{min-height:2.625rem;padding:.5rem .75rem;border-radius:6px;border:1px solid #887d6a;background:#fff;color:#1a1d1b;font:inherit;font-size:.9375rem;transition:border-color 140ms ease}.ds-input::placeholder{color:#5d5b54}.ds-input:hover{border-color:#9a6b2f}.ds-input:focus-visible{outline:2px solid #9a6b2f;outline-offset:2px;border-color:#9a6b2f}"
+    },
+    {
+      "name": "PIN Keypad Lock Card",
+      "kind": "custom",
+      "refersTo": "lock-card",
+      "description": "Signature vault door: brass-crowned card, PIN dots and 3x4 mono keypad.",
+      "html": "<div class=\"ds-lock\"><div class=\"ds-dots\"><span class=\"ds-dot is-on\"></span><span class=\"ds-dot is-on\"></span><span class=\"ds-dot\"></span><span class=\"ds-dot\"></span><span class=\"ds-dot\"></span><span class=\"ds-dot\"></span></div><div class=\"ds-keypad\"><button class=\"ds-key\">1</button><button class=\"ds-key\">2</button><button class=\"ds-key\">3</button><button class=\"ds-key\">4</button><button class=\"ds-key\">5</button><button class=\"ds-key\">6</button><button class=\"ds-key\">7</button><button class=\"ds-key\">8</button><button class=\"ds-key\">9</button><button class=\"ds-key ds-key-text\">Șterge</button><button class=\"ds-key\">0</button><button class=\"ds-key ds-key-ok\">OK</button></div></div>",
+      "css": ".ds-lock{display:flex;flex-direction:column;align-items:center;gap:1.1rem;padding:1.5rem;background:#fff;border:1px solid #c8beaa;border-top:3px solid #9a6b2f;border-radius:14px;box-shadow:0 6px 20px rgba(26,29,27,.12)}.ds-dots{display:flex;gap:.6rem;padding:.7rem 1rem}.ds-dot{width:.8rem;height:.8rem;border-radius:50%;border:1.5px solid #c8beaa;transition:background-color 120ms ease-out}.ds-dot.is-on{background:#1b342d;border-color:#1b342d}.ds-keypad{display:grid;grid-template-columns:repeat(3,minmax(3.6rem,4.4rem));gap:.55rem}.ds-key{min-height:3rem;border-radius:10px;border:1px solid #ddd6c7;background:#f1eee6;color:#1a1d1b;font:600 1.15rem/1 \"Source Code Pro\",ui-monospace,monospace;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color 120ms ease-out}.ds-key:hover{background:#f5ebd9}.ds-key:active{transform:translateY(1px)}.ds-key:focus-visible{outline:2px solid #9a6b2f;outline-offset:2px}.ds-key-text{font:600 .85rem/1 \"Source Sans 3\",system-ui,sans-serif}.ds-key-ok{background:#1f7a5a;border-color:#1f7a5a;color:#fff}.ds-key-ok:hover{background:#186449}"
+    },
+    {
+      "name": "Settings Section Row",
+      "kind": "nav",
+      "refersTo": "settings-row",
+      "description": "Master-list row; current section gets brass-soft with an inset brass ring.",
+      "html": "<nav class=\"ds-sections\"><a class=\"ds-row\" href=\"#\">Profil și preferințe<small>Nume, cabinet, durată, onorariu</small></a><a class=\"ds-row\" aria-current=\"page\" href=\"#\">Securitate, 2FA și PIN<small>Parolă, PIN, autentificare în doi pași</small></a></nav>",
+      "css": ".ds-sections{display:flex;flex-direction:column;border:1px solid #ddd6c7;border-radius:10px;background:#fff;overflow:hidden;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-row{display:flex;flex-direction:column;gap:.15rem;padding:.85rem .95rem;color:#1a1d1b;font-weight:600;text-decoration:none;border-bottom:1px solid #ddd6c7}.ds-row:last-child{border-bottom:0}.ds-row small{font-weight:400;font-size:.86rem;color:#5d5b54}.ds-row:hover{background:#f1eee6}.ds-row:active{background:#f5ebd9}.ds-row:focus-visible{outline:2px solid #9a6b2f;outline-offset:-2px}.ds-row[aria-current=page]{background:#f5ebd9;box-shadow:inset 0 0 0 1px #9a6b2f}"
+    },
+    {
+      "name": "Security Ledger",
+      "kind": "custom",
+      "refersTo": "ledger-row",
+      "description": "Security actions as hairline-separated full-width rows with a pine state word.",
+      "html": "<ul class=\"ds-ledger\"><li><button class=\"ds-lrow\"><span>Schimbă parola<small>Ai nevoie de parola curentă.</small></span><span></span><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\"><path d=\"M9 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button></li><li><button class=\"ds-lrow\"><span>Schimbă PIN-ul<small>Doar pentru acest dispozitiv.</small></span><span class=\"ds-state\">Setat</span><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\"><path d=\"M9 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button></li></ul>",
+      "css": ".ds-ledger{list-style:none;margin:0;padding:0;border:1px solid #ddd6c7;border-radius:10px;overflow:hidden;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-ledger li+li{border-top:1px solid #ddd6c7}.ds-lrow{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.75rem;align-items:center;padding:.85rem 1rem;min-height:3.5rem;background:#fff;color:#1a1d1b;border:0;text-align:left;font:inherit;font-weight:600;cursor:pointer}.ds-lrow span:first-child{display:flex;flex-direction:column;gap:.15rem}.ds-lrow small{font-weight:400;font-size:.88rem;color:#5d5b54}.ds-lrow:hover{background:#f1eee6}.ds-lrow:active{background:#f5ebd9}.ds-lrow:focus-visible{outline:2px solid #9a6b2f;outline-offset:-2px}.ds-state{font-size:.84rem;color:#1f7a5a}"
+    },
+    {
+      "name": "Save Badge",
+      "kind": "chip",
+      "refersTo": "save-badge",
+      "description": "Pill stating whether edits are safe: ok (pine), pending (brass), danger.",
+      "html": "<span class=\"ds-badge\">Salvat local și sincronizat</span> <span class=\"ds-badge\" data-tone=\"pending\">Se sincronizează</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:.45rem;padding:.35rem .75rem;border-radius:999px;border:1px solid #1f7a5a;background:#e6f3ee;color:#1a1d1b;font:600 .86rem \"Source Sans 3\",system-ui,sans-serif;white-space:nowrap}.ds-badge::before{content:\"\";width:.5rem;height:.5rem;border-radius:50%;background:#1f7a5a}.ds-badge[data-tone=pending]{border-color:#9a6b2f;background:#f5ebd9}.ds-badge[data-tone=pending]::before{background:#9a6b2f}.ds-badge[data-tone=danger]{border-color:#c0392b;background:#fdecea}.ds-badge[data-tone=danger]::before{background:#c0392b}"
+    },
+    {
+      "name": "Forest Rail",
+      "kind": "nav",
+      "refersTo": "rail",
+      "description": "Desktop bookcloth navigation rail with brass trim edge and brass-tinted current link.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rlink\" aria-current=\"page\" href=\"#\">Setări</a><a class=\"ds-rlink\" href=\"#\">Dosare</a></nav>",
+      "css": ".ds-rail{width:228px;display:flex;flex-direction:column;gap:.25rem;padding:1rem .75rem;background:#1b342d;color:#eef3ef;border-right:2px solid #9a6b2f;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-rlink{padding:.625rem .75rem;border-radius:6px;border:1px solid transparent;color:#a3bdb4;text-decoration:none;font-size:.9375rem;font-weight:600;transition:background-color 140ms ease,color 140ms ease}.ds-rlink:hover{background:#24443b;color:#eef3ef}.ds-rlink:active{background:#24443b}.ds-rlink:focus-visible{outline:2px solid #d4a15e;outline-offset:2px}.ds-rlink[aria-current=page]{background:rgba(212,161,94,.2);border-color:rgba(212,161,94,.52);color:#eef3ef}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Atelier Pânză de Carte & Alamă",
+    "overview": "Confidential psychotherapy records are treated as bound linen dossiers on a quiet studio shelf. The chrome is deep forest-green bookcloth: the desktop navigation rail, the mobile header and the cover half of the entry screens. The work happens on paper: white sheets in light mode, warm anthracite sheets in dark mode, set on an alabaster or charcoal canvas. A single burnished brass line is the trim that binds the two. It edges the rail and the mobile header, crowns the lock card, marks the selected row and underlines every text link. Pine green is reserved for the one action that moves the therapist forward.\n\nThe system refuses sterile clinical-blue SaaS dashboards and pastel wellness templates. It is an Operate-mode tool used between 50-minute sessions, so it stays calm: flat paper with hairline linen borders, serif headings that read like dossier labels, and mono tabular figures wherever a number has to be read exactly (codes, PINs, fees). Security is shown as quiet, factual state (the save badge, the security status list, the ledger of actions), never as alarm.\n\nPhase 1 ships the account, lock, recovery and settings surfaces (approved comp screens 6 and 7). The dossier shelf, ACCPI protocol sheet, calendar and the rest arrive in later phases. Their fixed palettes are already tokens and are recorded here as invariants.",
+    "keyCharacteristics": [
+      "Forest bookcloth chrome, paper work surfaces, one brass trim line.",
+      "Pine green for primary actions only. Brass for selection, focus, links and trim.",
+      "Literata for headings, Source Sans 3 for UI, Source Code Pro for every exact number.",
+      "Flat, hairline-bordered paper. Shadows are soft and ambient, reserved for floating layers.",
+      "A warm-charcoal dark mode that is never pure black.",
+      "Romanian-only copy with comma-below ș ț Ș Ț."
+    ],
+    "rules": [
+      {
+        "name": "The Fixed Palette Rule",
+        "body": "The status colors and the ACCPI protocol palette are non-negotiable brand constants. They never shift between themes, are never retuned for harmony, and are never used for anything other than dossier status and the ACCPI protocol.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Pine Rule",
+        "body": "Pine marks the forward action and positive state only. Selection, focus and emphasis are brass. If a screen has two pine buttons, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Warm Charcoal Rule",
+        "body": "Dark mode is warm anthracite (#1c1b18 canvas, #25231f paper). Pure black (#000) is never a surface color. It appears only as low-alpha shadow ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Exact Figure Rule",
+        "body": "Any number the therapist must read or type exactly (PIN, 8-digit email code, TOTP, backup code, fee, `#001`, `0001`) is set in Source Code Pro with tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper Stack Rule",
+        "body": "Rows and list items never get their own shadow. They are separated by 1px linen hairlines inside one bordered container (the settings section list and the security ledger).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Brass Trim Rule",
+        "body": "Brass edge lines belong to the binding: the rail, the mobile header and the lock card. Status, severity and selection are never signalled with a colored side stripe. Banners and toasts use a full border plus a soft tint and a leading icon. Selected rows use a brass-soft fill with an inset 1px brass ring.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** keep every style in bundled stylesheets: `style-src 'self'`, no inline `style` attributes in the DOM, no runtime-injected `<style>`, and self-hosted fonts only (`font-src 'self'`).",
+      "**Do** use the fixed status colors (#2e9e4f, #3b82f6, #8a8a8a) and the ACCPI palette (#1b3a5c, #8c1d40 and the five box pairs) exactly as specified, in both themes.",
+      "**Do** keep dark mode warm anthracite (#1c1b18 canvas, #25231f paper, #eeebe3 ink).",
+      "**Do** meet WCAG 2.2 AA in both themes: 4.5:1 for text, 3:1 for control edges (#887d6a on paper), a visible 2px brass focus ring, targets of at least 44px, and respect for `prefers-reduced-motion`.",
+      "**Do** confirm, warn and collect input through the custom Dialog, Sheet, Banner and Toast components.",
+      "**Do** write all UI copy in Romanian with comma-below ș ț Ș Ț (never cedilla ş ţ), with dates as dd.mm.yyyy.",
+      "**Do** set codes, PINs and amounts in Source Code Pro with tabular figures.",
+      "**Do** group related actions and settings as hairline-separated rows in one bordered 10px container.",
+      "**Do** underline text links in brass at a 0.28em offset, and style mode-switch ghost buttons the same way."
+    ],
+    "donts": [
+      "**Don't** call `alert`, `confirm` or `prompt`.",
+      "**Don't** use pure black (#000) as a dark-mode surface or text color.",
+      "**Don't** use clinical SaaS blue or pastel wellness tints as chrome. Blue (#3b82f6) exists only as the \"În pauză\" status.",
+      "**Don't** signal status or selection with a colored side stripe. Brass edges are reserved for the rail, the mobile header and the lock-card crown.",
+      "**Don't** add a second pine action to a view, or use pine for selection or focus.",
+      "**Don't** use system or fallback faces for headings. Headings are Literata.",
+      "**Don't** add eyebrow or kicker labels above headings, or uppercase tracked micro-labels.",
+      "**Don't** use emoji or font glyphs as icons. Icons are inline SVG line icons.",
+      "**Don't** use hard offset shadows. Elevation is the three soft ambient steps."
+    ]
+  }
+}

@@ -1,0 +1,405 @@
+---
+name: Dosare clienți
+description: Dosare clinice criptate pentru psihoterapeuți, legate ca într-un atelier de pânză de carte și alamă.
+world: "002a36fe23dcf2e7"
+colors:
+  forest-bookcloth: "#1b342d"
+  forest-bookcloth-hover: "#24443b"
+  forest-bookcloth-dark: "#142621"
+  rail-text: "#eef3ef"
+  rail-muted: "#a3bdb4"
+  alabaster-canvas: "#f7f6f2"
+  paper: "#ffffff"
+  paper-alt: "#f1eee6"
+  linen-border: "#ddd6c7"
+  linen-border-strong: "#c8beaa"
+  control-border: "#887d6a"
+  ink: "#1a1d1b"
+  ink-muted: "#5d5b54"
+  burnished-brass: "#9a6b2f"
+  brass-soft: "#f5ebd9"
+  pine: "#1f7a5a"
+  pine-hover: "#186449"
+  pine-soft: "#e6f3ee"
+  pine-contrast: "#ffffff"
+  danger: "#c0392b"
+  danger-hover: "#a12f23"
+  danger-soft: "#fdecea"
+  warning: "#8a5610"
+  info: "#1b4d6e"
+  info-soft: "#e9f0f8"
+  pin-dot: "#1b342d"
+  anthracite-canvas: "#1c1b18"
+  anthracite-paper: "#25231f"
+  anthracite-paper-alt: "#2e2b26"
+  anthracite-border: "#3a362f"
+  chalk-ink: "#eeebe3"
+  chalk-ink-muted: "#aba498"
+  lamplit-brass: "#d4a15e"
+  pine-dark: "#34a87e"
+  pine-contrast-dark: "#10211b"
+  status-activ: "#2e9e4f"
+  status-pauza: "#3b82f6"
+  status-incheiat: "#8a8a8a"
+  accpi-title: "#1b3a5c"
+  accpi-nr: "#8c1d40"
+  accpi-q1-bg: "#e8f5f2"
+  accpi-q1-accent: "#0f9aa0"
+  accpi-q2-bg: "#f1ecf8"
+  accpi-q2-accent: "#6b3fa0"
+  accpi-q3-bg: "#e9f0f8"
+  accpi-q3-accent: "#1f4e79"
+  accpi-q4-bg: "#fff6e6"
+  accpi-q4-accent: "#d9701a"
+  accpi-q5-bg: "#fbeaf0"
+  accpi-q5-accent: "#8c1d40"
+typography:
+  display:
+    fontFamily: "Literata, Georgia, Cambria, serif"
+    fontSize: "clamp(1.7rem, 3vw, 2.1rem)"
+    fontWeight: 600
+    lineHeight: 1.22
+    letterSpacing: "-0.035em"
+  headline:
+    fontFamily: "Literata, Georgia, Cambria, serif"
+    fontSize: "1.5rem"
+    fontWeight: 700
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "Literata, Georgia, Cambria, serif"
+    fontSize: "1.35rem"
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: "-0.01em"
+  title-sm:
+    fontFamily: "Literata, Georgia, Cambria, serif"
+    fontSize: "1.125rem"
+    fontWeight: 700
+  body:
+    fontFamily: "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  intro:
+    fontFamily: "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "1.06rem"
+    fontWeight: 400
+    lineHeight: 1.48
+  label:
+    fontFamily: "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 600
+  caption:
+    fontFamily: "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: "0.86rem"
+    fontWeight: 400
+    lineHeight: 1.35
+  mono:
+    fontFamily: "'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "1rem"
+    fontWeight: 600
+    lineHeight: 1.6
+    fontFeature: "\"tnum\" 1"
+  mono-key:
+    fontFamily: "'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "1.15rem"
+    fontWeight: 600
+    lineHeight: 1
+    fontFeature: "\"tnum\" 1"
+rounded:
+  sm: "6px"
+  md: "10px"
+  lg: "14px"
+  pill: "999px"
+spacing:
+  xs: "0.25rem"
+  sm: "0.5rem"
+  md: "0.75rem"
+  lg: "1rem"
+  xl: "1.25rem"
+  2xl: "1.5rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.pine}"
+    textColor: "{colors.pine-contrast}"
+    rounded: "{rounded.sm}"
+    padding: "0.5rem 1rem"
+    height: "2.5rem"
+  button-primary-hover:
+    backgroundColor: "{colors.pine-hover}"
+  button-secondary:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0.5rem 1rem"
+    height: "2.5rem"
+  button-secondary-hover:
+    backgroundColor: "{colors.paper-alt}"
+  button-danger:
+    backgroundColor: "{colors.danger}"
+    textColor: "{colors.pine-contrast}"
+    rounded: "{rounded.sm}"
+    padding: "0.5rem 1rem"
+    height: "2.5rem"
+  button-danger-hover:
+    backgroundColor: "{colors.danger-hover}"
+  button-ghost:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0.5rem 1rem"
+  button-ghost-hover:
+    backgroundColor: "{colors.paper-alt}"
+  input:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    padding: "0.5rem 0.75rem"
+    height: "2.625rem"
+  code-cell:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.mono}"
+    rounded: "{rounded.sm}"
+    width: "2.75rem"
+    height: "3.125rem"
+  page-card:
+    backgroundColor: "{colors.paper}"
+    rounded: "{rounded.lg}"
+    padding: "1.5rem"
+  lock-card:
+    backgroundColor: "{colors.paper}"
+    rounded: "{rounded.lg}"
+    padding: "clamp(1.1rem, 4vw, 1.6rem)"
+  key:
+    backgroundColor: "{colors.paper-alt}"
+    textColor: "{colors.ink}"
+    typography: "{typography.mono-key}"
+    rounded: "{rounded.md}"
+    height: "3rem"
+  key-hover:
+    backgroundColor: "{colors.brass-soft}"
+  key-ok:
+    backgroundColor: "{colors.pine}"
+    textColor: "{colors.pine-contrast}"
+    rounded: "{rounded.md}"
+    height: "3rem"
+  rail:
+    backgroundColor: "{colors.forest-bookcloth}"
+    textColor: "{colors.rail-text}"
+    width: "228px"
+  rail-link:
+    textColor: "{colors.rail-muted}"
+    rounded: "{rounded.sm}"
+    padding: "0.625rem 0.75rem"
+  rail-link-hover:
+    backgroundColor: "{colors.forest-bookcloth-hover}"
+    textColor: "{colors.rail-text}"
+  bottom-link-active:
+    backgroundColor: "{colors.brass-soft}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    height: "2.75rem"
+  settings-row:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    padding: "0.85rem 0.95rem"
+  settings-row-active:
+    backgroundColor: "{colors.brass-soft}"
+  ledger-row:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    padding: "0.85rem 1rem"
+    height: "3.5rem"
+  ledger-row-hover:
+    backgroundColor: "{colors.paper-alt}"
+  save-badge:
+    backgroundColor: "{colors.pine-soft}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0.35rem 0.75rem"
+  save-badge-pending:
+    backgroundColor: "{colors.brass-soft}"
+  save-badge-danger:
+    backgroundColor: "{colors.danger-soft}"
+  dialog:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    width: "30rem"
+  sheet-handle:
+    backgroundColor: "{colors.linen-border-strong}"
+    rounded: "{rounded.pill}"
+    width: "2.6rem"
+    height: "0.3rem"
+---
+
+# Design System: Dosare clienți
+
+## Overview
+
+**Creative North Star: "Atelier Pânză de Carte & Alamă" (The Bookcloth & Brass Atelier)**
+
+Confidential psychotherapy records are treated as bound linen dossiers on a quiet studio shelf. The chrome is deep forest-green bookcloth: the desktop navigation rail, the mobile header and the cover half of the entry screens. The work happens on paper: white sheets in light mode, warm anthracite sheets in dark mode, set on an alabaster or charcoal canvas. A single burnished brass line is the trim that binds the two. It edges the rail and the mobile header, crowns the lock card, marks the selected row and underlines every text link. Pine green is reserved for the one action that moves the therapist forward.
+
+The system refuses sterile clinical-blue SaaS dashboards and pastel wellness templates. It is an Operate-mode tool used between 50-minute sessions, so it stays calm: flat paper with hairline linen borders, serif headings that read like dossier labels, and mono tabular figures wherever a number has to be read exactly (codes, PINs, fees). Security is shown as quiet, factual state (the save badge, the security status list, the ledger of actions), never as alarm.
+
+Phase 1 ships the account, lock, recovery and settings surfaces (approved comp screens 6 and 7). The dossier shelf, ACCPI protocol sheet, calendar and the rest arrive in later phases. Their fixed palettes are already tokens and are recorded here as invariants.
+
+**Key Characteristics:**
+- Forest bookcloth chrome, paper work surfaces, one brass trim line.
+- Pine green for primary actions only. Brass for selection, focus, links and trim.
+- Literata for headings, Source Sans 3 for UI, Source Code Pro for every exact number.
+- Flat, hairline-bordered paper. Shadows are soft and ambient, reserved for floating layers.
+- A warm-charcoal dark mode that is never pure black.
+- Romanian-only copy with comma-below ș ț Ș Ț.
+
+## Colors
+
+A warm, low-chroma library palette: forest cloth, linen paper and brass hardware, with pine as the only saturated action color.
+
+### Primary
+- **Therapeutic Pine** (#1f7a5a light, #34a87e dark): primary buttons, the keypad OK key, checked choice chips, the save badge's "synced" tone and positive status values (`Activă`, `Setat`). Hover deepens to #186449 in light mode and lifts to #47b990 in dark. Text on pine is white in light mode and #10211b in dark.
+
+### Secondary
+- **Burnished Brass** (#9a6b2f light, Lamplit Brass #d4a15e dark): the trim line (2px rail edge, 2px mobile-header base, 3px lock-card crown), the focus ring, the caret, link underlines, the progress bar, secondary and input hover borders, and the pending save tone. **Brass Soft** (#f5ebd9 light, #352b1d dark) fills selected settings rows, the active bottom-nav item, keypad hover and the text selection.
+
+### Tertiary
+- **Forest Bookcloth** (#1b342d light, #142621 dark): the desktop rail (228px, collapsing to 68px), the mobile header, the entry cover panel and the active tab. Rail text is #eef3ef, muted rail text is #a3bdb4 (#98b2a8 dark), and inside the rail the focus ring switches to #d4a15e.
+
+### Neutral
+- **Alabaster Canvas** (#f7f6f2) / **Anthracite Canvas** (#1c1b18): the page background.
+- **Paper** (#ffffff) / **Anthracite Paper** (#25231f): cards, dialogs, inputs and rows. **Paper Alt** (#f1eee6 / #2e2b26) is used for row hover, keypad keys, dialog footers and disabled fields.
+- **Linen Border** (#ddd6c7 / #3a362f) for hairlines between rows. **Linen Border Strong** (#c8beaa / #4d473d) for card and dialog edges. **Control Border** (#887d6a) for the edges of inputs, choice chips and secondary buttons (3:1 against paper).
+- **Ink** (#1a1d1b / #eeebe3) for text. **Ink Muted** (#5d5b54 / #aba498) for descriptions, captions and placeholders.
+- **Feedback:** danger #c0392b (dark #e06457) on #fdecea; warning text #8a5610 (dark #e0b270) on the brass-soft tint; info #1b4d6e (dark #8ec0e8) on #e9f0f8.
+- **PIN dot** (`--color-pin`: #1b342d light, #d4a15e dark): fill for entered PIN dots. Bookcloth in light mode, brass in dark, so the dots stay visible on either paper.
+
+### Fixed brand constraints
+- **Dossier status:** Activ #2e9e4f, În pauză #3b82f6, Încheiat #8a8a8a.
+- **ACCPI protocol:** title #1b3a5c, "PROTOCOL Nr." frame #8c1d40, and five boxes (background / accent): #e8f5f2 / #0f9aa0, #f1ecf8 / #6b3fa0, #e9f0f8 / #1f4e79, #fff6e6 / #d9701a, #fbeaf0 / #8c1d40. These are defined in tokens.css but not used yet. They are fixed by the brief.
+
+### Named Rules
+**The Fixed Palette Rule.** The status colors and the ACCPI protocol palette are non-negotiable brand constants. They never shift between themes, are never retuned for harmony, and are never used for anything other than dossier status and the ACCPI protocol.
+
+**The One Pine Rule.** Pine marks the forward action and positive state only. Selection, focus and emphasis are brass. If a screen has two pine buttons, one of them is wrong.
+
+**The Warm Charcoal Rule.** Dark mode is warm anthracite (#1c1b18 canvas, #25231f paper). Pure black (#000) is never a surface color. It appears only as low-alpha shadow ink.
+
+## Typography
+
+**Display Font:** Literata (fallback Georgia, Cambria, serif). A bookish serif for page titles, section titles and dialog titles, set slightly tight (-0.01em to -0.035em) like a stamped dossier label.
+**Body Font:** Source Sans 3 (fallback system-ui, Segoe UI, sans-serif) for all UI text, at 400, 600 and 700.
+**Label/Mono Font:** Source Code Pro at 400 and 600, always with tabular figures, for codes, PINs, backup codes, the TOTP secret and numeric fields (`.dc-field-mono`).
+
+All three families are self-hosted woff2 files under the OFL with full Romanian glyph coverage (ș ț Ș Ț ă â î). The PDF uses TTF copies from `src/pdf/fonts`.
+
+### Hierarchy
+- **Display** (Literata 600, clamp(1.7rem, 3vw, 2.1rem), line-height 1.22, -0.035em, `text-wrap: balance`): the h1 on entry, lock and settings screens.
+- **Headline** (Literata 700, 1.5rem): `.dc-page-title` on standalone page cards.
+- **Title** (Literata 600, 1.35rem, line-height 1.4): settings section headings (h2).
+- **Title Small** (Literata 700, 1.125rem): dialog and sheet titles. The security status card heading uses Literata 600 at 1.05rem.
+- **Intro** (Source Sans 3 400, 1.06rem, line-height 1.48, muted): the lead sentence under a display heading.
+- **Body** (Source Sans 3 400, 0.9375rem, line-height 1.5): default UI text and inputs. Inputs inside entry forms step up to 1rem.
+- **Label** (Source Sans 3 600, 0.9375rem): field labels, legends and button text (buttons run 0.875 / 0.9375 / 1rem by size).
+- **Caption** (Source Sans 3 400, 0.86 to 0.88rem, line-height 1.35, muted): row descriptions and badge text.
+- **Mono** (Source Code Pro 600, 1rem, line-height 1.6, tabular): code lists and secrets. Code cells use 1.25rem and keypad digits 1.15rem.
+
+**The Exact Figure Rule.** Any number the therapist must read or type exactly (PIN, 8-digit email code, TOTP, backup code, fee, `#001`, `0001`) is set in Source Code Pro with tabular figures.
+
+## Layout
+
+- **Breakpoints:** 1024px switches the shell from mobile (single column, forest header, fixed bottom bar with safe-area padding, sheets instead of dialogs) to desktop (228px collapsible rail and master-detail). Entry screens split into cover and form at 900px. Field pairs go to two columns at 680px. Code text and entry padding tighten at 420px and below.
+- **Containers:** the main area is capped at 72rem with 1.5rem padding (mobile: 1rem, plus 5.5rem bottom clearance for the bar). Entry forms are capped at 26rem. Single-column settings are capped at 52rem.
+- **Settings master-detail (desktop):** `.settings-split` is a 76rem grid with a sticky master column of minmax(17rem, 21rem) and a fluid detail column, separated by a clamp(1.5rem, 3vw, 2.5rem) gap. The master holds the h1, the section list and the security status card. The detail column opens with `.settings-topbar` (section title, description, save badge).
+- **Entry split (≥900px):** a forest cover panel at minmax(22rem, 40%) carries the brand, the binder-shelf illustration and the "encrypted on device" line. The form column is centered.
+- **Spacing rhythm:** recurring steps are 0.25, 0.5, 0.75, 1, 1.25 and 1.5rem, with 0.375 and 0.625rem inside controls. Vertical form stacks use a 1.05rem gap and preference groups 1.65rem. These are observed values, not custom properties.
+- **Touch targets:** at least 44px (2.75rem) for bottom-nav items, choice chips, checkboxes, link-styled buttons and the sync indicator. Keypad keys are 3rem.
+
+## Elevation & Depth
+
+Flat paper on canvas, separated by hairline linen borders first and shadows second. Shadows are soft and ambient (never hard offsets) and grow only with how far a layer floats.
+
+**Shadow Vocabulary:**
+- **sm** (`0 1px 2px rgba(26,29,27,0.06)`; dark `0 1px 3px rgba(0,0,0,0.28)`): resting cards, page cards and secondary buttons.
+- **md** (`0 6px 20px rgba(26,29,27,0.12)`; dark `0 8px 24px rgba(0,0,0,0.42)`): the lock card, toasts and the mobile bottom bar.
+- **lg** (`0 16px 36px rgba(26,29,27,0.18)`; dark `0 18px 42px rgba(0,0,0,0.56)`): dialogs and sheets.
+- **Overlay:** rgba(20,38,33,0.48) light, rgba(12,11,9,0.72) dark. Page scroll is locked while a modal is open.
+
+**The Paper Stack Rule.** Rows and list items never get their own shadow. They are separated by 1px linen hairlines inside one bordered container (the settings section list and the security ledger).
+
+## Shapes
+
+Gently rounded, like bound board corners: 6px (`sm`) for buttons, inputs, code cells, nav links and chips. 10px (`md`) for banners, toasts, row containers, keypad keys and the PIN field. 14px (`lg`) for cards, dialogs and the top corners of sheets. 999px pills are used only for the save badge, the sheet handle and the scrollbar thumb. Circles are reserved for PIN dots and status dots.
+
+Borders are 1px throughout. The only heavier lines are the brass trim (2px on the rail edge and mobile header, 3px on the lock-card crown) and the 1.5px PIN-dot ring. Icons are inline SVG line icons (1.75 stroke, round caps and joins) at 1, 1.125 and 1.375rem.
+
+**The Brass Trim Rule.** Brass edge lines belong to the binding: the rail, the mobile header and the lock card. Status, severity and selection are never signalled with a colored side stripe. Banners and toasts use a full border plus a soft tint and a leading icon. Selected rows use a brass-soft fill with an inset 1px brass ring.
+
+## Components
+
+### Buttons
+Quiet bookbinder's hardware: solid where it acts, paper where it waits.
+- **Shape:** 6px radius, 1px border, Source Sans 3 600. Sizes: sm 2rem (0.375rem 0.75rem), md 2.5rem (0.5rem 1rem), lg 2.875rem (0.625rem 1.25rem). Inside forms and dialogs buttons wrap text and are at least 2.8rem tall.
+- **Primary:** pine fill with pine border; hover pine-hover.
+- **Secondary:** paper fill, control-border edge, sm shadow; hover paper-alt with a brass border.
+- **Danger:** danger fill; hover danger-hover. Used for destructive and exit actions (for example `Deconectează-te`).
+- **Ghost:** transparent; hover paper-alt.
+- **Link-styled ghost:** in entry link groups and dialog bodies, ghost buttons that switch mode ("Deblochează cu parola contului", "Folosește alt cont") read as the links beside them: weight 600, brass underline at a 0.28em offset, 2.75rem tall, turning pine on hover with no fill.
+- **States:** focus is a 2px brass outline at a 2px offset. Disabled is 0.56 opacity with a not-allowed cursor. Transitions are 140ms ease on color properties only.
+
+### Inputs
+- **Text field:** paper, control-border edge, 6px radius, 2.625rem tall (2.95rem in entry stacks), 0.5rem 0.75rem padding. Hover gives a brass border. Focus gives a brass border plus a 2px brass outline. Invalid gives a danger border with a 600-weight danger-hover message below. Disabled is paper-alt with muted text. A password toggle sits inside the right edge.
+- **Mono numeric field** (`.dc-field-mono`): the same input in Source Code Pro with tabular figures, for numbers such as fee and session length.
+- **Code input:** one cell per digit, 2.75 × 3.125rem, Source Code Pro 600 at 1.25rem. Cells flex to fill the row inside forms. Paste is supported.
+- **Choice chips:** radio labels as 6px chips with a control-border edge. When checked they take a pine-soft fill and a pine border.
+
+### Cards and containers
+- **Page card:** paper, strong linen border, 14px radius, 1.5rem padding (clamp(1rem, 3vw, 2rem) in settings), sm shadow.
+- **Banner:** full 1px border plus a tinted fill plus a leading icon. Tones are info, success (pine), warning (brass border, warning text) and danger.
+- **Toast:** paper, md shadow, a tone-colored border and icon, bottom-right above the safe area.
+
+### Navigation
+- **Rail (desktop):** forest bookcloth, 228px wide (68px collapsed, 160ms width transition), with a 2px brass right edge. Links are muted rail text. Hover uses the rail-hover fill. The current page gets a translucent brass fill (rgba(212,161,94,0.2)) with a brass border. The footer holds the sync indicator and a "Blochează acum" lock button.
+- **Mobile header and bottom bar:** a forest header with a 2px brass base. The bottom bar is paper with a strong top border, md shadow and safe-area padding. The active item gets a brass-soft fill with a brass border.
+- **Settings section list:** `.settings-row` items (icon, title with caption, chevron) inside one bordered 10px container. Hover is paper-alt. The current row gets brass-soft with an inset 1px brass ring.
+
+### Signature: Lock card and PIN keypad
+The vault door. A paper `.lock-card` with a 3px brass crown, md shadow and 14px radius holds a centered PIN pad. The real `<input type="password">` stays in the form for labels, physical keyboards and assistive tech, and is drawn as a row of 0.8rem dots (at least six, up to 12). Empty dots have a 1.5px strong-linen ring; filled dots take `--color-pin`. Focus rings the whole dot field in brass. Below it sits a 3 × 4 `.keypad` grid of 3rem paper-alt keys in Source Code Pro (hover brass-soft, press 1px down, 120ms ease-out). The bottom row is "Șterge" (sans text key), 0 and a pine OK key. An sr-only live region announces the digit count.
+
+### Signature: Save badge and security status
+- **Save badge:** a pill with a leading 0.5rem dot that says whether edits are safe. ok is pine-soft with a pine border and dot ("Salvat local și sincronizat"). pending is brass (saving, syncing, offline with a pending count). danger is the danger tint (save or sync error).
+- **Security status:** a small bordered card with a Literata heading and a definition list. Labels are muted on the left, values are 600 weight on the right, and confirmed values turn pine. Unknown values say so instead of guessing.
+
+### Signature: Security ledger
+Security actions are a ledger, not a button pile. A borderless list inside one 10px bordered container. Each `.ledger-row` is a full-width button at least 3.5rem tall: title plus muted caption, an optional pine state word (`Setat`, `Activă`) and a chevron. Hover is paper-alt. Focus is an inset 2px brass outline. Busy rows show a progress cursor. The exit action sits below a hairline, as a danger button.
+
+### Dialogs and sheets
+Custom dialogs only. Desktop dialogs are paper, 14px radius, lg shadow and 30rem wide (24 / 40rem variants), with a header (Literata title, hairline) and a paper-alt footer. On mobile the same content opens as a bottom sheet: full width, at most 85dvh, 14px top corners, safe-area bottom padding, and a 2.6 × 0.3rem pill drag handle in strong linen.
+
+### Entry cover illustration
+Desktop entry screens (≥900px) show a CSS-drawn shelf of five linen binders (sage, tan, cream, forest and khaki spines with ruled brass-framed labels and ring holes) on a brass ledge, over faint woven bookcloth texture. It is decorative, drawn entirely in CSS, and stays within the CSP.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep every style in bundled stylesheets: `style-src 'self'`, no inline `style` attributes in the DOM, no runtime-injected `<style>`, and self-hosted fonts only (`font-src 'self'`).
+- **Do** use the fixed status colors (#2e9e4f, #3b82f6, #8a8a8a) and the ACCPI palette (#1b3a5c, #8c1d40 and the five box pairs) exactly as specified, in both themes.
+- **Do** keep dark mode warm anthracite (#1c1b18 canvas, #25231f paper, #eeebe3 ink).
+- **Do** meet WCAG 2.2 AA in both themes: 4.5:1 for text, 3:1 for control edges (#887d6a on paper), a visible 2px brass focus ring, targets of at least 44px, and respect for `prefers-reduced-motion`.
+- **Do** confirm, warn and collect input through the custom Dialog, Sheet, Banner and Toast components.
+- **Do** write all UI copy in Romanian with comma-below ș ț Ș Ț (never cedilla ş ţ), with dates as dd.mm.yyyy.
+- **Do** set codes, PINs and amounts in Source Code Pro with tabular figures.
+- **Do** group related actions and settings as hairline-separated rows in one bordered 10px container.
+- **Do** underline text links in brass at a 0.28em offset, and style mode-switch ghost buttons the same way.
+
+### Don't:
+- **Don't** call `alert`, `confirm` or `prompt`.
+- **Don't** use pure black (#000) as a dark-mode surface or text color.
+- **Don't** use clinical SaaS blue or pastel wellness tints as chrome. Blue (#3b82f6) exists only as the "În pauză" status.
+- **Don't** signal status or selection with a colored side stripe. Brass edges are reserved for the rail, the mobile header and the lock-card crown.
+- **Don't** add a second pine action to a view, or use pine for selection or focus.
+- **Don't** use system or fallback faces for headings. Headings are Literata.
+- **Don't** add eyebrow or kicker labels above headings, or uppercase tracked micro-labels.
+- **Don't** use emoji or font glyphs as icons. Icons are inline SVG line icons.
+- **Don't** use hard offset shadows. Elevation is the three soft ambient steps.

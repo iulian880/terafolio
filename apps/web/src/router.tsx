@@ -1,4 +1,11 @@
-import { NavLink, Navigate, Outlet, createBrowserRouter, type RouteObject } from 'react-router';
+import {
+  NavLink,
+  Navigate,
+  Outlet,
+  createBrowserRouter,
+  useLocation,
+  type RouteObject,
+} from 'react-router';
 import { AppShell } from './shell/AppShell';
 import { useMediaQuery } from './shell/useMediaQuery';
 import { SyncIndicator } from './shell/SyncIndicator';
@@ -20,10 +27,12 @@ import { Lost2faScreen } from './features/recovery/Lost2faScreen';
 import { PendingTotpResetBanner } from './features/recovery/PendingTotpResetBanner';
 import { ProfileScreen, usePreferences } from './features/settings/ProfileScreen';
 import { SecurityScreen } from './features/settings/SecurityScreen';
+import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
 
 function SettingsLayout() {
   const error = useSaveStatus((s) => s.message);
   const desktop = useMediaQuery('(min-width: 1024px)');
+  const security = useLocation().pathname.startsWith('/setari/securitate');
   usePreferences();
   return (
     <AppShell
@@ -37,23 +46,70 @@ function SettingsLayout() {
         </>
       }
     >
-      <section className="settings">
-        <h1>{t.settings.title}</h1>
-        <nav aria-label={t.settings.title} className="dc-tabs-nav">
-          <NavLink to="/setari/profil" className="dc-tab-link">
-            <Icon name="user" />
-            {t.settings.profileTab}
-          </NavLink>
-          <NavLink to="/setari/securitate" className="dc-tab-link">
-            <Icon name="shield" />
-            {t.settings.securityTab}
-          </NavLink>
-        </nav>
-        <div className="dc-page-card">
-          <Outlet />
-        </div>
-      </section>
+      {desktop ? (
+        <section className="settings settings-split">
+          <aside className="settings-master">
+            <h1>{t.settings.title}</h1>
+            <nav aria-label={t.settings.title} className="settings-sections">
+              <NavLink to="/setari/profil" className="settings-row">
+                <Icon name="user" />
+                <span>
+                  <strong>{t.settings.profileRow}</strong>
+                  <small>{t.settings.profileRowHint}</small>
+                </span>
+                <Icon name="chevronRight" className="dc-icon-sm" />
+              </NavLink>
+              <NavLink to="/setari/securitate" className="settings-row">
+                <Icon name="shield" />
+                <span>
+                  <strong>{t.settings.securityRow}</strong>
+                  <small>{t.settings.securityRowHint}</small>
+                </span>
+                <Icon name="chevronRight" className="dc-icon-sm" />
+              </NavLink>
+            </nav>
+            <SecurityStatus />
+          </aside>
+          <div className="settings-detail">
+            <SettingsTopbar />
+            <div className="dc-page-card">
+              <Outlet />
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="settings">
+          <h1>{t.settings.title}</h1>
+          <nav aria-label={t.settings.title} className="dc-tabs-nav">
+            <NavLink to="/setari/profil" className="dc-tab-link">
+              <Icon name="user" />
+              {t.settings.profileTab}
+            </NavLink>
+            <NavLink to="/setari/securitate" className="dc-tab-link">
+              <Icon name="shield" />
+              {t.settings.securityTab}
+            </NavLink>
+          </nav>
+          <SettingsTopbar />
+          {security && <SecurityStatus />}
+          <div className="dc-page-card">
+            <Outlet />
+          </div>
+        </section>
+      )}
     </AppShell>
+  );
+}
+function SettingsTopbar() {
+  const security = useLocation().pathname.startsWith('/setari/securitate');
+  return (
+    <header className="settings-topbar">
+      <div>
+        <h2>{security ? t.settings.securityTitle : t.settings.profileTitle}</h2>
+        <p className="muted">{security ? t.settings.securityDescription : t.settings.autosave}</p>
+      </div>
+      <SaveBadge />
+    </header>
   );
 }
 function Unavailable({ storage = false }: { storage?: boolean }) {
