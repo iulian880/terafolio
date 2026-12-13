@@ -1,0 +1,124 @@
+.dc-dossier,
+.dc-dossier-header,
+.dc-dossier-form,
+.dc-dossier-fields,
+.dc-session-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dc-dossier.dc-page-card {
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+.dc-dossier-header {
+  gap: 0.75rem;
+}
+.dc-dossier h2 {
+  margin: 0;
+  font: 600 1.35rem/1.4 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.dc-dossier p {
+  margin: 0;
+}
+.dc-dossier-number,
+.dc-session-card time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.dc-dossier-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  justify-self: start;
+}
+@media (min-width: 1024px) {
+  .dc-dossier > .dc-dossier-back {
+    display: none;
+  }
+}
+.dc-dossier-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+.dc-dossier [data-status='activ'] {
+  --status: var(--status-activ);
+}
+.dc-dossier [data-status='pauza'] {
+  --status: var(--status-pauza);
+}
+.dc-dossier [data-status='incheiat'] {
+  --status: var(--status-incheiat);
+}
+.dc-dossier [aria-pressed='true'] svg {
+  color: var(--color-dossier-pin);
+}
+.dc-dossier .dc-btn,
+.dc-dossier .dc-input,
+.dc-dossier .dc-select {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+}
+.dc-dossier .dc-field {
+  min-width: 0;
+}
+.dc-dossier-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.dc-tabs-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.dc-tabs-list button {
+  min-height: 44px;
+  padding: 0.375rem 0.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-ink);
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+.dc-tabs-list button:hover,
+.dc-session-card:hover {
+  background: var(--color-surface-alt);
+}
+.dc-tabs-list button[aria-selected='true'] {
+  border-color: var(--color-brass);
+  background: var(--color-brass-soft);
+}
+.dc-dossier-empty {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding-block: 1.5rem;
+}
+.dc-session-cards {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+.dc-session-card {
+  gap: 0.5rem;
+  padding: 1rem;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.dc-session-card + .dc-session-card {
+  border-top: 1px solid var(--color-border);
+}
+.dc-dossier-tag {
+  background: var(--color-brass-soft);
+  color: var(--color-ink);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  padding: 0.125rem 0.5rem;
+}
