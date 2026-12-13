@@ -40,9 +40,13 @@ export type SessionDeps = {
 export function getClientIp(c: Context): string {
   const xff = c.req.header('x-forwarded-for');
   if (xff) {
-    const first = xff.split(',')[0]?.trim();
-    if (first) {
-      return first;
+    const last = xff
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0)
+      .at(-1);
+    if (last) {
+      return last;
     }
   }
   const realIp = c.req.header('x-real-ip')?.trim();

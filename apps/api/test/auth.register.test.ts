@@ -350,6 +350,33 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
     expect(ApiErrorSchema.parse(await sixth.json()).error).toBe('rate_limited');
   });
 
+  it('uses rightmost X-Forwarded-For entry for rate limiting and session ip_trunc (prevents IP spoofing)', async () => {
+    const t = await makeApp();
+    const firstAccount = fakeAccount('xff0@example.com');
+
+    for (let i = 0; i < 5; i++) {
+      const account = i === 0 ? firstAccount : fakeAccount(`xff${i}@example.com`);
+      const res = await t.withJar().post('/api/auth/register', account, {
+        'x-forwarded-for': `198.51.100.${i + 1}, 203.0.113.42`,
+      });
+      expect(res.status).toBe(201);
+    }
+
+    const storedSessions = await t.db
+      .select({ ipTrunc: sessions.ipTrunc })
+      .from(sessions)
+      .where(eq(sessions.userId, firstAccount.userId));
+    expect(storedSessions).toHaveLength(1);
+    expect(storedSessions[0]?.ipTrunc).toBe('203.0.113.0');
+
+    // 6th request with a different spoofed leftmost IP but same proxy-appended rightmost IP is rate-limited
+    const sixth = await t.withJar().post('/api/auth/register', fakeAccount('xff5@example.com'), {
+      'x-forwarded-for': '198.51.100.99, 203.0.113.42, ',
+    });
+    expect(sixth.status).toBe(429);
+    expect(ApiErrorSchema.parse(await sixth.json()).error).toBe('rate_limited');
+  });
+
   it('stores Argon2id hash of raw 32-byte authKey and sha256 of raw 32-byte dekProof (Ruling 2)', async () => {
     const t = await makeApp();
     // Explicitly include non-UTF-8 bytes (0xff, 0xfe, 0x80, 0x00) in authKey

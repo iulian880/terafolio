@@ -155,7 +155,6 @@ export function handleRegister(deps: AppDeps) {
     }
 
     const token = await createSession(deps.db, body.userId, 'onboarding', meta, now);
-    setSessionCookie(c, token);
 
     const code = await issueCode(deps.db, deps.config.serverHmacSecret, body.userId, 'verify', now);
     const rendered = tplVerify(code);
@@ -165,6 +164,7 @@ export function handleRegister(deps: AppDeps) {
       tag: 'verify',
     });
 
+    setSessionCookie(c, token);
     return c.json({ stage: 'onboarding' as const }, 201);
   };
 }
