@@ -11,6 +11,7 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "check:diacritics": "node scripts/check-diacritics.mjs",
+    "check:fonts": "node scripts/check-font-glyphs.mjs",
     "verify": "pnpm test && pnpm typecheck && pnpm lint && pnpm check:diacritics"
   },
   "devDependencies": {
@@ -18,6 +19,7 @@
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fontkit": "^3.0.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "typescript": "^6.0.3",

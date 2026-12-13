@@ -3,6 +3,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const FORBIDDEN_RE = /[\u015f\u0163\u015e\u0162]/;
+const BINARY_EXTENSIONS = new Set([
+  '.woff2',
+  '.ttf',
+  '.otf',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.ico',
+  '.pdf',
+  '.wasm',
+]);
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function collectFilesRecursively(dirPath, files) {
@@ -15,6 +27,9 @@ function collectFilesRecursively(dirPath, files) {
     if (entry.isDirectory()) {
       collectFilesRecursively(fullPath, files);
     } else if (entry.isFile()) {
+      if (BINARY_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
+        continue;
+      }
       files.push(fullPath);
     }
   }

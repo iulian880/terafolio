@@ -47,3 +47,36 @@ test('check-diacritics exits 0 when only valid comma-below diacritics are presen
     rmSync(tmpFile, { force: true });
   }
 });
+
+test('check-diacritics skips binary font and media extensions', () => {
+  mkdirSync(sharedSrcDir, { recursive: true });
+  const binaryFiles = [
+    '__tmp__.woff2',
+    '__tmp__.ttf',
+    '__tmp__.otf',
+    '__tmp__.png',
+    '__tmp__.jpg',
+    '__tmp__.jpeg',
+    '__tmp__.webp',
+    '__tmp__.ico',
+    '__tmp__.pdf',
+    '__tmp__.wasm',
+  ].map((name) => path.join(sharedSrcDir, name));
+
+  for (const file of binaryFiles) {
+    writeFileSync(file, Buffer.from('\u015f\u0163\u015e\u0162', 'utf8'));
+  }
+
+  try {
+    const res = spawnSync(process.execPath, [scriptPath], {
+      cwd: rootDir,
+      encoding: 'utf8',
+    });
+    assert.equal(res.status, 0, `expected exit code 0, got ${res.status}; stderr=${res.stderr}`);
+    assert.equal(res.stderr, '');
+  } finally {
+    for (const file of binaryFiles) {
+      rmSync(file, { force: true });
+    }
+  }
+});

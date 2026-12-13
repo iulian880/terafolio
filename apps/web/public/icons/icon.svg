@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Dosare clienți">
+  <!-- Deep forest-bookcloth base -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#1b342d" />
+  <!-- Subtle burnished brass inset frame -->
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#9a6b2f" stroke-opacity="0.55" stroke-width="5" />
+
+  <!-- Dossier back tab in deep antique brass -->
+  <path
+    d="M 96 132 C 96 112 110 98 130 98 L 218 98 C 232 98 242 105 250 116 L 266 138 L 392 138 C 406 138 416 148 416 162 L 416 390 C 416 404 404 416 390 416 L 122 416 C 108 416 96 404 96 390 Z"
+    fill="#7e5523"
+  />
+
+  <!-- Warm alabaster dossier cover (flush against brass spine, rounded on right) -->
+  <path
+    d="M 144 148 L 392 148 C 405.255 148 416 158.745 416 172 L 416 392 C 416 405.255 405.255 416 392 416 L 144 416 Z"
+    fill="#f7f6f2"
+  />
+
+  <!-- Burnished brass bookcloth spine along left edge -->
+  <path
+    d="M 120 148 L 145 148 L 145 416 L 120 416 C 106.745 416 96 405.255 96 392 L 96 172 C 96 158.745 106.745 148 120 148 Z"
+    fill="#9a6b2f"
+  />
+  <line x1="145" y1="148" x2="145" y2="416" stroke="#7c5422" stroke-width="3" />
+
+  <!-- Minimalist binder eyelets -->
+  <circle cx="120" cy="212" r="7" fill="#f7f6f2" fill-opacity="0.9" />
+  <circle cx="120" cy="352" r="7" fill="#f7f6f2" fill-opacity="0.9" />
+
+  <!-- Pine bookmark ribbon -->
+  <path d="M 336 148 L 376 148 L 376 232 L 356 214 L 336 232 Z" fill="#1f7a5a" />
+
+  <!-- Minimalist clinical dossier lines -->
+  <rect x="176" y="202" width="128" height="20" rx="10" fill="#1b342d" />
+  <rect x="176" y="242" width="72" height="7" rx="3.5" fill="#9a6b2f" />
+  <rect x="176" y="278" width="200" height="12" rx="6" fill="#1b342d" fill-opacity="0.22" />
+  <rect x="176" y="312" width="172" height="12" rx="6" fill="#1b342d" fill-opacity="0.22" />
+  <rect x="176" y="346" width="132" height="12" rx="6" fill="#1b342d" fill-opacity="0.22" />
+</svg>
