@@ -4,9 +4,12 @@ import {
   Outlet,
   createBrowserRouter,
   useLocation,
+  useParams,
   type RouteObject,
 } from 'react-router';
 import { WorkspaceShell } from './shell/WorkspaceShell';
+import { LibraryScreen } from './features/library/LibraryScreen';
+import { DossierScreen } from './features/dossier/DossierScreen';
 import { useMediaQuery } from './shell/useMediaQuery';
 import { t } from './text/ro';
 import { Button, Icon } from './ui';
@@ -25,6 +28,11 @@ import { Lost2faScreen } from './features/recovery/Lost2faScreen';
 import { ProfileScreen } from './features/settings/ProfileScreen';
 import { SecurityScreen } from './features/settings/SecurityScreen';
 import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
+
+function LegacyDossierRedirect() {
+  const { clientId } = useParams();
+  return <Navigate to={`/biblioteca/${encodeURIComponent(clientId ?? '')}`} replace />;
+}
 
 function SettingsLayout() {
   const desktop = useMediaQuery('(min-width: 1024px)');
@@ -135,15 +143,12 @@ export const routes: RouteObject[] = [
       { path: 'indisponibil', element: <Unavailable storage /> },
       {
         path: 'biblioteca',
-        element: <WorkspacePlaceholder title={t.library.title} subtitle={t.library.subtitle} />,
-      },
-      {
-        path: 'biblioteca/:clientId',
-        element: <WorkspacePlaceholder title={t.dossier.title} subtitle={t.dossier.subtitle} />,
+        element: <LibraryScreen />,
+        children: [{ path: ':clientId', element: <DossierScreen /> }],
       },
       {
         path: 'dosare/:clientId',
-        element: <WorkspacePlaceholder title={t.dossier.title} subtitle={t.dossier.subtitle} />,
+        element: <LegacyDossierRedirect />,
       },
       {
         path: 'protocoale/:sessionId',

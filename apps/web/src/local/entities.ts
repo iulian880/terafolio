@@ -319,7 +319,7 @@ export const isClientCodeTaken = (
     if (
       record.kind === 'client' &&
       record.id !== excludeId &&
-      record.data.status === 'activ' &&
+      record.data.status !== 'incheiat' &&
       record.data.code.trim().toUpperCase() === normalized
     ) {
       return true;

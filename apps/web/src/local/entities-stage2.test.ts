@@ -188,7 +188,7 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
     expect(selectSessionsForClient(useEntities.getState(), clientA).map((s) => s.id)).toEqual([s3, s1]);
   });
 
-  it('checks isClientCodeTaken case-insensitively only for active clients and respects excludeId', () => {
+  it('checks isClientCodeTaken case-insensitively for non-closed clients (activ and pauza) and respects excludeId', () => {
     const activeId = uuid7();
     const pausedId = uuid7();
     const closedId = uuid7();
@@ -200,7 +200,8 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
     const state = useEntities.getState();
     expect(isClientCodeTaken(state, ' ab ')).toBe(true);
     expect(isClientCodeTaken(state, 'AB', activeId)).toBe(false);
-    expect(isClientCodeTaken(state, 'CD')).toBe(false);
+    expect(isClientCodeTaken(state, 'CD')).toBe(true);
+    expect(isClientCodeTaken(state, 'CD', pausedId)).toBe(false);
     expect(isClientCodeTaken(state, 'EF')).toBe(false);
     expect(isClientCodeTaken(state, 'ZZ')).toBe(false);
     expect(isClientCodeTaken(state, '   ')).toBe(false);
