@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { readMail, codeFrom, recoveryCodeFrom } from './mail';
-import { totpNow } from './totp';
+import { totpFresh } from './totp';
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 export const field = (page: Page, name: string) => page.getByLabel(name, { exact: true });
 export const emailAddress = () => randomUUID() + '@example.test';
@@ -39,7 +39,7 @@ export async function onboard(page: Page, email = emailAddress()) {
   await submit(page);
   const totpSecret = await page.getByTestId('totp-secret').innerText();
   await expect(page.locator('img.qr')).toBeVisible();
-  await digits(page, totpNow(totpSecret));
+  await digits(page, await totpFresh(totpSecret));
   await submit(page);
   await expect(page.locator('.codes code')).toHaveCount(10);
   const backupCodes = await page.locator('.codes code').allTextContents();
@@ -70,4 +70,16 @@ export async function backup(page: Page, code: string) {
   await button(page, 'Folosește un cod de rezervă').click();
   await field(page, 'Cod de rezervă').fill(code);
   await submit(page);
+}
+export async function synced(page: Page) {
+  // The profile is saved after a 400 ms debounce, then pushed; wait for the indicator to settle.
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole('button', { name: 'Sincronizat' }).first()).toBeAttached();
+}
+export async function requestRecovery(page: Page, email: string) {
+  const since = Date.now();
+  await page.goto('/recuperare');
+  await field(page, 'Adresă de email').fill(email);
+  await button(page, 'Trimite cod pe email').click();
+  await digits(page, codeFrom((await readMail('recovery_code', email, since)).text, 8), 0);
 }
