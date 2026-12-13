@@ -208,7 +208,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
     }
   }
   return (
-    <WorkspaceShell focusMode={focusMode}>
+    <WorkspaceShell focusMode={focusMode} onToggleFocus={() => setFocusMode((value) => !value)}>
       <div className="dc-protocol-toolbar">
         <Link to={dossier}>{p.backToDossier}</Link>
         <SaveBadge />

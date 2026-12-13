@@ -1,3 +1,4 @@
+import { useCommandPalette } from '../features/command/CommandPalette';
 import type { ReactNode } from 'react';
 import { AppShell } from './AppShell';
 import { SyncIndicator } from './SyncIndicator';
@@ -11,6 +12,7 @@ import { usePreferences } from '../features/settings/ProfileScreen';
 export interface WorkspaceShellProps {
   children: ReactNode;
   focusMode?: boolean;
+  onToggleFocus?: () => void;
   headerExtra?: ReactNode;
   sidebarExtra?: ReactNode;
   bannerExtra?: ReactNode;
@@ -19,6 +21,7 @@ export interface WorkspaceShellProps {
 export function WorkspaceShell({
   children,
   focusMode = false,
+  onToggleFocus,
   headerExtra,
   sidebarExtra,
   bannerExtra,
@@ -26,6 +29,7 @@ export function WorkspaceShell({
   const error = useSaveStatus((s) => s.message);
   const desktop = useMediaQuery('(min-width: 1024px)');
   usePreferences();
+  const command = useCommandPalette(focusMode, onToggleFocus);
 
   return (
     <AppShell
@@ -33,16 +37,18 @@ export function WorkspaceShell({
       onLockNow={() => void lock()}
       sidebarExtra={
         <>
+          {command.trigger}
           <SyncIndicator />
           {sidebarExtra}
         </>
       }
       headerExtra={
         desktop ? (
-          headerExtra ?? null
+          (headerExtra ?? null)
         ) : (
           <>
             {headerExtra}
+            {command.trigger}
             <SyncIndicator mobile />
           </>
         )
@@ -56,6 +62,7 @@ export function WorkspaceShell({
       }
     >
       {children}
+      {command.overlay}
     </AppShell>
   );
 }

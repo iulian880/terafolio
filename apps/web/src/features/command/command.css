@@ -1,0 +1,47 @@
+.dc-command-trigger {
+  width: 44px;
+  height: 44px;
+}
+.dc-command-trigger span,
+.dc-command-trigger kbd {
+  display: none;
+}
+.dc-rail[data-collapsed='false'] .dc-command-trigger {
+  width: 100%;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.dc-rail[data-collapsed='false'] .dc-command-trigger :is(span, kbd) {
+  display: inline;
+}
+.dc-command-results {
+  max-height: min(48dvh, 26rem);
+  overflow: auto;
+  margin-top: 0.5rem;
+}
+.dc-command-group {
+  padding: 0.75rem 0.625rem 0.25rem;
+  font-size: 0.875rem;
+  color: var(--color-ink-muted);
+}
+.dc-command-results [role='option'] {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  padding: 0.5rem 0.625rem;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.dc-command-results small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-command-results [role='option']:hover {
+  background: var(--color-surface-alt);
+}
+.dc-command-results [role='option'][aria-selected='true'] {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}

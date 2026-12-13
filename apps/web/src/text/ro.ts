@@ -495,6 +495,7 @@ export const t = {
     },
   },
   command: {
+    createError: 'Ședința nu a putut fi creată.',
     trigger: 'Căutare rapidă',
     shortcutHint: 'Ctrl+K',
     title: 'Căutare rapidă și acțiuni',
