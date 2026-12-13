@@ -3,7 +3,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
 import type { z } from 'zod';
 import type { Clock } from '../clock.js';
-import type { Db } from '../db/client.js';
+import type { Db, Tx } from '../db/client.js';
 import { sessions, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { ipTrunc, randomToken, sha256 } from '../security/server-crypto.js';
@@ -212,6 +212,6 @@ export async function revokeSessionById(db: Db, id: Buffer, now: Date): Promise<
     .where(and(eq(sessions.id, id), isNull(sessions.revokedAt)));
 }
 
-export async function upgradeSession(db: Db, sessionId: Buffer): Promise<void> {
+export async function upgradeSession(db: Db | Tx, sessionId: Buffer): Promise<void> {
   await db.update(sessions).set({ stage: 'full' }).where(eq(sessions.id, sessionId));
 }

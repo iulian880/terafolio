@@ -1,0 +1,257 @@
+import { randomUUID } from 'node:crypto';
+import {
+  TotpConfirmBody,
+  type TotpConfirmResponse,
+  TotpSetupBody,
+  type TotpSetupResponse,
+  utf8,
+} from '@dc/shared';
+import { and, eq, isNotNull, isNull, lt, or } from 'drizzle-orm';
+import type { Context } from 'hono';
+import * as OTPAuth from 'otpauth';
+import type { AppDeps } from '../app.js';
+import { audit } from '../audit.js';
+import type { Db } from '../db/client.js';
+import { totpBackupCodes, users } from '../db/schema.js';
+import { HttpError } from '../errors.js';
+import { openServer, sealServer } from '../security/server-crypto.js';
+import { generateBackupCodes, verifySecondFactor } from './backup-codes.js';
+import {
+  type AppEnv,
+  getRequestMeta,
+  getSession,
+  parseJsonBody,
+  upgradeSession,
+} from './session.js';
+
+const TOTP_ISSUER = 'Dosare clienți';
+const TOTP_ALGORITHM = 'SHA1';
+const TOTP_DIGITS = 6;
+const TOTP_PERIOD = 30;
+const TOTP_WINDOW = 1;
+
+export function totpFor(secretB32: string, email: string): OTPAuth.TOTP {
+  return new OTPAuth.TOTP({
+    issuer: TOTP_ISSUER,
+    label: email,
+    algorithm: TOTP_ALGORITHM,
+    digits: TOTP_DIGITS,
+    period: TOTP_PERIOD,
+    secret: OTPAuth.Secret.fromBase32(secretB32),
+  });
+}
+
+export function verifyPendingTotp(
+  secretB32: string,
+  email: string,
+  token: string,
+  now: Date,
+): number | null {
+  const totp = totpFor(secretB32, email);
+  const currentCounter = Math.floor(now.getTime() / 1000 / TOTP_PERIOD);
+  const delta = totp.validate({
+    token,
+    timestamp: now.getTime(),
+    window: TOTP_WINDOW,
+  });
+  if (delta === null) {
+    return null;
+  }
+  return currentCounter + delta;
+}
+
+export async function verifyTotp(
+  db: Db,
+  appEncryptionKey: Uint8Array,
+  userId: string,
+  token: string,
+  now: Date,
+): Promise<boolean> {
+  const rows = await db
+    .select({
+      email: users.email,
+      totpSecretEnc: users.totpSecretEnc,
+      totpLastCounter: users.totpLastCounter,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  const user = rows[0];
+  if (!user || user.totpSecretEnc === null) {
+    return false;
+  }
+
+  const secretB32 = openServer(appEncryptionKey, user.totpSecretEnc).toString('utf8');
+  const totp = totpFor(secretB32, user.email);
+  const currentCounter = Math.floor(now.getTime() / 1000 / TOTP_PERIOD);
+  const delta = totp.validate({
+    token,
+    timestamp: now.getTime(),
+    window: TOTP_WINDOW,
+    afterCounter: user.totpLastCounter,
+  });
+  if (delta === null) {
+    return false;
+  }
+
+  const matchedCounter = currentCounter + delta;
+  if (user.totpLastCounter !== null && matchedCounter <= user.totpLastCounter) {
+    return false;
+  }
+
+  const updated = await db
+    .update(users)
+    .set({
+      totpLastCounter: matchedCounter,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(users.id, userId),
+        or(isNull(users.totpLastCounter), lt(users.totpLastCounter, matchedCounter)),
+      ),
+    )
+    .returning({ id: users.id });
+
+  return updated.length === 1;
+}
+
+async function parseOptionalTotpSetupBody(c: Context<AppEnv>): Promise<TotpSetupBody> {
+  const rawText = await c.req.text();
+  if (rawText.trim().length === 0) {
+    return {};
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(rawText);
+  } catch {
+    throw new HttpError(400, 'invalid_input');
+  }
+  return TotpSetupBody.parse(raw);
+}
+
+export function handleTotpSetup(deps: AppDeps) {
+  return async (c: Context<AppEnv>): Promise<Response> => {
+    const session = getSession(c);
+    const now = deps.clock.now();
+
+    const rows = await deps.db
+      .select({
+        email: users.email,
+        emailVerifiedAt: users.emailVerifiedAt,
+      })
+      .from(users)
+      .where(eq(users.id, session.userId))
+      .limit(1);
+
+    const user = rows[0];
+    if (!user) {
+      throw new HttpError(401, 'unauthorized');
+    }
+
+    if (session.stage === 'onboarding') {
+      if (user.emailVerifiedAt === null) {
+        throw new HttpError(403, 'forbidden');
+      }
+    } else {
+      const body = await parseOptionalTotpSetupBody(c);
+      if (body.totp === undefined && body.backupCode === undefined) {
+        throw new HttpError(401, 'totp_required');
+      }
+      const ok = await verifySecondFactor(deps.db, deps, session.userId, body, now);
+      if (!ok) {
+        throw new HttpError(401, 'invalid_credentials');
+      }
+    }
+
+    const secret = new OTPAuth.Secret({ size: 20 });
+    const pendingEnc = sealServer(deps.config.appEncryptionKey, utf8(secret.base32));
+
+    await deps.db
+      .update(users)
+      .set({
+        totpPendingEnc: pendingEnc,
+        updatedAt: now,
+      })
+      .where(eq(users.id, session.userId));
+
+    const totp = totpFor(secret.base32, user.email);
+    const response: TotpSetupResponse = {
+      secret: secret.base32,
+      otpauthUri: totp.toString(),
+    };
+    return c.json(response, 200);
+  };
+}
+
+export function handleTotpConfirm(deps: AppDeps) {
+  return async (c: Context<AppEnv>): Promise<Response> => {
+    const session = getSession(c);
+    const body = await parseJsonBody(c, TotpConfirmBody);
+    const now = deps.clock.now();
+    const meta = getRequestMeta(c);
+
+    const rows = await deps.db
+      .select({
+        email: users.email,
+        totpPendingEnc: users.totpPendingEnc,
+      })
+      .from(users)
+      .where(eq(users.id, session.userId))
+      .limit(1);
+
+    const user = rows[0];
+    if (!user) {
+      throw new HttpError(401, 'unauthorized');
+    }
+    if (user.totpPendingEnc === null) {
+      throw new HttpError(400, 'invalid_input');
+    }
+
+    const pendingEnc = user.totpPendingEnc;
+    const secretB32 = openServer(deps.config.appEncryptionKey, pendingEnc).toString('utf8');
+    const matchedCounter = verifyPendingTotp(secretB32, user.email, body.totp, now);
+    if (matchedCounter === null) {
+      throw new HttpError(400, 'invalid_code');
+    }
+
+    const { display, hashes } = generateBackupCodes(deps.config.serverHmacSecret, session.userId);
+
+    await deps.db.transaction(async (tx) => {
+      const updated = await tx
+        .update(users)
+        .set({
+          totpSecretEnc: pendingEnc,
+          totpPendingEnc: null,
+          totpEnabledAt: now,
+          totpLastCounter: matchedCounter,
+          updatedAt: now,
+        })
+        .where(and(eq(users.id, session.userId), isNotNull(users.totpPendingEnc)))
+        .returning({ id: users.id });
+
+      if (updated.length !== 1) {
+        throw new HttpError(400, 'invalid_input');
+      }
+
+      await tx.delete(totpBackupCodes).where(eq(totpBackupCodes.userId, session.userId));
+      await tx.insert(totpBackupCodes).values(
+        hashes.map((codeHash) => ({
+          id: randomUUID(),
+          userId: session.userId,
+          codeHash,
+        })),
+      );
+
+      if (session.stage === 'onboarding') {
+        await upgradeSession(tx, session.id);
+      }
+    });
+
+    await audit(deps.db, session.userId, '2fa_configurat', meta, now);
+
+    const response: TotpConfirmResponse = { backupCodes: display };
+    return c.json(response, 200);
+  };
+}

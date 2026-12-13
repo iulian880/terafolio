@@ -1,5 +1,12 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { b64u, KDF_DEFAULT, type RegisterBody } from '@dc/shared';
+import {
+  b64u,
+  KDF_DEFAULT,
+  type RegisterBody,
+  TotpConfirmResponse,
+  TotpSetupResponse,
+} from '@dc/shared';
+import * as OTPAuth from 'otpauth';
 import type { MailTag, MemoryMailer } from '../../src/mail/mailer.js';
 import type { TestApp } from './test-app.js';
 
@@ -52,4 +59,40 @@ export async function registerAndVerify(
     throw new Error(`registerAndVerify: verify-email a eșuat cu status ${verRes.status}`);
   }
   return { body };
+}
+
+export function totpToken(secretB32: string, now: Date): string {
+  const totp = new OTPAuth.TOTP({
+    algorithm: 'SHA1',
+    digits: 6,
+    period: 30,
+    secret: OTPAuth.Secret.fromBase32(secretB32),
+  });
+  return totp.generate({ timestamp: now.getTime() });
+}
+
+export async function onboardFull(
+  t: TestApp,
+  email: string,
+): Promise<{ body: RegisterBody; totpSecret: string; backupCodes: string[] }> {
+  const { body } = await registerAndVerify(t, email);
+
+  const setupRes = await t.post('/api/auth/2fa/setup');
+  if (setupRes.status !== 200) {
+    throw new Error(`onboardFull: 2fa/setup a eșuat cu status ${setupRes.status}`);
+  }
+  const setup = TotpSetupResponse.parse(await setupRes.json());
+
+  const token = totpToken(setup.secret, t.clock.now());
+  const confirmRes = await t.post('/api/auth/2fa/confirm', { totp: token });
+  if (confirmRes.status !== 200) {
+    throw new Error(`onboardFull: 2fa/confirm a eșuat cu status ${confirmRes.status}`);
+  }
+  const confirmed = TotpConfirmResponse.parse(await confirmRes.json());
+
+  return {
+    body,
+    totpSecret: setup.secret,
+    backupCodes: confirmed.backupCodes,
+  };
 }
