@@ -476,6 +476,9 @@ export const t = {
     keepCurrent: 'Păstrează versiunea curentă',
     takeParallel: 'Preia versiunea paralelă',
     combineBoth: 'Combină ambele',
+    invalid: 'Versiunea paralelă conține date nevalide. Conflictul a fost păstrat.',
+    tooLong:
+      'Textul combinat depășește limita câmpului. Alege una dintre versiuni sau scurtează textul curent.',
     resolvedToast: 'Conflictul a fost rezolvat.',
     fields: {
       notes: 'Observații generale',

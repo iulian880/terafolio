@@ -1,5 +1,9 @@
 import { create } from 'zustand';
 import {
+  ClientDataSchema,
+  SessionDataSchema,
+  LONG_TEXT_FIELDS,
+  type ConflictEntry,
   PROFILE_DEFAULTS,
   PROFILE_ID,
   type AnyRecordPayload,
@@ -21,6 +25,17 @@ export type SessionRecord = RecordPayload<SessionData, 'session'>;
 export type ProfileRecord = RecordPayload<ProfileData, 'profile'>;
 export type ConflictResolution = 'keep_current' | 'take_conflict' | 'append_both';
 
+export function conflictTexts(record: Payload, { field, value }: ConflictEntry) {
+  if (!LONG_TEXT_FIELDS[record.kind].includes(field) || typeof value !== 'string') return;
+  const current = (record.data as Record<string, unknown>)[field];
+  if (typeof current !== 'string') return;
+  const schema = record.kind === 'session' ? SessionDataSchema : ClientDataSchema;
+  const valid = (text: string) => schema.safeParse({ ...record.data, [field]: text }).success;
+  if (!valid(value)) return;
+  const combined = [current, value].filter((text) => text.trim()).join('\n\n');
+  return { current, parallel: value, combined: valid(combined) ? combined : undefined };
+}
+
 export interface EntitiesState {
   records: Map<string, AnyRecordPayload>;
 }
@@ -37,12 +52,7 @@ interface Entities extends EntitiesState {
     revision: SessionRevision,
     editedAfterFinalizeAt: number,
   ) => void;
-  resolveConflict: (
-    id: string,
-    field: string,
-    hlc: string,
-    resolution: ConflictResolution,
-  ) => void;
+  resolveConflict: (id: string, field: string, hlc: string, resolution: ConflictResolution) => void;
   remove: (kind: EntityKind, id: string) => void;
   hydrate: (list: AnyRecordPayload[]) => void;
   reset: () => void;
@@ -180,29 +190,23 @@ export const useEntities = create<Entities>((set, get) => ({
   resolveConflict(id: string, field: string, hlc: string, resolution: ConflictResolution) {
     if (!vault.isUnlocked()) throw Error('locked');
     const prev = get().records.get(id);
-    if (!prev) return;
+    if (!prev || prev.deletedHlc) return;
     const idx = prev.conflicts.findIndex((entry) => entry.field === field && entry.hlc === hlc);
     const conflict = idx === -1 ? undefined : prev.conflicts[idx];
     if (!conflict) return;
+    const texts = conflictTexts(prev, conflict);
+    if (!texts || (resolution === 'append_both' && texts.combined === undefined)) return;
     const conflicts = prev.conflicts.filter((_, i) => i !== idx);
-    const data: Record<string, unknown> = { ...(prev.data as Record<string, unknown>) };
-    const fields = { ...prev.fields };
-
-    if (resolution === 'take_conflict') {
-      data[field] = conflict.value;
-      fields[field] = vault.hlc.tick();
-    } else if (resolution === 'append_both') {
-      const currentText = String(data[field] ?? '').trim();
-      const conflictText = String(conflict.value ?? '').trim();
-      if (!currentText) data[field] = conflictText;
-      else if (!conflictText) data[field] = currentText;
-      else data[field] = `${currentText}\n\n${conflictText}`;
-      fields[field] = vault.hlc.tick();
-    } else {
-      fields[field] = vault.hlc.tick();
-    }
-
+    const data: Record<string, unknown> = { ...prev.data };
+    const fields = { ...prev.fields, [field]: vault.hlc.tick() };
     const now = Date.now();
+    if (resolution !== 'keep_current') {
+      data[field] = resolution === 'take_conflict' ? texts.parallel : texts.combined;
+      if (prev.kind === 'session' && prev.data.status === 'finalizata') {
+        data.editedAfterFinalizeAt = now;
+        fields.editedAfterFinalizeAt = vault.hlc.tick();
+      }
+    }
     const record = {
       ...prev,
       data,

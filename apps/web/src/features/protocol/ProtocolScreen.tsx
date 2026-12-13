@@ -12,6 +12,7 @@ import { vault } from '../../local/vault';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { fmtDate, t } from '../../text/ro';
 import { AutoGrowTextarea, Button, Icon, toast } from '../../ui';
+import { ConflictBanner } from '../conflicts/ConflictBanner';
 import { SaveBadge } from '../settings/SettingsStatus';
 import { RevisionsSheet } from './RevisionsSheet';
 import './protocol.css';
@@ -193,6 +194,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
           </p>
         )}
       </div>
+      <ConflictBanner record={session} beforeMutate={beforeMutate} />
       <article className="dc-accpi-sheet">
         <header className="dc-accpi-header">
           <svg width="64" height="56" viewBox="0 0 64 56" aria-hidden="true">

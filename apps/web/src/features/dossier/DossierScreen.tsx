@@ -6,7 +6,8 @@ import { selectClient, selectSessionsForClient, useEntities } from '../../local/
 import { createSessionRecord, deleteClientCascade } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { fmtCount, t } from '../../text/ro';
-import { Banner, Button, ConfirmCodeDialog, Icon, toast } from '../../ui';
+import { Button, ConfirmCodeDialog, Icon, toast } from '../../ui';
+import { ConflictBanner } from '../conflicts/ConflictBanner';
 import { SaveBadge } from '../settings/SettingsStatus';
 import { GeneralTab } from './GeneralTab';
 import { SessionsTab } from './SessionsTab';
@@ -135,11 +136,7 @@ function Dossier({ clientId }: { clientId: string }) {
           </Button>
         </div>
       </header>
-      {client.conflicts.length > 0 && (
-        <Banner tone="warning" title={t.conflicts.bannerTitle}>
-          {t.conflicts.bannerDescription}
-        </Banner>
-      )}
+      <ConflictBanner record={client} />
       <div className="dc-tabs-list" role="tablist" aria-label={d.tabsLabel}>
         {tabs.map((name, index) => (
           <button

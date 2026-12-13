@@ -1,0 +1,27 @@
+.dc-conflict {
+  display: grid;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.dc-conflict + .dc-conflict {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--color-control-border);
+}
+.dc-conflict p {
+  white-space: pre-wrap;
+  margin: 0;
+}
+.dc-conflict del {
+  color: #751c32;
+  background: #fce0e7;
+}
+.dc-conflict ins {
+  color: #143d27;
+  background: #d3f7de;
+}
+@media print {
+  .dc-conflict-banner,
+  .dc-conflict {
+    display: none;
+  }
+}
