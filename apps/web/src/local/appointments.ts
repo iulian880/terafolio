@@ -207,12 +207,6 @@ export async function markAttendanceAndOpenProtocol(
     return existing.id;
   }
 
-  if (isRecurring) {
-    updateAppointmentOccurrence(occ.appointmentId, occ.originalDate, { status: 'efectuata' });
-  } else {
-    useEntities.getState().put('appointment', occ.appointmentId, { status: 'efectuata' });
-  }
-
   const newSessionId = await createSessionRecord(
     occ.clientId,
     {

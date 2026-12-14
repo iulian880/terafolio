@@ -12,6 +12,7 @@ import {
   type AppointmentOverride,
   type ClientData,
 } from '@dc/shared';
+import { ApiError } from '../api/client';
 import { FakeServer } from '../../test/fake-server';
 import { LocalDb, localDb, wipeLocal } from './db';
 import { createHlc } from './hlc';
@@ -38,7 +39,7 @@ import {
   updateAppointmentOccurrence,
   updateAppointmentSeries,
 } from './appointments';
-import { createClientRecord, deleteClientCascade } from './numbering';
+import { createClientRecord, createSessionRecord, deleteClientCascade } from './numbering';
 import { merge3, mergeAppointmentOverrides } from '../sync/merge';
 import { SyncEngine } from '../sync/engine';
 
@@ -154,7 +155,7 @@ describe('appointments — encrypted store, selectors, CRDT overrides merge, pro
     expect(reloaded.data.durationMin).toBe(60);
   });
 
-  it('validates locked vault and missing client on createAppointmentRecord and handles series/occurrence/cancel/delete helpers', () => {
+  it('validates locked vault and missing client on createAppointmentRecord and handles series/occurrence/cancel/delete helpers', async () => {
     expect(() =>
       createAppointmentRecord({
         clientId: uuid7(),
@@ -216,6 +217,16 @@ describe('appointments — encrypted store, selectors, CRDT overrides merge, pro
     deleteAppointmentRecord(singleId);
     expect(selectAppointment(useEntities.getState(), singleId)).toBeUndefined();
     expect(selectAppointments(useEntities.getState()).map((a) => a.id)).toEqual([recId]);
+
+    // Locked vault guard
+    await vault.lock();
+    expect(() =>
+      createAppointmentRecord({
+        clientId,
+        date: '2026-04-15',
+        startTime: '09:00',
+      }),
+    ).toThrow('locked');
   });
 
   it('computes selectTodayAppointmentClientCount with distinct active clients, excluding cancelled and deleted clients', async () => {
@@ -533,10 +544,57 @@ describe('appointments — encrypted store, selectors, CRDT overrides merge, pro
     ).rejects.toThrow('expired');
   });
 
+  it('markAttendanceAndOpenProtocol leaves appointment status and sessionId untouched when createSessionRecord fails', async () => {
+    const clientId = await createClientRecord(makeClientInput({ code: 'ER' }), server);
+    const failingApi = {
+      post: vi.fn().mockRejectedValue(new ApiError(500, 'internal')),
+    };
+
+    const singleId = createAppointmentRecord({
+      clientId,
+      date: '2026-04-10',
+      startTime: '10:00',
+      status: 'confirmata',
+    });
+    const singleRec = must(selectAppointment(useEntities.getState(), singleId));
+    const singleOcc = must(
+      expandAppointmentOccurrences(singleId, singleRec.data, '2026-04-10', '2026-04-10')[0],
+    );
+
+    await expect(markAttendanceAndOpenProtocol(singleOcc, undefined, failingApi)).rejects.toThrow(
+      ApiError,
+    );
+    expect(selectAppointment(useEntities.getState(), singleId)?.data).toMatchObject({
+      status: 'confirmata',
+      sessionId: null,
+    });
+
+    const recId = createAppointmentRecord({
+      clientId,
+      date: '2026-04-06',
+      startTime: '11:00',
+      status: 'programata',
+      series: { freq: 'weekly', until: null, count: 4 },
+    });
+    const rec = must(selectAppointment(useEntities.getState(), recId));
+    const recOcc = must(
+      expandAppointmentOccurrences(recId, rec.data, '2026-04-13', '2026-04-13')[0],
+    );
+
+    await expect(markAttendanceAndOpenProtocol(recOcc, undefined, failingApi)).rejects.toThrow(
+      ApiError,
+    );
+    const recAfter = must(selectAppointment(useEntities.getState(), recId));
+    expect(recAfter.data.status).toBe('programata');
+    expect(recAfter.data.overrides['2026-04-13']).toBeUndefined();
+    expect(recAfter.data.sessionId).toBeNull();
+  });
+
   it('deleteClientCascade tombstones client, sessions AND appointments, and reports pending if an appointment fails to flush', async () => {
     const c1 = await createClientRecord(makeClientInput({ code: 'C1' }), server);
     const c2 = await createClientRecord(makeClientInput({ code: 'C2' }), server);
 
+    const s1 = await createSessionRecord(c1, undefined, server);
     const a1 = createAppointmentRecord({ clientId: c1, date: '2026-04-10', startTime: '09:00' });
     const a2 = createAppointmentRecord({ clientId: c1, date: '2026-04-11', startTime: '10:00' });
     const aOther = createAppointmentRecord({
@@ -549,7 +607,10 @@ describe('appointments — encrypted store, selectors, CRDT overrides merge, pro
     const status = await deleteClientCascade(c1);
     expect(status).toBe('deleted');
     expect(selectClient(useEntities.getState(), c1)).toBeUndefined();
+    expect(selectSession(useEntities.getState(), s1)).toBeUndefined();
     expect(selectAppointmentsForClient(useEntities.getState(), c1)).toHaveLength(0);
+    expect((await localDb.records.get(c1))?.deleted).toBe(true);
+    expect((await localDb.records.get(s1))?.deleted).toBe(true);
     expect((await localDb.records.get(a1))?.deleted).toBe(true);
     expect((await localDb.records.get(a2))?.deleted).toBe(true);
 
