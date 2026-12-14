@@ -28,6 +28,8 @@ import { SetPinScreen } from './features/onboarding/SetPinScreen';
 import { Entry } from './features/forms';
 import { ForgotPasswordScreen } from './features/recovery/ForgotPasswordScreen';
 import { Lost2faScreen } from './features/recovery/Lost2faScreen';
+import { DashboardScreen } from './features/reports/DashboardScreen';
+import { ReportsLayout } from './features/reports/ReportsLayout';
 import { ProfileScreen } from './features/settings/ProfileScreen';
 import { SecurityScreen } from './features/settings/SecurityScreen';
 import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
@@ -35,27 +37,6 @@ import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
 function LegacyDossierRedirect() {
   const { clientId } = useParams();
   return <Navigate to={`/biblioteca/${encodeURIComponent(clientId ?? '')}`} replace />;
-}
-
-function ReportsDashboardPlaceholder() {
-  return (
-    <WorkspaceShell>
-      <section className="dc-page-card">
-        <h1>{t.reports.title}</h1>
-        <p className="muted">{t.reports.placeholderDescription}</p>
-        <nav aria-label={t.reports.title} className="dc-tabs-nav">
-          <NavLink to="/rapoarte" end className="dc-tab-link">
-            <Icon name="barChart" className="dc-icon-sm" />
-            {t.reports.tabs.dashboard}
-          </NavLink>
-          <NavLink to="/rapoarte/financiar" className="dc-tab-link">
-            <Icon name="wallet" className="dc-icon-sm" />
-            {t.reports.tabs.financial}
-          </NavLink>
-        </nav>
-      </section>
-    </WorkspaceShell>
-  );
 }
 
 function SettingsLayout() {
@@ -174,9 +155,10 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'rapoarte',
+        element: <ReportsLayout />,
         children: [
-          { index: true, element: <ReportsDashboardPlaceholder /> },
-          { path: 'financiar', element: <FinancialScreen /> },
+          { index: true, element: <DashboardScreen /> },
+          { path: 'financiar', element: <FinancialScreen embedded /> },
         ],
       },
       {

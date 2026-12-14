@@ -928,6 +928,14 @@ export const t = {
       revenueDistribution: 'Distribuția veniturilor pe metode de plată',
       empty: 'Nu există suficiente date pentru a afișa graficul.',
     },
+    sessionsUnit: (n: number) => (n === 1 ? '1 ședință' : n + ' ședințe'),
+    noRate: 'Fără programări în ultimele 90 de zile',
+    rateDetail: (cancelled: number, noShow: number, total: number) =>
+      `${cancelled} anulate · ${noShow} neprezentări din ${total}`,
+    activeDetail: (pauza: number, incheiat: number) => `${pauza} în pauză · ${incheiat} încheiate`,
+    openCalendar: 'Deschide calendarul',
+    unspecifiedMethod: 'Nespecificat',
+    revenueTotal: (amount: string) => 'Total 12 luni: ' + amount,
   },
   profile: {
     logoTitle: 'Logo cabinet',

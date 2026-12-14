@@ -1,0 +1,235 @@
+/* Rapoarte / Dashboard */
+
+.dc-reports {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.dc-reports-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.dc-reports-header h1 {
+  margin: 0;
+}
+
+.dc-reports-header p {
+  margin: 0.25rem 0 0;
+}
+
+.dc-reports-tabs {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.dc-reports-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dc-reports-tab:hover {
+  border-color: var(--color-brass);
+  color: var(--color-ink);
+}
+
+.dc-reports-tab[aria-current='page'] {
+  border-color: var(--color-rail);
+  background: var(--color-rail);
+  color: var(--color-rail-text);
+}
+
+.dc-reports-tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.dc-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.dc-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.dc-kpi {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-top: 3px solid var(--color-brass);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.dc-kpi dt {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.dc-kpi dd {
+  margin: 0;
+}
+
+.dc-kpi-value {
+  font: 600 1.75rem/1.15 var(--font-serif);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dc-kpi-value small {
+  font: 500 0.9rem/1 var(--font-sans);
+  color: var(--color-ink-muted);
+}
+
+.dc-kpi-detail {
+  font-size: 0.85rem;
+  color: var(--color-ink-muted);
+}
+
+.dc-dashboard-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 1280px) {
+  .dc-dashboard-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* SVG bars: geometry in attributes, colors here (CSP style-src 'self'). */
+.dc-bar {
+  cursor: pointer;
+  outline: none;
+}
+
+.dc-bar-hit {
+  fill: transparent;
+}
+
+.dc-bar:hover .dc-bar-hit,
+.dc-bar-active .dc-bar-hit {
+  fill: var(--color-surface-alt);
+}
+
+.dc-bar:focus-visible .dc-bar-hit {
+  stroke: var(--color-focus);
+  stroke-width: 2;
+}
+
+.dc-bar-sessions {
+  fill: var(--color-primary);
+}
+
+.dc-bar-cash {
+  fill: var(--color-primary);
+}
+
+.dc-bar-card {
+  fill: var(--color-brass);
+}
+
+.dc-bar-transfer {
+  fill: var(--color-info);
+}
+
+.dc-bar-unspecified {
+  fill: var(--color-border-strong);
+}
+
+.dc-bar-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-ink-muted);
+}
+
+.dc-bar-swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+
+span.dc-bar-cash {
+  background: var(--color-primary);
+}
+
+span.dc-bar-card {
+  background: var(--color-brass);
+}
+
+span.dc-bar-transfer {
+  background: var(--color-info);
+}
+
+span.dc-bar-unspecified {
+  background: var(--color-border-strong);
+}
+
+.dc-dashboard-upcoming {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.dc-upcoming-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dc-upcoming-list li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 44px;
+  border-top: 1px solid var(--color-border);
+}
+
+.dc-upcoming-list li:first-child {
+  border-top: 0;
+}
+
+.dc-upcoming-list time {
+  min-width: 8.5rem;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.dc-upcoming-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
