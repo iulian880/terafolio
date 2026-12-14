@@ -199,9 +199,9 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
     writeFileSync(dir + '../audit-' + info.project.name + '.json', JSON.stringify(audit, null, 1));
 });
 
-test('capture every Phase 2 surface', async ({ page }, info) => {
+test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, info) => {
   const { shot, audit, dir } = reviewer(page, info, 'phase2-');
-  await onboard(page);
+  const account = await onboard(page);
   const back = page.getByRole('link', { name: 'Bibliotecă', exact: true });
   await expect(back).toBeVisible();
   await shot('empty');
@@ -255,6 +255,43 @@ test('capture every Phase 2 surface', async ({ page }, info) => {
   await page.keyboard.press('Control+k');
   await expect(page.getByRole('listbox')).toBeVisible();
   await shot('palette');
+  await page.keyboard.press('Escape');
+  await synced(page);
+
+  // Diverge from the same saved revision on two authenticated devices.
+  const device = await browser.newContext({ baseURL, viewport: page.viewportSize() });
+  try {
+    const second = await device.newPage();
+    await csp(second);
+    await second.goto('/autentificare');
+    await login(second, account.email, account.password);
+    await digits(second, await totpFresh(account.totpSecret));
+    await submit(second);
+    await pin(second);
+    await button(second, 'Mod Listă').click();
+    await second.getByRole('link', { name: 'MN21' }).click();
+    await openProtocol(second, '0001');
+    await expect(q1(second)).toHaveValue(await q1(page).inputValue());
+    await page.context().setOffline(true);
+    await q1(page).fill('Clientul a început o rutină de dimineață.');
+    await expect(
+      page.getByRole('button', { name: 'Offline · 1 modificare în așteptare' }).first(),
+    ).toBeAttached();
+    await q1(second).fill('Clientul a început o rutină de seară.');
+    await synced(second);
+    await page.context().setOffline(false);
+    const compare = button(page, 'Compară și rezolvă');
+    await expect(compare).toBeVisible({ timeout: 15000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shot('conflict-banner');
+    await compare.click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toContainText('dimineață');
+    await expect(sheet).toContainText('seară');
+    await shot('conflict-sheet');
+  } finally {
+    await device.close();
+  }
   if (process.env.DC_AUDIT) {
     writeFileSync(
       dir + '../audit-phase2-' + info.project.name + '.json',
