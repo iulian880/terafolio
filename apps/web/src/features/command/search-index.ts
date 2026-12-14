@@ -1,25 +1,45 @@
-import { formatClientLabel, formatProtocolNumber, sessionPreview } from '@dc/shared';
-import type { ClientRecord, SessionRecord } from '../../local/entities';
+import { addDaysIso, formatClientLabel, formatProtocolNumber, sessionPreview } from '@dc/shared';
+import type { AppointmentRecord, ClientRecord, SessionRecord } from '../../local/entities';
 import { t } from '../../text/ro';
+import { collectOccurrencesInRange } from '../calendar/calendar-utils';
 import { normalizeSearch } from '../library/library-utils';
+
+const APPOINTMENT_WINDOW_DAYS = 60;
+const DEFAULT_APPOINTMENT_LIMIT = 30;
+
+const BUCHAREST_DATE_FORMAT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Bucharest',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function formatIsoToRoDate(isoDate: string): string {
+  return `${isoDate.slice(8, 10)}.${isoDate.slice(5, 7)}.${isoDate.slice(0, 4)}`;
+}
 
 interface Context {
   clients: readonly ClientRecord[];
   sessions: readonly SessionRecord[];
+  appointments?: readonly AppointmentRecord[];
+  todayIso?: string;
   activeClientId?: string | undefined;
   activeSessionId?: string | undefined;
   focusMode?: boolean;
 }
 type Action = keyof typeof t.command.actions;
 export type CommandItem = { label: string; detail?: string } & (
-  { group: 'actions'; action: Action } | { group: 'dossiers' | 'protocols'; id: string }
+  | { group: 'actions'; action: Action }
+  | { group: 'dossiers' | 'protocols'; id: string }
+  | { group: 'appointments'; appointmentId: string; date: string }
 );
 
 export function searchCommandItems(query: string, ctx: Context): CommandItem[] {
   const actions: Action[] = ['newClient'];
   if (ctx.activeClientId) actions.push('newSession');
+  actions.push('newAppointment');
   if (ctx.activeSessionId) actions.push(ctx.focusMode ? 'focusExit' : 'focusEnter');
-  actions.push('lockNow', 'library', 'settings');
+  actions.push('lockNow', 'library', 'calendar', 'financial', 'settings');
   const items: CommandItem[] = actions.map((action) => ({
     group: 'actions',
     action,
@@ -41,10 +61,50 @@ export function searchCommandItems(query: string, ctx: Context): CommandItem[] {
       detail: [data.clientLabel, sessionPreview(data)].filter(Boolean).join(' · '),
     });
   }
+
+  const appointments = ctx.appointments ?? [];
+  const appointmentItems: Extract<CommandItem, { group: 'appointments' }>[] = [];
+  if (appointments.length > 0) {
+    const today = ctx.todayIso ?? BUCHAREST_DATE_FORMAT.format(new Date());
+    const rangeEnd = addDaysIso(today, APPOINTMENT_WINDOW_DAYS);
+    const clientsById = new Map<string, ClientRecord>();
+    for (const client of ctx.clients) {
+      if (client.deletedHlc === null) {
+        clientsById.set(client.id, client);
+      }
+    }
+    const occurrences = collectOccurrencesInRange(appointments, clientsById, today, rangeEnd);
+    for (const occ of occurrences) {
+      if (occ.status === 'anulata') continue;
+      const client = clientsById.get(occ.clientId);
+      if (!client) continue;
+      const clientLabel = formatClientLabel(client.data.number, client.data.code);
+      const detail = [
+        t.calendar.status[occ.status],
+        occ.isRecurring ? t.calendar.recurringBadge : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      appointmentItems.push({
+        group: 'appointments',
+        appointmentId: occ.appointmentId,
+        date: occ.effectiveDate,
+        label: `${formatIsoToRoDate(occ.effectiveDate)} · ${occ.startTime} · ${clientLabel}`,
+        detail,
+      });
+    }
+  }
+
   const needle = normalizeSearch(query);
-  return needle
-    ? items.filter((item) =>
-        normalizeSearch(item.label + ' ' + (item.detail ?? '')).includes(needle),
-      )
-    : items;
+  if (!needle) {
+    return [...items, ...appointmentItems.slice(0, DEFAULT_APPOINTMENT_LIMIT)];
+  }
+  const allItems: CommandItem[] = [...items, ...appointmentItems];
+  return allItems.filter((item) => {
+    const haystack =
+      item.group === 'appointments'
+        ? `${item.label} ${item.date} ${item.detail ?? ''}`
+        : `${item.label} ${item.detail ?? ''}`;
+    return normalizeSearch(haystack).includes(needle);
+  });
 }

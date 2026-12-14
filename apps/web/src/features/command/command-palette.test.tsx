@@ -1,17 +1,23 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { addDaysIso, CLIENT_DEFAULTS, DEFAULT_APPOINTMENT_TZ, uuid7 } from '@dc/shared';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Routes, Route } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from '../../api/client';
 import { wipeLocal } from '../../local/db';
-import { selectSessionsForClient, useEntities } from '../../local/entities';
-import { createSessionRecord } from '../../local/numbering';
+import {
+  selectAppointments,
+  selectClients,
+  selectSessionsForClient,
+  useEntities,
+} from '../../local/entities';
+import { createSessionRecord, todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { t } from '../../text/ro';
 import { ProtocolScreen } from '../protocol/ProtocolScreen';
+import { searchCommandItems } from './search-index';
 
 const clientId = uuid7();
 let id: string;
@@ -37,6 +43,11 @@ afterEach(async () => {
   await vault.lock();
   await wipeLocal();
 });
+function LocationProbe() {
+  const loc = useLocation();
+  return <output data-testid="location">{loc.pathname + loc.search}</output>;
+}
+
 function open(path = '/biblioteca') {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -50,6 +61,8 @@ function open(path = '/biblioteca') {
           }
         />
         <Route path="/protocoale/:sessionId" element={<ProtocolScreen />} />
+        <Route path="/calendar" element={<LocationProbe />} />
+        <Route path="/financiar" element={<LocationProbe />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -75,8 +88,8 @@ it('filters by label, reason, protocol, preview and action, then navigates with 
     await user.clear(input());
   }
   await user.type(input(), 'AM');
-  expect(screen.getAllByRole('option')).toHaveLength(2);
-  await user.keyboard('{ArrowDown}{Enter}');
+  expect(screen.getAllByRole('option')).toHaveLength(3);
+  await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(await screen.findByText('0014')).toBeVisible();
 });
@@ -133,4 +146,177 @@ it('discards the delayed reservation when leaving the active dossier', async () 
   await act(async () => response.resolve({ value: 15 }));
   expect(selectSessionsForClient(useEntities.getState(), clientId)).toHaveLength(1);
   expect(screen.getByText('Start')).toBeVisible();
+});
+
+it('searches appointments by code, date (RO and ISO), time and status, navigating with opaque params only', async () => {
+  const today = todayIsoDate();
+  const apptDate = addDaysIso(today, 3);
+  const [y, m, d] = apptDate.split('-');
+  const roDate = `${d}.${m}.${y}`;
+  const apptId = uuid7();
+  const cancelledId = uuid7();
+
+  useEntities.getState().create('appointment', apptId, {
+    clientId,
+    date: apptDate,
+    startTime: '14:30',
+    tz: DEFAULT_APPOINTMENT_TZ,
+    durationMin: 50,
+    status: 'confirmata',
+    note: 'Notă clinică confidențială',
+    series: { freq: 'weekly', until: null, count: 2 },
+    overrides: {},
+    sessionId: null,
+  });
+  useEntities.getState().create('appointment', cancelledId, {
+    clientId,
+    date: addDaysIso(today, 4),
+    startTime: '16:00',
+    tz: DEFAULT_APPOINTMENT_TZ,
+    durationMin: 50,
+    status: 'anulata',
+    note: '',
+    series: null,
+    overrides: {},
+    sessionId: null,
+  });
+
+  const user = open();
+  await user.keyboard(shortcut);
+  expect(document.querySelector('[style]')).toBeNull();
+  expect(screen.getByText(t.command.groups.appointments)).toBeVisible();
+  expect(screen.queryByText(/16:00/)).toBeNull();
+
+  for (const q of [roDate, apptDate, '14:30', 'confirmata', 'recurenta']) {
+    await user.type(input(), q);
+    const options = screen.getAllByRole('option');
+    expect(options.length).toBeGreaterThanOrEqual(1);
+    expect(options[0]).toHaveTextContent(`${roDate} · 14:30 · #001 · AM`);
+    expect(options[0]).toHaveTextContent(t.calendar.status.confirmata);
+    expect(options[0]).toHaveTextContent(t.calendar.recurringBadge);
+    await user.clear(input());
+  }
+
+  await user.type(input(), apptDate);
+  await user.keyboard('{Enter}');
+  const location = await screen.findByTestId('location');
+  expect(location).toHaveTextContent(`/calendar?data=${apptDate}&programare=${apptId}`);
+  expect(location.textContent).not.toContain('AM');
+  expect(location.textContent).not.toContain('Notă');
+});
+
+it('executes Calendar, Financiar and + Programare nouă actions from the palette', async () => {
+  const user = open();
+  await user.keyboard(shortcut);
+  await user.click(screen.getByRole('option', { name: t.command.actions.newAppointment }));
+  expect(await screen.findByTestId('location')).toHaveTextContent('/calendar?nou=1');
+
+  cleanup();
+  const user2 = open();
+  await user2.keyboard(shortcut);
+  await user2.click(screen.getByRole('option', { name: t.command.actions.calendar }));
+  expect(await screen.findByTestId('location')).toHaveTextContent('/calendar');
+
+  cleanup();
+  const user3 = open();
+  await user3.keyboard(shortcut);
+  await user3.click(screen.getByRole('option', { name: t.command.actions.financial }));
+  expect(await screen.findByTestId('location')).toHaveTextContent('/financiar');
+});
+
+it('clears appointments and query from DOM immediately on vault.lock()', async () => {
+  const today = todayIsoDate();
+  const apptDate = addDaysIso(today, 2);
+  const apptId = uuid7();
+  useEntities.getState().create('appointment', apptId, {
+    clientId,
+    date: apptDate,
+    startTime: '09:15',
+    tz: DEFAULT_APPOINTMENT_TZ,
+    durationMin: 50,
+    status: 'programata',
+    note: '',
+    series: null,
+    overrides: {},
+    sessionId: null,
+  });
+
+  const user = open();
+  await user.keyboard(shortcut);
+  await user.type(input(), '09:15');
+  expect(screen.getByRole('option')).toHaveTextContent('09:15');
+  expect(document.querySelector('[style]')).toBeNull();
+
+  await act(async () => vault.lock());
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.queryByText(/09:15/)).toBeNull();
+  expect(screen.queryByDisplayValue('09:15')).toBeNull();
+});
+
+it('caps empty-query appointments to 30 chronological occurrences while searching all 60 days when query is non-empty', () => {
+  const today = '2026-12-14';
+  const records = useEntities.getState().records;
+  const clients = selectClients({ records });
+
+  // Create 35 appointments across 55 days (plus 1 outside the 60-day window)
+  for (let i = 0; i < 35; i++) {
+    useEntities.getState().create('appointment', uuid7(), {
+      clientId,
+      date: addDaysIso(today, i + 1),
+      startTime: i === 34 ? '18:45' : '10:00',
+      tz: DEFAULT_APPOINTMENT_TZ,
+      durationMin: 50,
+      status: 'programata',
+      note: '',
+      series: null,
+      overrides: {},
+      sessionId: null,
+    });
+  }
+  useEntities.getState().create('appointment', uuid7(), {
+    clientId,
+    date: addDaysIso(today, 65),
+    startTime: '19:55',
+    tz: DEFAULT_APPOINTMENT_TZ,
+    durationMin: 50,
+    status: 'programata',
+    note: '',
+    series: null,
+    overrides: {},
+    sessionId: null,
+  });
+
+  const appointments = selectAppointments(useEntities.getState());
+  const emptyResults = searchCommandItems('', {
+    clients,
+    sessions: [],
+    appointments,
+    todayIso: today,
+  });
+  const emptyAppts = emptyResults.filter((item) => item.group === 'appointments');
+  expect(emptyAppts).toHaveLength(30);
+  expect(emptyAppts[0]?.date).toBe(addDaysIso(today, 1));
+  expect(emptyAppts[29]?.date).toBe(addDaysIso(today, 30));
+
+  // Occurrence #35 (day +35, 18:45) is beyond the 30-item default cap, but found on search
+  const foundBeyondCap = searchCommandItems('18:45', {
+    clients,
+    sessions: [],
+    appointments,
+    todayIso: today,
+  });
+  expect(foundBeyondCap.filter((item) => item.group === 'appointments')).toHaveLength(1);
+
+  // Occurrence on day +65 (19:55) is outside the 60-day window
+  const outsideWindow = searchCommandItems('19:55', {
+    clients,
+    sessions: [],
+    appointments,
+    todayIso: today,
+  });
+  expect(outsideWindow.filter((item) => item.group === 'appointments')).toHaveLength(0);
+
+  // Backward compatibility when appointments is omitted
+  const legacyResults = searchCommandItems('', { clients, sessions: [] });
+  expect(legacyResults.filter((item) => item.group === 'appointments')).toHaveLength(0);
 });

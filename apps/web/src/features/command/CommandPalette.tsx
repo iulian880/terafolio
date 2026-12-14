@@ -2,12 +2,13 @@ import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'r
 import { useLocation, useNavigate, useParams } from 'react-router';
 import {
   selectAllSessions,
+  selectAppointments,
   selectClients,
   selectClient,
   selectSession,
   useEntities,
 } from '../../local/entities';
-import { createSessionRecord } from '../../local/numbering';
+import { createSessionRecord, todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
 import { Dialog, Icon, toast } from '../../ui';
@@ -62,11 +63,20 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
   async function execute(item: CommandItem) {
     close();
     if (!vault.isUnlocked()) return;
+    if (item.group === 'appointments') {
+      return navigate(
+        `/calendar?data=${encodeURIComponent(item.date)}&programare=${encodeURIComponent(item.appointmentId)}`,
+      );
+    }
     if (item.group !== 'actions')
       return navigate((item.group === 'dossiers' ? '/biblioteca/' : '/protocoale/') + item.id);
     switch (item.action) {
       case 'library':
         return navigate('/biblioteca');
+      case 'calendar':
+        return navigate('/calendar');
+      case 'financial':
+        return navigate('/financiar');
       case 'settings':
         return navigate('/setari/profil');
       case 'lockNow':
@@ -76,6 +86,8 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
         return onToggleFocus?.();
       case 'newClient':
         return setPanel('client');
+      case 'newAppointment':
+        return navigate('/calendar?nou=1');
       case 'newSession': {
         if (!activeClientId || creating.current) return;
         const request = Symbol();
@@ -145,6 +157,8 @@ export function CommandPalette({ close, execute, ...context }: Props) {
     ...context,
     clients: selectClients({ records }),
     sessions: selectAllSessions({ records }),
+    appointments: selectAppointments({ records }),
+    todayIso: todayIsoDate(),
   });
   const index = Math.min(cursor, items.length - 1);
   const selected = items[index];
@@ -189,7 +203,15 @@ export function CommandPalette({ close, execute, ...context }: Props) {
       />
       <div role="listbox" aria-label={copy.title} id={list} className="dc-command-results">
         {items.map((item, i) => (
-          <Fragment key={item.group === 'actions' ? item.action : item.id}>
+          <Fragment
+            key={
+              item.group === 'actions'
+                ? `action:${item.action}`
+                : item.group === 'appointments'
+                  ? `appt:${item.appointmentId}:${item.date}:${i}`
+                  : `${item.group}:${item.id}`
+            }
+          >
             {items[i - 1]?.group !== item.group && (
               <div aria-hidden="true" className="dc-command-group">
                 {copy.groups[item.group]}
