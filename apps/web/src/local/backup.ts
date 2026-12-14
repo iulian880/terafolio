@@ -1,0 +1,262 @@
+import {
+  ALLOWED_DOCUMENT_MIMES,
+  ALLOWED_LOGO_MIMES,
+  AppointmentDataSchema,
+  BACKUP_AAD,
+  BACKUP_FORMAT,
+  BACKUP_STALE_DAYS,
+  BACKUP_VERSION,
+  BackupFileSchema,
+  BackupPayloadSchema,
+  ClientDataSchema,
+  DocumentDataSchema,
+  KDF_DEFAULT,
+  KEY_VERSION,
+  MAX_DOCUMENT_BYTES,
+  MAX_LOGO_BYTES,
+  PROFILE_ID,
+  ProfileDataSchema,
+  ScaleResultDataSchema,
+  SessionDataSchema,
+  b64u,
+  utf8,
+  type AnyRecordPayload,
+  type BackupBlob,
+  type BackupFile,
+  type BackupPayload,
+  type DocumentMime,
+  type EntityKind,
+  type KdfParams,
+} from '@dc/shared';
+import type { z } from 'zod';
+import { DecryptError, open, seal } from '../crypto/aead';
+import { deriveMasterKey } from '../crypto/kdf';
+import { deleteEncryptedBlob, downloadEncryptedBlob, uploadEncryptedBlob } from './blob-store';
+import { localDb } from './db';
+import { useEntities } from './entities';
+import { vault } from './vault';
+
+export type ImportMode = 'replace' | 'merge';
+export type BackupProgress = (done: number, total: number) => void;
+
+const LAST_BACKUP_KEY = 'lastBackupAt';
+const DAY_MS = 86_400_000;
+/** Upper bounds for KDF parameters read from a file, so a crafted backup cannot freeze the tab. */
+const KDF_LIMITS = { m: 1_048_576, t: 10, p: 4 } as const;
+
+const DATA_SCHEMAS: Record<EntityKind, z.ZodTypeAny> = {
+  profile: ProfileDataSchema,
+  client: ClientDataSchema,
+  session: SessionDataSchema,
+  appointment: AppointmentDataSchema,
+  scale: ScaleResultDataSchema,
+  document: DocumentDataSchema,
+};
+
+export function backupFilename(today: string): string {
+  return `Backup-dosare-clienti-${today}.json`;
+}
+
+/** True when there is no backup yet or the last one is more than BACKUP_STALE_DAYS old. */
+export function isBackupStale(lastBackupAt: string | undefined, today: string): boolean {
+  if (!lastBackupAt) return true;
+  const last = Date.parse(lastBackupAt);
+  if (Number.isNaN(last)) return true;
+  const todayMs = Date.parse(`${today}T23:59:59.999Z`);
+  return todayMs - last > (BACKUP_STALE_DAYS + 1) * DAY_MS;
+}
+
+export async function getLastBackupAt(): Promise<string | undefined> {
+  const row = await localDb.meta.get(LAST_BACKUP_KEY);
+  return typeof row?.value === 'string' ? row.value : undefined;
+}
+
+async function backupKey(password: string, salt: Uint8Array, kdf: KdfParams): Promise<CryptoKey> {
+  const raw = await deriveMasterKey(password, salt, kdf);
+  try {
+    return await crypto.subtle.importKey('raw', new Uint8Array(raw), 'AES-GCM', false, [
+      'encrypt',
+      'decrypt',
+    ]);
+  } finally {
+    raw.fill(0);
+  }
+}
+
+function assertSameVault(epoch: number): void {
+  if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('locked');
+}
+
+/** Blob ids referenced by live records, with the limits that apply when they are re-uploaded. */
+function referencedBlobs(records: Iterable<AnyRecordPayload>) {
+  const out = new Map<string, { mime: DocumentMime; logo: boolean }>();
+  for (const record of records) {
+    if (record.kind === 'document') {
+      out.set(record.data.blobId, { mime: record.data.mime as DocumentMime, logo: false });
+    } else if (record.kind === 'profile' && record.data.logoBlobId && record.data.logoMime) {
+      out.set(record.data.logoBlobId, { mime: record.data.logoMime as DocumentMime, logo: true });
+    }
+  }
+  return out;
+}
+
+/**
+ * Builds an encrypted backup of every live record and every document/logo, decrypted from
+ * the account and re-encrypted under the backup password. Nothing partial is ever returned.
+ */
+export async function exportBackup(password: string, onProgress?: BackupProgress): Promise<Blob> {
+  if (!vault.isUnlocked()) throw Error('locked');
+  const epoch = vault.epoch;
+  const records = [...useEntities.getState().records.values()];
+  const wanted = [...referencedBlobs(records)];
+  const total = wanted.length + 1;
+  onProgress?.(0, total);
+
+  const blobs: BackupBlob[] = [];
+  for (const [index, [id, info]] of wanted.entries()) {
+    let bytes: Uint8Array;
+    try {
+      bytes = await downloadEncryptedBlob(id);
+    } catch (err) {
+      if (err instanceof Error && err.message === 'locked') throw err;
+      throw Error('backup_document_unavailable');
+    }
+    assertSameVault(epoch);
+    blobs.push({ id, mime: info.mime, data: b64u.encode(bytes) });
+    onProgress?.(index + 1, total);
+  }
+
+  const payload: BackupPayload = { exportedAt: new Date().toISOString(), records, blobs };
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await backupKey(password, salt, KDF_DEFAULT);
+  const plain = utf8(JSON.stringify(payload));
+  const envelope = await seal(key, plain, BACKUP_AAD);
+  plain.fill(0);
+  assertSameVault(epoch);
+
+  const file: BackupFile = {
+    format: BACKUP_FORMAT,
+    v: BACKUP_VERSION,
+    kdf: { ...KDF_DEFAULT },
+    salt: b64u.encode(salt),
+    iv: envelope.iv,
+    ct: envelope.ct,
+  };
+  await localDb.meta.put({ key: LAST_BACKUP_KEY, value: new Date().toISOString() });
+  onProgress?.(total, total);
+  return new Blob([JSON.stringify(file)], { type: 'application/json' });
+}
+
+/** Decrypts and validates a backup file. Never writes anything. */
+export async function readBackup(file: Blob, password: string): Promise<BackupPayload> {
+  let parsed: BackupFile;
+  try {
+    const result = BackupFileSchema.safeParse(JSON.parse(await file.text()));
+    if (!result.success) throw Error();
+    parsed = result.data;
+  } catch {
+    throw Error('backup_invalid');
+  }
+  const { m, t, p } = parsed.kdf;
+  if (m > KDF_LIMITS.m || t > KDF_LIMITS.t || p > KDF_LIMITS.p) throw Error('backup_invalid');
+
+  let plain: Uint8Array;
+  try {
+    const key = await backupKey(password, b64u.decode(parsed.salt), parsed.kdf);
+    plain = await open(key, { v: KEY_VERSION, iv: parsed.iv, ct: parsed.ct }, BACKUP_AAD);
+  } catch (err) {
+    if (err instanceof DecryptError) throw Error('backup_wrong_password');
+    throw Error('backup_invalid');
+  }
+
+  try {
+    const payload = BackupPayloadSchema.parse(JSON.parse(new TextDecoder().decode(plain)));
+    for (const record of payload.records) {
+      const result = DATA_SCHEMAS[record.kind].safeParse(record.data);
+      if (!result.success || record.deletedHlc !== null) throw Error();
+    }
+    const known = referencedBlobs(payload.records as AnyRecordPayload[]);
+    for (const blob of payload.blobs) {
+      const info = known.get(blob.id);
+      const allowed: readonly string[] = info?.logo ? ALLOWED_LOGO_MIMES : ALLOWED_DOCUMENT_MIMES;
+      if (!info || !allowed.includes(blob.mime)) throw Error();
+    }
+    return payload;
+  } catch {
+    throw Error('backup_invalid');
+  } finally {
+    plain.fill(0);
+  }
+}
+
+/**
+ * Writes a validated backup into the unlocked account. Documents are uploaded first, under the
+ * current account's key and with their original ids; records are written only after every
+ * upload succeeded. `merge` adds missing ids only; `replace` makes the account equal the backup.
+ */
+export async function importBackup(
+  payload: BackupPayload,
+  mode: ImportMode,
+  onProgress?: BackupProgress,
+): Promise<{ records: number; documents: number }> {
+  if (!vault.isUnlocked()) throw Error('locked');
+  const epoch = vault.epoch;
+  const store = useEntities.getState();
+  const current = new Map(store.records);
+  const incoming = payload.records as AnyRecordPayload[];
+
+  const toWrite = incoming.filter((record) => {
+    if (mode === 'replace') return true;
+    if (record.kind === 'profile') return !current.has(PROFILE_ID);
+    return !current.has(record.id);
+  });
+  const needed = referencedBlobs(toWrite);
+  const uploads = payload.blobs.filter((blob) => needed.has(blob.id));
+  const total = uploads.length + 1;
+  onProgress?.(0, total);
+
+  for (const [index, blob] of uploads.entries()) {
+    const logo = needed.get(blob.id)?.logo ?? false;
+    await uploadEncryptedBlob(b64u.decode(blob.data), {
+      blobId: blob.id,
+      declaredMime: blob.mime,
+      maxBytes: logo ? MAX_LOGO_BYTES : MAX_DOCUMENT_BYTES,
+      allowedMimes: logo ? ALLOWED_LOGO_MIMES : ALLOWED_DOCUMENT_MIMES,
+      pinOffline: logo,
+    });
+    assertSameVault(epoch);
+    onProgress?.(index + 1, total);
+  }
+
+  const orphanBlobs: string[] = [];
+  if (mode === 'replace') {
+    const keep = new Set(incoming.map((record) => record.id));
+    const keptBlobs = referencedBlobs(incoming);
+    for (const [blobId] of referencedBlobs(current.values())) {
+      if (!keptBlobs.has(blobId)) orphanBlobs.push(blobId);
+    }
+    for (const record of current.values()) {
+      if (record.kind !== 'profile' && !keep.has(record.id)) store.remove(record.kind, record.id);
+    }
+  }
+
+  for (const record of toWrite) {
+    const existing = current.get(record.id);
+    if (existing && existing.kind === record.kind) {
+      // Overwrite in place: re-creating a removed id would race its own tombstone in sync.
+      store.put(record.kind, record.id, record.data as never);
+    } else if (record.kind === 'profile') {
+      store.put('profile', PROFILE_ID, record.data as never);
+    } else {
+      if (existing) store.remove(existing.kind, existing.id);
+      store.create(record.kind, record.id, record.data as never);
+    }
+  }
+  assertSameVault(epoch);
+
+  for (const blobId of orphanBlobs) {
+    await deleteEncryptedBlob(blobId).catch(() => undefined);
+  }
+  onProgress?.(total, total);
+  return { records: toWrite.length, documents: uploads.length };
+}

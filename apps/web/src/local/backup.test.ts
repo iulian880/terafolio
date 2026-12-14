@@ -1,0 +1,196 @@
+import 'fake-indexeddb/auto';
+import { CLIENT_DEFAULTS, PROFILE_ID, b64u, uuid7 } from '@dc/shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeServer } from '../../test/fake-server';
+import { backupFilename, exportBackup, importBackup, isBackupStale, readBackup } from './backup';
+import { createDocumentRecord } from './blob-store';
+import { localDb, wipeLocal } from './db';
+import { useEntities } from './entities';
+import { vault } from './vault';
+
+const REASON = 'Anxietate-distinctiva-la-examene-7319';
+const DOC_TEXT = 'confidential-consent-text-4421';
+const PDF = new TextEncoder().encode(`%PDF-1.7\n${DOC_TEXT}\n%%EOF`);
+const PASSWORD = 'parola-de-backup-sigura';
+
+let server: FakeServer;
+
+async function unlockAs(userId: string, dek = crypto.getRandomValues(new Uint8Array(32))) {
+  await vault.unlock({ userId, dekRaw: dek });
+  return dek;
+}
+
+async function seed(): Promise<{ clientId: string; documentId: string; blobId: string }> {
+  const clientId = uuid7();
+  useEntities.getState().create('client', clientId, {
+    ...CLIENT_DEFAULTS,
+    number: 1,
+    numberProvisional: false,
+    code: 'BK',
+    startDate: '2026-03-01',
+    reason: REASON,
+  });
+  useEntities.getState().put('profile', PROFILE_ID, { therapistName: 'Terapeut Test' });
+  const doc = await createDocumentRecord(clientId, {
+    name: 'consimtamant.pdf',
+    mime: 'application/pdf',
+    bytes: PDF,
+  });
+  return { clientId, documentId: doc.id, blobId: doc.data.blobId };
+}
+
+function snapshot() {
+  return JSON.stringify([...useEntities.getState().records.entries()]);
+}
+
+async function fileText(blob: Blob): Promise<string> {
+  return new TextDecoder().decode(new Uint8Array(await blob.arrayBuffer()));
+}
+
+beforeEach(async () => {
+  server = new FakeServer();
+  vi.stubGlobal('fetch', server.fetch.bind(server));
+  await unlockAs('backup-a');
+});
+
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  await vault.lock();
+  await wipeLocal();
+  useEntities.getState().reset();
+});
+
+describe('backup criptat', () => {
+  it('round-trips every entity kind and document bytes through an encrypted file', async () => {
+    const { clientId, documentId, blobId } = await seed();
+    const progress: number[] = [];
+    const file = await exportBackup(PASSWORD, (done) => progress.push(done));
+    expect(file.type).toBe('application/json');
+    expect(progress.length).toBeGreaterThan(0);
+
+    const payload = await readBackup(file, PASSWORD);
+    expect(payload.records.map((r) => r.id).sort()).toEqual(
+      [clientId, documentId, PROFILE_ID].sort(),
+    );
+    expect(payload.blobs).toHaveLength(1);
+    expect(payload.blobs[0]?.id).toBe(blobId);
+    expect(new TextDecoder().decode(b64u.decode(payload.blobs[0]?.data ?? ''))).toContain(DOC_TEXT);
+    expect(await localDb.meta.get('lastBackupAt')).toBeDefined();
+  });
+
+  it('the file contains no plaintext', async () => {
+    await seed();
+    const text = await fileText(await exportBackup(PASSWORD));
+    const parsed = JSON.parse(text) as Record<string, unknown>;
+    expect(Object.keys(parsed).sort()).toEqual(['ct', 'format', 'iv', 'kdf', 'salt', 'v']);
+    expect(text).not.toContain(REASON);
+    expect(text).not.toContain(DOC_TEXT);
+    expect(text).not.toContain('Terapeut Test');
+    expect(text).not.toContain(PASSWORD);
+  });
+
+  it('wrong password and tampered ct leave local state untouched', async () => {
+    await seed();
+    const file = await exportBackup(PASSWORD);
+    const before = snapshot();
+    const blobsBefore = await localDb.blobs.count();
+
+    await expect(readBackup(file, 'alta-parola-gresita')).rejects.toThrow('backup_wrong_password');
+    const json = JSON.parse(await fileText(file)) as { ct: string };
+    const bytes = b64u.decode(json.ct);
+    bytes[0] = (bytes[0] ?? 0) ^ 1;
+    const tampered = new Blob([JSON.stringify({ ...json, ct: b64u.encode(bytes) })]);
+    await expect(readBackup(tampered, PASSWORD)).rejects.toThrow('backup_wrong_password');
+    await expect(readBackup(new Blob(['{"format":"altceva"}']), PASSWORD)).rejects.toThrow(
+      'backup_invalid',
+    );
+    await expect(readBackup(new Blob(['nu e json']), PASSWORD)).rejects.toThrow('backup_invalid');
+
+    expect(snapshot()).toBe(before);
+    expect(await localDb.blobs.count()).toBe(blobsBefore);
+  });
+
+  it("import into another account re-encrypts records and blobs with that account's DEK", async () => {
+    const { clientId, blobId } = await seed();
+    const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+
+    await vault.lock();
+    await wipeLocal();
+    useEntities.getState().reset();
+    await unlockAs('backup-b');
+    const result = await importBackup(payload, 'merge');
+    expect(result).toEqual({ records: 3, documents: 1 });
+
+    const client = useEntities.getState().records.get(clientId);
+    expect(client?.kind === 'client' && client.data.reason).toBe(REASON);
+    const stored = server.blobs.get(`backup-b:${blobId}`);
+    if (!stored) throw Error('blob was not uploaded for account B');
+    const plain = await vault.decryptBlob(blobId, stored.ciphertext, stored.iv);
+    expect(new TextDecoder().decode(plain)).toContain(DOC_TEXT);
+  });
+
+  it('merge keeps existing records and adds only missing ids', async () => {
+    const { clientId } = await seed();
+    const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    useEntities.getState().put('client', clientId, { reason: 'modificat dupa backup' });
+    const extra = uuid7();
+    useEntities.getState().create('client', extra, {
+      ...CLIENT_DEFAULTS,
+      number: 2,
+      numberProvisional: false,
+      code: 'NW',
+      startDate: '2026-04-01',
+    });
+    useEntities.getState().remove('client', clientId);
+
+    const result = await importBackup(payload, 'merge');
+    expect(result.records).toBe(1);
+    const records = useEntities.getState().records;
+    expect(records.has(extra)).toBe(true);
+    const restored = records.get(clientId);
+    expect(restored?.kind === 'client' && restored.data.reason).toBe(REASON);
+  });
+
+  it('replace removes current records and documents first', async () => {
+    const { clientId } = await seed();
+    const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    useEntities.getState().put('client', clientId, { reason: 'modificat dupa backup' });
+    const extra = uuid7();
+    useEntities.getState().create('client', extra, {
+      ...CLIENT_DEFAULTS,
+      number: 2,
+      numberProvisional: false,
+      code: 'NW',
+      startDate: '2026-04-01',
+    });
+    const extraDoc = await createDocumentRecord(extra, {
+      name: 'in-plus.pdf',
+      mime: 'application/pdf',
+      bytes: PDF,
+    });
+
+    await importBackup(payload, 'replace');
+    const records = useEntities.getState().records;
+    expect(records.has(extra)).toBe(false);
+    const restored = records.get(clientId);
+    expect(restored?.kind === 'client' && restored.data.reason).toBe(REASON);
+    expect([...records.values()].filter((r) => r.kind === 'document')).toHaveLength(1);
+    expect(server.blobs.has(`backup-a:${extraDoc.data.blobId}`)).toBe(false);
+  });
+
+  it('export aborts with backup_document_unavailable and returns no blob when a document download fails midway', async () => {
+    await seed();
+    await localDb.blobs.clear();
+    server.blobs.clear();
+    await expect(exportBackup(PASSWORD)).rejects.toThrow('backup_document_unavailable');
+    expect(await localDb.meta.get('lastBackupAt')).toBeUndefined();
+  });
+
+  it('names the file by date and flags backups older than 30 days', () => {
+    expect(backupFilename('2026-12-14')).toBe('Backup-dosare-clienti-2026-12-14.json');
+    expect(isBackupStale(undefined, '2026-12-14')).toBe(true);
+    expect(isBackupStale('2026-11-14T10:00:00.000Z', '2026-12-14')).toBe(false);
+    expect(isBackupStale('2026-11-13T10:00:00.000Z', '2026-12-14')).toBe(true);
+  });
+});
