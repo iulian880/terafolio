@@ -97,10 +97,12 @@ it.each(['finalizata', 'in_lucru'] as const)(
       },
     ]);
     const user = await compare(id);
+    const next = screen.getByRole('heading', { name: c.fields.q2 });
     await user.click(
       within(screen.getByRole('region', { name: c.fields.q1 })).getByText(c.keepCurrent),
     );
     expect(session()?.data).toMatchObject({ revisions: [], editedAfterFinalizeAt: null });
+    expect(next).toHaveFocus();
     await user.click(
       within(screen.getByRole('region', { name: c.fields.q2 })).getByText(c.takeParallel),
     );

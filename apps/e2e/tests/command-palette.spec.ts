@@ -37,21 +37,22 @@ test('Ctrl+K finds dossiers and protocols and clears clinical content on lock', 
     });
     try {
       const stores = Array.from(db.objectStoreNames);
+      const read = <T>(request: IDBRequest<T>) =>
+        new Promise<T>((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
       const rows = await Promise.all(
-        stores.map(
-          (name) =>
-            new Promise<unknown[]>((resolve, reject) => {
-              const request = db.transaction(name).objectStore(name).getAll();
-              request.onsuccess = () => resolve(request.result);
-              request.onerror = () => reject(request.error);
-            }),
-        ),
+        stores.map((name) => {
+          const store = db.transaction(name).objectStore(name);
+          return Promise.all([read(store.getAllKeys()), read(store.getAll())]);
+        }),
       );
       return {
         url: clean(decodeURIComponent(location.href)),
         storage: clean(JSON.stringify(localStorage)),
         database: clean(JSON.stringify(rows)),
-        persisted: (rows[stores.indexOf('records')]?.length ?? 0) >= 2,
+        persisted: (rows[stores.indexOf('records')]?.[1].length ?? 0) >= 2,
       };
     } finally {
       db.close();

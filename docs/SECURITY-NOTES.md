@@ -60,8 +60,28 @@ Următoarele elemente nu blochează Etapa 1 și au fost centralizate pentru impl
 - **Întărirea containerelor de producție (`docker-compose.prod.yml`):** fixarea imaginilor Docker prin digest SHA-256 și activarea politicilor `read_only: true`, `cap_drop: [ALL]` și `security_opt: [no-new-privileges:true]`.
 
 ### 3.2. Frontend și criptografie client
-- **Revocare imediată a URL-urilor `blob:` în `downloadBlob`:** urmărirea URL-urilor active create cu `URL.createObjectURL()` și revocarea imediată la `vault.onLock()` și `pagehide` (în completarea timer-ului de revocare).
+- **Rezolvat în Etapa 2.** Descărcările prin URL-uri `blob:` sunt revocate la blocarea seifului și la `pagehide`, în completarea temporizatorului.
 - **Curățare stare `pending` pe erori 4xx permanente în `ForgotPasswordScreen`:** resetarea stării `pending` la erori `4xx` nerecuperabile din `/auth/recovery/complete`, astfel încât utilizatorul să poată corecta fluxul fără a retrimite un payload respins permanent.
 - **Gardă `busy` și `try/catch` în `UpdatePrompt`:** prevenirea apelurilor concurente la actualizarea Service Worker-ului și tratarea grațioasă a eventualelor erori de actualizare.
 - **Reducerea duratei de viață a secretelor în starea UI:** curățarea mai timpurie a stării `setup` (secret TOTP + QR) în `Setup2faScreen` și `Reconfigure2faSheet` imediat după confirmare, precum și golirea câmpurilor sensibile din `/autentificare` și `/deblocare` la expirarea timer-ului de inactivitate.
 - **Rotirea `deviceSecret` la `setPin()` și zeroizare defensivă în `account.ts`:** generarea unui nou `deviceSecret` aleator la fiecare apel `setPin()` (în loc de reutilizarea celui anterior) și zeroizarea garantată a `authKey` și `dekRaw` pe toate căile de eroare din `apps/web/src/crypto/account.ts`.
+
+## 4. Revizia Etapei 2
+
+Reviziile independente ale API-ului și aplicației web au urmărit izolarea conturilor, reutilizarea numerelor de protocol și păstrarea datelor clinice la sincronizare, blocare și deconectare.
+
+### Contoare și reutilizarea numerelor
+
+Migrarea `0004` activează și impune RLS pe `counters`, cu verificarea utilizatorului la citire și scriere. Rutele cer sesiune completă, validează numele contorului sau cererea de eliberare și împart limita de 120 de cereri în 60 de secunde per utilizator. Serverul vede valorile contoarelor, identificatorul aleator al alocării de protocol și metadatele sincronizării, inclusiv dimensiunea plicurilor.
+
+Verificarea exclusivă a ultimului număr permitea repetarea unei cereri vechi după realocare. Corecția `abd2ef3` condiționează decrementarea atomică de utilizator, valoare și `allocationId`. Aplicația cere eliberarea după confirmarea sincronizării ștergerii unei ciorne goale. Serverul nu poate verifica dacă textul criptat era gol. O întrerupere sau o alocare fără identificator poate lăsa un gol în numerotare. Migrarea `0005_protocol_allocation` trebuie aplicată înainte ca noul API să primească cereri.
+
+### Sincronizare și protecția copiei locale
+
+Corecția `1cffe50` limitează loturile de sincronizare după număr și dimensiune. Pentru ședințe prea mari, clientul încearcă gzip înainte de criptare. Marcajul formatului este în plicul autentificat. În lipsa suportului nativ de decompresie, `b3a893a` folosește `fflate`. Decodarea limitează conținutul decomprimat la 8 MiB. Dacă plicul depășește în continuare limita de 262.144 de caractere pentru textul cifrat, înregistrarea rămâne locală, este semnalată eroarea, iar celelalte modificări pot fi trimise. Ștergerea manuală a datelor navigatorului poate pierde modificările nesincronizate.
+
+Deconectarea încearcă salvarea și sincronizarea înainte de ștergerea locală. O eroare de salvare sau modificările netrimise împiedică ștergerea. Aplicația reverifică identitatea contului și dispozitivului înainte de curățarea replicii. Blocarea oprește sincronizarea, elimină înregistrările decriptate din starea aplicației, închide dialogurile și căutarea rapidă și revocă URL-urile descărcărilor. Navigatorul controlează recuperarea memoriei. Fișierele exportate, copiile partajate și coada de imprimare rămân în afara seifului.
+
+### Verificări și limite
+
+Testele pentru contoare acoperă izolarea și repetarea eliberării. Testele web acoperă sincronizarea plicurilor mari, citirea fără decompresie nativă, protecția la deconectare și revocarea descărcărilor. Testul E2E al căutării verifică absența unor valori clinice sintetice în URL, `localStorage`, cheile și valorile IndexedDB, apoi în DOM după blocare. Rutele folosesc identificatori opaci. Codurile, textele, istoricul și interogările de căutare nu trebuie trimise în jurnale. Testele monitorizează și evenimentele CSP. Aceste verificări acoperă scenariile exercitate. În Etapa 5 trebuie verificate separat jurnalele infrastructurii de producție și recuperarea datelor locale care depășesc limita de sincronizare.

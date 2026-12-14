@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-13T19:13:50.654Z",
+  "generatedAt": "2026-12-14T04:31:50.408Z",
   "title": "Design System: Dosare clienți",
   "extensions": {
     "colorMeta": {
@@ -508,11 +508,43 @@
       "description": "Desktop bookcloth navigation rail with brass trim edge and brass-tinted current link.",
       "html": "<nav class=\"ds-rail\"><a class=\"ds-rlink\" aria-current=\"page\" href=\"#\">Setări</a><a class=\"ds-rlink\" href=\"#\">Dosare</a></nav>",
       "css": ".ds-rail{width:228px;display:flex;flex-direction:column;gap:.25rem;padding:1rem .75rem;background:#1b342d;color:#eef3ef;border-right:2px solid #9a6b2f;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-rlink{padding:.625rem .75rem;border-radius:6px;border:1px solid transparent;color:#a3bdb4;text-decoration:none;font-size:.9375rem;font-weight:600;transition:background-color 140ms ease,color 140ms ease}.ds-rlink:hover{background:#24443b;color:#eef3ef}.ds-rlink:active{background:#24443b}.ds-rlink:focus-visible{outline:2px solid #d4a15e;outline-offset:2px}.ds-rlink[aria-current=page]{background:rgba(212,161,94,.2);border-color:rgba(212,161,94,.52);color:#eef3ef}"
+    },
+    {
+      "name": "Library Binder",
+      "kind": "card",
+      "refersTo": "binder",
+      "description": "Raised status tab, explicit status and a mono label on a brass ledge. Pinning in list mode adds a ribbon.",
+      "html": "<a class=\"ds-binder\" href=\"#\"><strong>MN21</strong>Dosar #001<br>Activ</a>",
+      "css": ".ds-binder{display:grid;gap:.5rem;padding:1rem;max-width:10rem;background:#f1eee6;color:#1a1d1b;border:1px solid #887d6a;border-radius:10px 10px 3px 3px;border-bottom:3px solid #9a6b2f;text-decoration:none}.ds-binder:before{content:\"\";width:44%;height:7px;margin-top:-23px;background:#2e9e4f}.ds-binder strong{font:600 1.85rem \"Source Code Pro\",monospace;text-align:center;background:#fff}"
+    },
+    {
+      "name": "Dossier Tabs",
+      "kind": "nav",
+      "refersTo": "tabs-list",
+      "description": "Three equal tabs with a brass selection. The header above reserves solid danger fill for final confirmation.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Dosar\"><button role=\"tab\" aria-selected=\"true\">Date generale</button><button role=\"tab\" aria-selected=\"false\">Ședințe</button><button role=\"tab\" aria-selected=\"false\">Plan terapeutic</button></div>",
+      "css": ".ds-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem}.ds-tabs button{min-height:44px;background:transparent;color:inherit;border:1px solid transparent;border-radius:6px}.ds-tabs [aria-selected=true]{background:#f5ebd9;color:#1a1d1b;border-color:#9a6b2f}"
+    },
+    {
+      "name": "ACCPI Sheet",
+      "kind": "card",
+      "refersTo": "accpi-sheet",
+      "description": "Light paper in both themes. Five fixed question colors, expanding answers and a compact two-column header. Focus hides workspace navigation.",
+      "html": "<article class=\"ds-accpi\"><strong>PROTOCOL Nr. 0001</strong><h3>Protocol de ședință terapeutică</h3><p>1. Cum este clientul astăzi?</p></article>",
+      "css": ".ds-accpi{background:#fffdf8;color:#1b3a5c;padding:1rem}.ds-accpi strong{display:inline-block;padding:.5rem;border:2px solid;color:#8c1d40;font-family:\"Source Code Pro\",monospace}.ds-accpi p{background:#e8f5f2;padding:1rem;border-left:3px solid #0f9aa0}"
+    },
+    {
+      "name": "Command Palette",
+      "kind": "input",
+      "refersTo": "command-results",
+      "description": "Ctrl/Cmd+K opens local search. Move with arrows, select with Enter and close with Escape.",
+      "html": "<div class=\"ds-search\"><input type=\"search\" aria-label=\"Căutare rapidă\" placeholder=\"Căutare rapidă\"><ul aria-label=\"Rezultate\" role=\"listbox\"><li role=\"option\" aria-selected=\"true\">#001 · MN21</li><li role=\"option\" aria-selected=\"false\">Protocol 0001</li></ul></div>",
+      "css": ".ds-search ul{padding:0;list-style:none}.ds-search input,.ds-search li{display:grid;align-items:center;min-height:44px;padding-inline:.625rem;border-radius:6px}.ds-search [aria-selected=true]{background:#f5ebd9;color:#1a1d1b;box-shadow:inset 0 0 0 1px #9a6b2f}"
     }
   ],
   "narrative": {
     "northStar": "Atelier Pânză de Carte & Alamă",
-    "overview": "Confidential psychotherapy records are treated as bound linen dossiers on a quiet studio shelf. The chrome is deep forest-green bookcloth: the desktop navigation rail, the mobile header and the cover half of the entry screens. The work happens on paper: white sheets in light mode, warm anthracite sheets in dark mode, set on an alabaster or charcoal canvas. A single burnished brass line is the trim that binds the two. It edges the rail and the mobile header, crowns the lock card, marks the selected row and underlines every text link. Pine green is reserved for the one action that moves the therapist forward.\n\nThe system refuses sterile clinical-blue SaaS dashboards and pastel wellness templates. It is an Operate-mode tool used between 50-minute sessions, so it stays calm: flat paper with hairline linen borders, serif headings that read like dossier labels, and mono tabular figures wherever a number has to be read exactly (codes, PINs, fees). Security is shown as quiet, factual state (the save badge, the security status list, the ledger of actions), never as alarm.\n\nPhase 1 ships the account, lock, recovery and settings surfaces (approved comp screens 6 and 7). The dossier shelf, ACCPI protocol sheet, calendar and the rest arrive in later phases. Their fixed palettes are already tokens and are recorded here as invariants.",
+    "overview": "Confidential psychotherapy records are treated as bound linen dossiers on a quiet studio shelf. The chrome is deep forest-green bookcloth: the desktop navigation rail, the mobile header and the cover half of the entry screens. The work happens on paper: white sheets in light mode, warm anthracite sheets in dark mode, set on an alabaster or charcoal canvas. A single burnished brass line is the trim that binds the two. It edges the rail and the mobile header, crowns the lock card, marks the selected row and underlines every text link. Pine green is reserved for the one action that moves the therapist forward.\n\nThe system refuses sterile clinical-blue SaaS dashboards and pastel wellness templates. It is an Operate-mode tool used between 50-minute sessions, so it stays calm: flat paper with hairline linen borders, serif headings that read like dossier labels, and mono tabular figures wherever a number has to be read exactly (codes, PINs, fees). Security is shown as quiet, factual state (the save badge, the security status list, the ledger of actions), never as alarm.\n\nPhase 2 adds the library, client dossier, ACCPI session protocol and command palette to the account, lock, recovery and settings screens. The calendar remains planned.",
     "keyCharacteristics": [
       "Forest bookcloth chrome, paper work surfaces, one brass trim line.",
       "Pine green for primary actions only. Brass for selection, focus, links and trim.",

@@ -244,7 +244,7 @@ Confidential psychotherapy records are treated as bound linen dossiers on a quie
 
 The system refuses sterile clinical-blue SaaS dashboards and pastel wellness templates. It is an Operate-mode tool used between 50-minute sessions, so it stays calm: flat paper with hairline linen borders, serif headings that read like dossier labels, and mono tabular figures wherever a number has to be read exactly (codes, PINs, fees). Security is shown as quiet, factual state (the save badge, the security status list, the ledger of actions), never as alarm.
 
-Phase 1 ships the account, lock, recovery and settings surfaces (approved comp screens 6 and 7). The dossier shelf, ACCPI protocol sheet, calendar and the rest arrive in later phases. Their fixed palettes are already tokens and are recorded here as invariants.
+Phase 2 adds the library, client dossier, ACCPI session protocol and command palette to the account, lock, recovery and settings screens. The calendar remains planned.
 
 **Key Characteristics:**
 - Forest bookcloth chrome, paper work surfaces, one brass trim line.
@@ -376,6 +376,18 @@ Security actions are a ledger, not a button pile. A borderless list inside one 1
 
 ### Dialogs and sheets
 Custom dialogs only. Desktop dialogs are paper, 14px radius, lg shadow and 30rem wide (24 / 40rem variants), with a header (Literata title, hairline) and a paper-alt footer. On mobile the same content opens as a bottom sheet: full width, at most 85dvh, 14px top corners, safe-area bottom padding, and a 2.6 × 0.3rem pill drag handle in strong linen.
+
+### Library binders and list
+Each linked binder sits on a brass shelf. Its raised tab and written status share the fixed status palette. A blue ribbon identifies pinned dossiers. The label pairs a large mono code with its smaller dossier number. List mode keeps the same ordering and exposes the pin button. At 1024px and up the library and dossier scroll independently.
+
+### Dossier tabs
+Three equal-width tabs allow wrapped labels and keep a 44px minimum height. A brass outline and tint mark the active panel. The header groups save status with the session count. New session is the forward action. The delete control uses a danger outline until the code confirmation dialog.
+
+### ACCPI sheet
+The sheet stays light in either theme. Navy headings, a wine protocol number and five fixed question colors follow the printed form. Each answer grows with a hidden text mirror. At 390px, metadata fits two columns with 44px date and therapist inputs. Focus mode removes workspace navigation. Provisional numbers block PDF and printing.
+
+### Command palette
+Ctrl/Cmd+K or the search button opens a combobox over grouped actions, dossiers and protocols. Arrow keys move the brass selection, Enter runs the command and Escape closes the dialog. Result rows are at least 44px high. Search terms stay in the open dialog.
 
 ### Entry cover illustration
 Desktop entry screens (≥900px) show a CSS-drawn shelf of five linen binders (sage, tan, cream, forest and khaki spines with ruled brass-framed labels and ring holes) on a brass ledge, over faint woven bookcloth texture. It is decorative, drawn entirely in CSS, and stays within the CSP.

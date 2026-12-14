@@ -88,7 +88,9 @@ it('restores focus on Escape, resets the query and closes on lock', async () => 
   expect(input()).toHaveFocus();
   await user.keyboard('AM{Escape}');
   await waitFor(() => expect(start).toHaveFocus());
-  await user.click(screen.getByRole('button', { name: t.command.trigger }));
+  await user.click(
+    screen.getByRole('button', { name: t.command.trigger + ' ' + t.command.shortcutHint }),
+  );
   expect(input()).toHaveValue('');
   await user.keyboard('AM');
   await act(async () => vault.lock());

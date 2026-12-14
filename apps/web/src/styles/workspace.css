@@ -723,8 +723,14 @@
   }
 }
 
-/* Touch: icon-only controls reach the 44px comfort target (WCAG 2.5.5). */
-@media (pointer: coarse) {
+/* Keep the 44px target on narrow screens and touch devices. */
+@media (pointer: coarse), (max-width: 48rem) {
+  .dc-skip-link,
+  .dc-btn,
+  .dc-input {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .dc-password-toggle,
   .dc-rail-icon-btn,
   .dc-dialog-header .dc-btn {

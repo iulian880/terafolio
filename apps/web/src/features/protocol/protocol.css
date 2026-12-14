@@ -11,6 +11,9 @@
   margin-bottom: 1.25rem;
 }
 .dc-protocol-toolbar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--color-ink);
   margin-right: auto;
 }
@@ -94,6 +97,7 @@
 }
 .dc-accpi-meta input {
   background: transparent;
+  min-height: 44px;
   padding: 0;
   border: 0;
   border-bottom: 1px dashed var(--color-control-border);
@@ -159,11 +163,28 @@
   color: #751c32;
   background: #fce0e7;
 }
-@media (max-width: 42rem) {
+@media screen and (max-width: 42rem) {
   .dc-accpi-header {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: auto 1fr;
     gap: 0.625rem;
   }
+  .dc-accpi-number {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-self: center;
+    gap: 0.5rem;
+    align-items: center;
+    padding-block: 0.25rem;
+  }
+  .dc-accpi-meta {
+    margin: 0.75rem 0;
+  }
+  .dc-accpi-meta > * {
+    padding: 0.4rem 0.5rem;
+  }
+}
+@media screen and (max-width: 23rem) {
   .dc-accpi-meta {
     grid-template-columns: 1fr;
   }

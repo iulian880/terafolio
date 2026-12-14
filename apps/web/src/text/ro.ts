@@ -317,7 +317,7 @@ export const t = {
     newClientTitle: 'Client nou',
     newClientDescription:
       'Creează un dosar anonimizat. Codul clientului rămâne criptat pe dispozitiv.',
-    searchPlaceholder: 'Caută după cod, număr (#001) sau motiv…',
+    searchPlaceholder: 'Cod, număr sau motiv…',
     searchLabel: 'Caută dosare',
     clearSearch: 'Șterge căutarea',
     viewShelf: 'Mod Raft',

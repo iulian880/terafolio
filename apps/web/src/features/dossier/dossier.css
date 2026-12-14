@@ -15,6 +15,13 @@
 .dc-dossier-header {
   gap: 0.75rem;
 }
+.dc-dossier-header .dc-btn-danger {
+  color: var(--color-danger-hover);
+  background: transparent;
+}
+.dc-dossier-header .dc-btn-danger:hover:not(:disabled):not([data-disabled]) {
+  background: var(--color-danger-soft);
+}
 .dc-dossier h2 {
   margin: 0;
   font: 600 1.35rem/1.4 var(--font-serif);

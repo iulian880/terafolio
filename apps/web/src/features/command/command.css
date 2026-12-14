@@ -42,6 +42,6 @@
   background: var(--color-surface-alt);
 }
 .dc-command-results [role='option'][aria-selected='true'] {
-  background: var(--color-primary);
-  color: var(--color-primary-contrast);
+  background: var(--color-brass-soft);
+  box-shadow: inset 0 0 0 1px var(--color-brass);
 }

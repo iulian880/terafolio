@@ -2,7 +2,9 @@
 
 Aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
 
-> Stare: **etapa 1 (fundația)**. Cuprinde contul, autentificarea în doi pași, recuperarea prin email, seiful criptat, sincronizarea, profilul și PWA. Dosarele, ședințele, calendarul și restul vin în etapele următoare.
+> **Etapa 2** adaugă biblioteca de clienți, dosarele, planurile terapeutice, ședințele și protocoalele ACCPI cu istoric, export PDF și printare A4. Căutarea rapidă se deschide cu Ctrl/Cmd+K. Calendarul, plățile, scalele și documentele suplimentare sunt planificate pentru etapele următoare.
+
+La actualizarea unei instalări existente, aplică migrațiile până la `0005_protocol_allocation` inclusiv înainte de a servi cereri cu noul API. Cu `DATABASE_URL_MIGRATOR` configurat, API-ul le aplică automat la pornire. Dacă rulezi migrațiile separat, execută `node apps/api/dist/migrate.js` după build, cu aceeași variabilă în mediul procesului de migrare.
 
 ## Cerințe
 

@@ -1,9 +1,15 @@
 import { writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
 import {
   button,
+  createClient,
+  onboard,
+  profile,
+  q1,
+  synced,
+  openProtocol,
   digits,
   emailAddress,
   field,
@@ -16,8 +22,8 @@ import {
 import { codeFrom, readMail, recoveryCodeFrom } from '../fixtures/mail';
 import { totpFresh } from '../fixtures/totp';
 
-test('capture every Phase 1 surface', async ({ page, context }, info) => {
-  const dir = '../web/.impeccable/review/' + info.project.name + '/';
+function reviewer(page: Page, info: TestInfo, phase = '') {
+  const dir = '../web/.impeccable/review/' + phase + info.project.name + '/';
   let n = 0;
   const audit: Record<string, unknown>[] = [];
   // DC_AUDIT=1: WCAG 2.2 AA (axe) and touch-target sizes at every captured state.
@@ -29,7 +35,7 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
     const targets = await p.evaluate(() =>
       [
         ...document.querySelectorAll<HTMLElement>(
-          'button, a[href], input, [role="button"], label:has(input)',
+          'button, a[href], input, textarea, select, [role="option"], [role="button"], label:has(input)',
         ),
       ]
         .filter((el) => el.offsetParent !== null && !el.closest('.sr-only'))
@@ -68,10 +74,16 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
     // Grow the viewport to the content so fixed bars sit at the true bottom, not over fields.
     const size = p.viewportSize();
     const height = await p.evaluate(() => document.documentElement.scrollHeight);
-    if (size && height > size.height) await p.setViewportSize({ width: size.width, height });
+    if (!phase && size && height > size.height)
+      await p.setViewportSize({ width: size.width, height });
     await p.screenshot({ path: dir + String(++n).padStart(2, '0') + '-' + name + '.png' });
-    if (size && height > size.height) await p.setViewportSize(size);
+    if (!phase && size && height > size.height) await p.setViewportSize(size);
   };
+  return { shot, audit, dir };
+}
+
+test('capture every Phase 1 surface', async ({ page, context }, info) => {
+  const { shot, audit, dir } = reviewer(page, info);
   const email = emailAddress();
   const password = 'parola-de-test-' + Date.now();
 
@@ -108,6 +120,7 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
   await kit(page);
   await shot('pin-setup');
   await pin(page);
+  await profile(page);
   await field(page, 'Nume psihoterapeut').fill('Ioana Pop');
   await field(page, 'Denumire cabinet').fill('Cabinet Pânza');
   await page.waitForTimeout(1200);
@@ -144,6 +157,7 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
   // Unlocking with the password means the PIN was forgotten: a new one is chosen (design §5).
   await pin(page);
 
+  await profile(page);
   await logout(page);
   await shot('login');
   await login(page, email, password);
@@ -183,4 +197,74 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
   void recoveryCodeFrom;
   if (process.env.DC_AUDIT)
     writeFileSync(dir + '../audit-' + info.project.name + '.json', JSON.stringify(audit, null, 1));
+});
+
+test('capture every Phase 2 surface', async ({ page }, info) => {
+  const { shot, audit, dir } = reviewer(page, info, 'phase2-');
+  await onboard(page);
+  const back = page.getByRole('link', { name: 'Bibliotecă', exact: true });
+  await expect(back).toBeVisible();
+  await shot('empty');
+  await button(page, '+ Client nou').click();
+  await shot('new-client');
+  await page.keyboard.press('Escape');
+  for (const code of ['MN21', 'XZ63', 'HV72']) {
+    await createClient(page, code);
+    if (code === 'XZ63') await field(page, 'Status').selectOption('pauza');
+    await back.click();
+  }
+  await button(page, 'Mod Listă').click();
+  await button(page, 'Marchează dosarul XZ63').click();
+  await synced(page);
+  await button(page, 'Mod Raft').click();
+  await shot('shelf');
+  await button(page, 'Mod Listă').click();
+  await shot('list');
+  await page.getByRole('table').getByRole('link', { name: /MN21/ }).click();
+  await field(page, 'Motivul prezentării').fill('Gestionarea schimbărilor de rutină.');
+  await page.locator('.dc-dossier').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot('dossier');
+  const plan = page.getByRole('tab', { name: 'Plan terapeutic' });
+  await plan.click();
+  await field(page, 'Obiective').fill('Exercițiu de respirație');
+  await shot('plan');
+  await button(page, 'Șterge dosarul').click();
+  await shot('delete');
+  await page.keyboard.press('Escape');
+  const start = button(page, '+ Ședință nouă');
+  await start.click();
+  await q1(page).fill('Clientul descrie o săptămână liniștită.');
+  await synced(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot('protocol');
+  await button(page, 'Mod Focus').click();
+  await q1(page).evaluate((el) => el.closest('.dc-accpi-box')?.scrollIntoView());
+  await shot('focus');
+  await page.keyboard.press('Escape');
+  await button(page, 'Finalizează și deschide ședința următoare').click();
+  await expect(page.locator('.dc-accpi-number strong')).toHaveText('0002');
+  await button(page, 'Salvează și închide').click();
+  await expect(page.getByRole('tab', { name: 'Ședințe (1)' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Ședințe (1)' }).click();
+  await shot('sessions');
+  await openProtocol(page, '0001');
+  await q1(page).fill('O săptămână liniștită, cu o rutină nouă.');
+  await button(page, 'Versiuni anterioare (1)').click();
+  await shot('revisions');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await shot('palette');
+  if (process.env.DC_AUDIT) {
+    writeFileSync(
+      dir + '../audit-phase2-' + info.project.name + '.json',
+      JSON.stringify(audit, null, 1),
+    );
+    for (const state of audit) {
+      expect.soft(state.violations, String(state.state)).toEqual([]);
+      expect.soft(state.overflow, String(state.state)).toBe(false);
+      if (info.project.use.isMobile)
+        expect.soft(state.smallTargets, String(state.state)).toEqual([]);
+    }
+  }
 });

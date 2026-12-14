@@ -98,7 +98,7 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
     <button
       type="button"
       className="dc-rail-icon-btn dc-command-trigger"
-      aria-label={copy.trigger}
+      aria-label={copy.trigger + ' ' + copy.shortcutHint}
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+k Meta+k"
       title={copy.trigger + ' (' + copy.shortcutHint + ')'}
