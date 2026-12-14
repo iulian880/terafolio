@@ -33,6 +33,8 @@ import { ReportsLayout } from './features/reports/ReportsLayout';
 import { ProfileScreen } from './features/settings/ProfileScreen';
 import { SecurityScreen } from './features/settings/SecurityScreen';
 import { BackupScreen } from './features/settings/BackupScreen';
+import { DeleteAccountScreen } from './features/settings/DeleteAccountScreen';
+import { ServerViewScreen } from './features/settings/ServerViewScreen';
 import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
 
 function LegacyDossierRedirect() {
@@ -68,6 +70,25 @@ const SETTINGS_SECTIONS = [
     title: t.settings.backupTitle,
     description: t.settings.backupDescription,
   },
+  {
+    path: 'cont',
+    icon: 'trash',
+    tab: t.settings.accountTab,
+    row: t.settings.accountRow,
+    hint: t.settings.accountRowHint,
+    title: t.settings.accountTitle,
+    description: t.settings.accountDescription,
+  },
+  {
+    path: 'server',
+    icon: 'eye',
+    tab: t.settings.serverTitle,
+    row: t.settings.serverTitle,
+    hint: t.settings.serverDescription,
+    title: t.settings.serverTitle,
+    description: t.settings.serverDescription,
+    hidden: true,
+  },
 ] as const satisfies readonly {
   path: string;
   icon: IconName;
@@ -76,7 +97,11 @@ const SETTINGS_SECTIONS = [
   hint: string;
   title: string;
   description: string;
+  /** Reached through links, not listed in the settings navigation. */
+  hidden?: boolean;
 }[];
+
+const NAV_SECTIONS = SETTINGS_SECTIONS.filter((section) => !('hidden' in section));
 
 function useSettingsSection() {
   const pathname = useLocation().pathname;
@@ -96,7 +121,7 @@ function SettingsLayout() {
           <aside className="settings-master">
             <h1>{t.settings.title}</h1>
             <nav aria-label={t.settings.title} className="settings-sections">
-              {SETTINGS_SECTIONS.map((section) => (
+              {NAV_SECTIONS.map((section) => (
                 <NavLink key={section.path} to={'/setari/' + section.path} className="settings-row">
                   <Icon name={section.icon} />
                   <span>
@@ -120,7 +145,7 @@ function SettingsLayout() {
         <section className="settings">
           <h1>{t.settings.title}</h1>
           <nav aria-label={t.settings.title} className="dc-tabs-nav">
-            {SETTINGS_SECTIONS.map((section) => (
+            {NAV_SECTIONS.map((section) => (
               <NavLink key={section.path} to={'/setari/' + section.path} className="dc-tab-link">
                 <Icon name={section.icon} />
                 {section.tab}
@@ -212,6 +237,8 @@ export const routes: RouteObject[] = [
           { path: 'profil', element: <ProfileScreen /> },
           { path: 'securitate', element: <SecurityScreen /> },
           { path: 'backup', element: <BackupScreen /> },
+          { path: 'cont', element: <DeleteAccountScreen /> },
+          { path: 'server', element: <ServerViewScreen /> },
         ],
       },
       { path: '*', element: <Navigate to="/biblioteca" replace /> },

@@ -233,6 +233,9 @@ export class SyncEngine {
     if (error instanceof ApiError && error.code === 'unauthorized') {
       globalThis.window?.dispatchEvent(new Event('dc-unauthorized'));
     }
+    if (error instanceof ApiError && error.code === 'account_deleted') {
+      globalThis.window?.dispatchEvent(new Event('dc-account-deleted'));
+    }
   }
 
   private async owned<T>(mode: 'r' | 'rw', work: () => Promise<T>) {

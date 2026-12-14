@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useEffect, useState, type ComponentType } from 'react';
 import { hasPin } from '../../local/pin';
 import { t } from '../../text/ro';
@@ -107,6 +108,9 @@ export function SecurityScreen() {
         ))}
       </ul>
       <p className="muted">{t.security.totalLoss}</p>
+      <p className="muted">
+        <Link to="/setari/server">{t.serverView.title}</Link>
+      </p>
       <SessionsPanel />
       <AuditLogPanel />
       {action.error && <Banner tone="danger">{action.error}</Banner>}

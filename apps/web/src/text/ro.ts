@@ -1,6 +1,38 @@
 import type { AuditEventType, ErrorCode } from '@dc/shared';
 
 export const t = {
+  account: {
+    title: 'Șterge contul',
+    warningTitle: 'Ștergerea este definitivă',
+    consequences:
+      'Se șterg imediat toate dosarele, documentele și setările contului de pe server și de pe acest dispozitiv. Backup-urile bazei de date ale operatorului expiră în 30 de zile.',
+    backupHint: 'Dacă vrei să păstrezi datele, exportă mai întâi un backup criptat.',
+    backupLink: 'Mergi la Backup',
+    passwordLabel: 'Parola contului',
+    confirmLabel: 'Confirmare',
+    confirmHint: 'Tastează ȘTERG (merge și fără diacritice).',
+    deleteAction: 'Șterge definitiv contul',
+    deletedToast: 'Contul a fost șters.',
+  },
+  serverView: {
+    title: 'Ce vede serverul',
+    intro:
+      'Conținutul clinic este criptat pe dispozitivele tale înainte să plece. Serverul păstrează doar următoarele date tehnice:',
+    items: [
+      'Emailul contului și datele contului: creare, verificare, ultima autentificare.',
+      'Amprenta cheii de autentificare, cheia datelor împachetată (criptată), amprenta dovezii de cheie, saltul și parametrii de derivare, secretul 2FA criptat.',
+      'Numărul, mărimea și momentul modificării înregistrărilor și documentelor criptate, fără tipul sau conținutul lor.',
+      'Valoarea contoarelor de protocoale și de dosare, adică numărul lor.',
+      'Codul de recuperare, doar în tranzit, cât durează trimiterea emailului; nu este stocat.',
+      'IP-ul trunchiat și browserul la autentificări și la evenimentele de securitate, păstrate 90 de zile.',
+      'După ștergerea contului: doar amprentele sesiunilor șterse, fără email sau alt identificator, timp de 90 de zile, ca celelalte dispozitive să afle că trebuie să-și golească datele.',
+    ],
+    neverTitle: 'Ce nu vede niciodată',
+    never:
+      'Codurile și datele clienților, protocoalele, programările, plățile, scalele, documentele, logoul, numele tău și parolele (inclusiv parola de backup).',
+    operatorBackups:
+      'Backup-urile bazei de date făcute de operator sunt criptate și expiră în 30 de zile; după ștergerea contului, datele tale dispar din ele în cel mult 30 de zile.',
+  },
   backup: {
     exportTitle: 'Exportă backup',
     exportDescription:
@@ -350,6 +382,13 @@ export const t = {
     securityRowHint: 'Parolă, PIN, autentificare în doi pași și kit de recuperare',
     autosave: 'Se salvează automat și se sincronizează criptat între dispozitivele tale.',
     backupTab: 'Backup',
+    accountTab: 'Cont',
+    accountRow: 'Ștergerea contului',
+    accountRowHint: 'Șterge definitiv contul și toate datele',
+    accountTitle: 'Contul tău',
+    accountDescription: 'Ștergerea contului este imediată și definitivă.',
+    serverTitle: 'Ce vede serverul',
+    serverDescription: 'Metadatele tehnice pe care serverul le poate vedea.',
     backupRow: 'Backup criptat',
     backupRowHint: 'Export și import într-un fișier protejat cu parolă',
     backupTitle: 'Backup criptat',

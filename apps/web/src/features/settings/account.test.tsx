@@ -1,0 +1,164 @@
+import 'fake-indexeddb/auto';
+import { CLIENT_DEFAULTS, b64u, uuid7 } from '@dc/shared';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { api } from '../../api/client';
+import { localDb, wipeLocal } from '../../local/db';
+import { useEntities } from '../../local/entities';
+import { vault } from '../../local/vault';
+import { t } from '../../text/ro';
+import { clearToasts, ToastRegion } from '../../ui';
+import { accountDeleted, useSession } from '../auth/auth-state';
+import { DeleteAccountScreen } from './DeleteAccountScreen';
+import { ServerViewScreen } from './ServerViewScreen';
+import { MeResponse } from '@dc/shared';
+
+const a = t.account;
+const USER_ID = '0193b0c0-0000-7000-8000-00000000abcd';
+const ME = {
+  userId: USER_ID,
+  email: 'terapeut@exemplu.ro',
+  stage: 'full',
+  emailVerified: true,
+  totpEnabled: true,
+  recoverySet: true,
+  kdfSalt: b64u.encode(new Uint8Array(16).fill(3)),
+  kdfParams: { alg: 'argon2id', m: 1024, t: 1, p: 1 },
+  pendingTotpReset: null,
+};
+
+type Call = { method: string; path: string; body?: string };
+let calls: Call[];
+let deleteStatus: number;
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+beforeEach(async () => {
+  calls = [];
+  deleteStatus = 204;
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = new URL(String(input), 'https://test.local').pathname;
+    const method = (init?.method ?? 'GET').toUpperCase();
+    calls.push({ method, path, body: init?.body ? String(init.body) : undefined });
+    if (path === '/api/auth/me') return json(ME);
+    if (path === '/api/account' && method === 'DELETE') {
+      return deleteStatus === 204
+        ? new Response(null, { status: 204 })
+        : json({ error: 'invalid_credentials' }, deleteStatus);
+    }
+    return json({ error: 'not_found' }, 404);
+  });
+  await vault.unlock({ userId: USER_ID, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  await localDb.meta.put({ key: 'userId', value: USER_ID });
+  useEntities.getState().create('client', uuid7(), {
+    ...CLIENT_DEFAULTS,
+    number: 1,
+    numberProvisional: false,
+    code: 'DL',
+    startDate: '2026-03-01',
+  });
+});
+
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  clearToasts();
+  if (vault.isUnlocked()) await vault.lock();
+  await wipeLocal();
+  useEntities.getState().reset();
+});
+
+function renderDelete() {
+  render(
+    <MemoryRouter>
+      <ToastRegion />
+      <DeleteAccountScreen />
+    </MemoryRouter>,
+  );
+  return userEvent.setup();
+}
+
+describe('DeleteAccountScreen', () => {
+  it('explains the consequences and enables deletion only with password and ȘTERG', async () => {
+    const user = renderDelete();
+    expect(screen.getByText(a.consequences)).toBeVisible();
+    const button = screen.getByRole('button', { name: a.deleteAction });
+    expect(button).toBeDisabled();
+    await user.type(screen.getByLabelText(a.passwordLabel), 'parola-contului-mea');
+    await user.type(screen.getByLabelText(a.confirmLabel), 'STERGE');
+    expect(button).toBeDisabled();
+    await user.clear(screen.getByLabelText(a.confirmLabel));
+    await user.type(screen.getByLabelText(a.confirmLabel), 'sterg');
+    expect(button).toBeEnabled();
+  });
+
+  it('deletes the account, wipes this device and goes to the login screen', async () => {
+    const user = renderDelete();
+    await user.type(screen.getByLabelText(a.passwordLabel), 'parola-contului-mea');
+    await user.type(screen.getByLabelText(a.confirmLabel), 'ȘTERG');
+    await user.click(screen.getByRole('button', { name: a.deleteAction }));
+
+    await waitFor(() => expect(useSession.getState().route).toBe('/autentificare'));
+    const del = calls.find((c) => c.method === 'DELETE');
+    expect(del?.path).toBe('/api/account');
+    const body = JSON.parse(del?.body ?? '{}') as { authKey: string; confirmation: string };
+    expect(body.confirmation).toBe('ȘTERG');
+    expect(b64u.decode(body.authKey)).toHaveLength(32);
+    expect(JSON.stringify(calls)).not.toContain('parola-contului-mea');
+    expect(vault.isUnlocked()).toBe(false);
+    expect(await localDb.records.count()).toBe(0);
+    expect(await localDb.meta.get('userId')).toBeUndefined();
+    expect(await screen.findByText(a.deletedToast)).toBeVisible();
+  });
+
+  it('keeps everything on a wrong password', async () => {
+    deleteStatus = 401;
+    const user = renderDelete();
+    await user.type(screen.getByLabelText(a.passwordLabel), 'parola-gresita-123');
+    await user.type(screen.getByLabelText(a.confirmLabel), 'ȘTERG');
+    await user.click(screen.getByRole('button', { name: a.deleteAction }));
+    expect(await screen.findByText(t.errors.invalid_credentials)).toBeVisible();
+    expect(vault.isUnlocked()).toBe(true);
+    expect(useEntities.getState().records.size).toBe(1);
+  });
+});
+
+describe('account deleted elsewhere', () => {
+  it('a 401 account_deleted from any API call raises dc-account-deleted', async () => {
+    vi.stubGlobal('fetch', async () => json({ error: 'account_deleted' }, 401));
+    const seen = vi.fn();
+    window.addEventListener('dc-account-deleted', seen);
+    await expect(api.get('/auth/me', MeResponse)).rejects.toMatchObject({
+      code: 'account_deleted',
+    });
+    window.removeEventListener('dc-account-deleted', seen);
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  it('accountDeleted() locks and wipes local data even with unsynced edits', async () => {
+    await localDb.records.put({ id: 'x', seq: 0, dirty: 1 } as never);
+    await accountDeleted();
+    expect(vault.isUnlocked()).toBe(false);
+    expect(await localDb.records.count()).toBe(0);
+    expect(useSession.getState().route).toBe('/autentificare');
+  });
+});
+
+describe('ServerViewScreen', () => {
+  it('lists what the server can see without any network call', () => {
+    render(
+      <MemoryRouter>
+        <ServerViewScreen />
+      </MemoryRouter>,
+    );
+    for (const item of t.serverView.items) expect(screen.getByText(item)).toBeVisible();
+    expect(screen.getByText(t.serverView.operatorBackups)).toBeVisible();
+    expect(calls).toHaveLength(0);
+  });
+});

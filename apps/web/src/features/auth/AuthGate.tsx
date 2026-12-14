@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { AUTO_LOCK_MINUTES, PROFILE_DEFAULTS, PROFILE_ID } from '@dc/shared';
-import { useSession, boot, lock, refreshMeIfOnline } from './auth-state';
+import { useSession, boot, lock, refreshMeIfOnline, accountDeleted } from './auth-state';
 import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
 import { useEntities } from '../../local/entities';
 import { onRemoteLock } from '../../lock/broadcast';
 import { startIdleLock } from '../../lock/idle';
-import { Spinner } from '../../ui';
+import { Spinner, toast } from '../../ui';
 import { t } from '../../text/ro';
 
 const publicPaths = ['/autentificare', '/inregistrare', '/recuperare', '/2fa-pierdut'];
@@ -60,7 +60,11 @@ export function AuthGate() {
       if (!vault.isUnlocked()) void boot();
       else void refreshMeIfOnline();
     };
+    const deleted = () => {
+      void accountDeleted().then(() => toast(t.account.deletedToast, { tone: 'info' }));
+    };
     window.addEventListener('dc-unauthorized', expired);
+    window.addEventListener('dc-account-deleted', deleted);
     window.addEventListener('online', online);
     const idle = startIdleLock({
       minutes: () => {
@@ -82,6 +86,7 @@ export function AuthGate() {
       off();
       idle();
       window.removeEventListener('dc-unauthorized', expired);
+      window.removeEventListener('dc-account-deleted', deleted);
       window.removeEventListener('online', online);
     };
   }, [route, epoch, pathname]);
@@ -93,9 +98,7 @@ export function AuthGate() {
     );
   const isWorkspaceRoute = route === '/biblioteca' || route === '/setari/profil';
   const needsVault =
-    isWorkspaceRoute ||
-    route === '/inregistrare/kit-recuperare' ||
-    route === '/inregistrare/pin';
+    isWorkspaceRoute || route === '/inregistrare/kit-recuperare' || route === '/inregistrare/pin';
   const targetRoute = needsVault && !vault.isUnlocked() ? '/deblocare?mod=parola' : route;
   const ready =
     (targetRoute === '/biblioteca' || targetRoute === '/setari/profil') && vault.isUnlocked();

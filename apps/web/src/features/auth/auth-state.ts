@@ -287,6 +287,15 @@ export async function logout() {
     }),
   );
 }
+/**
+ * The server account no longer exists: lock, then wipe this device unconditionally (unsynced
+ * edits have nowhere to go) and return to the login screen.
+ */
+export async function accountDeleted() {
+  await lock();
+  await withReplicaLock(() => wipeLocal());
+  set({ route: '/autentificare', me: null });
+}
 export async function lock(remote = false) {
   invalidateRequests();
   if (!remote) broadcastLock();

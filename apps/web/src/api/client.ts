@@ -27,6 +27,7 @@ async function request<T>(
   schema: z.ZodType<T>,
   body?: unknown,
   headers?: RequestHeaders,
+  method: 'GET' | 'POST' | 'DELETE' = body === undefined ? 'GET' : 'POST',
 ): Promise<T> {
   const before = generation;
   const owner = scope();
@@ -46,9 +47,9 @@ async function request<T>(
       cache: 'no-store',
       signal: AbortSignal.timeout(30000),
       ...(body === undefined
-        ? { headers }
+        ? { method, headers }
         : {
-            method: 'POST',
+            method,
             headers: { ...headers, 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
           }),
@@ -66,6 +67,10 @@ async function request<T>(
   }
   if (!response.ok) {
     const err = ApiErrorSchema.safeParse(value);
+    // The account was deleted (here or on another device): every screen must drop its data.
+    if (err.data?.error === 'account_deleted') {
+      globalThis.window?.dispatchEvent(new Event('dc-account-deleted'));
+    }
     throw new ApiError(response.status, err.data?.error ?? 'internal', err.data?.retryAfterSec);
   }
   return schema.parse(value);
@@ -87,6 +92,11 @@ export const api = {
     return () => stream.close();
   },
 };
+
+/** DELETE with a JSON body (kept outside `api`, whose shape test doubles mirror). */
+export function apiDelete<T>(path: string, body: unknown, schema: z.ZodType<T>) {
+  return request(path, schema, body, undefined, 'DELETE');
+}
 
 export function submit(path: string, body: unknown = {}) {
   return api.post(path, body, z.void());

@@ -855,3 +855,27 @@
 .dc-backup-file .muted {
   overflow-wrap: anywhere;
 }
+
+/* Settings: account deletion and „Ce vede serverul” */
+.dc-delete-account h2,
+.dc-server-view h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.dc-server-view h3 {
+  font-size: 1rem;
+  margin: 0.5rem 0 0;
+}
+.dc-server-view-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.dc-delete-account a,
+.dc-server-view a,
+.dc-account-panel + p a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
