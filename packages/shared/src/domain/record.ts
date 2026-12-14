@@ -1,10 +1,19 @@
 import { z } from 'zod';
 import type { AppointmentData } from './appointment.js';
 import type { ClientData } from './client.js';
+import type { DocumentData } from './document.js';
 import type { ProfileData } from './profile.js';
+import type { ScaleResultData } from './scale.js';
 import type { SessionData } from './session.js';
 
-export const ENTITY_KINDS = ['profile', 'client', 'session', 'appointment'] as const;
+export const ENTITY_KINDS = [
+  'profile',
+  'client',
+  'session',
+  'appointment',
+  'scale',
+  'document',
+] as const;
 export const EntityKindSchema = z.enum(ENTITY_KINDS);
 export type EntityKind = z.infer<typeof EntityKindSchema>;
 
@@ -45,13 +54,17 @@ export type EntityDataMap = {
   client: ClientData;
   session: SessionData;
   appointment: AppointmentData;
+  scale: ScaleResultData;
+  document: DocumentData;
 };
 
 export type AnyRecordPayload =
   | RecordPayload<ProfileData, 'profile'>
   | RecordPayload<ClientData, 'client'>
   | RecordPayload<SessionData, 'session'>
-  | RecordPayload<AppointmentData, 'appointment'>;
+  | RecordPayload<AppointmentData, 'appointment'>
+  | RecordPayload<ScaleResultData, 'scale'>
+  | RecordPayload<DocumentData, 'document'>;
 
 export function createRecordPayloadSchema<T extends z.ZodTypeAny>(dataSchema: T) {
   return z.object({
@@ -71,4 +84,6 @@ export const LONG_TEXT_FIELDS: Record<EntityKind, readonly string[]> = {
   client: ['notes', 'planGoals', 'planApproach', 'planEvolution', 'planFollowUp'],
   session: ['q1', 'q2', 'q3', 'q4', 'q5'],
   appointment: ['note'],
+  scale: [],
+  document: [],
 };

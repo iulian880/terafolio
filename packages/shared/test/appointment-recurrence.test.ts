@@ -164,7 +164,14 @@ describe('domain/appointment schemas', () => {
   });
 
   it('extends ENTITY_KINDS, EntityDataMap, AnyRecordPayload, and LONG_TEXT_FIELDS', () => {
-    expect([...ENTITY_KINDS]).toEqual(['profile', 'client', 'session', 'appointment']);
+    expect([...ENTITY_KINDS]).toEqual([
+      'profile',
+      'client',
+      'session',
+      'appointment',
+      'scale',
+      'document',
+    ]);
     expect(EntityKindSchema.parse('appointment')).toBe('appointment');
     expect(LONG_TEXT_FIELDS.appointment).toEqual(['note']);
 
