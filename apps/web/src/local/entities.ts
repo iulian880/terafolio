@@ -3,6 +3,7 @@ import {
   AppointmentDataSchema,
   ClientDataSchema,
   expandAppointmentOccurrences,
+  hasPhq9RiskSignal,
   SessionDataSchema,
   LONG_TEXT_FIELDS,
   type ConflictEntry,
@@ -11,10 +12,12 @@ import {
   type AnyRecordPayload,
   type AppointmentData,
   type ClientData,
+  type DocumentData,
   type EntityDataMap,
   type EntityKind,
   type ProfileData,
   type RecordPayload,
+  type ScaleResultData,
   type SessionData,
   type SessionRevision,
 } from '@dc/shared';
@@ -27,6 +30,8 @@ export type ClientRecord = RecordPayload<ClientData, 'client'>;
 export type SessionRecord = RecordPayload<SessionData, 'session'>;
 export type ProfileRecord = RecordPayload<ProfileData, 'profile'>;
 export type AppointmentRecord = RecordPayload<AppointmentData, 'appointment'>;
+export type ScaleRecord = RecordPayload<ScaleResultData, 'scale'>;
+export type DocumentRecord = RecordPayload<DocumentData, 'document'>;
 export type ConflictResolution = 'keep_current' | 'take_conflict' | 'append_both';
 
 export function conflictTexts(record: Payload, { field, value }: ConflictEntry) {
@@ -83,6 +88,10 @@ function cloneData<K extends EntityKind>(kind: K, data: EntityDataMap[K]): Entit
       series: appointment.series ? { ...appointment.series } : null,
       overrides,
     } as EntityDataMap[K];
+  }
+  if (kind === 'scale') {
+    const scale = data as ScaleResultData;
+    return { ...scale, answers: [...scale.answers] } as EntityDataMap[K];
   }
   return { ...data };
 }
@@ -369,6 +378,70 @@ export const selectAppointmentsForClient = (
     }
   }
   return out;
+};
+
+export const selectScales = (state: EntitiesState): ScaleRecord[] => {
+  const out: ScaleRecord[] = [];
+  for (const record of state.records.values()) {
+    if (record.kind === 'scale' && record.deletedHlc === null) out.push(record);
+  }
+  return out;
+};
+
+export const selectScalesForClient = (state: EntitiesState, clientId: string): ScaleRecord[] => {
+  const out: ScaleRecord[] = [];
+  for (const record of state.records.values()) {
+    if (
+      record.kind === 'scale' &&
+      record.deletedHlc === null &&
+      record.data.clientId === clientId
+    ) {
+      out.push(record);
+    }
+  }
+  out.sort(
+    (a, b) =>
+      (b.data.date < a.data.date ? -1 : b.data.date > a.data.date ? 1 : 0) ||
+      b.createdAt - a.createdAt ||
+      (b.id < a.id ? -1 : b.id > a.id ? 1 : 0),
+  );
+  return out;
+};
+
+export const selectDocuments = (state: EntitiesState): DocumentRecord[] => {
+  const out: DocumentRecord[] = [];
+  for (const record of state.records.values()) {
+    if (record.kind === 'document' && record.deletedHlc === null) out.push(record);
+  }
+  return out;
+};
+
+export const selectDocument = (state: EntitiesState, id: string): DocumentRecord | undefined => {
+  const record = state.records.get(id);
+  return record?.kind === 'document' && record.deletedHlc === null ? record : undefined;
+};
+
+export const selectDocumentsForClient = (
+  state: EntitiesState,
+  clientId: string,
+): DocumentRecord[] => {
+  const out: DocumentRecord[] = [];
+  for (const record of state.records.values()) {
+    if (
+      record.kind === 'document' &&
+      record.deletedHlc === null &&
+      record.data.clientId === clientId
+    ) {
+      out.push(record);
+    }
+  }
+  out.sort((a, b) => b.createdAt - a.createdAt || (b.id < a.id ? -1 : b.id > a.id ? 1 : 0));
+  return out;
+};
+
+export const hasClientPhq9Risk = (state: EntitiesState, clientId: string): boolean => {
+  const latestPhq9 = selectScalesForClient(state, clientId).find((r) => r.data.scale === 'phq9');
+  return latestPhq9 ? hasPhq9RiskSignal(latestPhq9.data) : false;
 };
 
 export const selectTodayAppointmentClientCount = (

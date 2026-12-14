@@ -19,18 +19,34 @@ export interface PinRow {
   failures: number;
   lockedUntil: number;
 }
+export interface BlobRow {
+  id: string;
+  iv: Uint8Array;
+  ciphertext: Uint8Array;
+  size: number;
+  lastAccessedAt: number;
+  pinned: 0 | 1;
+}
 export class LocalDb extends Dexie {
   declare records: Table<RecordRow, string>;
   declare meta: Table<{ key: string; value: string | number }, string>;
   declare device: Table<PinRow, string>;
+  declare blobs: Table<BlobRow, string>;
   constructor(name = 'dosare-clienti') {
     super(name);
     this.version(1).stores({ records: 'id, dirty', meta: 'key', device: 'key' });
+    this.version(2).stores({
+      records: '&id, seq, dirty',
+      meta: '&key',
+      device: '&key',
+      blobs: '&id, lastAccessedAt, pinned',
+    });
   }
 }
 export const localDb = new LocalDb();
 export async function wipeLocal() {
   await localDb.transaction('rw', localDb.tables, async () => {
     for (const table of localDb.tables) await table.clear();
+    await localDb.blobs.clear();
   });
 }

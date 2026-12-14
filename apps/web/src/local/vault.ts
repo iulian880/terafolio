@@ -2,16 +2,19 @@ import { compressSession, decodeRecord } from './session-codec';
 import { revokeDownloads } from '../lib/download-urls';
 import { z } from 'zod';
 import {
+  aadBlob,
   aadRecord,
   AppointmentDataSchema,
   ClientDataSchema,
   createRecordPayloadSchema,
+  DocumentDataSchema,
   ProfileDataSchema,
+  ScaleResultDataSchema,
   SessionDataSchema,
   utf8,
   type Envelope,
 } from '@dc/shared';
-import { open, seal } from '../crypto/aead';
+import { DecryptError, open, seal } from '../crypto/aead';
 import { dekProof, importDek } from '../crypto/dek';
 import { createHlc } from './hlc';
 import { localDb } from './db';
@@ -19,11 +22,20 @@ import { getDeviceId } from './device';
 import { useEntities, type Payload } from './entities';
 import { saveQueue } from './save-queue';
 
+function toBufferSource(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  if (bytes.buffer instanceof ArrayBuffer) {
+    return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  }
+  return new Uint8Array(bytes);
+}
+
 const schema = z.discriminatedUnion('kind', [
   createRecordPayloadSchema(ProfileDataSchema).extend({ kind: z.literal('profile') }),
   createRecordPayloadSchema(ClientDataSchema).extend({ kind: z.literal('client') }),
   createRecordPayloadSchema(SessionDataSchema).extend({ kind: z.literal('session') }),
   createRecordPayloadSchema(AppointmentDataSchema).extend({ kind: z.literal('appointment') }),
+  createRecordPayloadSchema(ScaleResultDataSchema).extend({ kind: z.literal('scale') }),
+  createRecordPayloadSchema(DocumentDataSchema).extend({ kind: z.literal('document') }),
 ]);
 class Vault {
   private raw: Uint8Array | null = null;
@@ -181,6 +193,52 @@ class Vault {
     } finally {
       bytes.fill(0);
     }
+  }
+  async encryptBlob(
+    blobId: string,
+    bytes: Uint8Array,
+  ): Promise<{ ciphertext: Uint8Array; iv: Uint8Array }> {
+    if (!this.key || !this.userId || this.closing) throw Error('locked');
+    const epoch = this.epoch;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const aad = aadBlob(this.userId, blobId);
+    const ctBuf = await crypto.subtle.encrypt(
+      {
+        name: 'AES-GCM',
+        iv,
+        additionalData: toBufferSource(aad),
+      },
+      this.key,
+      toBufferSource(bytes),
+    );
+    if (epoch !== this.epoch || this.closing) throw Error('expired');
+    return { ciphertext: new Uint8Array(ctBuf), iv };
+  }
+  async decryptBlob(
+    blobId: string,
+    ciphertext: Uint8Array,
+    iv: Uint8Array,
+  ): Promise<Uint8Array> {
+    if (!this.key || !this.userId || this.closing) throw Error('locked');
+    if (iv.length !== 12 || ciphertext.length === 0) throw new DecryptError('Decryption failed');
+    const epoch = this.epoch;
+    const aad = aadBlob(this.userId, blobId);
+    let ptBuf: ArrayBuffer;
+    try {
+      ptBuf = await crypto.subtle.decrypt(
+        {
+          name: 'AES-GCM',
+          iv: toBufferSource(iv),
+          additionalData: toBufferSource(aad),
+        },
+        this.key,
+        toBufferSource(ciphertext),
+      );
+    } catch {
+      throw new DecryptError('Decryption failed');
+    }
+    if (epoch !== this.epoch || this.closing) throw Error('expired');
+    return new Uint8Array(ptBuf);
   }
 }
 export const vault = new Vault();
