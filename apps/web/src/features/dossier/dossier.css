@@ -79,10 +79,15 @@
 }
 .dc-tabs-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.25rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--color-border);
+}
+@media (min-width: 560px) {
+  .dc-tabs-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .dc-tabs-list button {
   min-height: 44px;
@@ -128,4 +133,145 @@
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
   padding: 0.125rem 0.5rem;
+}
+
+/* Payment badges in SessionsTab */
+.dc-payment-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
+  font: 600 0.8125rem/1.25 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  padding: 0.15rem 0.55rem;
+}
+.dc-payment-badge[data-payment-status='platita'] {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.dc-payment-badge[data-payment-status='neplatita'] {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+.dc-payment-badge[data-payment-status='pro_bono'] {
+  background: var(--color-surface-alt);
+  border-color: var(--color-border-strong);
+  color: var(--color-ink-muted);
+}
+
+/* AppointmentsTab */
+.dc-dossier-appts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+}
+.dc-dossier-appts-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.dc-dossier-appts-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+}
+.dc-dossier-appts-heading {
+  margin: 0;
+  font: 600 0.95rem/1.3 var(--font-sans);
+  color: var(--color-ink-muted);
+}
+.dc-dossier-appts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.dc-dossier-appt-item + .dc-dossier-appt-item {
+  border-top: 1px solid var(--color-border);
+}
+.dc-dossier-appt-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.85rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.dc-dossier-appt-card:hover {
+  background: var(--color-surface-alt);
+}
+.dc-dossier-appt-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.dc-dossier-appt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+.dc-dossier-appt-when {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+}
+.dc-dossier-appt-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  color: var(--color-ink-muted);
+}
+.dc-dossier-appt-note {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.dc-dossier-appt-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0.75rem 0.75rem;
+}
+.dc-dossier-appt-protocol-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
+  font: 600 0.875rem/1.25 var(--font-sans);
+  cursor: pointer;
+}
+.dc-dossier-appt-protocol-btn:hover {
+  background: var(--color-brass-soft);
+  border-color: var(--color-brass);
+}
+.dc-dossier-appt-protocol-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.dc-dossier-empty h3 {
+  margin: 0;
+  font: 600 1.1rem/1.3 var(--font-serif);
+  color: var(--color-ink);
 }

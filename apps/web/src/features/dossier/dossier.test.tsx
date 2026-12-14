@@ -1,13 +1,20 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { addDaysIso, CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useParams } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from '../../api/client';
+import * as downloadModule from '../../lib/download';
+import { createAppointmentRecord } from '../../local/appointments';
 import { localDb, wipeLocal } from '../../local/db';
-import { selectClient, selectSessionsForClient, useEntities } from '../../local/entities';
-import { createSessionRecord } from '../../local/numbering';
+import {
+  selectAppointmentsForClient,
+  selectClient,
+  selectSessionsForClient,
+  useEntities,
+} from '../../local/entities';
+import { createSessionRecord, todayIsoDate } from '../../local/numbering';
 import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
@@ -75,6 +82,8 @@ it('persists pin, general details and all plan fields encrypted across tab chang
   expect(document.querySelector('[style]')).toBeNull();
   const tab = screen.getByRole('tab', { name: 'Date generale' });
   tab.focus();
+  await user.keyboard('{ArrowLeft}');
+  expect(screen.getByRole('tab', { name: 'Programări (0)' })).toHaveFocus();
   await user.keyboard('{ArrowLeft}');
   expect(screen.getByRole('tab', { name: 'Plan terapeutic' })).toHaveFocus();
   for (const label of Object.values(t.dossier.plan)) edit(label, label);
@@ -242,4 +251,206 @@ it('creates no draft after navigating back during a reservation', async () => {
   await act(async () => response.resolve({ value: 2 }));
   expect(selectSessionsForClient(useEntities.getState(), id)).toHaveLength(0);
   expect(screen.getByText('Bibliotecă')).toBeVisible();
+});
+
+it('displays payment badges on session cards for paid, unpaid and pro bono sessions', async () => {
+  const sPaidCard = await createSessionRecord(id, { date: '2026-04-01' });
+  const sPaidNoMethod = await createSessionRecord(id, { date: '2026-04-02' });
+  const sUnpaid = await createSessionRecord(id, { date: '2026-04-03' });
+  const sProBono = await createSessionRecord(id, { date: '2026-04-04' });
+
+  useEntities.getState().put('session', sPaidCard, {
+    paymentStatus: 'platita',
+    paymentAmount: 250,
+    paymentMethod: 'card',
+  });
+  useEntities.getState().put('session', sPaidNoMethod, {
+    paymentStatus: 'platita',
+    paymentAmount: 250,
+    paymentMethod: null,
+  });
+  useEntities.getState().put('session', sUnpaid, {
+    paymentStatus: 'neplatita',
+    paymentAmount: 200,
+    paymentMethod: null,
+  });
+  useEntities.getState().put('session', sProBono, {
+    paymentStatus: 'pro_bono',
+    paymentAmount: 0,
+    paymentMethod: null,
+  });
+
+  const user = open();
+  await user.click(screen.getByRole('tab', { name: 'Ședințe (4)' }));
+  const panel = screen.getByRole('tabpanel');
+
+  expect(within(panel).getByText('Plătită · 250 RON · Card')).toHaveAttribute(
+    'data-payment-status',
+    'platita',
+  );
+  expect(within(panel).getByText('Plătită · 250 RON')).toHaveAttribute(
+    'data-payment-status',
+    'platita',
+  );
+  expect(within(panel).getByText('Neplătită · 200 RON')).toHaveAttribute(
+    'data-payment-status',
+    'neplatita',
+  );
+  expect(within(panel).getByText('Pro bono')).toHaveAttribute('data-payment-status', 'pro_bono');
+  expect(document.querySelector('[style]')).toBeNull();
+});
+
+it('shows upcoming and recent appointments, allows creating a client-bound appointment and opening protocol', async () => {
+  const today = todayIsoDate();
+  const in3Days = addDaysIso(today, 3);
+  const in5Days = addDaysIso(today, 5);
+  const past2Days = addDaysIso(today, -2);
+  const past10Days = addDaysIso(today, -10);
+
+  createAppointmentRecord({
+    clientId: id,
+    date: in3Days,
+    startTime: '14:00',
+    durationMin: 50,
+    status: 'confirmata',
+    note: 'Viitoare 1',
+    series: { freq: 'weekly', until: null, count: 2 },
+  });
+  createAppointmentRecord({
+    clientId: id,
+    date: today,
+    startTime: '10:00',
+    durationMin: 50,
+    status: 'programata',
+    note: 'Azi dimineață',
+  });
+  createAppointmentRecord({
+    clientId: id,
+    date: in5Days,
+    startTime: '16:00',
+    durationMin: 50,
+    status: 'anulata',
+    note: 'Anulată viitoare',
+  });
+  createAppointmentRecord({
+    clientId: id,
+    date: past2Days,
+    startTime: '11:00',
+    durationMin: 50,
+    status: 'efectuata',
+    note: 'Efectuată recent',
+  });
+  createAppointmentRecord({
+    clientId: id,
+    date: past10Days,
+    startTime: '09:00',
+    durationMin: 50,
+    status: 'neprezentare',
+    note: 'Mai veche',
+  });
+
+  const user = open();
+  // Upcoming non-cancelled count: today + 2 recurring occurrences (in3Days, in10Days) = 3 (in5Days is anulata)
+  const apptsTab = screen.getByRole('tab', { name: 'Programări (3)' });
+  await user.click(apptsTab);
+
+  const panel = screen.getByRole('tabpanel');
+  const upcomingGroup = within(panel).getByRole('region', { name: 'Următoarele' });
+  const historyGroup = within(panel).getByRole('region', { name: 'Istoric recent' });
+
+  // Upcoming sorted ASC: today (10:00) before in3Days (14:00) before in5Days (16:00)
+  const upcomingText = upcomingGroup.textContent ?? '';
+  expect(upcomingText.indexOf('Azi dimineață')).toBeLessThan(upcomingText.indexOf('Viitoare 1'));
+  expect(upcomingText.indexOf('Viitoare 1')).toBeLessThan(
+    upcomingText.indexOf('Anulată viitoare'),
+  );
+  expect(within(upcomingGroup).getByText(t.calendar.todayBadge)).toBeVisible();
+  expect(within(upcomingGroup).getAllByLabelText(t.calendar.recurringBadge).length).toBeGreaterThan(
+    0,
+  );
+
+  // Clicking an occurrence opens AppointmentSheet in edit mode
+  await user.click(within(upcomingGroup).getByRole('button', { name: /Azi dimineață/ }));
+  const editSheet = screen.getByRole('dialog');
+  expect(within(editSheet).getByRole('heading', { name: t.calendar.editAppointmentTitle })).toBeVisible();
+  await user.click(within(editSheet).getByRole('button', { name: t.common.cancel }));
+
+  // History sorted DESC: past2Days before past10Days
+  const historyText = historyGroup.textContent ?? '';
+  expect(historyText.indexOf('Efectuată recent')).toBeLessThan(historyText.indexOf('Mai veche'));
+
+  // Create new appointment pre-bound to this client
+  await user.click(within(panel).getByRole('button', { name: t.calendar.newAppointment }));
+  const sheet = screen.getByRole('dialog');
+  expect(within(sheet).getByLabelText(t.calendar.fields.client)).toHaveValue(id);
+  fireEvent.change(within(sheet).getByLabelText(t.calendar.fields.date), {
+    target: { value: addDaysIso(today, 7) },
+  });
+  fireEvent.change(within(sheet).getByLabelText(t.calendar.fields.startTime), {
+    target: { value: '15:00' },
+  });
+  await user.click(within(sheet).getByRole('button', { name: t.common.save }));
+  expect(selectAppointmentsForClient(useEntities.getState(), id)).toHaveLength(6);
+
+  expect(document.querySelector('[style]')).toBeNull();
+
+  // Quick "Deschide protocolul" on completed appointment navigates to /protocoale/:id
+  await user.click(within(historyGroup).getByRole('button', { name: t.calendar.actions.openProtocol }));
+  const sessions = selectSessionsForClient(useEntities.getState(), id);
+  expect(sessions).toHaveLength(1);
+  expect(await screen.findByRole('status', { name: 'Protocol' })).toHaveTextContent(
+    sessions[0]?.id ?? 'missing',
+  );
+});
+
+it('delete dialog warns about sessions, payments and appointments, exports CSV without closing, and cascades delete to appointments', async () => {
+  const sessionId = await createSessionRecord(id, { date: '2026-04-10' });
+  useEntities.getState().put('session', sessionId, {
+    paymentStatus: 'platita',
+    paymentAmount: 250,
+    paymentMethod: 'card',
+  });
+  const apptId = createAppointmentRecord({
+    clientId: id,
+    date: addDaysIso(todayIsoDate(), 2),
+    startTime: '10:00',
+    durationMin: 50,
+  });
+
+  const downloadSpy = vi.spyOn(downloadModule, 'downloadBlob').mockImplementation(() => {});
+  vi.mocked(api.post).mockClear();
+
+  const user = open();
+  await user.click(screen.getByRole('button', { name: t.dossier.deleteDossier }));
+  const dialogEl = screen.getByRole('dialog');
+  const dialog = within(dialogEl);
+
+  // Warning mentions sessions, payments and appointments
+  expect(dialogEl.textContent).toContain('1 ședință');
+  expect(dialogEl.textContent).toContain('plățile asociate');
+  expect(dialogEl.textContent).toContain('1 programare');
+
+  // Export CSV button triggers download and keeps dialog open
+  await user.click(dialog.getByRole('button', { name: t.dossier.deleteExportCsv }));
+  expect(downloadSpy).toHaveBeenCalledTimes(1);
+  const firstCall = downloadSpy.mock.calls[0];
+  if (!firstCall) throw new Error('Expected downloadBlob to be called');
+  const [blob, filename] = firstCall;
+  expect(filename).toBe('financiar-dosar-001.csv');
+  const csvText = await blob.text();
+  expect(csvText).toContain('#001');
+  expect(csvText).toContain('250');
+  expect(csvText).not.toContain('AM');
+  expect(screen.getByRole('dialog')).toBeVisible();
+  expect(screen.getByText(t.financial.exportCsvSuccess)).toBeVisible();
+  expect(document.querySelector('[style]')).toBeNull();
+
+  // Confirm delete cascades to dossier, session and appointment
+  await user.type(dialog.getByRole('textbox'), 'AM');
+  await user.click(dialog.getByRole('button', { name: t.dossier.deleteConfirm }));
+  expect(await screen.findByRole('heading', { name: 'Bibliotecă' })).toBeVisible();
+  for (const key of [id, sessionId, apptId]) {
+    expect(useEntities.getState().records.has(key)).toBe(false);
+    expect((await localDb.records.get(key))?.deleted).toBeTruthy();
+  }
 });

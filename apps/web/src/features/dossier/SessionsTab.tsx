@@ -1,12 +1,25 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { formatProtocolNumber, sessionPreview } from '@dc/shared';
+import { formatProtocolNumber, sessionPreview, type SessionData } from '@dc/shared';
 import type { SessionRecord } from '../../local/entities';
 import { t } from '../../text/ro';
 
 const copy = t.dossier.sessions;
 function displayDate(iso: string) {
   return iso.split('-').reverse().join('.');
+}
+
+function formatPaymentBadge(data: SessionData): string {
+  if (data.paymentStatus === 'pro_bono') {
+    return t.financial.status.pro_bono;
+  }
+  if (data.paymentStatus === 'platita') {
+    const base = `${t.financial.status.platita} · ${data.paymentAmount} ${t.library.currency}`;
+    return data.paymentMethod !== null
+      ? `${base} · ${t.financial.methods[data.paymentMethod]}`
+      : base;
+  }
+  return `${t.financial.status.neplatita} · ${data.paymentAmount} ${t.library.currency}`;
 }
 
 export function SessionsTab({
@@ -37,6 +50,9 @@ export function SessionsTab({
               <strong>{copy.sessionTitle(data.sessionNo)}</strong>
               <time dateTime={data.date}>{displayDate(data.date)}</time>
               <span className="dc-dossier-tag">{copy.status[data.status]}</span>
+              <span className="dc-payment-badge" data-payment-status={data.paymentStatus}>
+                {formatPaymentBadge(data)}
+              </span>
             </div>
             <div className="dc-dossier-row">
               {data.protocolProvisional ? (

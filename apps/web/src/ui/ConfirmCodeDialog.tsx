@@ -14,6 +14,7 @@ export interface ConfirmCodeDialogProps {
   cancelLabel?: string;
   inputLabel?: string;
   inputPlaceholder?: string;
+  extraAction?: ReactNode;
   onConfirm: () => void | Promise<void>;
   pending?: boolean;
 }
@@ -33,6 +34,7 @@ function ConfirmCodeDialogContent({
   cancelLabel,
   inputLabel,
   inputPlaceholder,
+  extraAction,
   onConfirm,
   pending = false,
 }: ConfirmCodeDialogProps) {
@@ -108,6 +110,7 @@ function ConfirmCodeDialogContent({
         <div id={descId} className="dc-confirm-code-desc">
           {description}
         </div>
+        {extraAction ? <div className="dc-confirm-code-extra">{extraAction}</div> : null}
         <TextField
           label={inputLabel ?? t.dossier.deleteCodeLabel(normalizedExpected)}
           value={typed}

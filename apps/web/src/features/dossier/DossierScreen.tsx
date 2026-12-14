@@ -1,21 +1,34 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
-import { formatClientLabel, type ClientData } from '@dc/shared';
-import { selectClient, selectSessionsForClient, useEntities } from '../../local/entities';
-import { createSessionRecord, deleteClientCascade } from '../../local/numbering';
+import {
+  addDaysIso,
+  expandAppointmentOccurrences,
+  formatClientLabel,
+  type ClientData,
+} from '@dc/shared';
+import { downloadBlob } from '../../lib/download';
+import { buildFinancialCsv, financialCsvFilename } from '../../lib/financial';
+import {
+  selectAppointmentsForClient,
+  selectClient,
+  selectSessionsForClient,
+  useEntities,
+} from '../../local/entities';
+import { createSessionRecord, deleteClientCascade, todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { fmtCount, t } from '../../text/ro';
 import { Button, ConfirmCodeDialog, Icon, toast } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
 import { SaveBadge } from '../settings/SettingsStatus';
+import { AppointmentsTab } from './AppointmentsTab';
 import { GeneralTab } from './GeneralTab';
 import { SessionsTab } from './SessionsTab';
 import { PlanTab } from './PlanTab';
 import './dossier.css';
 
 const d = t.dossier;
-const tabs = ['general', 'sessions', 'plan'] as const;
+const tabs = ['general', 'sessions', 'plan', 'appointments'] as const;
 
 export function DossierScreen() {
   const { clientId = '' } = useParams();
@@ -25,6 +38,9 @@ export function DossierScreen() {
 function Dossier({ clientId }: { clientId: string }) {
   const client = useEntities((state) => selectClient(state, clientId));
   const sessions = useEntities(useShallow((state) => selectSessionsForClient(state, clientId)));
+  const appointments = useEntities(
+    useShallow((state) => selectAppointmentsForClient(state, clientId)),
+  );
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
   const [confirming, setConfirming] = useState(false);
@@ -33,6 +49,18 @@ function Dossier({ clientId }: { clientId: string }) {
   const mounted = useRef(false);
   const prefix = useId();
   const epoch = vault.epoch;
+  const today = todayIsoDate();
+  const upcomingAppointmentsCount = useMemo(() => {
+    const rangeEnd = addDaysIso(today, 90);
+    let count = 0;
+    for (const appt of appointments) {
+      const occurrences = expandAppointmentOccurrences(appt.id, appt.data, today, rangeEnd);
+      for (const occ of occurrences) {
+        if (occ.status !== 'anulata') count += 1;
+      }
+    }
+    return count;
+  }, [appointments, today]);
   useLayoutEffect(() => {
     mounted.current = true;
     return () => {
@@ -58,6 +86,17 @@ function Dossier({ clientId }: { clientId: string }) {
   function save(patch: Partial<ClientData>) {
     const store = useEntities.getState();
     if (current() && selectClient(store, clientId)) store.put('client', clientId, patch);
+  }
+  function exportFinancialCsv() {
+    if (!current() || !client) return;
+    const csv = buildFinancialCsv(sessions, new Map([[client.id, client]]), {
+      clientId: client.id,
+    });
+    downloadBlob(
+      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+      financialCsvFilename({ dossierNumber: data.number }),
+    );
+    toast(t.financial.exportCsvSuccess, { tone: 'success' });
   }
   async function run(action: 'create' | 'delete') {
     if (
@@ -158,7 +197,11 @@ function Dossier({ clientId }: { clientId: string }) {
             }}
           >
             {d.tabs[name]}
-            {name === 'sessions' ? ' (' + sessions.length + ')' : ''}
+            {name === 'sessions'
+              ? ' (' + sessions.length + ')'
+              : name === 'appointments'
+                ? ' (' + upcomingAppointmentsCount + ')'
+                : ''}
           </button>
         ))}
       </div>
@@ -175,6 +218,9 @@ function Dossier({ clientId }: { clientId: string }) {
             <SessionsTab sessions={sessions} newSession={newSession} />
           )}
           {active === index && name === 'plan' && <PlanTab data={data} save={save} />}
+          {active === index && name === 'appointments' && (
+            <AppointmentsTab clientId={clientId} />
+          )}
         </div>
       ))}
       <ConfirmCodeDialog
@@ -182,9 +228,19 @@ function Dossier({ clientId }: { clientId: string }) {
         isOpen={confirming}
         onOpenChange={setConfirming}
         title={d.deleteTitle}
-        description={d.deleteWarning(label, sessions.length)}
+        description={d.deleteWarningAll(label, sessions.length, appointments.length)}
         expectedCode={data.code}
         confirmLabel={d.deleteConfirm}
+        extraAction={
+          <Button
+            type="button"
+            variant="secondary"
+            isDisabled={busy}
+            onPress={exportFinancialCsv}
+          >
+            {d.deleteExportCsv}
+          </Button>
+        }
         onConfirm={() => run('delete')}
       />
     </section>

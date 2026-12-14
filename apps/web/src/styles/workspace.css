@@ -764,3 +764,9 @@
 .dc-confirm-code-desc p {
   margin: 0;
 }
+
+.dc-confirm-code-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
