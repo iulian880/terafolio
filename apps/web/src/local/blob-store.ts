@@ -283,10 +283,11 @@ export async function getCachedBlobIds(): Promise<Map<string, { pinned: boolean;
 }
 
 export async function deleteEncryptedBlob(blobId: string): Promise<void> {
-  await localDb.blobs.delete(blobId);
-  if (!isOnline()) return;
-
+  const epoch = vault.epoch;
   const userId = vault.userId;
+  await localDb.blobs.delete(blobId);
+  if (!isOnline() || !userId || !vault.isUnlocked() || vault.epoch !== epoch) return;
+
   try {
     const response = await fetch(`/api/blobs/${encodeURIComponent(blobId)}`, {
       method: 'DELETE',
@@ -295,7 +296,7 @@ export async function deleteEncryptedBlob(blobId: string): Promise<void> {
       signal: AbortSignal.timeout(BLOB_FETCH_TIMEOUT_MS),
       headers: {
         'X-DC-CSRF': '1',
-        ...(userId ? { 'X-DC-User': userId } : {}),
+        'X-DC-User': userId,
       },
     });
     if (!response.ok && response.status !== 404) {
@@ -353,6 +354,10 @@ export async function createDocumentRecord(
   if (!selectClient(useEntities.getState(), clientId)) {
     throw Error(`Client not found: ${clientId}`);
   }
+  const trimmedName = file.name.trim();
+  if (trimmedName.length < 1 || trimmedName.length > 180) {
+    throw Error('invalid_document_name');
+  }
 
   const uploaded = await uploadEncryptedBlob(file.bytes, {
     maxBytes: MAX_DOCUMENT_BYTES,
@@ -361,6 +366,9 @@ export async function createDocumentRecord(
     pinOffline: opts?.pinOffline,
   });
   assertEpoch(epoch);
+  if (!selectClient(useEntities.getState(), clientId)) {
+    throw Error(`Client not found: ${clientId}`);
+  }
 
   const data = DocumentDataSchema.parse({
     clientId,

@@ -227,7 +227,11 @@ export async function deleteClientCascade(clientId: string): Promise<'pending' |
   await saveQueue.flush();
   if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
   for (const doc of documents) {
-    await deleteEncryptedBlob(doc.data.blobId);
+    try {
+      await deleteEncryptedBlob(doc.data.blobId);
+    } catch {
+      // Best-effort remote blob cleanup; local cache row was already removed.
+    }
     if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
   }
   // A failed write stays queued for retry even when flush resolves.
