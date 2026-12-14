@@ -9,6 +9,7 @@ import {
   type RouteObject,
 } from 'react-router';
 import { WorkspaceShell } from './shell/WorkspaceShell';
+import { CalendarScreen } from './features/calendar/CalendarScreen';
 import { LibraryScreen } from './features/library/LibraryScreen';
 import { DossierScreen } from './features/dossier/DossierScreen';
 import { useMediaQuery } from './shell/useMediaQuery';
@@ -33,17 +34,6 @@ import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
 function LegacyDossierRedirect() {
   const { clientId } = useParams();
   return <Navigate to={`/biblioteca/${encodeURIComponent(clientId ?? '')}`} replace />;
-}
-
-function CalendarPlaceholder() {
-  return (
-    <WorkspaceShell>
-      <section className="dc-page-card" aria-label={t.calendar.title}>
-        <h1>{t.calendar.title}</h1>
-        <p className="muted">{t.calendar.subtitle}</p>
-      </section>
-    </WorkspaceShell>
-  );
 }
 
 function FinancialPlaceholder() {
@@ -169,7 +159,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'calendar',
-        element: <CalendarPlaceholder />,
+        element: <CalendarScreen />,
       },
       {
         path: 'financiar',
