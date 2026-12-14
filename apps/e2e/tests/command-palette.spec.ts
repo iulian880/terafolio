@@ -1,19 +1,39 @@
 import { test, expect } from '../fixtures/csp';
-import { button, createClient, field, onboard, protocolNumber, q1, synced } from '../fixtures/flow';
+import { button, field, onboard, protocolNumber, q1, synced } from '../fixtures/flow';
 
-test('Ctrl+K finds dossiers and protocols and clears clinical content on lock', async ({
+test('Ctrl+K finds dossiers, protocols and appointments and clears clinical content on lock', async ({
   page,
 }) => {
   await onboard(page);
   const code = 'QZ89';
+  const fee = '48731';
   const reason = 'ReperIndividual731';
   const observation = 'ParagrafConfidențial962';
-  const markers = [code, reason, observation];
-  await createClient(page, code);
+  const appointmentNote = 'Notă secretă paletă';
+  const appointmentTime = '14:35';
+  const markers = [code, fee, reason, observation, appointmentNote, appointmentTime];
+
+  // Create dossier with synthetic fee and reason
+  await button(page, '+ Client nou').click();
+  await field(page, 'Cod client').fill(code);
+  await field(page, 'Tarif / ședință (RON)').fill(fee);
+  await button(page, 'Creează dosarul').click();
+  await expect(page.getByRole('heading', { name: new RegExp('Dosar .*' + code) })).toBeVisible();
   await field(page, 'Motivul prezentării').fill(reason);
+
+  // Create appointment with distinct time and clinical note
+  await page.getByRole('tab', { name: /Programări/ }).click();
+  await button(page, '+ Programare').click();
+  await field(page, 'Ora de început').fill(appointmentTime);
+  await field(page, 'Notițe programare').fill(appointmentNote);
+  await button(page, 'Salvează').click();
+  await expect(page.locator('.dc-dossier-appt-card')).toHaveCount(1);
+
+  // Create protocol with distinct clinical observation
   await button(page, '+ Ședință nouă').click();
   await q1(page).fill(observation);
   await synced(page);
+
   async function command(query: string, result: RegExp) {
     await page.keyboard.press('Control+k');
     const search = page.getByRole('combobox', { name: 'Căutare rapidă' });
@@ -23,11 +43,22 @@ test('Ctrl+K finds dossiers and protocols and clears clinical content on lock', 
     );
     await search.press('Enter');
   }
+
   await command(code, /#001 · QZ89/);
   await expect(field(page, 'Motivul prezentării')).toHaveValue(reason);
+
   await command('0001', /Protocol 0001/);
   await expect(protocolNumber(page)).toHaveText('0001');
   await expect(q1(page)).toHaveValue(observation);
+
+  // Ctrl+K finds the appointment by time and navigates to /calendar?data=... without client code or clinical text in URL
+  await command(appointmentTime, /14:35 · #001 · QZ89/);
+  await expect(page).toHaveURL(/\/calendar\?data=\d{4}-\d{2}-\d{2}/);
+  await expect(page.getByRole('heading', { name: 'Modifică programarea' })).toBeVisible();
+  await expect(field(page, 'Notițe programare')).toHaveValue(appointmentNote);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
   const checks = await page.evaluate(async (markers) => {
     const clean = (text: string) => markers.every((marker) => !text.includes(marker));
     const open = indexedDB.open('dosare-clienti');
@@ -52,13 +83,14 @@ test('Ctrl+K finds dossiers and protocols and clears clinical content on lock', 
         url: clean(decodeURIComponent(location.href)),
         storage: clean(JSON.stringify(localStorage)),
         database: clean(JSON.stringify(rows)),
-        persisted: (rows[stores.indexOf('records')]?.[1].length ?? 0) >= 2,
+        persisted: (rows[stores.indexOf('records')]?.[1].length ?? 0) >= 3,
       };
     } finally {
       db.close();
     }
   }, markers);
   expect(checks).toEqual({ url: true, storage: true, database: true, persisted: true });
+
   await command('Blochează acum', /Blochează acum/);
   await expect(page.getByRole('heading', { name: 'Seif blocat' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
