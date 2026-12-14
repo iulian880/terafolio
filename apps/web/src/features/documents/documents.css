@@ -1,0 +1,155 @@
+/* Documente criptate în dosar */
+
+.dc-documents-tab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+}
+
+.dc-documents-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+
+.dc-documents-quota {
+  display: grid;
+  gap: 0.3rem;
+  min-width: min(100%, 16rem);
+  font-size: 0.875rem;
+}
+
+.dc-documents-quota-title {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.dc-documents-quota meter {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--color-brass);
+}
+
+.dc-documents-upload {
+  display: grid;
+  justify-items: end;
+  gap: 0.3rem;
+}
+
+.dc-documents-hint {
+  font-size: 0.8125rem;
+}
+
+.dc-document-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-block: 1px solid var(--color-border);
+}
+
+.dc-document-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.25rem;
+  min-width: 0;
+}
+
+.dc-document-row + .dc-document-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.dc-document-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  color: var(--color-ink-muted);
+}
+
+.dc-document-meta {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.dc-document-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  color: var(--color-ink);
+}
+
+.dc-document-badge {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.dc-document-actions {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+
+.dc-document-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.dc-document-btn:hover:not(:disabled) {
+  background: var(--color-surface-alt);
+  color: var(--color-ink);
+}
+
+.dc-document-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.dc-document-btn[aria-pressed='true'] {
+  border-color: var(--color-brass);
+  background: var(--color-brass-soft);
+  color: var(--color-ink);
+}
+
+.dc-document-btn-danger:hover:not(:disabled) {
+  color: var(--color-danger);
+}
+
+.dc-document-btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+@media (max-width: 559px) {
+  .dc-document-row {
+    flex-wrap: wrap;
+  }
+
+  .dc-document-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .dc-documents-upload {
+    justify-items: start;
+  }
+}

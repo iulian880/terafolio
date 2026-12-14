@@ -13,6 +13,7 @@ import {
   hasClientPhq9Risk,
   selectAppointmentsForClient,
   selectClient,
+  selectDocumentsForClient,
   selectScalesForClient,
   selectSessionsForClient,
   useEntities,
@@ -22,6 +23,7 @@ import { vault } from '../../local/vault';
 import { fmtCount, t } from '../../text/ro';
 import { Banner, Button, ConfirmCodeDialog, Icon, toast } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
+import { DocumentsTab } from '../documents/DocumentsTab';
 import { ScalesTab } from '../scales/ScalesTab';
 import { SaveBadge } from '../settings/SettingsStatus';
 import { AppointmentsTab } from './AppointmentsTab';
@@ -31,7 +33,7 @@ import { PlanTab } from './PlanTab';
 import './dossier.css';
 
 const d = t.dossier;
-const tabs = ['general', 'sessions', 'plan', 'appointments', 'scales'] as const;
+const tabs = ['general', 'sessions', 'plan', 'appointments', 'scales', 'documents'] as const;
 
 export function DossierScreen() {
   const { clientId = '' } = useParams();
@@ -45,6 +47,7 @@ function Dossier({ clientId }: { clientId: string }) {
     useShallow((state) => selectAppointmentsForClient(state, clientId)),
   );
   const scales = useEntities(useShallow((state) => selectScalesForClient(state, clientId)));
+  const documents = useEntities(useShallow((state) => selectDocumentsForClient(state, clientId)));
   const phq9Risk = useEntities((state) => hasClientPhq9Risk(state, clientId));
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
@@ -214,7 +217,9 @@ function Dossier({ clientId }: { clientId: string }) {
                 ? ' (' + upcomingAppointmentsCount + ')'
                 : name === 'scales'
                   ? ' (' + scales.length + ')'
-                  : ''}
+                  : name === 'documents'
+                    ? ' (' + documents.length + ')'
+                    : ''}
           </button>
         ))}
       </div>
@@ -231,10 +236,9 @@ function Dossier({ clientId }: { clientId: string }) {
             <SessionsTab sessions={sessions} newSession={newSession} />
           )}
           {active === index && name === 'plan' && <PlanTab data={data} save={save} />}
-          {active === index && name === 'appointments' && (
-            <AppointmentsTab clientId={clientId} />
-          )}
+          {active === index && name === 'appointments' && <AppointmentsTab clientId={clientId} />}
           {active === index && name === 'scales' && <ScalesTab clientId={clientId} />}
+          {active === index && name === 'documents' && <DocumentsTab clientId={clientId} />}
         </div>
       ))}
       <ConfirmCodeDialog
@@ -246,12 +250,7 @@ function Dossier({ clientId }: { clientId: string }) {
         expectedCode={data.code}
         confirmLabel={d.deleteConfirm}
         extraAction={
-          <Button
-            type="button"
-            variant="secondary"
-            isDisabled={busy}
-            onPress={exportFinancialCsv}
-          >
+          <Button type="button" variant="secondary" isDisabled={busy} onPress={exportFinancialCsv}>
             {d.deleteExportCsv}
           </Button>
         }

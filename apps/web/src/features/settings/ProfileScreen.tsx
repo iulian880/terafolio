@@ -8,6 +8,7 @@ import { TextField } from '../../ui';
 import { t } from '../../text/ro';
 import { useMediaQuery } from '../../shell/useMediaQuery';
 import { useSaveStatus } from '../../local/save-queue';
+import { PracticeLogoField } from './PracticeLogoField';
 const s = t.settings;
 const themes = { system: s.themeSystem, light: s.themeLight, dark: s.themeDark };
 function update(patch: Partial<ProfileData>) {
@@ -97,6 +98,7 @@ export function ProfileScreen() {
           change={(defaultFee) => update({ defaultFee })}
         />
       </div>
+      <PracticeLogoField />
       <fieldset>
         <legend>{s.autoLockLabel}</legend>
         <div className="choices">

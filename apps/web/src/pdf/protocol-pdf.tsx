@@ -1,5 +1,5 @@
 import { formatProtocolNumber, type SessionData, type ClientData } from '@dc/shared';
-import { Document, Page, Text, View, pdf, Svg, Circle, Path } from '@react-pdf/renderer';
+import { Document, Image, Page, Text, View, pdf, Svg, Circle, Path } from '@react-pdf/renderer';
 import { registerPdfFonts } from './fonts';
 import { fmtDate, t } from '../text/ro';
 
@@ -17,12 +17,23 @@ interface ProtocolPdf {
   session: SessionData;
   client?: ClientData;
   practiceName: string;
+  /** Decrypted practice logo (PNG/JPEG); the ACCPI emblem is drawn when absent. */
+  logo?: { bytes: Uint8Array; mime: string } | null;
+}
+
+/** data: URI for react-pdf, decoded in memory (no network fetch, CSP-neutral). */
+export function logoDataUri(logo: { bytes: Uint8Array; mime: string }): string {
+  let binary = '';
+  for (let i = 0; i < logo.bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...logo.bytes.subarray(i, i + 0x8000));
+  return 'data:' + logo.mime + ';base64,' + btoa(binary);
 }
 
 export async function buildProtocolPdf({
   session,
   client,
   practiceName,
+  logo,
 }: ProtocolPdf): Promise<Blob> {
   if (session.protocolProvisional || client?.numberProvisional) throw Error('provisional');
   registerPdfFonts();
@@ -50,14 +61,23 @@ export async function buildProtocolPdf({
           wrap={false}
           style={{ flexDirection: 'row', alignItems: 'center', color: navy, textAlign: 'center' }}
         >
-          <View style={{ alignItems: 'center', width: 60 }}>
-            <Svg width={54} height={36} viewBox="0 0 64 42">
-              <Circle cx={23} cy={21} r={15} stroke={navy} strokeWidth={1.5} />
-              <Circle cx={41} cy={21} r={15} stroke={navy} strokeWidth={1.5} />
-              <Path d="M32 9v32" stroke={navy} strokeWidth={1.5} />
-            </Svg>
-            <Text style={{ fontWeight: 700 }}>ACCPI</Text>
-          </View>
+          {logo ? (
+            <View style={{ alignItems: 'center', width: 60 }}>
+              <Image
+                src={logoDataUri(logo)}
+                style={{ width: 54, height: 42, objectFit: 'contain' }}
+              />
+            </View>
+          ) : (
+            <View style={{ alignItems: 'center', width: 60 }}>
+              <Svg width={54} height={36} viewBox="0 0 64 42">
+                <Circle cx={23} cy={21} r={15} stroke={navy} strokeWidth={1.5} />
+                <Circle cx={41} cy={21} r={15} stroke={navy} strokeWidth={1.5} />
+                <Path d="M32 9v32" stroke={navy} strokeWidth={1.5} />
+              </Svg>
+              <Text style={{ fontWeight: 700 }}>ACCPI</Text>
+            </View>
+          )}
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 17, fontWeight: 700 }}>{p.title}</Text>
             <Text style={{ transform: 'skewX(-12deg)' }}>{p.subtitle(session.durationMin)}</Text>

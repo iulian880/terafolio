@@ -16,12 +16,14 @@ import {
   closeOrDiscardSession,
   finalizeAndOpenNext,
 } from '../../local/numbering';
+import { loadPracticeLogo } from '../../local/logo';
 import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { fmtDate, t } from '../../text/ro';
 import { AutoGrowTextarea, Button, Icon, SelectField, toast } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
+import { usePracticeLogoUrl } from '../settings/PracticeLogoField';
 import { SaveBadge } from '../settings/SettingsStatus';
 import { RevisionsSheet } from './RevisionsSheet';
 import './protocol.css';
@@ -57,6 +59,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const logoUrl = usePracticeLogoUrl();
   const canExport = session && canExportProtocol(session.data, client?.data);
   const blocked = !canExport?.ok;
   useLayoutEffect(() => {
@@ -129,12 +132,16 @@ function Protocol({ sessionId }: { sessionId: string }) {
       );
     };
     try {
-      const { buildProtocolPdf } = await import('../../pdf/protocol-pdf');
+      const [{ buildProtocolPdf }, logo] = await Promise.all([
+        import('../../pdf/protocol-pdf'),
+        loadPracticeLogo(),
+      ]);
       if (!available()) return;
       const blob = await buildProtocolPdf({
         session: data,
         client: client?.data,
         practiceName: selectProfile(useEntities.getState()).practiceName,
+        logo,
       });
       if (!available()) return;
       await shareOrDownloadPdf(
@@ -309,11 +316,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
         >
           <div className="dc-protocol-payment-group">
             <span className="dc-label">{f.fields.status}</span>
-            <div
-              className="dc-payment-status-pills"
-              role="group"
-              aria-label={f.fields.status}
-            >
+            <div className="dc-payment-status-pills" role="group" aria-label={f.fields.status}>
               {PAYMENT_STATUSES.map((opt) => (
                 <button
                   key={opt.value}
@@ -361,16 +364,20 @@ function Protocol({ sessionId }: { sessionId: string }) {
       )}
       <article className="dc-accpi-sheet" data-print-blocked={blocked}>
         <header className="dc-accpi-header">
-          <svg width="64" height="56" viewBox="0 0 64 56" aria-hidden="true">
-            <g stroke="currentColor" fill="none" strokeWidth="1.5">
-              <circle cx="23" cy="21" r="15" />
-              <circle cx="41" cy="21" r="15" />
-              <path d="M32 9v32" />
-            </g>
-            <text x="32" y="53" fontSize="12" textAnchor="middle" fill="currentColor">
-              ACCPI
-            </text>
-          </svg>
+          {logoUrl ? (
+            <img className="dc-accpi-logo" src={logoUrl} alt={t.profile.logoTitle} />
+          ) : (
+            <svg width="64" height="56" viewBox="0 0 64 56" aria-hidden="true">
+              <g stroke="currentColor" fill="none" strokeWidth="1.5">
+                <circle cx="23" cy="21" r="15" />
+                <circle cx="41" cy="21" r="15" />
+                <path d="M32 9v32" />
+              </g>
+              <text x="32" y="53" fontSize="12" textAnchor="middle" fill="currentColor">
+                ACCPI
+              </text>
+            </svg>
+          )}
           <div>
             <h1>{p.title}</h1>
             <em>{p.subtitle(data.durationMin)}</em>
