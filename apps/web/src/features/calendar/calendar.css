@@ -1,0 +1,161 @@
+/* Calendar sheets & dialogs (Atelier Pânză de Carte & Alamă) */
+
+.dc-appt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dc-appt-empty-clients {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.dc-appt-empty-clients p {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.dc-appt-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.dc-appt-scope-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.dc-appt-scope-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.dc-appt-scope-btn {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: 600 0.9rem/1.25 var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.dc-appt-scope-btn:hover {
+  color: var(--color-ink);
+}
+
+.dc-appt-scope-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.dc-appt-scope-btn[aria-checked='true'] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.dc-appt-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.dc-appt-danger-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.dc-appt-danger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.dc-appt-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+}
+
+.dc-appt-confirm p {
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+.dc-appt-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.dc-ics-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dc-ics-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.dc-ics-summary-label {
+  font-size: 0.92rem;
+  color: var(--color-ink-muted);
+}
+
+.dc-ics-summary-count {
+  font: 600 0.98rem/1.2 var(--font-mono);
+  color: var(--color-ink);
+}
+
+.dc-ics-error {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-danger);
+  font-weight: 500;
+}
+
+@media (min-width: 560px) {
+  .dc-appt-form .field-pair,
+  .dc-ics-dialog .field-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

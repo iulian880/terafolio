@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import {
   conflictTexts,
   useEntities,
+  type AppointmentRecord,
   type ClientRecord,
   type SessionRecord,
   type ConflictResolution,
@@ -13,7 +14,7 @@ import { diffText } from '../protocol/text-diff';
 import './conflicts.css';
 
 export interface ConflictProps {
-  record: ClientRecord | SessionRecord;
+  record: ClientRecord | SessionRecord | AppointmentRecord;
   beforeMutate?: () => boolean;
 }
 const c = t.conflicts;
