@@ -7,6 +7,7 @@ import { Banner } from '../ui';
 import { useSaveStatus } from '../local/save-queue';
 import { lock } from '../features/auth/auth-state';
 import { PendingTotpResetBanner } from '../features/recovery/PendingTotpResetBanner';
+import { BackupBanner } from '../features/settings/BackupBanner';
 import { usePreferences } from '../features/settings/ProfileScreen';
 
 export interface WorkspaceShellProps {
@@ -57,6 +58,7 @@ export function WorkspaceShell({
         <>
           {error ? <Banner tone="danger">{error}</Banner> : null}
           <PendingTotpResetBanner />
+          <BackupBanner />
           {bannerExtra}
         </>
       }

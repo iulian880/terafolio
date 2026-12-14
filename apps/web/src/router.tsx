@@ -15,7 +15,7 @@ import { LibraryScreen } from './features/library/LibraryScreen';
 import { DossierScreen } from './features/dossier/DossierScreen';
 import { useMediaQuery } from './shell/useMediaQuery';
 import { t } from './text/ro';
-import { Button, Icon } from './ui';
+import { Button, Icon, type IconName } from './ui';
 import { AuthGate } from './features/auth/AuthGate';
 import { LoginScreen } from './features/auth/LoginScreen';
 import { UnlockScreen } from './features/auth/UnlockScreen';
@@ -32,6 +32,7 @@ import { DashboardScreen } from './features/reports/DashboardScreen';
 import { ReportsLayout } from './features/reports/ReportsLayout';
 import { ProfileScreen } from './features/settings/ProfileScreen';
 import { SecurityScreen } from './features/settings/SecurityScreen';
+import { BackupScreen } from './features/settings/BackupScreen';
 import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
 
 function LegacyDossierRedirect() {
@@ -39,9 +40,55 @@ function LegacyDossierRedirect() {
   return <Navigate to={`/biblioteca/${encodeURIComponent(clientId ?? '')}`} replace />;
 }
 
+const SETTINGS_SECTIONS = [
+  {
+    path: 'profil',
+    icon: 'user',
+    tab: t.settings.profileTab,
+    row: t.settings.profileRow,
+    hint: t.settings.profileRowHint,
+    title: t.settings.profileTitle,
+    description: t.settings.autosave,
+  },
+  {
+    path: 'securitate',
+    icon: 'shield',
+    tab: t.settings.securityTab,
+    row: t.settings.securityRow,
+    hint: t.settings.securityRowHint,
+    title: t.settings.securityTitle,
+    description: t.settings.securityDescription,
+  },
+  {
+    path: 'backup',
+    icon: 'download',
+    tab: t.settings.backupTab,
+    row: t.settings.backupRow,
+    hint: t.settings.backupRowHint,
+    title: t.settings.backupTitle,
+    description: t.settings.backupDescription,
+  },
+] as const satisfies readonly {
+  path: string;
+  icon: IconName;
+  tab: string;
+  row: string;
+  hint: string;
+  title: string;
+  description: string;
+}[];
+
+function useSettingsSection() {
+  const pathname = useLocation().pathname;
+  return (
+    SETTINGS_SECTIONS.find((section) => pathname.startsWith('/setari/' + section.path)) ??
+    SETTINGS_SECTIONS[0]
+  );
+}
+
 function SettingsLayout() {
   const desktop = useMediaQuery('(min-width: 1024px)');
-  const security = useLocation().pathname.startsWith('/setari/securitate');
+  const security = useSettingsSection().path === 'securitate';
   return (
     <WorkspaceShell>
       {desktop ? (
@@ -49,22 +96,16 @@ function SettingsLayout() {
           <aside className="settings-master">
             <h1>{t.settings.title}</h1>
             <nav aria-label={t.settings.title} className="settings-sections">
-              <NavLink to="/setari/profil" className="settings-row">
-                <Icon name="user" />
-                <span>
-                  <strong>{t.settings.profileRow}</strong>
-                  <small>{t.settings.profileRowHint}</small>
-                </span>
-                <Icon name="chevronRight" className="dc-icon-sm" />
-              </NavLink>
-              <NavLink to="/setari/securitate" className="settings-row">
-                <Icon name="shield" />
-                <span>
-                  <strong>{t.settings.securityRow}</strong>
-                  <small>{t.settings.securityRowHint}</small>
-                </span>
-                <Icon name="chevronRight" className="dc-icon-sm" />
-              </NavLink>
+              {SETTINGS_SECTIONS.map((section) => (
+                <NavLink key={section.path} to={'/setari/' + section.path} className="settings-row">
+                  <Icon name={section.icon} />
+                  <span>
+                    <strong>{section.row}</strong>
+                    <small>{section.hint}</small>
+                  </span>
+                  <Icon name="chevronRight" className="dc-icon-sm" />
+                </NavLink>
+              ))}
             </nav>
             <SecurityStatus />
           </aside>
@@ -79,14 +120,12 @@ function SettingsLayout() {
         <section className="settings">
           <h1>{t.settings.title}</h1>
           <nav aria-label={t.settings.title} className="dc-tabs-nav">
-            <NavLink to="/setari/profil" className="dc-tab-link">
-              <Icon name="user" />
-              {t.settings.profileTab}
-            </NavLink>
-            <NavLink to="/setari/securitate" className="dc-tab-link">
-              <Icon name="shield" />
-              {t.settings.securityTab}
-            </NavLink>
+            {SETTINGS_SECTIONS.map((section) => (
+              <NavLink key={section.path} to={'/setari/' + section.path} className="dc-tab-link">
+                <Icon name={section.icon} />
+                {section.tab}
+              </NavLink>
+            ))}
           </nav>
           <SettingsTopbar />
           {security && <SecurityStatus />}
@@ -99,12 +138,12 @@ function SettingsLayout() {
   );
 }
 function SettingsTopbar() {
-  const security = useLocation().pathname.startsWith('/setari/securitate');
+  const section = useSettingsSection();
   return (
     <header className="settings-topbar">
       <div>
-        <h2>{security ? t.settings.securityTitle : t.settings.profileTitle}</h2>
-        <p className="muted">{security ? t.settings.securityDescription : t.settings.autosave}</p>
+        <h2>{section.title}</h2>
+        <p className="muted">{section.description}</p>
       </div>
       <SaveBadge />
     </header>
@@ -172,6 +211,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <Navigate to="/setari/profil" replace /> },
           { path: 'profil', element: <ProfileScreen /> },
           { path: 'securitate', element: <SecurityScreen /> },
+          { path: 'backup', element: <BackupScreen /> },
         ],
       },
       { path: '*', element: <Navigate to="/biblioteca" replace /> },

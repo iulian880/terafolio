@@ -1,6 +1,44 @@
 import type { AuditEventType, ErrorCode } from '@dc/shared';
 
 export const t = {
+  backup: {
+    exportTitle: 'Exportă backup',
+    exportDescription:
+      'Fișierul conține toate dosarele, protocoalele, programările, plățile, scalele, documentele și logoul. Este criptat pe acest dispozitiv cu parola de backup.',
+    noBackupYet: 'Niciun backup încă pe acest dispozitiv.',
+    lastBackup: (when: string) => 'Ultimul backup: ' + when,
+    passwordWarning:
+      'Fără parola de backup, fișierul nu poate fi deschis. Nu o putem recupera și nu este parola contului.',
+    passwordLabel: 'Parola de backup',
+    passwordRepeatLabel: 'Confirmă parola de backup',
+    passwordHint: (n: number) => n + ' caractere introduse · minimum 10',
+    exportAction: 'Exportă backup',
+    exported: 'Backup salvat.',
+    documentUnavailable:
+      'Un document nu a putut fi descărcat. Conectează-te la internet și încearcă din nou; nu s-a salvat niciun fișier.',
+    progress: (done: number, total: number) => 'Se pregătește backup-ul: ' + done + ' din ' + total,
+    importTitle: 'Importă backup',
+    importDescription: 'Alege un fișier de backup Dosare clienți și parola cu care a fost creat.',
+    chooseFile: 'Alege fișierul de backup',
+    noFile: 'Niciun fișier ales.',
+    importPasswordLabel: 'Parola backup-ului',
+    modeLabel: 'Ce se întâmplă cu datele de acum',
+    modeMerge: 'Adaugă doar ce lipsește',
+    modeReplace: 'Înlocuiește tot',
+    importAction: 'Importă backup',
+    replaceTitle: 'Înlocuiești toate datele?',
+    replaceDescription:
+      'Dosarele și documentele care nu sunt în backup vor fi șterse de pe toate dispozitivele. Acțiunea nu poate fi anulată.',
+    replaceConfirm: 'Înlocuiește tot',
+    imported: (records: number, documents: number) =>
+      'Backup importat: ' + records + ' înregistrări și ' + documents + ' documente.',
+    wrongPassword: 'Parolă de backup greșită sau fișier deteriorat.',
+    invalidFile: 'Fișierul nu este un backup Dosare clienți.',
+    bannerStale: 'Ultimul backup e mai vechi de 30 de zile.',
+    bannerNever: 'Nu ai încă niciun backup al dosarelor.',
+    bannerAction: 'Fă un backup',
+    bannerSnooze: 'Amână',
+  },
   security: {
     wrongCode: 'Cod de recuperare greșit.',
     recoverHint:
@@ -311,6 +349,12 @@ export const t = {
     securityRow: 'Securitate, 2FA și PIN',
     securityRowHint: 'Parolă, PIN, autentificare în doi pași și kit de recuperare',
     autosave: 'Se salvează automat și se sincronizează criptat între dispozitivele tale.',
+    backupTab: 'Backup',
+    backupRow: 'Backup criptat',
+    backupRowHint: 'Export și import într-un fișier protejat cu parolă',
+    backupTitle: 'Backup criptat',
+    backupDescription:
+      'Un fișier cu toate dosarele și documentele, deschis doar cu parola de backup.',
     statusTitle: 'Stare securitate cont',
     statusTotp: 'Autentificare în doi pași',
     statusRecovery: 'Cod de recuperare',

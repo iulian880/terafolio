@@ -840,3 +840,18 @@
 .dc-account-item .ledger-text strong {
   overflow-wrap: anywhere;
 }
+
+/* Settings: encrypted backup */
+.dc-backup h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.dc-backup-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.dc-backup-file .muted {
+  overflow-wrap: anywhere;
+}
