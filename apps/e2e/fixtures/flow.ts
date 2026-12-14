@@ -24,6 +24,11 @@ export async function pin(page: Page) {
   await field(page, 'PIN de deblocare').fill('124678');
   await field(page, 'Confirmă PIN-ul').fill('124678');
   await submit(page);
+  await expect(page).toHaveURL(/biblioteca$/);
+  await expect(button(page, '+ Client nou')).toBeVisible();
+}
+export async function profile(page: Page) {
+  await page.getByRole('link', { name: 'Setări', exact: true }).click();
   await expect(page).toHaveURL(/setari\/profil$/);
   await expect(field(page, 'Nume psihoterapeut')).toBeVisible();
 }
@@ -82,4 +87,19 @@ export async function requestRecovery(page: Page, email: string) {
   await field(page, 'Adresă de email').fill(email);
   await button(page, 'Trimite cod pe email').click();
   await digits(page, codeFrom((await readMail('recovery_code', email, since)).text, 8), 0);
+}
+
+export async function createClient(page: Page, code: string) {
+  await button(page, '+ Client nou').click();
+  await field(page, 'Cod client').fill(code);
+  await button(page, 'Creează dosarul').click();
+  await expect(page.getByRole('heading', { name: new RegExp('Dosar .*' + code) })).toBeVisible();
+}
+export const q1 = (page: Page) => field(page, '1. Cum este clientul astăzi?');
+export const protocolNumber = (page: Page) => page.locator('.dc-accpi-number strong');
+
+export async function openProtocol(page: Page, number: string) {
+  await page.getByRole('tab', { name: /Ședințe/ }).click();
+  await page.getByRole('link', { name: new RegExp('Protocol ' + number) }).click();
+  await expect(protocolNumber(page)).toHaveText(number);
 }

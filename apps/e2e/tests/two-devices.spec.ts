@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
-import { digits, field, login, onboard, pin, submit, synced } from '../fixtures/flow';
+import { profile, digits, field, login, onboard, pin, submit, synced } from '../fixtures/flow';
 import { totpFresh } from '../fixtures/totp';
 
 const settled = (page: Page) =>
@@ -15,6 +15,7 @@ test('two devices merge field edits and the last writer wins on the same field',
 }) => {
   test.setTimeout(150000);
   const account = await onboard(a);
+  await profile(a);
   const deviceB = await browser.newContext({
     baseURL: 'http://localhost:8787',
     viewport: a.viewportSize(),
@@ -27,6 +28,7 @@ test('two devices merge field edits and the last writer wins on the same field',
     await digits(b, await totpFresh(account.totpSecret));
     await submit(b);
     await pin(b);
+    await profile(b);
 
     // Different fields edited concurrently, one device offline: both edits survive.
     await a.context().setOffline(true);

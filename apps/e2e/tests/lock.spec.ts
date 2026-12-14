@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/csp';
-import { button, field, onboard, pin, submit, synced } from '../fixtures/flow';
+import { profile, button, field, onboard, pin, submit, synced } from '../fixtures/flow';
 
 test('auto-locks after inactivity, throttles wrong PINs and falls back to the password', async ({
   page,
@@ -7,6 +7,7 @@ test('auto-locks after inactivity, throttles wrong PINs and falls back to the pa
   test.setTimeout(120000);
   await page.clock.install();
   const account = await onboard(page);
+  await profile(page);
   await field(page, 'Nume psihoterapeut').fill('Ioana Pop');
   await page.getByRole('radio', { name: '1 minut' }).check();
   await synced(page);
@@ -42,5 +43,6 @@ test('auto-locks after inactivity, throttles wrong PINs and falls back to the pa
   await expect(page.getByLabel('Cod 2FA (6 cifre)')).toHaveCount(0);
   // Ten wrong PINs delete the PIN on this device, so a new one is required after the password.
   await pin(page);
+  await profile(page);
   await expect(field(page, 'Nume psihoterapeut')).toHaveValue('Ioana Pop');
 });

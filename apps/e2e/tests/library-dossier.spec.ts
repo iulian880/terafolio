@@ -1,0 +1,51 @@
+import { test, expect } from '../fixtures/csp';
+import { button, createClient, field, onboard, submit, synced } from '../fixtures/flow';
+
+test('library views, status and pin, persisted dossier and confirmed deletion', async ({
+  page,
+}) => {
+  await onboard(page);
+  const back = page.getByRole('link', { name: 'Bibliotecă', exact: true });
+  await createClient(page, 'MN21');
+  await back.click();
+  await createClient(page, 'XZ63');
+  await field(page, 'Status').selectOption('pauza');
+  await field(page, 'Observații generale').fill('Reper clinic individual');
+  const plan = page.getByRole('tab', { name: 'Plan terapeutic' });
+  await plan.click();
+  await field(page, 'Obiective').fill('Exercițiu de respirație');
+  await synced(page);
+  await back.click();
+  await button(page, 'Mod Raft').click();
+  await expect(page.getByTestId('binder-shelf').getByRole('link')).toHaveCount(2);
+  await button(page, 'Mod Listă').click();
+  const codes = page.getByRole('table').getByRole('link');
+  await expect(codes).toHaveText(['MN21', 'XZ63']);
+  await field(page, 'Caută dosare').fill('mn2');
+  await expect(codes).toHaveText(['MN21']);
+  await button(page, 'Șterge căutarea').click();
+  await button(page, 'În pauză').click();
+  await expect(codes).toHaveText(['XZ63']);
+  await button(page, 'Toate').click();
+  await button(page, 'Marchează dosarul XZ63').click();
+  await expect(codes).toHaveText(['XZ63', 'MN21']);
+  await synced(page);
+  await page.reload();
+  await field(page, 'PIN de deblocare').fill('124678');
+  await submit(page);
+  await expect(button(page, 'Scoate marcajul XZ63')).toHaveAttribute('aria-pressed', 'true');
+  await codes.first().click();
+  await expect(field(page, 'Observații generale')).toHaveValue('Reper clinic individual');
+  await plan.click();
+  await expect(field(page, 'Obiective')).toHaveValue('Exercițiu de respirație');
+  await button(page, 'Șterge dosarul').click();
+  const confirm = button(page, 'Șterge definitiv');
+  await expect(confirm).toBeDisabled();
+  const code = field(page, 'Tastează codul XZ63 pentru a confirma');
+  await code.fill('MN21');
+  await expect(confirm).toBeDisabled();
+  await code.fill('XZ63');
+  await confirm.click();
+  await expect(page).toHaveURL(/biblioteca$/);
+  await expect(codes).toHaveText(['MN21']);
+});

@@ -7,6 +7,7 @@ import {
   kit,
   login,
   logout,
+  profile,
   onboard,
   pin,
   requestRecovery,
@@ -21,6 +22,7 @@ test('recovers the account with email code, recovery code and TOTP without losin
 }) => {
   test.setTimeout(120000);
   const account = await onboard(page);
+  await profile(page);
   await field(page, 'Nume psihoterapeut').fill('Ioana Pop');
   await synced(page);
   await logout(page);
@@ -41,6 +43,7 @@ test('recovers the account with email code, recovery code and TOTP without losin
   );
   await kit(page);
   await pin(page);
+  await profile(page);
   await expect(field(page, 'Nume psihoterapeut')).toHaveValue('Ioana Pop');
 
   await logout(page);
