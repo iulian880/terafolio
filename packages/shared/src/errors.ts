@@ -19,6 +19,9 @@ export const ERROR_CODES = [
   'email_unverified',
   'invalid_iv',
   'not_found',
+  'cannot_revoke_current',
+  'invalid_confirmation',
+  'account_deleted',
   'internal',
 ] as const;
 

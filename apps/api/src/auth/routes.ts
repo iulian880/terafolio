@@ -1,24 +1,17 @@
 import { Hono } from 'hono';
 import type { AppDeps } from '../app.js';
+import { registerSessionRoutes } from '../account/routes.js';
 import { handleRegenerateBackupCodes } from './backup-codes.js';
 import { handleDeviceResetComplete, handleDeviceResetRequest } from './device-reset.js';
 import { handleLogin } from './login.js';
 import { handleLogout, handleMe } from './me.js';
 import { handlePasswordChange } from './password-change.js';
 import { handlePrelogin } from './prelogin.js';
-import {
-  handleRecoveryComplete,
-  handleRecoveryRequest,
-  handleRecoveryStart,
-} from './recovery.js';
+import { handleRecoveryComplete, handleRecoveryRequest, handleRecoveryStart } from './recovery.js';
 import { handleRegister } from './register.js';
 import { type AppEnv, requireSession } from './session.js';
 import { handleTotpConfirm, handleTotpSetup } from './totp.js';
-import {
-  handleTotpLostCancel,
-  handleTotpLostConfirm,
-  handleTotpLostRequest,
-} from './totp-lost.js';
+import { handleTotpLostCancel, handleTotpLostConfirm, handleTotpLostRequest } from './totp-lost.js';
 import { handleUnlock } from './unlock.js';
 import { handleVerifyEmail, handleVerifyEmailResend } from './verify-email.js';
 
@@ -60,6 +53,7 @@ export function createAuthRoutes(deps: AppDeps): Hono<AppEnv> {
     handleDeviceResetComplete(deps),
   );
   router.get('/me', requireSession(deps, 'any'), handleMe(deps));
+  registerSessionRoutes(router, deps);
   router.post('/logout', requireSession(deps, 'any'), handleLogout(deps));
 
   return router;

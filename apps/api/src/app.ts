@@ -3,6 +3,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ZodError } from 'zod';
 import { handleRecoveryRotate } from './auth/recovery-code.js';
 import { createAuthRoutes } from './auth/routes.js';
+import { registerAccountRoutes } from './account/routes.js';
 import { type AppEnv, requireSession } from './auth/session.js';
 import { createBlobRoutes } from './blobs/routes.js';
 import type { Clock } from './clock.js';
@@ -87,7 +88,12 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('/api/counters/*', limitContentLength(MAX_AUTH_BODY_BYTES));
 
   app.route('/api/auth', createAuthRoutes(resolvedDeps));
-  app.post('/api/recovery-code/rotate', requireSession(resolvedDeps, 'full'), handleRecoveryRotate(resolvedDeps));
+  app.post(
+    '/api/recovery-code/rotate',
+    requireSession(resolvedDeps, 'full'),
+    handleRecoveryRotate(resolvedDeps),
+  );
+  registerAccountRoutes(app, resolvedDeps);
   app.route('/api/sync', createSyncRoutes(resolvedDeps));
   app.route('/api/counters', createCounterRoutes(resolvedDeps));
   app.route(
