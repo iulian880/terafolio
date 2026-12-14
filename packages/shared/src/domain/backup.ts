@@ -1,0 +1,48 @@
+import { z } from 'zod';
+import { KdfParamsSchema } from '../crypto-constants.js';
+import { B64u16, B64uIv, B64uNonEmpty } from '../envelope.js';
+import { DocumentMimeSchema } from './document.js';
+import { createRecordPayloadSchema } from './record.js';
+
+export const BACKUP_FORMAT = 'dosare-clienti-backup';
+export const BACKUP_VERSION = 1;
+/** Additional authenticated data that binds the ciphertext to this format and version. */
+export const BACKUP_AAD = 'dosare-clienti-backup/v1';
+export const BACKUP_STALE_DAYS = 30;
+
+/** The file on disk: only KDF parameters, salt, IV and ciphertext — never plaintext. */
+export const BackupFileSchema = z.object({
+  format: z.literal(BACKUP_FORMAT),
+  v: z.literal(BACKUP_VERSION),
+  kdf: KdfParamsSchema,
+  salt: B64u16,
+  iv: B64uIv,
+  ct: B64uNonEmpty,
+});
+export type BackupFile = z.infer<typeof BackupFileSchema>;
+
+export const BackupBlobSchema = z.object({
+  id: z.string().uuid(),
+  mime: DocumentMimeSchema,
+  data: B64uNonEmpty,
+});
+export type BackupBlob = z.infer<typeof BackupBlobSchema>;
+
+/** The decrypted content of a backup file. */
+export const BackupPayloadSchema = z.object({
+  exportedAt: z.string().datetime(),
+  records: z.array(createRecordPayloadSchema(z.unknown())),
+  blobs: z.array(BackupBlobSchema),
+});
+export type BackupPayload = z.infer<typeof BackupPayloadSchema>;
+
+const SEDILLA_AND_COMMA_S = /[șşȘŞ]/g;
+
+/** True for „ȘTERG”, also typed without diacritics and in any letter case. */
+export function isDeleteConfirmation(input: string): boolean {
+  const folded = input
+    .trim()
+    .normalize('NFC')
+    .replace(SEDILLA_AND_COMMA_S, (ch) => (ch === 'ș' || ch === 'ş' ? 's' : 'S'));
+  return folded.toUpperCase() === 'STERG';
+}

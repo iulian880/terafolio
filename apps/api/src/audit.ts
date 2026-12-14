@@ -1,21 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import type { AuditEventType } from '@dc/shared';
 import { type Db, withUser } from './db/client.js';
 import { auditEvents } from './db/schema.js';
 import { ipTrunc } from './security/server-crypto.js';
 
-export type AuditType =
-  | 'login'
-  | 'login_esuat'
-  | 'parola_schimbata'
-  | 'recuperare'
-  | '2fa_configurat'
-  | 'coduri_rezerva_regenerate'
-  | '2fa_pierdut_cerere'
-  | '2fa_pierdut_anulat'
-  | '2fa_resetat'
-  | 'cod_recuperare_regenerat'
-  | 'resetare_dispozitiv'
-  | 'sesiune_revocata';
+export type AuditType = AuditEventType;
 
 export type AuditMeta = {
   ip: string;
