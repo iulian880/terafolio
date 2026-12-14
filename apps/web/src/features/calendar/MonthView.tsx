@@ -72,15 +72,17 @@ export function MonthView({
                 data-today={isToday ? 'true' : undefined}
                 data-selected={isSelected ? 'true' : undefined}
                 aria-pressed={isSelected}
-                aria-label={ariaLabel}
                 onClick={() => onSelectDate(dayIso)}
               >
-                <span className="dc-month-day-num">{cellDay}</span>
+                <span className="dc-month-day-num" aria-hidden="true">
+                  {cellDay}
+                </span>
                 {count > 0 ? (
                   <span className="dc-month-count" aria-hidden="true">
                     {count}
                   </span>
                 ) : null}
+                <span className="sr-only">{ariaLabel}</span>
               </button>
             );
           })}

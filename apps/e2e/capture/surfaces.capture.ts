@@ -305,3 +305,88 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
     }
   }
 });
+
+test('capture every Phase 3 surface', async ({ page }, info) => {
+  const { shot, audit, dir } = reviewer(page, info, 'phase3-');
+  await onboard(page);
+
+  await button(page, '+ Client nou').click();
+  await field(page, 'Cod client').fill('CL31');
+  await field(page, 'Tarif / ședință (RON)').fill('250');
+  await button(page, 'Creează dosarul').click();
+  await expect(page.getByRole('heading', { name: /Dosar .*#001 · CL31/ })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Calendar', exact: true }).click();
+  await expect(page).toHaveURL(/calendar$/);
+
+  await button(page, '+ Programare').first().click();
+  await field(page, 'Client').selectOption({ label: '#001 · CL31' });
+  await field(page, 'Ora de început').fill('10:00');
+  await field(page, 'Recurență').selectOption('weekly');
+  await field(page, 'Notițe programare').fill('Ședință săptămânală de monitorizare.');
+  await button(page, 'Salvează').click();
+
+  const todaySection = page.locator('.dc-agenda-day[data-today="true"]');
+  await expect(todaySection).toContainText('· Azi');
+  await expect(todaySection).toContainText('#001 · CL31');
+  await shot('calendar-agenda');
+
+  await button(page, 'Săptămână').click();
+  await expect(button(page, 'Săptămână')).toHaveAttribute('aria-pressed', 'true');
+  await shot('calendar-week');
+
+  await button(page, 'Lună').click();
+  await expect(button(page, 'Lună')).toHaveAttribute('aria-pressed', 'true');
+  await shot('calendar-month');
+
+  await button(page, 'Agendă').click();
+  await expect(todaySection.locator('.dc-appt-card').first()).toBeVisible();
+  await todaySection.locator('.dc-appt-card').first().click();
+  await expect(page.getByRole('radio', { name: 'Doar această ocurență' })).toBeVisible();
+  await shot('appointment-sheet');
+  await page.keyboard.press('Escape');
+
+  await button(page, 'Exportă .ics').click();
+  await expect(page.getByRole('dialog')).toContainText('Fișierul .ics nu este criptat');
+  await shot('ics-export');
+  await page.keyboard.press('Escape');
+
+  await todaySection.locator('.dc-appt-card').first().click();
+  await button(page, 'Marchează efectuată și deschide protocolul').click();
+  await expect(page.locator('.dc-accpi-number strong')).toHaveText('0001');
+  await q1(page).fill('Clientul descrie o săptămână echilibrată.');
+  await button(page, 'Plătită').click();
+  await field(page, 'Metodă plată').selectOption('card');
+  await synced(page);
+  await page.locator('.dc-protocol-payment').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await shot('protocol-payment');
+
+  await button(page, 'Finalizează și deschide ședința următoare').click();
+  await expect(page.locator('.dc-accpi-number strong')).toHaveText('0002');
+  await q1(page).fill('Observații pentru ședința curentă.');
+  await button(page, 'Salvează și închide').click();
+  await expect(page.getByRole('tab', { name: /Programări/ })).toBeVisible();
+
+  await page.getByRole('tab', { name: /Programări/ }).click();
+  await expect(page.locator('.dc-dossier-appt-card').first()).toBeVisible();
+  await shot('dossier-appointments');
+
+  await page.getByRole('link', { name: 'Financiar', exact: true }).click();
+  await expect(page).toHaveURL(/financiar$/);
+  await expect(page.locator('[data-kpi="paid"]')).toContainText('250 RON');
+  await expect(page.locator('[data-kpi="unpaid"]')).toContainText('250 RON');
+  await shot('financial');
+
+  if (process.env.DC_AUDIT) {
+    writeFileSync(
+      dir + '../audit-phase3-' + info.project.name + '.json',
+      JSON.stringify(audit, null, 1),
+    );
+    for (const state of audit) {
+      expect.soft(state.violations, String(state.state)).toEqual([]);
+      expect.soft(state.overflow, String(state.state)).toBe(false);
+      if (info.project.use.isMobile)
+        expect.soft(state.smallTargets, String(state.state)).toEqual([]);
+    }
+  }
+});

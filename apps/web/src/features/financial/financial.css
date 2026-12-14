@@ -244,6 +244,9 @@
 }
 
 .dc-financial-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
   color: var(--color-ink);
   font-weight: 600;
   text-decoration: underline;
@@ -398,6 +401,11 @@
 
   .dc-financial-cell-actions::before {
     display: none;
+  }
+
+  .dc-financial-link {
+    min-height: 44px;
+    padding-block: 0.25rem;
   }
 
   .dc-financial-row-controls {

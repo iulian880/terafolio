@@ -150,7 +150,7 @@
 .dc-payment-badge[data-payment-status='platita'] {
   background: var(--color-primary-soft);
   border-color: var(--color-primary);
-  color: var(--color-primary);
+  color: var(--color-ink);
 }
 .dc-payment-badge[data-payment-status='neplatita'] {
   background: var(--color-warning-soft);

@@ -244,7 +244,7 @@ Confidential psychotherapy records are treated as bound linen dossiers on a quie
 
 The system refuses sterile clinical-blue SaaS dashboards and pastel wellness templates. It is an Operate-mode tool used between 50-minute sessions, so it stays calm: flat paper with hairline linen borders, serif headings that read like dossier labels, and mono tabular figures wherever a number has to be read exactly (codes, PINs, fees). Security is shown as quiet, factual state (the save badge, the security status list, the ledger of actions), never as alarm.
 
-Phase 2 adds the library, client dossier, ACCPI session protocol and command palette to the account, lock, recovery and settings screens. The calendar remains planned.
+Phase 2 adds the library, client dossier, ACCPI session protocol and command palette to the account, lock, recovery and settings screens. Phase 3 adds the recurring calendar (Agendă, Săptămână, Lună), appointment sheet, anonymized `.ics` export, dossier `Programări` tab, protocol payment bar and monthly financial summary with accounting `.csv` export.
 
 **Key Characteristics:**
 - Forest bookcloth chrome, paper work surfaces, one brass trim line.
@@ -381,7 +381,16 @@ Custom dialogs only. Desktop dialogs are paper, 14px radius, lg shadow and 30rem
 Each linked binder sits on a brass shelf. Its raised tab and written status share the fixed status palette. A blue ribbon identifies pinned dossiers. The label pairs a large mono code with its smaller dossier number. List mode keeps the same ordering and exposes the pin button. At 1024px and up the library and dossier scroll independently.
 
 ### Dossier tabs
-Three equal-width tabs allow wrapped labels and keep a 44px minimum height. A brass outline and tint mark the active panel. The header groups save status with the session count. New session is the forward action. The delete control uses a danger outline until the code confirmation dialog.
+Four tabs (`Date generale`, `Ședințe`, `Programări`, `Plan terapeutic`) lay out in a 2×2 grid on narrow screens and four equal columns from 560px up, keeping a 44px minimum height. A brass outline and tint mark the active panel. The header groups save status with the session count. New session is the forward action. `Ședințe` displays each protocol's payment pill (`Plătită`, `Neplătită`, `Pro bono`); `Programări` lists upcoming and past occurrences with one-tap protocol navigation. The delete dialog offers a pre-deletion financial `.csv` export before code confirmation.
+
+### Calendar (Agendă, Săptămână, Lună)
+A three-way segmented switcher toggles between `Agendă` (5-day stream with an explicit `· Azi` brass pill on today's header), `Săptămână` (7-column desktop grid, stacked day cards on mobile) and `Lună` (7-column date grid with a day-detail panel). Outside-month cells use `paper-alt` with muted ink rather than reduced opacity so contrast stays AA in both themes. Appointment status pills pair semantic borders and soft tints with `--color-ink` on pine-soft (`Efectuată`) for AA contrast in light and dark modes.
+
+### Appointment sheet and `.ics` export
+Creating or editing an appointment opens a Dialog on desktop or bottom Sheet on mobile. Recurring occurrences present a two-option scope switcher (`Doar această ocurență` / `Toată seria`) and a quick action (`Marchează efectuată și deschide protocolul`) that links directly to the ACCPI protocol. The `.ics` export dialog leads with a warning banner stating that exported `.ics` files are unencrypted and anonymized (`Ședință #NNN`, no client codes or notes).
+
+### Protocol payment bar and Financial summary
+Below the ACCPI sheet metadata sits a compact payment bar (`Plătită` / `Neplătită` / `Pro bono`, amount in mono tabular figures, payment method) that hides in Focus mode and saves without creating a clinical revision. The `/financiar` screen presents four KPI cards (`Încasat`, `Restanțe` highlighted in brass-soft when non-zero, `Total ședințe`, `Defalcare metode`), status filter chips, a hairline-bordered ledger table (collapsing to stacked cards on mobile with 44px link targets), inline quick-pay controls and UTF-8 BOM `.csv` export for the selected month or full history.
 
 ### ACCPI sheet
 The sheet stays light in either theme. Navy headings, a wine protocol number and five fixed question colors follow the printed form. Each answer grows with a hidden text mirror. At 390px, metadata fits two columns with 44px date and therapist inputs. Focus mode removes workspace navigation. Provisional numbers block PDF and printing.

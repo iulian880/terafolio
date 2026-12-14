@@ -521,9 +521,9 @@
       "name": "Dossier Tabs",
       "kind": "nav",
       "refersTo": "tabs-list",
-      "description": "Three equal tabs with a brass selection. The header above reserves solid danger fill for final confirmation.",
-      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Dosar\"><button role=\"tab\" aria-selected=\"true\">Date generale</button><button role=\"tab\" aria-selected=\"false\">Ședințe</button><button role=\"tab\" aria-selected=\"false\">Plan terapeutic</button></div>",
-      "css": ".ds-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem}.ds-tabs button{min-height:44px;background:transparent;color:inherit;border:1px solid transparent;border-radius:6px}.ds-tabs [aria-selected=true]{background:#f5ebd9;color:#1a1d1b;border-color:#9a6b2f}"
+      "description": "Four tabs (2x2 on narrow mobile, 4 columns at 560px+) with a brass selection. Includes payment badges in Ședințe and occurrences in Programări.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Dosar\"><button role=\"tab\" aria-selected=\"true\">Date generale</button><button role=\"tab\" aria-selected=\"false\">Ședințe</button><button role=\"tab\" aria-selected=\"false\">Programări</button><button role=\"tab\" aria-selected=\"false\">Plan terapeutic</button></div>",
+      "css": ".ds-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem}.ds-tabs button{min-height:44px;background:transparent;color:inherit;border:1px solid transparent;border-radius:6px}.ds-tabs [aria-selected=true]{background:#f5ebd9;color:#1a1d1b;border-color:#9a6b2f}"
     },
     {
       "name": "ACCPI Sheet",
@@ -537,14 +537,30 @@
       "name": "Command Palette",
       "kind": "input",
       "refersTo": "command-results",
-      "description": "Ctrl/Cmd+K opens local search. Move with arrows, select with Enter and close with Escape.",
+      "description": "Ctrl/Cmd+K opens local search over actions, dossiers, protocols and appointments. Move with arrows, select with Enter and close with Escape.",
       "html": "<div class=\"ds-search\"><input type=\"search\" aria-label=\"Căutare rapidă\" placeholder=\"Căutare rapidă\"><ul aria-label=\"Rezultate\" role=\"listbox\"><li role=\"option\" aria-selected=\"true\">#001 · MN21</li><li role=\"option\" aria-selected=\"false\">Protocol 0001</li></ul></div>",
       "css": ".ds-search ul{padding:0;list-style:none}.ds-search input,.ds-search li{display:grid;align-items:center;min-height:44px;padding-inline:.625rem;border-radius:6px}.ds-search [aria-selected=true]{background:#f5ebd9;color:#1a1d1b;box-shadow:inset 0 0 0 1px #9a6b2f}"
+    },
+    {
+      "name": "Calendar Switcher & Day Card",
+      "kind": "custom",
+      "refersTo": "calendar-agenda",
+      "description": "Agendă, Săptămână and Lună views with brass-highlighted · Azi marker and AA-contrast appointment status pills.",
+      "html": "<section class=\"ds-cal-day\"><header>Luni, 14 decembrie 2026 <span class=\"ds-today\">· Azi</span></header><div class=\"ds-appt\"><span>10:00–10:50</span><strong>#001 · CL31</strong><span class=\"ds-status\">Efectuată</span></div></section>",
+      "css": ".ds-cal-day{border:1px solid #9a6b2f;border-radius:10px;background:#fff;overflow:hidden;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-cal-day header{display:flex;align-items:center;gap:.5rem;padding:.6rem 1rem;background:#f5ebd9;border-bottom:1px solid #9a6b2f;font:600 1rem/1.3 Literata,serif}.ds-today{padding:.15rem .5rem;border-radius:999px;border:1px solid #9a6b2f;font:600 .8rem \"Source Sans 3\",sans-serif;color:#8a5610}.ds-appt{display:grid;grid-template-columns:auto 1fr auto;gap:.75rem;align-items:center;padding:.75rem 1rem}.ds-appt span:first-child,.ds-appt strong{font-family:\"Source Code Pro\",monospace;font-variant-numeric:tabular-nums}.ds-status{padding:.2rem .55rem;border-radius:999px;border:1px solid #1f7a5a;background:#e6f3ee;color:#1a1d1b;font:600 .78rem \"Source Sans 3\",sans-serif}"
+    },
+    {
+      "name": "Financial KPI Card",
+      "kind": "card",
+      "refersTo": "financial-kpi",
+      "description": "Monthly financial summary KPI with mono tabular figures; unpaid balance highlights in brass-soft.",
+      "html": "<article class=\"ds-kpi\"><span class=\"ds-kpi-label\">Încasat</span><strong class=\"ds-kpi-val\">250 RON</strong><small>1 ședință</small></article>",
+      "css": ".ds-kpi{display:flex;flex-direction:column;gap:.3rem;padding:1rem 1.1rem;background:#fff;border:1px solid #c8beaa;border-radius:14px;box-shadow:0 1px 2px rgba(26,29,27,.06);font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-kpi-label{font-size:.875rem;font-weight:600;color:#5d5b54}.ds-kpi-val{font:600 1.35rem/1.2 \"Source Code Pro\",monospace;font-variant-numeric:tabular-nums;color:#1a1d1b}.ds-kpi small{font-size:.86rem;color:#5d5b54}"
     }
   ],
   "narrative": {
     "northStar": "Atelier Pânză de Carte & Alamă",
-    "overview": "Confidential psychotherapy records are treated as bound linen dossiers on a quiet studio shelf. The chrome is deep forest-green bookcloth: the desktop navigation rail, the mobile header and the cover half of the entry screens. The work happens on paper: white sheets in light mode, warm anthracite sheets in dark mode, set on an alabaster or charcoal canvas. A single burnished brass line is the trim that binds the two. It edges the rail and the mobile header, crowns the lock card, marks the selected row and underlines every text link. Pine green is reserved for the one action that moves the therapist forward.\n\nThe system refuses sterile clinical-blue SaaS dashboards and pastel wellness templates. It is an Operate-mode tool used between 50-minute sessions, so it stays calm: flat paper with hairline linen borders, serif headings that read like dossier labels, and mono tabular figures wherever a number has to be read exactly (codes, PINs, fees). Security is shown as quiet, factual state (the save badge, the security status list, the ledger of actions), never as alarm.\n\nPhase 2 adds the library, client dossier, ACCPI session protocol and command palette to the account, lock, recovery and settings screens. The calendar remains planned.",
+    "overview": "Confidential psychotherapy records are treated as bound linen dossiers on a quiet studio shelf. The chrome is deep forest-green bookcloth: the desktop navigation rail, the mobile header and the cover half of the entry screens. The work happens on paper: white sheets in light mode, warm anthracite sheets in dark mode, set on an alabaster or charcoal canvas. A single burnished brass line is the trim that binds the two. It edges the rail and the mobile header, crowns the lock card, marks the selected row and underlines every text link. Pine green is reserved for the one action that moves the therapist forward.\n\nThe system refuses sterile clinical-blue SaaS dashboards and pastel wellness templates. It is an Operate-mode tool used between 50-minute sessions, so it stays calm: flat paper with hairline linen borders, serif headings that read like dossier labels, and mono tabular figures wherever a number has to be read exactly (codes, PINs, fees). Security is shown as quiet, factual state (the save badge, the security status list, the ledger of actions), never as alarm.\n\nPhase 2 adds the library, client dossier, ACCPI session protocol and command palette to the account, lock, recovery and settings screens. Phase 3 adds the recurring calendar (Agendă, Săptămână, Lună), appointment sheet, anonymized .ics export, dossier Programări tab, protocol payment bar and monthly financial summary with accounting .csv export.",
     "keyCharacteristics": [
       "Forest bookcloth chrome, paper work surfaces, one brass trim line.",
       "Pine green for primary actions only. Brass for selection, focus, links and trim.",
