@@ -119,7 +119,7 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
       bytes = await downloadEncryptedBlob(id);
     } catch (err) {
       if (err instanceof Error && err.message === 'locked') throw err;
-      throw Error('backup_document_unavailable');
+      throw Error('backup_document_unavailable', { cause: err });
     }
     assertSameVault(epoch);
     blobs.push({ id, mime: info.mime, data: b64u.encode(bytes) });
@@ -165,8 +165,8 @@ export async function readBackup(file: Blob, password: string): Promise<BackupPa
     const key = await backupKey(password, b64u.decode(parsed.salt), parsed.kdf);
     plain = await open(key, { v: KEY_VERSION, iv: parsed.iv, ct: parsed.ct }, BACKUP_AAD);
   } catch (err) {
-    if (err instanceof DecryptError) throw Error('backup_wrong_password');
-    throw Error('backup_invalid');
+    if (err instanceof DecryptError) throw Error('backup_wrong_password', { cause: err });
+    throw Error('backup_invalid', { cause: err });
   }
 
   try {
