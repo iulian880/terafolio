@@ -325,6 +325,10 @@
   min-width: 0;
 }
 
+.dc-scale-form .dc-input {
+  min-height: 44px;
+}
+
 .dc-scale-form-meta {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -332,7 +336,11 @@
 }
 
 @media (min-width: 560px) {
-  .dc-scale-form-meta {
+  .dc-scale-form .dc-input {
+  min-height: 44px;
+}
+
+.dc-scale-form-meta {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

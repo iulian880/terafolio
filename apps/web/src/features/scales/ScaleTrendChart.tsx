@@ -164,7 +164,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
         <svg
           className="dc-chart-svg"
           viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-          role="img"
+          role="group"
           aria-label={chartLabel}
         >
           {cfg.yTicks.map((tick) => {
