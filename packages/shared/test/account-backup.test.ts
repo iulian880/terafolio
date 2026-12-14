@@ -42,7 +42,8 @@ describe('BackupFileSchema', () => {
     expect(BackupFileSchema.safeParse({ ...valid, v: 2 }).success).toBe(false);
     expect(BackupFileSchema.safeParse({ ...valid, format: 'altceva' }).success).toBe(false);
     expect(BackupFileSchema.safeParse({ ...valid, iv: bytes(11) }).success).toBe(false);
-    const { ct: _ct, ...missing } = valid;
+    const missing: Partial<typeof valid> = { ...valid };
+    delete missing.ct;
     expect(BackupFileSchema.safeParse(missing).success).toBe(false);
   });
 
