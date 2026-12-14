@@ -694,7 +694,17 @@ export const t = {
       pro_bono: 'Pro bono',
     },
     exportCsv: 'Exportă CSV contabilitate',
+    exportCsvMonth: 'Exportă CSV (luna selectată)',
+    exportCsvAll: 'Exportă tot (CSV)',
     exportCsvSuccess: 'Fișierul CSV financiar a fost descărcat.',
+    prevMonth: 'Luna anterioară',
+    nextMonth: 'Luna următoare',
+    filters: {
+      all: 'Toate',
+      neplatita: 'Neplătite',
+      platita: 'Plătite',
+      pro_bono: 'Pro bono',
+    },
     quickMark: {
       markPaid: 'Marchează plătită',
       markUnpaid: 'Marchează neplătită',
@@ -704,6 +714,7 @@ export const t = {
     columns: {
       date: 'Data',
       client: 'Client',
+      dossier: 'Dosar',
       protocol: 'Protocol',
       amount: 'Sumă',
       status: 'Status',

@@ -297,3 +297,68 @@ it.each([true, false])('guards PDF delivery after async work, lock=%s', async (l
       expect.any(Function),
     );
 });
+
+it('updates payment status, method and amount without inline styles', async () => {
+  const user = open();
+  const paymentBar = document.querySelector('.dc-protocol-payment');
+  expect(paymentBar).not.toBeNull();
+  expect(paymentBar).toHaveAttribute('data-payment-status', 'neplatita');
+
+  const statusGroup = screen.getByRole('group', { name: t.financial.fields.status });
+  await user.click(within(statusGroup).getByRole('button', { name: t.financial.status.platita }));
+  expect(session()?.data.paymentStatus).toBe('platita');
+  expect(session()?.data.paymentMethod).toBe('cash');
+
+  const methodSelect = screen.getByLabelText(t.financial.fields.method);
+  await user.selectOptions(methodSelect, 'card');
+  expect(session()?.data.paymentMethod).toBe('card');
+
+  const amountInput = screen.getByLabelText(t.financial.fields.amount);
+  fireEvent.change(amountInput, { target: { value: '320' } });
+  expect(session()?.data.paymentAmount).toBe(320);
+
+  // Clamps above 100000 and negative values
+  fireEvent.change(amountInput, { target: { value: '150000' } });
+  expect(session()?.data.paymentAmount).toBe(100000);
+  fireEvent.change(amountInput, { target: { value: '-50' } });
+  expect(session()?.data.paymentAmount).toBe(0);
+
+  await user.click(within(statusGroup).getByRole('button', { name: t.financial.status.pro_bono }));
+  expect(session()?.data.paymentStatus).toBe('pro_bono');
+  expect(session()?.data.paymentMethod).toBeNull();
+  expect(screen.getByLabelText(t.financial.fields.amount)).toBeDisabled();
+  expect(screen.getByLabelText(t.financial.fields.amount)).toHaveValue(0);
+
+  expect(document.querySelector('[style]')).toBeNull();
+});
+
+it('does not create clinical revisions or editedAfterFinalizeAt when editing payment on a finalized protocol', async () => {
+  useEntities.getState().put('session', id, {
+    status: 'finalizata',
+    q1: 'Notă clinică',
+    paymentStatus: 'neplatita',
+    paymentMethod: null,
+    paymentAmount: 250,
+  });
+  const user = open();
+
+  const statusGroup = screen.getByRole('group', { name: t.financial.fields.status });
+  await user.click(within(statusGroup).getByRole('button', { name: t.financial.status.platita }));
+  await user.selectOptions(screen.getByLabelText(t.financial.fields.method), 'transfer');
+  fireEvent.change(screen.getByLabelText(t.financial.fields.amount), { target: { value: '300' } });
+
+  expect(session()?.data.paymentStatus).toBe('platita');
+  expect(session()?.data.paymentMethod).toBe('transfer');
+  expect(session()?.data.paymentAmount).toBe(300);
+  expect(session()?.data.revisions).toHaveLength(0);
+  expect(session()?.data.editedAfterFinalizeAt).toBeNull();
+});
+
+it('hides the payment bar in Focus Mode', async () => {
+  const user = open();
+  expect(document.querySelector('.dc-protocol-payment')).not.toBeNull();
+  await user.click(screen.getByText(p.focusEnter));
+  expect(document.querySelector('.dc-protocol-payment')).toBeNull();
+  await user.click(screen.getByText(p.focusExit));
+  expect(document.querySelector('.dc-protocol-payment')).not.toBeNull();
+});

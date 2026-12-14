@@ -10,6 +10,7 @@ import {
 } from 'react-router';
 import { WorkspaceShell } from './shell/WorkspaceShell';
 import { CalendarScreen } from './features/calendar/CalendarScreen';
+import { FinancialScreen } from './features/financial/FinancialScreen';
 import { LibraryScreen } from './features/library/LibraryScreen';
 import { DossierScreen } from './features/dossier/DossierScreen';
 import { useMediaQuery } from './shell/useMediaQuery';
@@ -34,17 +35,6 @@ import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
 function LegacyDossierRedirect() {
   const { clientId } = useParams();
   return <Navigate to={`/biblioteca/${encodeURIComponent(clientId ?? '')}`} replace />;
-}
-
-function FinancialPlaceholder() {
-  return (
-    <WorkspaceShell>
-      <section className="dc-page-card" aria-label={t.financial.title}>
-        <h1>{t.financial.title}</h1>
-        <p className="muted">{t.financial.subtitle}</p>
-      </section>
-    </WorkspaceShell>
-  );
 }
 
 function SettingsLayout() {
@@ -163,7 +153,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'financiar',
-        element: <FinancialPlaceholder />,
+        element: <FinancialScreen />,
       },
       {
         path: 'setari',

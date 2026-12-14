@@ -3,9 +3,11 @@ import {
   protocolPdfFilename,
   IsoDateSchema,
   uuid7,
+  type PaymentMethod,
+  type PaymentStatus,
   type SessionData,
 } from '@dc/shared';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { shareOrDownloadPdf } from '../../lib/share-or-download';
 import { selectClient, selectProfile, selectSession, useEntities } from '../../local/entities';
@@ -18,16 +20,30 @@ import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { fmtDate, t } from '../../text/ro';
-import { AutoGrowTextarea, Button, Icon, toast } from '../../ui';
+import { AutoGrowTextarea, Button, Icon, SelectField, toast } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
 import { SaveBadge } from '../settings/SettingsStatus';
 import { RevisionsSheet } from './RevisionsSheet';
 import './protocol.css';
 
 const p = t.protocol;
+const f = t.financial;
 const questions = Object.keys(p.questions) as (keyof typeof p.questions)[];
+const PAYMENT_STATUSES: readonly { value: PaymentStatus; label: string }[] = [
+  { value: 'platita', label: f.status.platita },
+  { value: 'neplatita', label: f.status.neplatita },
+  { value: 'pro_bono', label: f.status.pro_bono },
+];
+const PAYMENT_METHODS: readonly { value: PaymentMethod; label: string }[] = [
+  { value: 'cash', label: f.methods.cash },
+  { value: 'card', label: f.methods.card },
+  { value: 'transfer', label: f.methods.transfer },
+];
 function capture({ date, q1, q2, q3, q4, q5 }: SessionData) {
   return { date, q1, q2, q3, q4, q5 };
+}
+function nowMs() {
+  return Date.now();
 }
 export function ProtocolScreen() {
   const { sessionId = '' } = useParams();
@@ -53,6 +69,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
     return () => window.removeEventListener('keydown', preventPrint);
   }, [blocked]);
   const [retryNext, setRetryNext] = useState(false);
+  const amountInputId = useId();
   const pending = useRef(false);
   const mounted = useRef(false);
   const snapshot = useRef<ReturnType<typeof capture> | null>(null);
@@ -138,7 +155,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
     const live = selectSession(store, sessionId);
     if (!current() || pending.current || !live) return false;
     if (live.data.status === 'finalizata' && !revisionRecordedRef.current) {
-      const now = Date.now();
+      const now = nowMs();
       store.appendRevision(
         sessionId,
         {
@@ -162,9 +179,43 @@ function Protocol({ sessionId }: { sessionId: string }) {
     store.put('session', sessionId, {
       [field]: value,
       ...(live.data.status === 'finalizata' && field !== 'therapistName'
-        ? { editedAfterFinalizeAt: Date.now() }
+        ? { editedAfterFinalizeAt: nowMs() }
         : {}),
     });
+  }
+  function savePayment(
+    patch: Partial<Pick<SessionData, 'paymentStatus' | 'paymentMethod' | 'paymentAmount'>>,
+  ) {
+    const store = useEntities.getState();
+    const live = selectSession(store, sessionId);
+    if (!current() || pending.current || !live) return;
+    store.put('session', sessionId, patch);
+  }
+  function handlePaymentStatusChange(nextStatus: PaymentStatus) {
+    const live = selectSession(useEntities.getState(), sessionId);
+    if (!live) return;
+    if (nextStatus === 'platita') {
+      savePayment({
+        paymentStatus: 'platita',
+        paymentMethod: live.data.paymentMethod ?? 'cash',
+      });
+    } else {
+      savePayment({
+        paymentStatus: nextStatus,
+        paymentMethod: null,
+      });
+    }
+  }
+  function handlePaymentAmountChange(raw: string) {
+    const trimmed = raw.trim();
+    if (trimmed === '') {
+      savePayment({ paymentAmount: 0 });
+      return;
+    }
+    const parsed = Number.parseInt(trimmed, 10);
+    if (Number.isNaN(parsed)) return;
+    const clamped = Math.min(100000, Math.max(0, parsed));
+    savePayment({ paymentAmount: clamped });
   }
   async function finish(next: boolean) {
     const live = selectSession(useEntities.getState(), sessionId);
@@ -250,6 +301,64 @@ function Protocol({ sessionId }: { sessionId: string }) {
         )}
       </div>
       <ConflictBanner record={session} beforeMutate={beforeMutate} />
+      {!focusMode && (
+        <section
+          className="dc-protocol-payment"
+          data-payment-status={data.paymentStatus}
+          aria-label={f.fields.status}
+        >
+          <div className="dc-protocol-payment-group">
+            <span className="dc-label">{f.fields.status}</span>
+            <div
+              className="dc-payment-status-pills"
+              role="group"
+              aria-label={f.fields.status}
+            >
+              {PAYMENT_STATUSES.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className="dc-payment-pill"
+                  data-status={opt.value}
+                  aria-pressed={data.paymentStatus === opt.value}
+                  disabled={busy}
+                  onClick={() => handlePaymentStatusChange(opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {data.paymentStatus === 'platita' && (
+            <SelectField
+              label={f.fields.method}
+              value={(data.paymentMethod ?? '') as PaymentMethod}
+              onChange={(value) => savePayment({ paymentMethod: value })}
+              options={PAYMENT_METHODS}
+              placeholder={data.paymentMethod === null ? f.methods.unspecified : undefined}
+              disabled={busy}
+              className="dc-protocol-payment-method"
+            />
+          )}
+          <div className="dc-field dc-protocol-payment-amount">
+            <label htmlFor={amountInputId} className="dc-label">
+              {f.fields.amount}
+            </label>
+            <input
+              id={amountInputId}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={100000}
+              step={1}
+              className="dc-input dc-field-mono"
+              disabled={busy || data.paymentStatus === 'pro_bono'}
+              value={data.paymentStatus === 'pro_bono' ? 0 : data.paymentAmount}
+              onChange={(event) => handlePaymentAmountChange(event.target.value)}
+            />
+          </div>
+        </section>
+      )}
       <article className="dc-accpi-sheet" data-print-blocked={blocked}>
         <header className="dc-accpi-header">
           <svg width="64" height="56" viewBox="0 0 64 56" aria-hidden="true">
