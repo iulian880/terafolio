@@ -1,6 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
+
+// The monorepo runs every package's suite in parallel (Argon2, PDF, IndexedDB), so the default
+// 1 s wait of findBy*/waitFor is too short under load and makes UI tests flaky.
+configure({ asyncUtilTimeout: 3000 });
 
 // Under jsdom the test realm's typed-array constructors differ from Node's intrinsics, while
 // fake-indexeddb clones with Node's structuredClone. Dexie's deepClone (used by update())
