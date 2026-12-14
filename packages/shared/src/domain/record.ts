@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import type { AppointmentData } from './appointment.js';
 import type { ClientData } from './client.js';
 import type { ProfileData } from './profile.js';
 import type { SessionData } from './session.js';
 
-export const ENTITY_KINDS = ['profile', 'client', 'session'] as const;
+export const ENTITY_KINDS = ['profile', 'client', 'session', 'appointment'] as const;
 export const EntityKindSchema = z.enum(ENTITY_KINDS);
 export type EntityKind = z.infer<typeof EntityKindSchema>;
 
@@ -43,12 +44,14 @@ export type EntityDataMap = {
   profile: ProfileData;
   client: ClientData;
   session: SessionData;
+  appointment: AppointmentData;
 };
 
 export type AnyRecordPayload =
   | RecordPayload<ProfileData, 'profile'>
   | RecordPayload<ClientData, 'client'>
-  | RecordPayload<SessionData, 'session'>;
+  | RecordPayload<SessionData, 'session'>
+  | RecordPayload<AppointmentData, 'appointment'>;
 
 export function createRecordPayloadSchema<T extends z.ZodTypeAny>(dataSchema: T) {
   return z.object({
@@ -67,4 +70,5 @@ export const LONG_TEXT_FIELDS: Record<EntityKind, readonly string[]> = {
   profile: [],
   client: ['notes', 'planGoals', 'planApproach', 'planEvolution', 'planFollowUp'],
   session: ['q1', 'q2', 'q3', 'q4', 'q5'],
+  appointment: ['note'],
 };

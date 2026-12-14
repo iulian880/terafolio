@@ -3,10 +3,12 @@ import {
   isSessionEmpty,
   LONG_TEXT_FIELDS,
   MAX_ENVELOPE_CT_LENGTH,
+  type AppointmentData,
   type Change,
   PullResponse,
   PushResponse,
   type PullRecord,
+  type RecordPayload,
 } from '@dc/shared';
 import type { StoreApi } from 'zustand';
 import { api, ApiError, NetworkError } from '../api/client';
@@ -68,6 +70,14 @@ function mergePayload(base: Payload | null, local: Payload, remote: Payload, now
         local,
         remote as SessionRecord,
         LONG_TEXT_FIELDS.session,
+        now,
+      );
+    case 'appointment':
+      return merge3(
+        base?.kind === 'appointment' ? base : null,
+        local,
+        remote as RecordPayload<AppointmentData, 'appointment'>,
+        LONG_TEXT_FIELDS.appointment,
         now,
       );
   }

@@ -11,3 +11,5 @@ export * from './domain/record.js';
 export * from './domain/profile.js';
 export * from './domain/client.js';
 export * from './domain/session.js';
+export * from './domain/appointment.js';
+export * from './domain/recurrence.js';
