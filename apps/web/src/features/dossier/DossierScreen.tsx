@@ -10,16 +10,19 @@ import {
 import { downloadBlob } from '../../lib/download';
 import { buildFinancialCsv, financialCsvFilename } from '../../lib/financial';
 import {
+  hasClientPhq9Risk,
   selectAppointmentsForClient,
   selectClient,
+  selectScalesForClient,
   selectSessionsForClient,
   useEntities,
 } from '../../local/entities';
 import { createSessionRecord, deleteClientCascade, todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { fmtCount, t } from '../../text/ro';
-import { Button, ConfirmCodeDialog, Icon, toast } from '../../ui';
+import { Banner, Button, ConfirmCodeDialog, Icon, toast } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
+import { ScalesTab } from '../scales/ScalesTab';
 import { SaveBadge } from '../settings/SettingsStatus';
 import { AppointmentsTab } from './AppointmentsTab';
 import { GeneralTab } from './GeneralTab';
@@ -28,7 +31,7 @@ import { PlanTab } from './PlanTab';
 import './dossier.css';
 
 const d = t.dossier;
-const tabs = ['general', 'sessions', 'plan', 'appointments'] as const;
+const tabs = ['general', 'sessions', 'plan', 'appointments', 'scales'] as const;
 
 export function DossierScreen() {
   const { clientId = '' } = useParams();
@@ -41,6 +44,8 @@ function Dossier({ clientId }: { clientId: string }) {
   const appointments = useEntities(
     useShallow((state) => selectAppointmentsForClient(state, clientId)),
   );
+  const scales = useEntities(useShallow((state) => selectScalesForClient(state, clientId)));
+  const phq9Risk = useEntities((state) => hasClientPhq9Risk(state, clientId));
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
   const [confirming, setConfirming] = useState(false);
@@ -175,6 +180,11 @@ function Dossier({ clientId }: { clientId: string }) {
             {d.deleteDossier}
           </Button>
         </div>
+        {phq9Risk && (
+          <Banner tone="danger" title={t.scales.phq9Item9AlertTitle}>
+            {t.scales.phq9Item9AlertBody}
+          </Banner>
+        )}
       </header>
       <ConflictBanner record={client} />
       <div className="dc-tabs-list" role="tablist" aria-label={d.tabsLabel}>
@@ -202,7 +212,9 @@ function Dossier({ clientId }: { clientId: string }) {
               ? ' (' + sessions.length + ')'
               : name === 'appointments'
                 ? ' (' + upcomingAppointmentsCount + ')'
-                : ''}
+                : name === 'scales'
+                  ? ' (' + scales.length + ')'
+                  : ''}
           </button>
         ))}
       </div>
@@ -222,6 +234,7 @@ function Dossier({ clientId }: { clientId: string }) {
           {active === index && name === 'appointments' && (
             <AppointmentsTab clientId={clientId} />
           )}
+          {active === index && name === 'scales' && <ScalesTab clientId={clientId} />}
         </div>
       ))}
       <ConfirmCodeDialog

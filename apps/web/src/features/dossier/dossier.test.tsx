@@ -83,6 +83,8 @@ it('persists pin, general details and all plan fields encrypted across tab chang
   const tab = screen.getByRole('tab', { name: 'Date generale' });
   tab.focus();
   await user.keyboard('{ArrowLeft}');
+  expect(screen.getByRole('tab', { name: 'Scale & Evoluție (0)' })).toHaveFocus();
+  await user.keyboard('{ArrowLeft}');
   expect(screen.getByRole('tab', { name: 'Programări (0)' })).toHaveFocus();
   await user.keyboard('{ArrowLeft}');
   expect(screen.getByRole('tab', { name: 'Plan terapeutic' })).toHaveFocus();
