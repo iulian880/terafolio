@@ -271,7 +271,9 @@ it('verifies the old PIN locally before replacing it without locking the vault',
   await press(t.common.save);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(await unlockWithPin('2222', Date.now(), me.userId, true)).toEqual({ status: 'ok' });
-  expect(requests).toEqual([]);
+  // Only the Security screen's own reads (sessions, audit) may reach the server; the PIN change never does.
+  const panelReads = new Set(['/api/auth/sessions', '/api/audit']);
+  expect(requests.filter((r) => !panelReads.has(r.path))).toEqual([]);
   expect(vault.isUnlocked()).toBe(true);
 });
 it('confirms lost 2FA with email code and displays the effective time in Bucharest', async () => {
@@ -349,7 +351,10 @@ it('handles recovery/complete returning stage onboarding (after 7-day 2FA reset)
 });
 it('rolls back kit-pending checkpoint when recovery-code/rotate fails', async () => {
   await vault.unlock({ userId: me.userId, dekRaw: raw });
-  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ error: 'internal' }), { status: 500 }));
+  vi.stubGlobal(
+    'fetch',
+    async () => new Response(JSON.stringify({ error: 'internal' }), { status: 500 }),
+  );
   render(<GenerateKit email={me.email} onDone={vi.fn()} />);
   await press(t.access.newKit);
   await screen.findByRole('alert');

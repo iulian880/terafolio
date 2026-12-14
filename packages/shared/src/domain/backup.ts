@@ -36,13 +36,13 @@ export const BackupPayloadSchema = z.object({
 });
 export type BackupPayload = z.infer<typeof BackupPayloadSchema>;
 
-const SEDILLA_AND_COMMA_S = /[șşȘŞ]/g;
+const SEDILLA_AND_COMMA_S = /[\u0219\u015F\u0218\u015E]/g;
 
 /** True for „ȘTERG”, also typed without diacritics and in any letter case. */
 export function isDeleteConfirmation(input: string): boolean {
   const folded = input
     .trim()
     .normalize('NFC')
-    .replace(SEDILLA_AND_COMMA_S, (ch) => (ch === 'ș' || ch === 'ş' ? 's' : 'S'));
+    .replace(SEDILLA_AND_COMMA_S, (ch) => (ch === '\u0219' || ch === '\u015F' ? 's' : 'S'));
   return folded.toUpperCase() === 'STERG';
 }

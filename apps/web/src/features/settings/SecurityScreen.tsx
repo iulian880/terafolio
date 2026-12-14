@@ -4,12 +4,14 @@ import { t } from '../../text/ro';
 import { Banner, Button, Icon, Sheet, toast } from '../../ui';
 import { logout, refreshMe, useSession } from '../auth/auth-state';
 import { useAction } from '../forms';
+import { AuditLogPanel } from './AuditLogPanel';
 import { ChangePasswordSheet } from './ChangePasswordSheet';
 import { ChangePinSheet } from './ChangePinSheet';
 import { DeviceResetSheet } from './DeviceResetSheet';
 import { Reconfigure2faSheet } from './Reconfigure2faSheet';
 import { RegenerateBackupCodesSheet } from './RegenerateBackupCodesSheet';
 import { RegenerateRecoveryCodeSheet } from './RegenerateRecoveryCodeSheet';
+import { SessionsPanel } from './SessionsPanel';
 
 type SheetContentProps = {
   onDone: () => void;
@@ -43,21 +45,12 @@ function Row({
 }) {
   return (
     <li>
-      <button
-        type="button"
-        className="ledger-row"
-        disabled={disabled}
-        onClick={onOpen}
-      >
+      <button type="button" className="ledger-row" disabled={disabled} onClick={onOpen}>
         <span className="ledger-text">
           <strong>{option.label}</strong>
           <small>{option.hint}</small>
         </span>
-        {state && (
-          <span className="ledger-state">
-            {state}
-          </span>
-        )}
+        {state && <span className="ledger-state">{state}</span>}
         <Icon name="chevronRight" className="dc-icon-sm" />
       </button>
     </li>
@@ -114,6 +107,8 @@ export function SecurityScreen() {
         ))}
       </ul>
       <p className="muted">{t.security.totalLoss}</p>
+      <SessionsPanel />
+      <AuditLogPanel />
       {action.error && <Banner tone="danger">{action.error}</Banner>}
       <div className="actions ledger-exit">
         <Button variant="danger" isDisabled={action.busy} onPress={() => void action.run(logout)}>

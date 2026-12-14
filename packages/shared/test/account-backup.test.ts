@@ -16,7 +16,7 @@ import {
 const bytes = (n: number) => b64u.encode(new Uint8Array(n).fill(7));
 
 describe('isDeleteConfirmation', () => {
-  it.each(['ȘTERG', 'șterg', 'STERG', ' sterg ', 'ŞTERG', 'Șterg'])('accepts %j', (value) => {
+  it.each(['ȘTERG', 'șterg', 'STERG', ' sterg ', '\u015ETERG', 'Șterg'])('accepts %j', (value) => {
     expect(isDeleteConfirmation(value)).toBe(true);
   });
   it.each(['STERGE', '', 'ȘTERG!', 'sterg x', 'DELETE'])('rejects %j', (value) => {

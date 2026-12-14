@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@dc/shared';
+import type { AuditEventType, ErrorCode } from '@dc/shared';
 
 export const t = {
   security: {
@@ -26,6 +26,49 @@ export const t = {
     resetDevice: 'Resetează parola de pe acest dispozitiv',
     resetHint:
       'Îți trimitem un cod de verificare prin email. Folosește-l aici pentru a alege o parolă nouă.',
+    sessions: {
+      title: 'Sesiuni active',
+      description:
+        'Dispozitivele autentificate în contul tău. Revocă orice sesiune pe care nu o recunoști.',
+      thisDevice: 'Acest dispozitiv',
+      lastSeen: (when: string) => 'Ultima activitate ' + when,
+      ip: (ip: string) => 'IP ' + ip,
+      revoke: 'Revocă',
+      revokeLabel: (device: string) => 'Revocă sesiunea ' + device,
+      revokeTitle: 'Revoci sesiunea?',
+      revokeDescription: (device: string) =>
+        'Dispozitivul ' + device + ' va fi deconectat imediat și va cere o nouă autentificare.',
+      revokeOthers: 'Deconectează celelalte dispozitive',
+      revokeOthersConfirm: 'Deconectează',
+      revokeOthersDescription:
+        'Toate celelalte dispozitive vor fi deconectate imediat. Acest dispozitiv rămâne autentificat.',
+      revoked: 'Sesiunea a fost revocată.',
+      revokedOthers: (n: number) =>
+        n === 1 ? 'Un dispozitiv a fost deconectat.' : n + ' dispozitive au fost deconectate.',
+      loadError: 'Nu am putut încărca sesiunile.',
+    },
+    audit: {
+      title: 'Jurnal de securitate',
+      description:
+        'Ultimele 50 de evenimente ale contului. Jurnalul nu conține date clinice și se păstrează 90 de zile.',
+      empty: 'Niciun eveniment încă.',
+      loadError: 'Nu am putut încărca jurnalul.',
+      types: {
+        login: 'Autentificare',
+        login_esuat: 'Autentificare eșuată',
+        parola_schimbata: 'Parolă schimbată',
+        recuperare: 'Cont recuperat',
+        '2fa_configurat': '2FA configurat',
+        coduri_rezerva_regenerate: 'Coduri de rezervă regenerate',
+        '2fa_pierdut_cerere': 'Cerere de dezactivare 2FA',
+        '2fa_pierdut_anulat': 'Cerere de dezactivare 2FA anulată',
+        '2fa_resetat': '2FA dezactivat după așteptare',
+        cod_recuperare_regenerat: 'Cod de recuperare regenerat',
+        resetare_dispozitiv: 'Parolă resetată de pe dispozitiv',
+        sesiune_revocata: 'Sesiune revocată',
+        sesiuni_revocate_toate: 'Celelalte dispozitive deconectate',
+      } satisfies Record<AuditEventType, string>,
+    },
     rotate: 'Generează un cod de recuperare nou',
     rotateWarning: 'Codul vechi nu va mai funcționa. Salvează kitul nou în locul celui vechi.',
     backups: 'Regenerează codurile de rezervă',
