@@ -57,6 +57,13 @@
       "when": 1797237309758,
       "tag": "0007_blobs_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797281482146,
+      "tag": "0008_deleted_sessions",
+      "breakpoints": true
     }
   ]
 }

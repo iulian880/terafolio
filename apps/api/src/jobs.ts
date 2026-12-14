@@ -11,6 +11,7 @@ import {
   totpBackupCodes,
   totpResetRequests,
   users,
+  deletedSessions as sessionTombstones,
 } from './db/schema.js';
 import { extractSqlState, log } from './log.js';
 import type { MailMessage } from './mail/mailer.js';
@@ -82,6 +83,9 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
     .returning({ id: sessions.id });
   const deletedExpiredSessions = deletedSessions.length;
 
+  // Tombstones of deleted accounts expire with the longest possible session lifetime.
+  await deps.db.delete(sessionTombstones).where(lt(sessionTombstones.expiresAt, now));
+
   const deletedRateLimits = await deps.db
     .delete(rateLimits)
     .where(lt(rateLimits.windowStart, oneDayAgo))
@@ -117,9 +121,7 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
     })
     .from(totpResetRequests)
     .innerJoin(users, eq(totpResetRequests.userId, users.id))
-    .where(
-      and(isNull(totpResetRequests.cancelledAt), isNull(totpResetRequests.completedAt)),
-    );
+    .where(and(isNull(totpResetRequests.cancelledAt), isNull(totpResetRequests.completedAt)));
 
   for (const req of openRequests) {
     if (req.effectiveAt.getTime() <= nowMs) {

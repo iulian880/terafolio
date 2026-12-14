@@ -86,6 +86,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('/api/auth/*', limitContentLength(MAX_AUTH_BODY_BYTES));
   app.use('/api/recovery-code/rotate', limitContentLength(MAX_AUTH_BODY_BYTES));
   app.use('/api/counters/*', limitContentLength(MAX_AUTH_BODY_BYTES));
+  app.use('/api/account', limitContentLength(MAX_AUTH_BODY_BYTES));
 
   app.route('/api/auth', createAuthRoutes(resolvedDeps));
   app.post(

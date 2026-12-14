@@ -178,3 +178,12 @@ export const blobs = pgTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.id] })],
 );
+
+/**
+ * Tombstones for session token hashes of deleted accounts, so other devices learn
+ * „account_deleted” instead of a generic 401. No user id, no email: nothing links back.
+ */
+export const deletedSessions = pgTable('deleted_sessions', {
+  id: bytea('id').primaryKey(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});

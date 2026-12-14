@@ -5,7 +5,7 @@ import { getCookie } from 'hono/cookie';
 import type { z } from 'zod';
 import type { Clock } from '../clock.js';
 import type { Db, Tx } from '../db/client.js';
-import { sessions, users } from '../db/schema.js';
+import { deletedSessions, sessions, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { MAX_AUTH_BODY_BYTES, readLimitedText } from '../security/body-limit.js';
 import { ipTrunc, randomToken, sha256 } from '../security/server-crypto.js';
@@ -178,7 +178,12 @@ export function requireSession(
 
     const row = rows[0];
     if (!row) {
-      throw new HttpError(401, 'unauthorized');
+      const tomb = await deps.db
+        .select({ id: deletedSessions.id })
+        .from(deletedSessions)
+        .where(eq(deletedSessions.id, id))
+        .limit(1);
+      throw new HttpError(401, tomb.length > 0 ? 'account_deleted' : 'unauthorized');
     }
 
     const now = deps.clock.now();
