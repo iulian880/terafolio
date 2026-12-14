@@ -64,14 +64,20 @@ function seedAppointment(clientId: string, overrides: Partial<AppointmentData> =
 function LocationProbe() {
   const location = useLocation();
   return (
-    <div data-testid="location">
-      {location.pathname}
-      {location.search}
-    </div>
+    <>
+      <div data-testid="location">
+        {location.pathname}
+        {location.search}
+      </div>
+      <div data-testid="location-search">{location.search}</div>
+      <div data-testid="location-state">{JSON.stringify(location.state)}</div>
+    </>
   );
 }
 
-function renderCalendar(initialEntry = '/calendar') {
+function renderCalendar(
+  initialEntry: string | { pathname: string; state?: unknown } = '/calendar',
+) {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <ToastRegion />
@@ -228,8 +234,9 @@ describe('CalendarScreen', () => {
     const client = seedClient({ number: 3, code: 'CR' });
     seedAppointment(client.id, { date: '2026-06-15', startTime: '11:00', durationMin: 50 });
 
-    renderCalendar('/calendar?data=2026-06-10');
+    renderCalendar({ pathname: '/calendar', state: { date: '2026-06-10' } });
 
+    expect(screen.getByTestId('location-search').textContent).toBe('');
     expect(screen.getByText(t.calendar.emptyDay)).toBeInTheDocument();
 
     const day15Btn = document.querySelector<HTMLButtonElement>('button[data-date="2026-06-15"]');
@@ -280,9 +287,9 @@ describe('CalendarScreen', () => {
     ).toBeInTheDocument();
   });
 
-  it('suportă deep-link /calendar?nou=1 și curăță param-ul din URL', async () => {
+  it('suportă deschiderea prin location.state { openNew: true } fără parametri în URL', async () => {
     seedClient({ number: 1, code: 'AM' });
-    renderCalendar('/calendar?data=2026-07-20&nou=1');
+    renderCalendar({ pathname: '/calendar', state: { date: '2026-07-20', openNew: true } });
 
     await waitFor(() => {
       expect(
@@ -294,14 +301,18 @@ describe('CalendarScreen', () => {
     const dateInput = within(dialog).getByLabelText(t.calendar.fields.date) as HTMLInputElement;
     expect(dateInput.value).toBe('2026-07-20');
 
-    expect(screen.getByTestId('location').textContent).toBe('/calendar?data=2026-07-20');
+    expect(screen.getByTestId('location').textContent).toBe('/calendar');
+    expect(screen.getByTestId('location-search').textContent).toBe('');
+    await waitFor(() => {
+      expect(screen.getByTestId('location-state').textContent).toBe('null');
+    });
   });
 
-  it('suportă deep-link /calendar?programare=ID și curăță param-ul din URL', async () => {
+  it('suportă deschiderea prin location.state { date, appointmentId } fără parametri în URL', async () => {
     const client = seedClient({ number: 1, code: 'AM' });
     const appt = seedAppointment(client.id, { date: '2026-08-12', startTime: '15:00' });
 
-    renderCalendar(`/calendar?data=2026-08-12&programare=${appt.id}`);
+    renderCalendar({ pathname: '/calendar', state: { date: '2026-08-12', appointmentId: appt.id } });
 
     await waitFor(() => {
       expect(
@@ -309,7 +320,11 @@ describe('CalendarScreen', () => {
       ).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId('location').textContent).toBe('/calendar?data=2026-08-12');
+    expect(screen.getByTestId('location').textContent).toBe('/calendar');
+    expect(screen.getByTestId('location-search').textContent).toBe('');
+    await waitFor(() => {
+      expect(screen.getByTestId('location-state').textContent).toBe('null');
+    });
 
     // Close and verify no re-open
     await act(async () => {

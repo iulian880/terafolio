@@ -109,7 +109,7 @@ export function AppointmentsTab({ clientId }: { clientId: string }) {
       void navigate('/protocoale/' + sessionId);
     } catch {
       busyRef.current = false;
-      if (mountedRef.current) {
+      if (isActive()) {
         toast(t.command.createError, { tone: 'danger' });
       }
     }

@@ -13,6 +13,7 @@ import {
   type ClientRecord,
 } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
+import { vault } from '../../local/vault';
 import { fmtCount, t } from '../../text/ro';
 import { Banner, Button, Dialog, TextField, toast } from '../../ui';
 import './calendar.css';
@@ -75,6 +76,7 @@ function IcsExportDialogContent({
   const canDownload = rangeOrderValid && count > 0;
 
   const handleDownload = () => {
+    if (!vault.isUnlocked()) return;
     if (!canDownload) return;
     const ics = buildCalendarIcs(eligibleOccurrences, clientsById);
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });

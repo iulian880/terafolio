@@ -90,6 +90,7 @@ export function FinancialScreen() {
   const isCurrentMonth = yearMonth === thisMonth;
 
   function handleExportMonth() {
+    if (!vault.isUnlocked()) return;
     const csv = buildFinancialCsv(sessions, clientsById, { yearMonth });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     downloadBlob(blob, financialCsvFilename({ yearMonth }));
@@ -97,6 +98,7 @@ export function FinancialScreen() {
   }
 
   function handleExportAll() {
+    if (!vault.isUnlocked()) return;
     const csv = buildFinancialCsv(sessions, clientsById);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     downloadBlob(blob, financialCsvFilename());

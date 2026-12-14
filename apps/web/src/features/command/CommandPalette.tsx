@@ -64,9 +64,10 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
     close();
     if (!vault.isUnlocked()) return;
     if (item.group === 'appointments') {
-      return navigate(
-        `/calendar?data=${encodeURIComponent(item.date)}&programare=${encodeURIComponent(item.appointmentId)}`,
-      );
+      void navigate('/calendar', {
+        state: { date: item.date, appointmentId: item.appointmentId },
+      });
+      return;
     }
     if (item.group !== 'actions')
       return navigate((item.group === 'dossiers' ? '/biblioteca/' : '/protocoale/') + item.id);
@@ -87,7 +88,8 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
       case 'newClient':
         return setPanel('client');
       case 'newAppointment':
-        return navigate('/calendar?nou=1');
+        void navigate('/calendar', { state: { openNew: true } });
+        return;
       case 'newSession': {
         if (!activeClientId || creating.current) return;
         const request = Symbol();

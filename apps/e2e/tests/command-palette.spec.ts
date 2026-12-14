@@ -51,10 +51,11 @@ test('Ctrl+K finds dossiers, protocols and appointments and clears clinical cont
   await expect(protocolNumber(page)).toHaveText('0001');
   await expect(q1(page)).toHaveValue(observation);
 
-  // Ctrl+K finds the appointment by time and navigates to /calendar?data=... without client code or clinical text in URL
+  // Ctrl+K finds the appointment by time and navigates to /calendar via location.state with zero query params in URL
   await command(appointmentTime, /14:35 · #001 · QZ89/);
-  await expect(page).toHaveURL(/\/calendar\?data=\d{4}-\d{2}-\d{2}/);
   await expect(page.getByRole('heading', { name: 'Modifică programarea' })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/calendar');
+  expect(new URL(page.url()).search).toBe('');
   await expect(field(page, 'Notițe programare')).toHaveValue(appointmentNote);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

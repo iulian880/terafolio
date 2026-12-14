@@ -45,7 +45,13 @@ afterEach(async () => {
 });
 function LocationProbe() {
   const loc = useLocation();
-  return <output data-testid="location">{loc.pathname + loc.search}</output>;
+  return (
+    <>
+      <output data-testid="location">{loc.pathname + loc.search}</output>
+      <output data-testid="location-search">{loc.search}</output>
+      <output data-testid="location-state">{JSON.stringify(loc.state)}</output>
+    </>
+  );
 }
 
 function open(path = '/biblioteca') {
@@ -148,7 +154,7 @@ it('discards the delayed reservation when leaving the active dossier', async () 
   expect(screen.getByText('Start')).toBeVisible();
 });
 
-it('searches appointments by code, date (RO and ISO), time and status, navigating with opaque params only', async () => {
+it('searches appointments by code, date (RO and ISO), time and status, navigating via location.state with zero query params', async () => {
   const today = todayIsoDate();
   const apptDate = addDaysIso(today, 3);
   const [y, m, d] = apptDate.split('-');
@@ -200,7 +206,14 @@ it('searches appointments by code, date (RO and ISO), time and status, navigatin
   await user.type(input(), apptDate);
   await user.keyboard('{Enter}');
   const location = await screen.findByTestId('location');
-  expect(location).toHaveTextContent(`/calendar?data=${apptDate}&programare=${apptId}`);
+  expect(location).toHaveTextContent('/calendar');
+  expect(screen.getByTestId('location-search')).toHaveTextContent('');
+  expect(JSON.parse(screen.getByTestId('location-state').textContent ?? 'null')).toEqual({
+    date: apptDate,
+    appointmentId: apptId,
+  });
+  expect(location.textContent).not.toContain(apptDate);
+  expect(location.textContent).not.toContain(apptId);
   expect(location.textContent).not.toContain('AM');
   expect(location.textContent).not.toContain('Notă');
 });
@@ -209,7 +222,11 @@ it('executes Calendar, Financiar and + Programare nouă actions from the palette
   const user = open();
   await user.keyboard(shortcut);
   await user.click(screen.getByRole('option', { name: t.command.actions.newAppointment }));
-  expect(await screen.findByTestId('location')).toHaveTextContent('/calendar?nou=1');
+  expect(await screen.findByTestId('location')).toHaveTextContent('/calendar');
+  expect(screen.getByTestId('location-search')).toHaveTextContent('');
+  expect(JSON.parse(screen.getByTestId('location-state').textContent ?? 'null')).toEqual({
+    openNew: true,
+  });
 
   cleanup();
   const user2 = open();

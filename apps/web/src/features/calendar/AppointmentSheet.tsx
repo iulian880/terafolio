@@ -453,7 +453,7 @@ function AppointmentSheetContent({
       navigate(`/protocoale/${sessionId}`);
     } catch {
       busyRef.current = false;
-      if (mountedRef.current) {
+      if (isActive()) {
         setBusy(false);
         toast(t.command.createError, { tone: 'danger' });
       }

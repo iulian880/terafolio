@@ -88,6 +88,7 @@ function Dossier({ clientId }: { clientId: string }) {
     if (current() && selectClient(store, clientId)) store.put('client', clientId, patch);
   }
   function exportFinancialCsv() {
+    if (!vault.isUnlocked()) return;
     if (!current() || !client) return;
     const csv = buildFinancialCsv(sessions, new Map([[client.id, client]]), {
       clientId: client.id,

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import {
   addDaysIso,
   expandAppointmentOccurrences,
@@ -44,23 +44,41 @@ const VIEW_MODES: readonly { mode: CalendarViewMode; label: string }[] = [
   { mode: 'luna', label: t.calendar.views.month },
 ];
 
+interface CalendarNavState {
+  date?: string;
+  appointmentId?: string;
+  openNew?: boolean;
+}
+
 function validIsoOrNull(raw: string | null): string | null {
   if (!raw) return null;
   return IsoDateSchema.safeParse(raw).success ? raw : null;
 }
 
+function parseCalendarNavState(raw: unknown): CalendarNavState | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const candidate = raw as Record<string, unknown>;
+  const date =
+    typeof candidate.date === 'string' ? (validIsoOrNull(candidate.date) ?? undefined) : undefined;
+  const appointmentId =
+    typeof candidate.appointmentId === 'string' && candidate.appointmentId.length > 0
+      ? candidate.appointmentId
+      : undefined;
+  const openNew = candidate.openNew === true ? true : undefined;
+  if (!date && !appointmentId && !openNew) return null;
+  return { date, appointmentId, openNew };
+}
+
 export function CalendarScreen() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const todayIso = todayIsoDate();
 
-  const dataParam = validIsoOrNull(searchParams.get('data'));
-  const nouParam = searchParams.get('nou');
-  const programareParam = searchParams.get('programare');
+  const navState = useMemo(() => parseCalendarNavState(location.state), [location.state]);
 
   const [viewMode, setViewMode] = useState<CalendarViewMode>(() => readCalendarViewMode());
-  const [anchorDate, setAnchorDate] = useState<string>(() => dataParam ?? todayIso);
-  const [selectedDate, setSelectedDate] = useState<string>(() => dataParam ?? todayIso);
+  const [anchorDate, setAnchorDate] = useState<string>(() => navState?.date ?? todayIso);
+  const [selectedDate, setSelectedDate] = useState<string>(() => navState?.date ?? todayIso);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingOccurrence, setEditingOccurrence] = useState<ExpandedOccurrence | null>(null);
@@ -91,37 +109,26 @@ export function CalendarScreen() {
 
   const appointments = useMemo(() => selectAppointments({ records }), [records]);
 
-  // Sync ?data=YYYY-MM-DD when URL changes externally
-  const [lastSyncedDataParam, setLastSyncedDataParam] = useState<string | null>(dataParam);
-  if (dataParam !== lastSyncedDataParam) {
-    setLastSyncedDataParam(dataParam);
-    if (dataParam) {
-      setAnchorDate(dataParam);
-      setSelectedDate(dataParam);
-    }
-  }
-
-  // Handle one-shot query params ?nou=1 and ?programare=ID
-  const actionKey =
-    nouParam === '1'
-      ? `nou:${dataParam ?? ''}`
-      : programareParam
-        ? `programare:${programareParam}:${dataParam ?? ''}`
-        : null;
+  // Apply one-shot navigation state (date / openNew / appointmentId) without putting dates or IDs in URL
+  const actionKey = navState ? location.key : null;
   const [handledActionKey, setHandledActionKey] = useState<string | null>(null);
 
-  if (actionKey !== handledActionKey) {
+  if (actionKey !== null && actionKey !== handledActionKey) {
     setHandledActionKey(actionKey);
-    if (nouParam === '1') {
+    if (navState?.date) {
+      setAnchorDate(navState.date);
+      setSelectedDate(navState.date);
+    }
+    if (navState?.openNew) {
       setEditingOccurrence(null);
-      setNewDefaultDate(dataParam ?? selectedDate);
+      setNewDefaultDate(navState.date ?? selectedDate);
       setSheetOpen(true);
-    } else if (programareParam) {
-      const appt = selectAppointment({ records }, programareParam);
+    } else if (navState?.appointmentId) {
+      const appt = selectAppointment({ records }, navState.appointmentId);
       if (appt) {
         let occ: ExpandedOccurrence | undefined;
-        if (dataParam) {
-          occ = expandAppointmentOccurrences(appt.id, appt.data, dataParam, dataParam)[0];
+        if (navState.date) {
+          occ = expandAppointmentOccurrences(appt.id, appt.data, navState.date, navState.date)[0];
         }
         if (!occ) {
           occ = expandAppointmentOccurrences(
@@ -143,12 +150,9 @@ export function CalendarScreen() {
   }
 
   useEffect(() => {
-    if (nouParam !== '1' && !programareParam) return;
-    const next = new URLSearchParams(searchParams);
-    next.delete('nou');
-    next.delete('programare');
-    setSearchParams(next, { replace: true });
-  }, [nouParam, programareParam, searchParams, setSearchParams]);
+    if (!navState) return;
+    void navigate('/calendar', { replace: true, state: null });
+  }, [navState, navigate]);
 
   const handleViewModeChange = (nextMode: CalendarViewMode) => {
     setViewMode(nextMode);
@@ -261,7 +265,7 @@ export function CalendarScreen() {
       navigate(`/protocoale/${sessionId}`);
     } catch {
       protocolBusyRef.current = false;
-      if (mountedRef.current) {
+      if (isActive()) {
         toast(t.command.createError, { tone: 'danger' });
       }
     }

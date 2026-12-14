@@ -116,6 +116,7 @@ class Vault {
       ]);
     } finally {
       clearTimeout(timeout);
+      revokeDownloads();
       this.raw?.fill(0);
       this.raw = null;
       this.key = null;

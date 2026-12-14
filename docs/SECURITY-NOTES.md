@@ -85,3 +85,19 @@ Deconectarea încearcă salvarea și sincronizarea înainte de ștergerea local�
 ### Verificări și limite
 
 Testele pentru contoare acoperă izolarea și repetarea eliberării. Testele web acoperă sincronizarea plicurilor mari, citirea fără decompresie nativă, protecția la deconectare și revocarea descărcărilor. Testul E2E al căutării verifică absența unor valori clinice sintetice în URL, `localStorage`, cheile și valorile IndexedDB, apoi în DOM după blocare. Rutele folosesc identificatori opaci. Codurile, textele, istoricul și interogările de căutare nu trebuie trimise în jurnale. Testele monitorizează și evenimentele CSP. Aceste verificări acoperă scenariile exercitate. În Etapa 5 trebuie verificate separat jurnalele infrastructurii de producție și recuperarea datelor locale care depășesc limita de sincronizare.
+
+## 5. Revizia Etapei 3
+
+Revizia de securitate a Etapei 3 a verificat calendarul cu programări recurente, exportul `.ics`, panoul financiar lunar, exportul `.csv` și extinderea căutării rapide (`Ctrl+K`).
+
+### Zero-knowledge E2EE pentru programări și plăți
+
+Programările (`kind: 'appointment'`) și câmpurile de plată ale ședințelor sunt stocate și sincronizate exclusiv în plicuri criptate E2EE prin `vault.encrypt()` / `vault.decrypt()` cu AAD legat de `(userId, recordId)`, fără migrații de schemă pe server și fără expunere în clar în IndexedDB, `localStorage` sau URL. Preferința de afișare a calendarului (`agenda` / `saptamana` / `luna`) este singura cheie non-PII salvată în `localStorage`.
+
+### Confidențialitatea exporturilor `.ics` și `.csv`
+
+Exportul `.ics` omite codurile de client, notițele și detaliile clinice, generând titluri strict numerice (`SUMMARY:Ședință #001`) și afișând un avertisment explicit pre-descărcare privind părăsirea seifului criptat. Exportul `.csv` folosește UTF-8 cu BOM, separator `;`, identificator exclusiv numeric (`#001`, fără cod client sau conținut clinic) și protecție împotriva CSV-injection (neutralizarea celulelor care încep cu `=`, `+`, `-`, `@`, tab sau CR). Toate handlerele de descărcare `.ics` și `.csv` verifică `vault.isUnlocked()` înainte de generarea fișierului.
+
+### Ștergere în cascadă, izolare clinică și navigare fără date în URL
+
+Ștergerea unui dosar propagă ștergerea în cascadă și peste toate programările asociate clientului. Editarea statusului sau metodei de plată actualizează câmpurile financiare fără a crea revizii clinice parazite ale protocolului. Navigarea din Command Palette către o programare sau către formularul `+ Programare nouă` a fost remediată pentru a folosi exclusiv `location.state` (curățat imediat cu `replace: true, state: null`), eliminând complet datele și identificatorii de programare din bara de adrese și istoricul navigatorului. În plus, `vault.clear()` apelează suplimentar `revokeDownloads()` în blocul `finally`, iar fluxurile asincrone `markAttendanceAndOpenProtocol` folosesc garda `isActive()` pe ramura `catch` pentru a preveni notificările reziduale în tranziția de blocare.
