@@ -309,3 +309,33 @@ it('redirects locked vault away from Stage 2 workspace routes to /deblocare', as
     view.unmount();
   }
 });
+
+it.each(['dirty', 'userId', 'deviceId'])(
+  'protects the replica if %s changes during logout',
+  async (key) => {
+    const dekRaw = crypto.getRandomValues(new Uint8Array(32));
+    await vault.unlock({ userId: 'owner', dekRaw });
+    useEntities.getState().put('profile', PROFILE_ID, { therapistName: 'Local' });
+    await saveQueue.flush();
+    await localDb.records.update(PROFILE_ID, { dirty: 0 });
+    vi.spyOn(api, 'post').mockImplementation(async () => {
+      if (key === 'dirty') await localDb.records.update(PROFILE_ID, { dirty: 1 });
+      else await localDb.meta.put({ key, value: 'changed' });
+      return undefined;
+    });
+    if (key === 'dirty') await expect(logout()).rejects.toThrow();
+    else await logout();
+    expect(vault.isUnlocked()).toBe(false);
+    expect(useSession.getState().route).toBe('/autentificare');
+    expect(await localDb.records.count()).toBe(1);
+    if (key === 'dirty') {
+      await vault.unlock({ userId: 'owner', dekRaw });
+      const row = await localDb.records.get(PROFILE_ID);
+      expect(row?.dirty).toBe(1);
+      if (!row?.env) throw Error('missing profile');
+      expect(await vault.decrypt(PROFILE_ID, row.env)).toMatchObject({
+        data: { therapistName: 'Local' },
+      });
+    } else expect((await localDb.meta.get(key))?.value).toBe('changed');
+  },
+);

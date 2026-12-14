@@ -291,6 +291,9 @@ export const t = {
     },
   },
   sync: {
+    oversized: 'Înregistrare prea mare pentru sincronizare',
+    oversizedHelp:
+      'Datele sunt salvate doar pe acest dispozitiv. Exportă o copie înainte de a scurta textul, apoi reîncearcă sincronizarea.',
     failedSave: 'Modificările nu au putut fi salvate pe acest dispozitiv. Nu închide aplicația.',
     synced: 'Sincronizat',
     syncing: 'Se sincronizează…',

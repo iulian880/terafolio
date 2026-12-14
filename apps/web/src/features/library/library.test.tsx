@@ -426,6 +426,9 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     renderLibrary();
     const search = screen.getByRole('searchbox', { name: t.library.searchLabel });
 
+    expect(search).toHaveAttribute('autocomplete', 'off');
+    expect(search).toHaveAttribute('autocorrect', 'off');
+    expect(search).toHaveAttribute('spellcheck', 'false');
     // Search by code
     await user.type(search, 'am');
     expect(screen.getByText('AM')).toBeVisible();

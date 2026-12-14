@@ -1,7 +1,12 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createStore } from 'zustand';
-import { PROFILE_DEFAULTS, PROFILE_ID as id, type ProfileData } from '@dc/shared';
+import {
+  MAX_ENVELOPE_CT_LENGTH,
+  PROFILE_DEFAULTS,
+  PROFILE_ID as id,
+  type ProfileData,
+} from '@dc/shared';
 import { ApiError, api } from '../api/client';
 import { LocalDb, localDb, wipeLocal } from '../local/db';
 import { selectProfile, useEntities, type Payload } from '../local/entities';
@@ -9,7 +14,7 @@ import { createHlc } from '../local/hlc';
 import { saveQueue } from '../local/save-queue';
 import { vault } from '../local/vault';
 import { FakeServer } from '../../test/fake-server';
-import { createSyncEngine, SyncEngine } from './engine';
+import { createSyncEngine, SyncEngine, pushBatches } from './engine';
 import { useSyncStatus } from './status';
 
 let server: FakeServer;
@@ -363,4 +368,85 @@ it('reports unauthorized once and ignores a stale event callback after stop', as
   await vi.advanceTimersByTimeAsync(61000);
   expect(get).toHaveBeenCalledOnce();
   expect(server.subscribers.size).toBe(0);
+});
+
+it('bounds push batches by JSON wire size and count', async () => {
+  const a = await device();
+  await a.edit({ therapistName: 'A' });
+  const source = await a.row();
+  if (!source?.env) throw Error('missing profile');
+  const change = { id, baseSeq: 0, deleted: false, envelope: source.env };
+  const small = { source, change };
+  expect([...pushBatches(Array(201).fill(small))].map((group) => group.length)).toEqual([200, 1]);
+  const envelope = { ...source.env, ct: 'a'.repeat(MAX_ENVELOPE_CT_LENGTH) };
+  const groups = [...pushBatches(Array(121).fill({ source, change: { ...change, envelope } }))];
+  expect(groups.map((group) => group.length)).toEqual([119, 2]);
+  for (const group of groups)
+    expect(JSON.stringify({ changes: group.map((row) => row.change) }).length).toBeLessThan(
+      30 * 1024 * 1024,
+    );
+});
+
+it('keeps unsyncable data locally, pushes unrelated changes and retries with encrypted gzip', async () => {
+  const a = await device();
+  await a.edit({ therapistName: 'A' });
+  const sessionId = crypto.randomUUID();
+  const text = 'ș'.repeat(20000);
+  const answers = { date: '2026-03-01', q1: text, q2: text, q3: text, q4: '', q5: '' };
+  const session: Payload = {
+    kind: 'session',
+    id: sessionId,
+    fields: {},
+    conflicts: [],
+    createdAt: 1,
+    updatedAt: 2,
+    deletedHlc: null,
+    data: {
+      ...answers,
+      clientId: crypto.randomUUID(),
+      protocolNo: 1,
+      protocolProvisional: false,
+      sessionNo: 1,
+      durationMin: 50,
+      therapistName: '',
+      clientLabel: '',
+      status: 'finalizata',
+      finalizedAt: 1,
+      editedAfterFinalizeAt: 2,
+      revisions: [{ ...answers, id: crypto.randomUUID(), savedAt: 1, deviceId: 'test' }],
+      supervision: false,
+      paymentStatus: 'neplatita',
+      paymentMethod: null,
+      paymentAmount: 0,
+      appointmentId: null,
+    },
+  };
+  const env = await vault.encrypt(sessionId, session);
+  expect(env.ct.length).toBeGreaterThan(MAX_ENVELOPE_CT_LENGTH);
+  await a.db.records.put({
+    id: sessionId,
+    env,
+    dirty: 1,
+    deleted: false,
+    seq: 0,
+    baseSeq: 0,
+    baseEnv: null,
+    baseDeleted: false,
+  });
+  vi.stubGlobal('CompressionStream', undefined);
+  await a.sync();
+  expect(await a.row()).toMatchObject({ dirty: 0 });
+  expect(server.records.get(id)?.envelope).toEqual((await a.row())?.env);
+  expect(await a.db.records.get(sessionId)).toMatchObject({ dirty: 1, env });
+  expect(useSyncStatus.getState()).toMatchObject({ state: 'error', pending: 1, oversized: true });
+  vi.unstubAllGlobals();
+  await a.sync();
+  expect(useSyncStatus.getState()).toMatchObject({ state: 'idle', pending: 0, oversized: false });
+  const envelope = server.records.get(sessionId)?.envelope;
+  if (!envelope) throw Error('missing session');
+  expect(envelope.ct.length).toBeLessThan(MAX_ENVELOPE_CT_LENGTH);
+  expect(await vault.decrypt(sessionId, envelope)).toEqual(session);
+  vi.stubGlobal('DecompressionStream', undefined);
+  await expect(vault.decrypt(sessionId, envelope)).rejects.toThrow();
+  expect(await vault.decrypt(sessionId, env)).toEqual(session);
 });

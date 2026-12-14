@@ -5,6 +5,7 @@ interface SyncStatus {
   pending: number;
   lastSyncAt: number | null;
   error?: string;
+  oversized?: boolean;
 }
 
 export const useSyncStatus = create<SyncStatus>(() => ({

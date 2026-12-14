@@ -256,6 +256,8 @@ export async function unlockPassword(me: MeResponse, password: string) {
   }
 }
 export async function logout() {
+  const { userId, deviceId, epoch } = vault;
+  if (!userId || !vault.isUnlocked()) throw new FormError(t.errors.unauthorized);
   await saveQueue.flush();
   await useSession.getState().engine?.syncNow();
   if (
@@ -264,13 +266,26 @@ export async function logout() {
   )
     throw new FormError(t.access.dirty);
   try {
+    if (vault.epoch !== epoch || !vault.isUnlocked()) throw new FormError(t.errors.unauthorized);
     await submit('/auth/logout');
   } catch (e) {
     if (!(e instanceof NetworkError) && !(e instanceof ApiError && e.status === 401)) throw e;
   }
+  if (vault.epoch !== epoch) return;
   await lock();
-  await withReplicaLock(() => wipeLocal());
   set({ route: '/autentificare', me: null });
+  await withReplicaLock(() =>
+    localDb.transaction('rw', localDb.tables, async () => {
+      const [owner, device] = await localDb.meta.bulkGet(['userId', 'deviceId']);
+      if (owner?.value !== userId || device?.value !== deviceId) return;
+      if (
+        useSaveStatus.getState().state === 'error' ||
+        (await localDb.records.where('dirty').equals(1).count())
+      )
+        throw new FormError(t.access.dirty);
+      await wipeLocal();
+    }),
+  );
 }
 export async function lock(remote = false) {
   invalidateRequests();

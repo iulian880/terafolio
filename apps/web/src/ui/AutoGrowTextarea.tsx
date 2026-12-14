@@ -58,6 +58,9 @@ export function AutoGrowTextarea({
           {`${value}\n`}
         </div>
         <textarea
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
           id={inputId}
           className="dc-autogrow-input"
           value={value}

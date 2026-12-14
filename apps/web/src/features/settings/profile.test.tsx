@@ -37,3 +37,11 @@ it('shows offline pending count', () => {
   render(<SyncIndicator />);
   expect(screen.getByText('Offline · 1 modificare în așteptare')).toBeVisible();
 });
+
+it('keeps actionable size guidance visible during retries', async () => {
+  useSyncStatus.setState({ state: 'syncing', oversized: true });
+  render(<SyncIndicator />);
+  fireEvent.click(screen.getByRole('button', { name: t.sync.oversized }));
+  expect(await screen.findByText(t.sync.oversizedHelp)).toBeVisible();
+  useSyncStatus.setState(useSyncStatus.getInitialState(), true);
+});

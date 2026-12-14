@@ -2,6 +2,8 @@ import Dexie, { liveQuery } from 'dexie';
 import {
   isSessionEmpty,
   LONG_TEXT_FIELDS,
+  MAX_ENVELOPE_CT_LENGTH,
+  type Change,
   PullResponse,
   PushResponse,
   type PullRecord,
@@ -28,7 +30,14 @@ interface Dependencies {
   localDb: typeof localDb;
   vault: Pick<
     typeof vault,
-    'epoch' | 'userId' | 'deviceId' | 'isUnlocked' | 'onLock' | 'encrypt' | 'decrypt'
+    | 'epoch'
+    | 'userId'
+    | 'deviceId'
+    | 'isUnlocked'
+    | 'onLock'
+    | 'encrypt'
+    | 'decrypt'
+    | 'compressForSync'
   >;
   entities: Pick<StoreApi<{ records: Map<string, Payload> }>, 'getState' | 'setState'>;
   hlc: typeof vault.hlc;
@@ -62,6 +71,29 @@ function mergePayload(base: Payload | null, local: Payload, remote: Payload, now
         now,
       );
   }
+}
+
+interface PendingChange {
+  source: RecordRow;
+  change: Change;
+}
+
+export function* pushBatches(rows: PendingChange[]) {
+  // All wire fields are ASCII (UUIDs, numbers and base64url).
+  const overhead = JSON.stringify({ changes: [] }).length;
+  let size = overhead;
+  let batch: PendingChange[] = [];
+  for (const row of rows) {
+    const bytes = JSON.stringify(row.change).length + 1;
+    if (batch.length === 200 || size + bytes >= 30 * 1024 * 1024) {
+      yield batch;
+      batch = [];
+      size = overhead;
+    }
+    batch.push(row);
+    size += bytes;
+  }
+  if (batch.length) yield batch;
 }
 
 export function createSyncEngine() {
@@ -284,7 +316,14 @@ export class SyncEngine {
       }
       if (this.active()) await this.reconcile(headers);
       const dirty = await this.owned('r', () => db.records.where('dirty').equals(1).toArray());
-      for (let i = 0; i < dirty.length; i += 200) await this.push(dirty.slice(i, i + 200));
+      const oversized = await this.push(dirty);
+      if (this.active()) {
+        useSyncStatus.setState({ oversized });
+        if (oversized) {
+          useSyncStatus.setState({ state: 'error', error: t.sync.oversized });
+          return;
+        }
+      }
     } finally {
       if (this.active()) await this.refresh(await this.readReplica());
     }
@@ -428,65 +467,73 @@ export class SyncEngine {
 
   private async push(batch: RecordRow[]) {
     const { api, localDb: db } = this.deps;
+    let oversized = false;
     for (let round = 0; round < 3; round++) {
-      if (!this.active()) return;
-      // A save may resurrect a session after the reconciliation snapshot.
-      const ready: RecordRow[] = [];
-      for (const row of batch) {
-        if (row.baseDeleted && !row.deleted && row.env) {
-          const record = await this.deps.vault.decrypt(row.id, row.env);
-          if (record.kind === 'session' && record.data.protocolProvisional) {
+      if (!this.active()) return oversized;
+      const ready: PendingChange[] = [];
+      for (const source of batch) {
+        const { id, baseSeq, deleted, baseDeleted } = source;
+        let envelope = deleted ? null : source.env;
+        if (envelope && (baseDeleted || envelope.ct.length > MAX_ENVELOPE_CT_LENGTH)) {
+          const record = await this.deps.vault.decrypt(id, envelope);
+          if (baseDeleted && record.kind === 'session' && record.data.protocolProvisional) {
             this.syncSoon();
             continue;
           }
+          if (envelope.ct.length > MAX_ENVELOPE_CT_LENGTH) {
+            envelope = await this.deps.vault.compressForSync(id, record);
+            if (!envelope || envelope.ct.length > MAX_ENVELOPE_CT_LENGTH) {
+              oversized = true;
+              if (this.active()) useSyncStatus.setState({ oversized });
+              continue;
+            }
+          }
         }
-        ready.push(row);
+        ready.push({ source, change: { id, baseSeq, envelope, deleted } });
       }
-      batch = ready;
-      if (!batch.length || !this.active()) return;
-      const changes = batch.map(({ id, baseSeq, env, deleted }) => ({
-        id,
-        baseSeq,
-        envelope: deleted ? null : env,
-        deleted,
-      }));
-      const { results } = await api.post('/sync/push', { changes }, PushResponse, {
-        'X-DC-User': this.owner,
-      });
       const conflicts: string[] = [];
-      const sent = new Map(batch.map((row) => [row.id, row]));
-      for (const result of results) {
-        const { id } = result;
-        const source = sent.get(id);
-        if (!source) throw Error('invalid acknowledgement');
-        sent.delete(id);
-        if (result.status === 'conflict') {
-          await this.accept({ id, ...result.current });
-          conflicts.push(id);
-          continue;
-        }
-        await this.owned('rw', async () => {
-          const row = await db.records.get(id);
-          if (!row?.dirty || row.baseSeq !== source.baseSeq) return;
-          const unchanged = row.env?.iv === source.env?.iv && row.deleted === source.deleted;
-          await db.records.update(id, {
-            seq: result.seq,
-            baseSeq: result.seq,
-            baseDeleted: source.deleted,
-            dirty: unchanged ? 0 : 1,
-            baseEnv: unchanged || source.deleted ? null : source.env,
-          });
-          // A gap indicates an intervening write that still needs a pull.
-          const cursor = Number((await db.meta.get('lastSeq'))?.value ?? 0);
-          if (result.seq === cursor + 1) await db.meta.put({ key: 'lastSeq', value: result.seq });
+      for (const group of pushBatches(ready)) {
+        if (!this.active()) return oversized;
+        const changes = group.map(({ change }) => change);
+        const { results } = await api.post('/sync/push', { changes }, PushResponse, {
+          'X-DC-User': this.owner,
         });
+        // Compare the local IV even if compression used a fresh IV on the wire.
+        const sent = new Map(group.map(({ source }) => [source.id, source]));
+        for (const result of results) {
+          const { id } = result;
+          const source = sent.get(id);
+          if (!source) throw Error('invalid acknowledgement');
+          sent.delete(id);
+          if (result.status === 'conflict') {
+            await this.accept({ id, ...result.current });
+            conflicts.push(id);
+            continue;
+          }
+          await this.owned('rw', async () => {
+            const row = await db.records.get(id);
+            if (!row?.dirty || row.baseSeq !== source.baseSeq) return;
+            const unchanged = row.env?.iv === source.env?.iv && row.deleted === source.deleted;
+            await db.records.update(id, {
+              seq: result.seq,
+              baseSeq: result.seq,
+              baseDeleted: source.deleted,
+              dirty: unchanged ? 0 : 1,
+              baseEnv: unchanged || source.deleted ? null : source.env,
+            });
+            // A gap indicates an intervening write that still needs a pull.
+            const cursor = Number((await db.meta.get('lastSeq'))?.value ?? 0);
+            if (result.seq === cursor + 1) await db.meta.put({ key: 'lastSeq', value: result.seq });
+          });
+        }
+        if (sent.size) throw Error('missing acknowledgement');
       }
-      if (sent.size) throw Error('missing acknowledgement');
-      if (!conflicts.length) return;
+      if (!conflicts.length) return oversized;
+
       batch = await this.owned('r', async () =>
         (await db.records.bulkGet(conflicts)).filter((row): row is RecordRow => !!row?.dirty),
       );
-      if (!batch.length) return;
+      if (!batch.length) return oversized;
     }
     throw Error('conflict');
   }

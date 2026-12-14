@@ -39,7 +39,7 @@ it('embeds local fonts and paginates long Romanian answers with revision footers
     durationMin: 50,
     therapistName: 'Ioana',
     clientLabel: '#001 · AM',
-    q1: answer,
+    q1: 'Ș'.repeat(2000) + ' ' + answer,
     q2: answer,
     q3: answer,
     q4: answer,

@@ -168,6 +168,7 @@ export function CommandPalette({ close, execute, ...context }: Props) {
         aria-activedescendant={activeId}
         placeholder={copy.placeholder}
         autoComplete="off"
+        autoCorrect="off"
         spellCheck={false}
         value={query}
         onChange={(event) => {

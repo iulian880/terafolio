@@ -101,6 +101,8 @@ export function LibraryScreen() {
             <Icon name="search" className="dc-icon-sm dc-library-search-icon" />
             <input
               type="search"
+              autoCorrect="off"
+              spellCheck={false}
               className="dc-input dc-library-search-input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

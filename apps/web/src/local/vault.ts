@@ -1,3 +1,5 @@
+import { compressSession, decodeRecord } from './session-codec';
+import { revokeDownloads } from '../lib/download-urls';
 import { z } from 'zod';
 import {
   aadRecord,
@@ -96,6 +98,7 @@ class Vault {
     }
   }
   lock() {
+    revokeDownloads();
     return (this.closing ??= this.clear().finally(() => {
       this.closing = undefined;
     }));
@@ -146,12 +149,29 @@ class Vault {
       bytes.fill(0);
     }
   }
+  async compressForSync(id: string, payload: Payload) {
+    if (!this.key || !this.userId || id !== payload.id) throw Error('locked');
+    if (payload.kind !== 'session') return null;
+    const { key, userId } = this;
+    const bytes = utf8(JSON.stringify(schema.parse(payload)));
+    try {
+      const encoded = await compressSession(bytes);
+      if (!encoded) return null;
+      try {
+        return await seal(key, encoded, aadRecord(userId, id));
+      } finally {
+        encoded.fill(0);
+      }
+    } finally {
+      bytes.fill(0);
+    }
+  }
   async decrypt(id: string, env: Envelope, forSave = false): Promise<Payload> {
     if (!this.key || !this.userId || (this.closing && !forSave)) throw Error('locked');
     const epoch = this.epoch;
     const bytes = await open(this.key, env, aadRecord(this.userId, id));
     try {
-      const payload = schema.parse(JSON.parse(new TextDecoder().decode(bytes)));
+      const payload = schema.parse(JSON.parse(await decodeRecord(bytes)));
       if (epoch !== this.epoch || payload.id !== id || (this.closing && !forSave))
         throw Error('expired');
       return payload;

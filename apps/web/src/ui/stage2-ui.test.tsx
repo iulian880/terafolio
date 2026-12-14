@@ -37,6 +37,9 @@ describe('AutoGrowTextarea', () => {
     const { container } = render(<AutoGrowHarness initial="Prima linie" />);
 
     const textarea = screen.getByLabelText('Observații clinice') as HTMLTextAreaElement;
+    expect(textarea).toHaveAttribute('autocomplete', 'off');
+    expect(textarea).toHaveAttribute('autocorrect', 'off');
+    expect(textarea).toHaveAttribute('spellcheck', 'false');
     expect(textarea.value).toBe('Prima linie');
 
     const mirror = container.querySelector('.dc-autogrow-mirror');
