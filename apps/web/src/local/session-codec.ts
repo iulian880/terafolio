@@ -1,3 +1,5 @@
+import { Gunzip } from 'fflate';
+
 // The marker and gzip stream are both inside the authenticated ciphertext.
 // Unmarked records remain the original UTF-8 JSON.
 const marker = new TextEncoder().encode('DCG1');
@@ -13,8 +15,7 @@ function streamBytes(bytes: Uint8Array) {
 }
 
 export async function compressSession(bytes: Uint8Array) {
-  if (bytes.length > maxBytes || !globalThis.CompressionStream || !globalThis.DecompressionStream)
-    return null;
+  if (bytes.length > maxBytes || !globalThis.CompressionStream) return null;
   try {
     const stream = streamBytes(bytes).pipeThrough(new CompressionStream('gzip'));
     const data = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -31,20 +32,50 @@ export async function compressSession(bytes: Uint8Array) {
 
 export async function decodeRecord(bytes: Uint8Array) {
   if (!marker.every((v, i) => bytes[i] === v)) return new TextDecoder().decode(bytes);
-  const reader = streamBytes(bytes.subarray(marker.length))
-    .pipeThrough(new DecompressionStream('gzip'))
-    .getReader();
+  const compressed = bytes.subarray(marker.length);
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let size = 0;
   let json = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return json + decoder.decode();
+  const append = (value: Uint8Array) => {
     size += value.byteLength;
-    if (size > maxBytes) {
-      await reader.cancel();
-      throw Error('record too large');
-    }
+    if (size > maxBytes) throw Error('record too large');
     json += decoder.decode(value, { stream: true });
+  };
+
+  let gzip: DecompressionStream | undefined;
+  try {
+    gzip = new DecompressionStream('gzip');
+  } catch {
+    // Older browsers may lack the constructor or the gzip format.
   }
+  if (gzip) {
+    const reader = streamBytes(compressed).pipeThrough(gzip).getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        append(value);
+      }
+    } finally {
+      await reader.cancel();
+    }
+  } else {
+    // Gunzip emits output synchronously after each push. Limit each input
+    // chunk so even a highly compressible record cannot expand all at once.
+    if (compressed.length < 18) throw Error('invalid gzip');
+    const gunzip = new Gunzip(append);
+    const step = 512;
+    for (let offset = 0; offset < compressed.length; offset += step) {
+      const end = Math.min(offset + step, compressed.length);
+      gunzip.push(compressed.subarray(offset, end), end === compressed.length);
+    }
+    // DCG1 always contains a single gzip member. Check its original size.
+    const trailer = new DataView(
+      compressed.buffer,
+      compressed.byteOffset + compressed.length - 4,
+      4,
+    );
+    if (size !== trailer.getUint32(0, true)) throw Error('invalid gzip size');
+  }
+  return json + decoder.decode();
 }
