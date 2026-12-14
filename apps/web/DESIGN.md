@@ -401,6 +401,21 @@ Ctrl/Cmd+K or the search button opens a combobox over grouped actions, dossiers 
 ### Entry cover illustration
 Desktop entry screens (≥900px) show a CSS-drawn shelf of five linen binders (sage, tan, cream, forest and khaki spines with ruled brass-framed labels and ring holes) on a brass ledge, over faint woven bookcloth texture. It is decorative, drawn entirely in CSS, and stays within the CSP.
 
+### Clinical scales and trend chart
+The `Scale & Evoluție` tab filters by scale with chips (`Toate`, `PHQ-9`, `GAD-7`, `Stres 1–10`) and opens the scale form as a Dialog on desktop and a bottom Sheet on mobile. Each item is a fieldset of `aria-pressed` answer buttons at least 44px high. A positive PHQ-9 item 9 raises a persistent danger Banner (`Alertă clinică`) above the tabs. The trend chart is hand-drawn SVG: geometry lives in attributes and colour in CSS classes, so it stays inside the CSP. Severity bands are tinted, and risk points are filled `danger`. Each point is a focusable group with a transparent 28-unit hit circle, so it measures at least 24px on a 390px screen (WCAG 2.5.8). An `aria-live` caption repeats the score and severity of the focused point.
+
+### Encrypted documents tab
+`Documente (n)` lists files as hairline rows: name, size, date and the pinned state, followed by icon buttons (open, download, `Disponibil offline` toggle with `aria-pressed`, delete) at 44px. A `<meter>` above the list shows quota use out of 250 MB. Upload uses a visually hidden file input behind a primary button. Rejections (type, size, quota, offline) appear inline with `role="alert"`. Deletion always goes through the custom confirmation Dialog.
+
+### Practice logo
+Profile → `Logo cabinet` previews the decrypted logo from a revocable `blob:` URL, with replace and remove actions. The same logo replaces the ACCPI emblem in the protocol header and in the protocol PDF. Without a logo, the original emblem stays.
+
+### Supervision marker and case summary
+A brass-soft `În supervizare` pill (`.dc-supervision-badge`) marks dossiers on binders, in the table, in the dossier header and on marked sessions. The Library has an `În supervizare` filter chip. The `Rezumat de caz PDF` dialog has radio counts (3/5/10/all), plan and scales checkboxes, a live preview line and a mandatory anonymity confirmation checkbox. A warning Banner explains every block (provisional numbers, no finalized sessions).
+
+### Reports dashboard
+`Rapoarte` is a two-link segmented header (`Dashboard` / `Financiar`). The dashboard opens with four KPI cards (`Dosare pe status`, `Ședințe luna curentă`, `Rata anulare & neprezentare (90 zile)`, `Programări următoarele 7 zile`) and two 12-month SVG bar charts (sessions; stacked revenue by payment method). Each month is a focusable group whose full-height hit rect spans its slot, and an `aria-live` tooltip announces the exact values. On narrow cards the chart keeps a 360px minimum and scrolls inside its frame, so the page itself never scrolls sideways. The upcoming list ends with a 44px `Deschide calendarul` link.
+
 ## Do's and Don'ts
 
 ### Do:

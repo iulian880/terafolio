@@ -102,6 +102,7 @@ test('clinical scales with item 9 signal, supervision marks, library filter and 
 
   // Case summary PDF: plan, protocols and scales; no fee or payment data.
   await button(page, 'Rezumat de caz PDF').click();
+  await page.getByRole('checkbox', { name: /nu conțin nume/ }).check();
   const download = page.waitForEvent('download', { timeout: 20000 });
   await button(page, 'Generează PDF supervizare').click();
   const file = await download;

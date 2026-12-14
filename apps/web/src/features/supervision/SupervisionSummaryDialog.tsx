@@ -36,6 +36,7 @@ export function SupervisionSummaryDialog({
   const [count, setCount] = useState<SupervisionCount>(DEFAULT_SUPERVISION_COUNT);
   const [includePlan, setIncludePlan] = useState(true);
   const [includeScales, setIncludeScales] = useState(true);
+  const [anonymityChecked, setAnonymityChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const name = useId();
 
@@ -56,7 +57,7 @@ export function SupervisionSummaryDialog({
           : null;
 
   async function generate() {
-    if (!client || block || busy) return;
+    if (!client || block || busy || !anonymityChecked) return;
     const epoch = vault.epoch;
     const live = () => vault.isUnlocked() && vault.epoch === epoch;
     setBusy(true);
@@ -97,7 +98,11 @@ export function SupervisionSummaryDialog({
           <Button variant="secondary" onPress={() => onOpenChange(false)}>
             {t.common.cancel}
           </Button>
-          <Button variant="primary" isDisabled={!!block || busy} onPress={() => void generate()}>
+          <Button
+            variant="primary"
+            isDisabled={!!block || busy || !anonymityChecked}
+            onPress={() => void generate()}
+          >
             {busy ? s.pdfGenerating : s.pdfGenerate}
           </Button>
         </>
@@ -140,6 +145,15 @@ export function SupervisionSummaryDialog({
             {s.pdfIncludeScales}
           </label>
         </div>
+        {/* Free text is exported verbatim, so the therapist confirms it carries no identifiers. */}
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={anonymityChecked}
+            onChange={(e) => setAnonymityChecked(e.target.checked)}
+          />
+          {s.anonymityConfirm}
+        </label>
         <p aria-live="polite">{s.preview(picked.length, includeScales ? scales.length : 0)}</p>
         {blockText && <Banner tone="warning">{blockText}</Banner>}
       </div>

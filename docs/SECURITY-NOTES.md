@@ -101,3 +101,31 @@ Exportul `.ics` omite codurile de client, notițele și detaliile clinice, gener
 ### Ștergere în cascadă, izolare clinică și navigare fără date în URL
 
 Ștergerea unui dosar propagă ștergerea în cascadă și peste toate programările asociate clientului. Editarea statusului sau metodei de plată actualizează câmpurile financiare fără a crea revizii clinice parazite ale protocolului. Navigarea din Command Palette către o programare sau către formularul `+ Programare nouă` a fost remediată pentru a folosi exclusiv `location.state` (curățat imediat cu `replace: true, state: null`), eliminând complet datele și identificatorii de programare din bara de adrese și istoricul navigatorului. În plus, `vault.clear()` apelează suplimentar `revokeDownloads()` în blocul `finally`, iar fluxurile asincrone `markAttendanceAndOpenProtocol` folosesc garda `isActive()` pe ramura `catch` pentru a preveni notificările reziduale în tranziția de blocare.
+
+## 6. Revizia Etapei 4
+
+Revizia independentă a Etapei 4 a verificat scalele clinice, documentele criptate, logoul cabinetului, rezumatul de supervizare și dashboardul `Rapoarte`. Nu au rezultat constatări critice. Cele două constatări importante au fost remediate și acoperite de teste.
+
+### Documente și logo criptate (tabela `blobs`)
+
+- Tabela `blobs` are RLS `ENABLE` + `FORCE` și politica `blobs_owner` cu `USING` și `WITH CHECK` pe `app.user_id` (`0007_blobs_rls.sql`). Cheia primară `(user_id, id)` face ca accesul la blobul altui cont să întoarcă 404.
+- Încărcarea este refuzată (403 `email_unverified`) pentru conturile cu email neverificat. Cota de 250 MB se verifică și se actualizează în aceeași tranzacție, după `SELECT … FOR UPDATE` pe rândul utilizatorului. Aceeași blocare serializează și push-urile de sincronizare și ștergerile, deci încărcările concurente nu pot depăși cota.
+- Serverul nu poate inspecta conținutul cifrat. Tipul se verifică pe client, după octeții magici (PDF, PNG, JPEG, WebP, TXT fără prefix `<svg`/`<html`/`<!doctype`), deci SVG și HTML sunt respinse. Serverul impune limita de dimensiune prin citire în flux limitată și un IV de exact 12 octeți.
+- Criptarea folosește AES-GCM cu IV aleator și AAD `aadBlob(userId, blobId)`. `localDb.blobs` reține doar `iv` și `ciphertext`. `vault.lock()` revocă toate URL-urile `blob:` (descărcări și previzualizări). `logout()` golește și `localDb.blobs`. Blocarea simplă păstrează cache-ul cifrat, pentru utilizarea offline.
+- **Remediat (I1):** la deschidere, tipul fișierului se redetectează din octeții decriptați, în loc să se folosească eticheta MIME sincronizată. Un fișier care nu trece verificarea se salvează ca `application/octet-stream` și nu se deschide niciodată în originea aplicației. Deschiderea în tab nou folosește `noopener`.
+
+### Rezumatul de supervizare
+
+PDF-ul conține doar numărul și codul dosarului, statusul, vârsta, data de început, frecvența, motivul, planul (opțional), răspunsurile q1–q5 și scorurile scalelor. Nu conține numele terapeutului, notițe, onorarii sau date de plată. Exportul este blocat pentru numere provizorii.
+**Remediat (I2):** câmpurile libere se exportă textual, deci pot conține nume. Generarea cere acum bifarea obligatorie a confirmării „Am verificat că … nu conțin nume sau alte date care identifică clientul”.
+
+### Grafice și CSP
+
+Graficele scalelor și ale dashboardului sunt SVG desenat manual: geometria e în atribute și culorile în clase CSS, fără `style=` inline și fără `<style>` injectat. Testele E2E rulează cu fixture-ul CSP și au înregistrat 0 încălcări.
+
+### Constatări minore de urmărit în Etapa 5
+
+- Limita de 1 MB pentru logo se aplică doar pe client; serverul aplică plafonul general de 10 MB.
+- Rescrierea repetată a aceluiași blob poate genera volum mare de scrieri (120 cereri/min × 10 MB). Ar fi bine o limită de rată dedicată încărcărilor.
+- O ștergere la distanță eșuată sau făcută offline lasă un blob orfan, care rămâne în cotă. Ar fi bine o coadă offline sau o reconciliere periodică.
+- Dimensiunea textului cifrat descărcat nu se reverifică înainte de cache (risc redus: serverul e autentificat).

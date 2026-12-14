@@ -232,7 +232,7 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     // Chronological order: March 10 first, April 5 second
     expect(firstPoint.getAttribute('aria-label')).toContain('10.03.2026');
     expect(secondPoint.getAttribute('aria-label')).toContain('05.04.2026');
-    expect(secondPoint.classList.contains('dc-chart-point-risk')).toBe(true);
+    expect(secondPoint.querySelector('.dc-chart-point-risk')).not.toBeNull();
 
     // Focus/click first point updates aria-live tooltip
     fireEvent.focus(firstPoint);

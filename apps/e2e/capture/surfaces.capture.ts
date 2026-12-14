@@ -38,17 +38,21 @@ function reviewer(page: Page, info: TestInfo, phase = '') {
           'button, a[href], input, textarea, select, [role="option"], [role="button"], label:has(input)',
         ),
       ]
+        // A native radio/checkbox wrapped in a <label> is hit through the label, which is measured itself.
         .filter((el) => el.offsetParent !== null && !el.closest('.sr-only'))
+        .filter((el) => !(el.tagName === 'INPUT' && el.closest('label')))
         .map((el) => {
           const r = el.getBoundingClientRect();
           return {
+            // Dense SVG chart marks are held to WCAG 2.2 AA 2.5.8 (24 px), everything else to 44 px.
+            min: el.closest('svg') ? 24 : 44,
             tag: el.tagName.toLowerCase(),
             text: (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40),
             w: Math.round(r.width),
             h: Math.round(r.height),
           };
         })
-        .filter((t) => t.w > 0 && (t.w < 44 || t.h < 44)),
+        .filter((t) => t.w > 0 && (t.w < t.min || t.h < t.min)),
     );
     const overflow = await p.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -358,7 +362,9 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await button(page, 'Plătită').click();
   await field(page, 'Metodă plată').selectOption('card');
   await synced(page);
-  await page.locator('.dc-protocol-payment').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page
+    .locator('.dc-protocol-payment')
+    .evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shot('protocol-payment');
 
   await button(page, 'Finalizează și deschide ședința următoare').click();
@@ -371,8 +377,9 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await expect(page.locator('.dc-dossier-appt-card').first()).toBeVisible();
   await shot('dossier-appointments');
 
+  await page.getByRole('link', { name: 'Rapoarte', exact: true }).first().click();
   await page.getByRole('link', { name: 'Financiar', exact: true }).click();
-  await expect(page).toHaveURL(/financiar$/);
+  await expect(page).toHaveURL(/rapoarte\/financiar$/);
   await expect(page.locator('[data-kpi="paid"]')).toContainText('250 RON');
   await expect(page.locator('[data-kpi="unpaid"]')).toContainText('250 RON');
   await shot('financial');
@@ -380,6 +387,93 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   if (process.env.DC_AUDIT) {
     writeFileSync(
       dir + '../audit-phase3-' + info.project.name + '.json',
+      JSON.stringify(audit, null, 1),
+    );
+    for (const state of audit) {
+      expect.soft(state.violations, String(state.state)).toEqual([]);
+      expect.soft(state.overflow, String(state.state)).toBe(false);
+      if (info.project.use.isMobile)
+        expect.soft(state.smallTargets, String(state.state)).toEqual([]);
+    }
+  }
+});
+
+const PNG_LOGO = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test('capture every Phase 4 surface', async ({ page }, info) => {
+  const { shot, audit, dir } = reviewer(page, info, 'phase4-');
+  await onboard(page);
+  await button(page, '+ Client nou').click();
+  await field(page, 'Cod client').fill('SC4');
+  await field(page, 'Tarif / ședință (RON)').fill('300');
+  await button(page, 'Creează dosarul').click();
+  await expect(page.getByRole('heading', { name: /Dosar .*SC4/ })).toBeVisible();
+
+  await button(page, '+ Ședință nouă').click();
+  await q1(page).fill('Clientul aduce o temă de lucru pentru supervizare.');
+  await button(page, 'Plătită').click();
+  await button(page, 'Marchează ședința pentru supervizare').click();
+  await button(page, 'Finalizează și deschide ședința următoare').click();
+  await expect(page.locator('.dc-accpi-number strong')).toHaveText('0002');
+  await button(page, 'Salvează și închide').click();
+
+  await page.getByRole('tab', { name: /Scale & Evoluție/ }).click();
+  await button(page, '+ Aplică scală').first().click();
+  const sheet = page.getByRole('dialog');
+  const items = sheet.locator('.dc-scale-item');
+  for (const [index, value] of [1, 2, 1, 1, 2, 1, 1, 0, 1].entries())
+    await items.nth(index).locator('.dc-scale-option-btn').nth(value).click();
+  await shot('phq9-form-item9-alert');
+  await button(page, 'Salvează evaluarea').click();
+  await button(page, '+ Aplică scală').first().click();
+  await sheet
+    .getByRole('group', { name: 'Selectează scala' })
+    .getByRole('button', { name: 'GAD-7' })
+    .click();
+  for (let index = 0; index < 7; index++)
+    await sheet.locator('.dc-scale-item').nth(index).locator('.dc-scale-option-btn').nth(1).click();
+  await button(page, 'Salvează evaluarea').click();
+  await expect(page.locator('svg.dc-chart-svg')).toBeVisible();
+  await shot('scales-tab');
+
+  await page.getByRole('tab', { name: /^Documente/ }).click();
+  await page.getByLabel('Încarcă document').setInputFiles({
+    name: 'Consimtamant-informat.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+  });
+  await expect(page.getByText('Consimtamant-informat.pdf')).toBeVisible();
+  await shot('documents-tab');
+
+  await button(page, 'Marchează dosarul pentru supervizare').click();
+  await button(page, 'Rezumat de caz PDF').click();
+  await expect(page.getByRole('dialog')).toContainText('Protocoale incluse');
+  await shot('supervision-dialog');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('link', { name: 'Setări', exact: true }).click();
+  await page
+    .getByRole('link', { name: /^Profil/ })
+    .first()
+    .click();
+  await page.getByLabel('Încarcă logo').setInputFiles({
+    name: 'logo.png',
+    mimeType: 'image/png',
+    buffer: PNG_LOGO,
+  });
+  await expect(page.getByRole('img', { name: 'Previzualizare logo cabinet' })).toBeVisible();
+  await shot('profile-logo');
+
+  await page.getByRole('link', { name: 'Rapoarte', exact: true }).first().click();
+  await expect(page.locator('.dc-kpi').first()).toBeVisible();
+  await shot('reports-dashboard');
+
+  if (process.env.DC_AUDIT) {
+    writeFileSync(
+      dir + '../audit-phase4-' + info.project.name + '.json',
       JSON.stringify(audit, null, 1),
     );
     for (const state of audit) {

@@ -233,3 +233,19 @@ span.dc-bar-unspecified {
   min-height: 44px;
   font-weight: 600;
 }
+
+.dc-dashboard-upcoming .dc-chart-header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* 12 monthly bars must keep a ≥24 px hit slot (WCAG 2.5.8); on narrow cards the chart scrolls inside its frame. */
+.dc-dashboard .dc-chart-svg-wrap {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.dc-dashboard .dc-chart-svg {
+  min-width: 360px;
+}

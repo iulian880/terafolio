@@ -830,6 +830,8 @@ export const t = {
       'Generează un document A4 anonimizat, pregătit pentru ședința de supervizare clinică.',
     pdfIncludePlan: 'Include planul terapeutic',
     pdfIncludeScales: 'Include evoluția scalelor clinice',
+    anonymityConfirm:
+      'Am verificat că motivul, planul și răspunsurile din protocoale nu conțin nume sau alte date care identifică clientul.',
     pdfIncludeSessions: 'Include ședințele marcate pentru supervizare',
     pdfAllSessions: 'Include toate ședințele finalizate',
     pdfGenerate: 'Generează PDF supervizare',

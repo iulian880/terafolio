@@ -2,9 +2,9 @@
 
 Aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
 
-> **Etapa 3** adaugă calendarul de programări (vederi Agendă cu marcaj `· Azi`, Săptămână și Lună, recurențe pe fus orar `Europe/Bucharest`, foaie de programare cu editare per ocurență sau pe toată seria, legătură directă spre protocol și export `.ics` anonimizat) și evidența financiară (bară de plată pe protocol, tab `Programări` și insigne de plată în dosar, sumar lunar cu indicatori KPI și export `.csv` pentru contabilitate cu BOM UTF-8). Căutarea rapidă (`Ctrl/Cmd+K`) include și programările și acțiunile de Calendar/Financiar. Scalele și documentele suplimentare sunt planificate pentru etapele următoare.
+> **Etapa 4** adaugă scalele clinice (PHQ-9, GAD-7 cu textele oficiale în română, stres 1–10) cu grafic de evoluție și alertă pentru itemul 9 PHQ-9, documente atașate dosarului criptate end-to-end (PDF, imagini, TXT; cotă de 250 MB, cache offline cu fixare), logo de cabinet criptat folosit în protocol și în PDF, marcarea pentru supervizare cu rezumat de caz PDF anonimizat și un dashboard `Rapoarte` cu indicatori ai cabinetului și grafice pe 12 luni. Etapa 3 a adus calendarul de programări și evidența financiară.
 
-La actualizarea unei instalări existente, aplică migrațiile până la `0005_protocol_allocation` inclusiv înainte de a servi cereri cu noul API. Cu `DATABASE_URL_MIGRATOR` configurat, API-ul le aplică automat la pornire. Dacă rulezi migrațiile separat, execută `node apps/api/dist/migrate.js` după build, cu aceeași variabilă în mediul procesului de migrare.
+La actualizarea unei instalări existente, aplică migrațiile până la `0007_blobs_rls` inclusiv înainte de a servi cereri cu noul API. Cu `DATABASE_URL_MIGRATOR` configurat, API-ul le aplică automat la pornire. Dacă rulezi migrațiile separat, execută `node apps/api/dist/migrate.js` după build, cu aceeași variabilă în mediul procesului de migrare.
 
 ## Cerințe
 
@@ -74,6 +74,7 @@ patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu
 - Serverul primește doar o cheie de autentificare derivată, DEK-ul împachetat și o dovadă a DEK-ului. Nu primește parola și nici DEK-ul.
 - 2FA (TOTP) este obligatoriu și vine cu 10 coduri de rezervă. Emailurile conțin coduri, nu linkuri.
 - CSP strict fără excepții, cookie `__Host-` și RLS pe tabelele cu date.
+- Documentele și logoul sunt criptate pe dispozitiv cu AAD legat de cont și de identificatorul fișierului. Serverul stochează doar text cifrat, iar copia offline din IndexedDB rămâne și ea cifrată.
 
 ## Documentație
 

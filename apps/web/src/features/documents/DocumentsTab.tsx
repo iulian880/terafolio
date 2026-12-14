@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { ACCOUNT_BLOB_QUOTA_BYTES, MAX_DOCUMENT_BYTES, type BlobQuotaResponse } from '@dc/shared';
+import {
+  ACCOUNT_BLOB_QUOTA_BYTES,
+  ALLOWED_DOCUMENT_MIMES,
+  MAX_DOCUMENT_BYTES,
+  detectSafeFileMime,
+  type BlobQuotaResponse,
+} from '@dc/shared';
 import { ApiError } from '../../api/client';
 import { createDownloadUrl } from '../../lib/download-urls';
 import { downloadBlob } from '../../lib/download';
@@ -93,7 +99,14 @@ export function DocumentsTab({ clientId }: { clientId: string }) {
       const bytes = await downloadEncryptedBlob(doc.data.blobId);
       if (!current()) return null;
       void refresh();
-      return new Blob([new Uint8Array(bytes)], { type: doc.data.mime });
+      const plain = new Uint8Array(bytes);
+      // Re-sniff the decrypted bytes: the synced record's MIME is not trusted to render same-origin.
+      const detected = detectSafeFileMime(plain, doc.data.mime);
+      const safe =
+        detected && (ALLOWED_DOCUMENT_MIMES as readonly string[]).includes(detected)
+          ? detected
+          : null;
+      return new Blob([plain], { type: safe ?? 'application/octet-stream' });
     } catch (err) {
       if (current()) {
         const offline = err instanceof Error && err.message === 'offline_not_cached';
@@ -123,7 +136,9 @@ export function DocumentsTab({ clientId }: { clientId: string }) {
       }
       const blob = await fetchFile(doc);
       if (!blob || !current()) return;
-      if (action === 'download') downloadBlob(blob, doc.data.name);
+      // Anything that fails the content check is only ever saved, never opened in the app's origin.
+      if (action === 'download' || blob.type === 'application/octet-stream')
+        downloadBlob(blob, doc.data.name);
       else window.open(createDownloadUrl(blob), '_blank', 'noopener');
     } finally {
       if (live.current) setBusyId(undefined);

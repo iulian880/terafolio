@@ -155,6 +155,24 @@ describe('Documente criptate în dosar', () => {
     await user.click(screen.getByRole('button', { name: d.openLabel('scan.pdf') }));
     expect(await screen.findByText(d.offlineUnavailable)).toBeVisible();
   });
+
+  it('opens a document with the MIME sniffed from its decrypted bytes, never the synced label', async () => {
+    const { user, open } = renderDocuments();
+    await open();
+    choose(d.uploadAction, new File([PDF], 'act.pdf', { type: 'application/pdf' }));
+    await screen.findByText('act.pdf');
+    const [doc] = selectDocumentsForClient(useEntities.getState(), clientId);
+    if (!doc) throw Error('document missing');
+    useEntities.getState().put('document', doc.id, { mime: 'text/html' as never });
+    const opened = vi.fn();
+    vi.stubGlobal('open', opened);
+
+    await user.click(screen.getByRole('button', { name: d.openLabel('act.pdf') }));
+    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+    const blob = vi.mocked(URL.createObjectURL).mock.calls.at(-1)?.[0];
+    expect(blob).toBeInstanceOf(Blob);
+    expect((blob as Blob).type).toBe('application/pdf');
+  });
 });
 
 describe('Logo cabinet', () => {

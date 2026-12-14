@@ -146,6 +146,8 @@ describe('Pregătire supervizare', () => {
     const dialog = within(screen.getByRole('dialog'));
     await user.click(dialog.getByRole('radio', { name: '3' }));
     expect(dialog.getByText(s.preview(3, 0))).toBeVisible();
+    expect(dialog.getByRole('button', { name: s.pdfGenerate })).toBeDisabled();
+    await user.click(dialog.getByRole('checkbox', { name: s.anonymityConfirm }));
     await user.click(dialog.getByRole('button', { name: s.pdfGenerate }));
     await waitFor(() => expect(shareOrDownloadPdf).toHaveBeenCalledTimes(1));
     const input = vi.mocked(buildSupervisionPdf).mock.calls[0]?.[0];

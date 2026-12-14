@@ -1,10 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  hasPhq9RiskSignal,
-  scaleSeverity,
-  type ScaleKind,
-  type ScaleSeverity,
-} from '@dc/shared';
+import { hasPhq9RiskSignal, scaleSeverity, type ScaleKind, type ScaleSeverity } from '@dc/shared';
 import type { ScaleRecord } from '../../local/entities';
 import { t } from '../../text/ro';
 import { Icon } from '../../ui';
@@ -107,8 +102,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
   const maxScore = SCALE_MAX_SCORE[scale];
   const span = cfg.max - cfg.min;
 
-  const yFor = (val: number) =>
-    Math.round((PAD_TOP + ((cfg.max - val) / span) * PLOT_H) * 10) / 10;
+  const yFor = (val: number) => Math.round((PAD_TOP + ((cfg.max - val) / span) * PLOT_H) * 10) / 10;
 
   const xFor = (index: number) => {
     if (points.length === 1) return Math.round((PAD_LEFT + PLOT_W / 2) * 10) / 10;
@@ -141,8 +135,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
     }
   }
 
-  const activePoint =
-    coords.find((pt) => pt.record.id === activeId) ?? coords[coords.length - 1];
+  const activePoint = coords.find((pt) => pt.record.id === activeId) ?? coords[coords.length - 1];
   if (!activePoint) return null;
 
   const chartLabel = `Evoluție ${SCALE_SHORT_LABELS[scale]} (${points.length} ${
@@ -179,12 +172,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
                   x2={VIEW_W - PAD_RIGHT}
                   y2={y}
                 />
-                <text
-                  className="dc-chart-axis-label"
-                  x={PAD_LEFT - 8}
-                  y={y + 4}
-                  textAnchor="end"
-                >
+                <text className="dc-chart-axis-label" x={PAD_LEFT - 8} y={y + 4} textAnchor="end">
                   {tick}
                 </text>
               </g>
@@ -224,12 +212,9 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
               .join(' ');
 
             return (
-              <circle
+              <g
                 key={pt.record.id}
-                className={classes}
-                cx={pt.x}
-                cy={pt.y}
-                r={isActive ? 7 : 5.5}
+                className="dc-chart-point-target"
                 tabIndex={0}
                 role="button"
                 aria-label={ariaLabel}
@@ -242,7 +227,11 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
                     setActiveId(pt.record.id);
                   }
                 }}
-              />
+              >
+                {/* Transparent hit area: ≥24 px on a 390 px screen (WCAG 2.5.8). */}
+                <circle className="dc-chart-hit" cx={pt.x} cy={pt.y} r={28} />
+                <circle className={classes} cx={pt.x} cy={pt.y} r={isActive ? 7 : 5.5} />
+              </g>
             );
           })}
         </svg>

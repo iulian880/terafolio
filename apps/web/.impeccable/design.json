@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-14T04:31:50.408Z",
+  "generatedAt": "2026-12-14T16:27:27.954Z",
   "title": "Design System: Dosare clienți",
   "extensions": {
     "colorMeta": {
@@ -556,6 +556,30 @@
       "description": "Monthly financial summary KPI with mono tabular figures; unpaid balance highlights in brass-soft.",
       "html": "<article class=\"ds-kpi\"><span class=\"ds-kpi-label\">Încasat</span><strong class=\"ds-kpi-val\">250 RON</strong><small>1 ședință</small></article>",
       "css": ".ds-kpi{display:flex;flex-direction:column;gap:.3rem;padding:1rem 1.1rem;background:#fff;border:1px solid #c8beaa;border-radius:14px;box-shadow:0 1px 2px rgba(26,29,27,.06);font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-kpi-label{font-size:.875rem;font-weight:600;color:#5d5b54}.ds-kpi-val{font:600 1.35rem/1.2 \"Source Code Pro\",monospace;font-variant-numeric:tabular-nums;color:#1a1d1b}.ds-kpi small{font-size:.86rem;color:#5d5b54}"
+    },
+    {
+      "name": "Supervision Badge",
+      "kind": "badge",
+      "refersTo": "supervision-badge",
+      "description": "Brass-soft pill marking dossiers and sessions in supervision.",
+      "html": "<span class=\"ds-sv\">În supervizare</span>",
+      "css": ".ds-sv{display:inline-flex;align-items:center;padding:.1rem .5rem;border:1px solid #a8823a;border-radius:999px;background:#f3e8cf;color:#1a1d1b;font-size:.75rem;font-weight:600;font-family:\"Source Sans 3\",system-ui,sans-serif}"
+    },
+    {
+      "name": "Document Row",
+      "kind": "list-item",
+      "refersTo": "documents-tab",
+      "description": "Encrypted document row: name, size and date, then 44px icon actions (open, download, offline pin with aria-pressed, delete).",
+      "html": "<div class=\"ds-doc\"><div><strong>Consimțământ.pdf</strong><small>0,4 MB · 14.12.2026 · Disponibil offline</small></div><span class=\"ds-doc-act\" aria-hidden=\"true\">⤓</span></div>",
+      "css": ".ds-doc{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem 0;border-bottom:1px solid #c8beaa;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-doc div{display:flex;flex-direction:column}.ds-doc small{color:#5d5b54;font-size:.86rem}.ds-doc-act{display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid #c8beaa;border-radius:10px}"
+    },
+    {
+      "name": "Month Bar Chart",
+      "kind": "chart",
+      "refersTo": "reports-dashboard",
+      "description": "Hand-drawn 12-month SVG bar chart; each month is a focusable group with a full-slot hit rect and an aria-live tooltip. Min width 360px, scrolls inside its card on narrow screens.",
+      "html": "<svg class=\"ds-bars\" viewBox=\"0 0 120 60\" role=\"group\" aria-label=\"Ședințe\"><rect class=\"ds-bar\" x=\"10\" y=\"30\" width=\"16\" height=\"25\"/><rect class=\"ds-bar\" x=\"40\" y=\"15\" width=\"16\" height=\"40\"/><rect class=\"ds-bar ds-bar-on\" x=\"70\" y=\"22\" width=\"16\" height=\"33\"/></svg>",
+      "css": ".ds-bars{width:240px;height:auto}.ds-bar{fill:#486c5c}.ds-bar-on{fill:#a8823a}"
     }
   ],
   "narrative": {
