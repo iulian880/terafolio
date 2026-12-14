@@ -35,6 +35,28 @@ function LegacyDossierRedirect() {
   return <Navigate to={`/biblioteca/${encodeURIComponent(clientId ?? '')}`} replace />;
 }
 
+function CalendarPlaceholder() {
+  return (
+    <WorkspaceShell>
+      <section className="dc-page-card" aria-label={t.calendar.title}>
+        <h1>{t.calendar.title}</h1>
+        <p className="muted">{t.calendar.subtitle}</p>
+      </section>
+    </WorkspaceShell>
+  );
+}
+
+function FinancialPlaceholder() {
+  return (
+    <WorkspaceShell>
+      <section className="dc-page-card" aria-label={t.financial.title}>
+        <h1>{t.financial.title}</h1>
+        <p className="muted">{t.financial.subtitle}</p>
+      </section>
+    </WorkspaceShell>
+  );
+}
+
 function SettingsLayout() {
   const desktop = useMediaQuery('(min-width: 1024px)');
   const security = useLocation().pathname.startsWith('/setari/securitate');
@@ -144,6 +166,14 @@ export const routes: RouteObject[] = [
       {
         path: 'protocoale/:sessionId',
         element: <ProtocolScreen />,
+      },
+      {
+        path: 'calendar',
+        element: <CalendarPlaceholder />,
+      },
+      {
+        path: 'financiar',
+        element: <FinancialPlaceholder />,
       },
       {
         path: 'setari',

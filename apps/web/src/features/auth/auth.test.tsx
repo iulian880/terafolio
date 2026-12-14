@@ -261,6 +261,8 @@ it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in Aut
     ['/biblioteca/c1', 'ok-biblioteca-dosar'],
     ['/dosare/c1', 'ok-dosar'],
     ['/protocoale/s1', 'ok-protocol'],
+    ['/calendar', 'ok-calendar'],
+    ['/financiar', 'ok-financiar'],
     ['/setari/profil', 'ok-profil'],
   ] as const;
 
@@ -273,6 +275,8 @@ it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in Aut
             <Route path="/biblioteca/:clientId" element={<p>ok-biblioteca-dosar</p>} />
             <Route path="/dosare/:clientId" element={<p>ok-dosar</p>} />
             <Route path="/protocoale/:sessionId" element={<p>ok-protocol</p>} />
+            <Route path="/calendar" element={<p>ok-calendar</p>} />
+            <Route path="/financiar" element={<p>ok-financiar</p>} />
             <Route path="/setari/profil" element={<p>ok-profil</p>} />
             <Route path="/deblocare" element={<p>locked</p>} />
           </Route>
@@ -285,11 +289,11 @@ it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in Aut
   }
 });
 
-it('redirects locked vault away from Stage 2 workspace routes to /deblocare', async () => {
+it('redirects locked vault away from workspace routes to /deblocare', async () => {
   await vault.lock();
   useSession.setState({ me: null, route: '/biblioteca', epoch: vault.epoch });
 
-  for (const path of ['/biblioteca', '/dosare/c1', '/protocoale/s1']) {
+  for (const path of ['/biblioteca', '/dosare/c1', '/protocoale/s1', '/calendar', '/financiar']) {
     const view = render(
       <MemoryRouter initialEntries={[path]}>
         <Routes>
@@ -297,6 +301,8 @@ it('redirects locked vault away from Stage 2 workspace routes to /deblocare', as
             <Route path="/biblioteca" element={<p>ok-biblioteca</p>} />
             <Route path="/dosare/:clientId" element={<p>ok-dosar</p>} />
             <Route path="/protocoale/:sessionId" element={<p>ok-protocol</p>} />
+            <Route path="/calendar" element={<p>ok-calendar</p>} />
+            <Route path="/financiar" element={<p>ok-financiar</p>} />
             <Route path="/deblocare" element={<p>locked</p>} />
           </Route>
         </Routes>
@@ -306,6 +312,8 @@ it('redirects locked vault away from Stage 2 workspace routes to /deblocare', as
     expect(screen.queryByText('ok-biblioteca')).toBeNull();
     expect(screen.queryByText('ok-dosar')).toBeNull();
     expect(screen.queryByText('ok-protocol')).toBeNull();
+    expect(screen.queryByText('ok-calendar')).toBeNull();
+    expect(screen.queryByText('ok-financiar')).toBeNull();
     view.unmount();
   }
 });

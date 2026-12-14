@@ -5,9 +5,11 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLIENT_DEFAULTS,
+  DEFAULT_APPOINTMENT_TZ,
   PROFILE_DEFAULTS,
   PROFILE_ID,
   uuid7,
+  type AppointmentData,
   type ClientData,
   type SessionData,
 } from '@dc/shared';
@@ -95,6 +97,22 @@ function seedSession(clientId: string, overrides: Partial<SessionData> = {}) {
     paymentMethod: null,
     paymentAmount: 250,
     appointmentId: null,
+    ...overrides,
+  });
+}
+
+function seedAppointment(clientId: string, overrides: Partial<AppointmentData> = {}) {
+  return useEntities.getState().create('appointment', uuid7(), {
+    clientId,
+    date: numbering.todayIsoDate(),
+    startTime: '10:00',
+    tz: DEFAULT_APPOINTMENT_TZ,
+    durationMin: 50,
+    status: 'programata',
+    note: '',
+    series: null,
+    overrides: {},
+    sessionId: null,
     ...overrides,
   });
 }
@@ -570,5 +588,22 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     expect(screen.getByTestId('dossier-outlet')).toBeVisible();
     expect(screen.queryByRole('heading', { name: t.library.title })).toBeNull();
     expect(document.querySelector('[style]')).toBeNull();
+  });
+
+  it('displays real today appointments client count ignoring cancelled and other-day appointments', () => {
+    const c1 = seedClient({ number: 1, code: 'A1' });
+    const c2 = seedClient({ number: 2, code: 'B2' });
+    const today = numbering.todayIsoDate();
+    const otherDay = today === '2026-04-01' ? '2026-04-02' : '2026-04-01';
+
+    // c1 has a valid appointment today (plus a second one today -> still counted once)
+    seedAppointment(c1.id, { date: today, startTime: '09:00', status: 'confirmata' });
+    seedAppointment(c1.id, { date: today, startTime: '14:00', status: 'programata' });
+    // c2 has a cancelled appointment today and a scheduled appointment on another day -> not counted
+    seedAppointment(c2.id, { date: today, startTime: '11:00', status: 'anulata' });
+    seedAppointment(c2.id, { date: otherDay, startTime: '12:00', status: 'programata' });
+
+    renderLibrary();
+    expect(screen.getByText('2 dosare • 1 cu programare azi')).toBeVisible();
   });
 });

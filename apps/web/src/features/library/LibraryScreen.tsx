@@ -3,9 +3,11 @@ import { Outlet, useNavigate, useParams } from 'react-router';
 import {
   selectAllSessions,
   selectClients,
+  selectTodayAppointmentClientCount,
   useEntities,
   type ClientRecord,
 } from '../../local/entities';
+import { todayIsoDate } from '../../local/numbering';
 import { useMediaQuery } from '../../shell/useMediaQuery';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { t } from '../../text/ro';
@@ -43,6 +45,10 @@ export function LibraryScreen() {
   const allClients = useMemo(() => selectClients({ records }), [records]);
   const allSessions = useMemo(() => selectAllSessions({ records }), [records]);
   const sessionCounts = useMemo(() => countSessionsByClient(allSessions), [allSessions]);
+  const todayAppointmentsCount = useMemo(
+    () => selectTodayAppointmentClientCount({ records }, todayIsoDate()),
+    [records],
+  );
 
   const [userViewMode, setUserViewMode] = useState<LibraryViewMode | null>(
     readStoredLibraryViewMode,
@@ -88,7 +94,9 @@ export function LibraryScreen() {
       <header className="dc-library-header">
         <div className="dc-library-heading">
           <h1>{t.library.title}</h1>
-          <p className="dc-library-stats">{t.library.summary(allClients.length, 0)}</p>
+          <p className="dc-library-stats">
+            {t.library.summary(allClients.length, todayAppointmentsCount)}
+          </p>
         </div>
         <Button variant="primary" onPress={() => setNewSheetOpen(true)}>
           {t.library.newClient}

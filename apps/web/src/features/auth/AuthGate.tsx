@@ -11,7 +11,14 @@ import { Spinner } from '../../ui';
 import { t } from '../../text/ro';
 
 const publicPaths = ['/autentificare', '/inregistrare', '/recuperare', '/2fa-pierdut'];
-const workspacePrefixes = ['/biblioteca', '/dosare', '/protocoale', '/setari'];
+const workspacePrefixes = [
+  '/biblioteca',
+  '/dosare',
+  '/protocoale',
+  '/calendar',
+  '/financiar',
+  '/setari',
+];
 
 function isWorkspacePath(pathname: string): boolean {
   return workspacePrefixes.some(

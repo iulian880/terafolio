@@ -16,6 +16,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: '/biblioteca',
   },
   {
+    id: 'calendar',
+    label: t.nav.calendar,
+    icon: 'calendar',
+    to: '/calendar',
+  },
+  {
+    id: 'financiar',
+    label: t.nav.financiar,
+    icon: 'wallet',
+    to: '/financiar',
+  },
+  {
     id: 'setari',
     label: t.nav.setari,
     icon: 'settings',

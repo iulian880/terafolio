@@ -259,10 +259,17 @@ describe('Stage 2 navigation & focusMode', () => {
     vi.unstubAllGlobals();
   });
 
-  it('NAV_ITEMS contains exact [biblioteca, setari] in order with zero cedilla characters', () => {
-    expect(NAV_ITEMS.map((item) => item.id)).toEqual(['biblioteca', 'setari']);
+  it('NAV_ITEMS contains exact [biblioteca, calendar, financiar, setari] in order with zero cedilla characters', () => {
+    expect(NAV_ITEMS.map((item) => item.id)).toEqual([
+      'biblioteca',
+      'calendar',
+      'financiar',
+      'setari',
+    ]);
     expect(NAV_ITEMS[0]).toMatchObject({ id: 'biblioteca', to: '/biblioteca', icon: 'library' });
-    expect(NAV_ITEMS[1]).toMatchObject({ id: 'setari', to: '/setari', icon: 'settings' });
+    expect(NAV_ITEMS[1]).toMatchObject({ id: 'calendar', to: '/calendar', icon: 'calendar' });
+    expect(NAV_ITEMS[2]).toMatchObject({ id: 'financiar', to: '/financiar', icon: 'wallet' });
+    expect(NAV_ITEMS[3]).toMatchObject({ id: 'setari', to: '/setari', icon: 'settings' });
 
     const cedillaRe = /[\u015f\u0163\u015e\u0162]/;
     for (const item of NAV_ITEMS) {
