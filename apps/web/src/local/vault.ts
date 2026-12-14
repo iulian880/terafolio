@@ -3,6 +3,7 @@ import { revokeDownloads } from '../lib/download-urls';
 import { z } from 'zod';
 import {
   aadRecord,
+  AppointmentDataSchema,
   ClientDataSchema,
   createRecordPayloadSchema,
   ProfileDataSchema,
@@ -22,6 +23,7 @@ const schema = z.discriminatedUnion('kind', [
   createRecordPayloadSchema(ProfileDataSchema).extend({ kind: z.literal('profile') }),
   createRecordPayloadSchema(ClientDataSchema).extend({ kind: z.literal('client') }),
   createRecordPayloadSchema(SessionDataSchema).extend({ kind: z.literal('session') }),
+  createRecordPayloadSchema(AppointmentDataSchema).extend({ kind: z.literal('appointment') }),
 ]);
 class Vault {
   private raw: Uint8Array | null = null;

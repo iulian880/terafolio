@@ -13,6 +13,7 @@ import { api, NetworkError } from '../api/client';
 import {
   isClientCodeTaken,
   selectAllSessions,
+  selectAppointmentsForClient,
   selectClient,
   selectClients,
   selectProfile,
@@ -202,15 +203,22 @@ export async function createSessionRecord(
 export async function deleteClientCascade(clientId: string): Promise<'pending' | 'deleted'> {
   if (!vault.isUnlocked()) throw Error('locked');
   const epoch = vault.epoch;
-  const sessions = selectSessionsForClient(useEntities.getState(), clientId);
+  const state = useEntities.getState();
+  const sessions = selectSessionsForClient(state, clientId);
+  const appointments = selectAppointmentsForClient(state, clientId);
   for (const session of sessions) {
     useEntities.getState().remove('session', session.id);
+  }
+  for (const appointment of appointments) {
+    useEntities.getState().remove('appointment', appointment.id);
   }
   useEntities.getState().remove('client', clientId);
   await saveQueue.flush();
   if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
   // A failed write stays queued for retry even when flush resolves.
-  return saveQueue.has(clientId) || sessions.some((session) => saveQueue.has(session.id))
+  return saveQueue.has(clientId) ||
+    sessions.some((session) => saveQueue.has(session.id)) ||
+    appointments.some((appointment) => saveQueue.has(appointment.id))
     ? 'pending'
     : 'deleted';
 }

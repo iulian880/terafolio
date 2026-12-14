@@ -3,12 +3,10 @@ import {
   isSessionEmpty,
   LONG_TEXT_FIELDS,
   MAX_ENVELOPE_CT_LENGTH,
-  type AppointmentData,
   type Change,
   PullResponse,
   PushResponse,
   type PullRecord,
-  type RecordPayload,
 } from '@dc/shared';
 import type { StoreApi } from 'zustand';
 import { api, ApiError, NetworkError } from '../api/client';
@@ -16,6 +14,7 @@ import { localDb, type RecordRow } from '../local/db';
 import { vault } from '../local/vault';
 import {
   useEntities,
+  type AppointmentRecord,
   type ClientRecord,
   type Payload,
   type ProfileRecord,
@@ -76,7 +75,7 @@ function mergePayload(base: Payload | null, local: Payload, remote: Payload, now
       return merge3(
         base?.kind === 'appointment' ? base : null,
         local,
-        remote as RecordPayload<AppointmentData, 'appointment'>,
+        remote as AppointmentRecord,
         LONG_TEXT_FIELDS.appointment,
         now,
       );
@@ -240,6 +239,11 @@ export class SyncEngine {
     for (const stamp of Object.values(payload.fields)) hlc.observe(stamp);
     if (payload.deletedHlc) hlc.observe(payload.deletedHlc);
     for (const conflict of payload.conflicts) hlc.observe(conflict.hlc);
+    if (payload.kind === 'appointment') {
+      for (const override of Object.values(payload.data.overrides)) {
+        hlc.observe(override.hlc);
+      }
+    }
   }
 
   private readReplica() {

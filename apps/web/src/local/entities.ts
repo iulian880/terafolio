@@ -1,12 +1,15 @@
 import { create } from 'zustand';
 import {
+  AppointmentDataSchema,
   ClientDataSchema,
+  expandAppointmentOccurrences,
   SessionDataSchema,
   LONG_TEXT_FIELDS,
   type ConflictEntry,
   PROFILE_DEFAULTS,
   PROFILE_ID,
   type AnyRecordPayload,
+  type AppointmentData,
   type ClientData,
   type EntityDataMap,
   type EntityKind,
@@ -23,13 +26,19 @@ export type Payload = AnyRecordPayload;
 export type ClientRecord = RecordPayload<ClientData, 'client'>;
 export type SessionRecord = RecordPayload<SessionData, 'session'>;
 export type ProfileRecord = RecordPayload<ProfileData, 'profile'>;
+export type AppointmentRecord = RecordPayload<AppointmentData, 'appointment'>;
 export type ConflictResolution = 'keep_current' | 'take_conflict' | 'append_both';
 
 export function conflictTexts(record: Payload, { field, value }: ConflictEntry) {
   if (!LONG_TEXT_FIELDS[record.kind].includes(field) || typeof value !== 'string') return;
   const current = (record.data as Record<string, unknown>)[field];
   if (typeof current !== 'string') return;
-  const schema = record.kind === 'session' ? SessionDataSchema : ClientDataSchema;
+  const schema =
+    record.kind === 'session'
+      ? SessionDataSchema
+      : record.kind === 'appointment'
+        ? AppointmentDataSchema
+        : ClientDataSchema;
   const valid = (text: string) => schema.safeParse({ ...record.data, [field]: text }).success;
   if (!valid(value)) return;
   const combined = [current, value].filter((text) => text.trim()).join('\n\n');
@@ -62,6 +71,18 @@ function cloneData<K extends EntityKind>(kind: K, data: EntityDataMap[K]): Entit
   if (kind === 'session') {
     const session = data as SessionData;
     return { ...session, revisions: [...session.revisions] } as EntityDataMap[K];
+  }
+  if (kind === 'appointment') {
+    const appointment = data as AppointmentData;
+    const overrides: AppointmentData['overrides'] = {};
+    for (const [k, v] of Object.entries(appointment.overrides)) {
+      overrides[k] = { ...v };
+    }
+    return {
+      ...appointment,
+      series: appointment.series ? { ...appointment.series } : null,
+      overrides,
+    } as EntityDataMap[K];
   }
   return { ...data };
 }
@@ -260,6 +281,11 @@ export const useEntities = create<Entities>((set, get) => ({
     for (const row of list) {
       for (const stamp of Object.values(row.fields)) vault.hlc.observe(stamp);
       for (const conflict of row.conflicts) vault.hlc.observe(conflict.hlc);
+      if (row.kind === 'appointment') {
+        for (const override of Object.values(row.data.overrides)) {
+          vault.hlc.observe(override.hlc);
+        }
+      }
       if (row.deletedHlc) vault.hlc.observe(row.deletedHlc);
       else records.set(row.id, row);
     }
@@ -310,6 +336,61 @@ export const selectAllSessions = (state: EntitiesState): SessionRecord[] => {
 export const selectSession = (state: EntitiesState, id: string): SessionRecord | undefined => {
   const record = state.records.get(id);
   return record?.kind === 'session' ? record : undefined;
+};
+
+export const selectAppointments = (state: EntitiesState): AppointmentRecord[] => {
+  const out: AppointmentRecord[] = [];
+  for (const record of state.records.values()) {
+    if (record.kind === 'appointment' && record.deletedHlc === null) out.push(record);
+  }
+  return out;
+};
+
+export const selectAppointment = (
+  state: EntitiesState,
+  id: string,
+): AppointmentRecord | undefined => {
+  const record = state.records.get(id);
+  return record?.kind === 'appointment' && record.deletedHlc === null ? record : undefined;
+};
+
+export const selectAppointmentsForClient = (
+  state: EntitiesState,
+  clientId: string,
+): AppointmentRecord[] => {
+  const out: AppointmentRecord[] = [];
+  for (const record of state.records.values()) {
+    if (
+      record.kind === 'appointment' &&
+      record.deletedHlc === null &&
+      record.data.clientId === clientId
+    ) {
+      out.push(record);
+    }
+  }
+  return out;
+};
+
+export const selectTodayAppointmentClientCount = (
+  state: EntitiesState,
+  todayIso: string,
+): number => {
+  const activeClientIds = new Set(
+    selectClients(state)
+      .filter((c) => c.deletedHlc === null)
+      .map((c) => c.id),
+  );
+  const clientIds = new Set<string>();
+  for (const appt of selectAppointments(state)) {
+    if (!activeClientIds.has(appt.data.clientId)) continue;
+    const occurrences = expandAppointmentOccurrences(appt.id, appt.data, todayIso, todayIso);
+    for (const occ of occurrences) {
+      if (occ.status !== 'anulata') {
+        clientIds.add(occ.clientId);
+      }
+    }
+  }
+  return clientIds.size;
 };
 
 export const isClientCodeTaken = (

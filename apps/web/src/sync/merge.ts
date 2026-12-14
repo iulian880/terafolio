@@ -1,4 +1,33 @@
-import type { ConflictEntry, EntityKind, RecordPayload, SessionRevision } from '@dc/shared';
+import type {
+  AppointmentOverride,
+  ConflictEntry,
+  EntityKind,
+  RecordPayload,
+  SessionRevision,
+} from '@dc/shared';
+
+export function mergeAppointmentOverrides(
+  a: Record<string, AppointmentOverride>,
+  b: Record<string, AppointmentOverride>,
+): Record<string, AppointmentOverride> {
+  const out: Record<string, AppointmentOverride> = {};
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const key of keys) {
+    const entryA = a[key];
+    const entryB = b[key];
+    if (entryA && !entryB) {
+      out[key] = { ...entryA };
+    } else if (!entryA && entryB) {
+      out[key] = { ...entryB };
+    } else if (entryA && entryB) {
+      const bWins =
+        entryB.hlc > entryA.hlc ||
+        (entryB.hlc === entryA.hlc && JSON.stringify(entryB) > JSON.stringify(entryA));
+      out[key] = { ...(bWins ? entryB : entryA) };
+    }
+  }
+  return out;
+}
 
 export function mergeRevisions(
   a: readonly SessionRevision[],
@@ -60,6 +89,23 @@ export function merge3<T extends object, K extends EntityKind = EntityKind>(
 
     if (local.kind === 'session' && name === 'revisions' && Array.isArray(a) && Array.isArray(b)) {
       data[key] = mergeRevisions(a as SessionRevision[], b as SessionRevision[]) as T[keyof T];
+      continue;
+    }
+
+    if (
+      local.kind === 'appointment' &&
+      name === 'overrides' &&
+      a &&
+      typeof a === 'object' &&
+      !Array.isArray(a) &&
+      b &&
+      typeof b === 'object' &&
+      !Array.isArray(b)
+    ) {
+      data[key] = mergeAppointmentOverrides(
+        a as Record<string, AppointmentOverride>,
+        b as Record<string, AppointmentOverride>,
+      ) as T[keyof T];
       continue;
     }
 

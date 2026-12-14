@@ -4,7 +4,7 @@ import { vault } from './vault';
 import { isSessionEmpty, type ConflictEntry, type Envelope } from '@dc/shared';
 import { useEntities } from './entities';
 import type { Payload, SessionRecord } from './entities';
-import { conflictKey, mergeRevisions } from '../sync/merge';
+import { conflictKey, mergeAppointmentOverrides, mergeRevisions } from '../sync/merge';
 import { t } from '../text/ro';
 
 const retry = new Map<string, { owner: string; deviceId: string; env: Envelope }>();
@@ -43,6 +43,10 @@ function rebaseLocal(item: Payload, other: Payload): Payload {
       if (stamp > (fields[field] ?? '')) fields[field] = stamp;
       continue;
     }
+    if (item.kind === 'appointment' && field === 'overrides') {
+      if (stamp > (fields[field] ?? '')) fields[field] = stamp;
+      continue;
+    }
     if (stamp > (fields[field] ?? '')) {
       data[field] = otherData[field];
       fields[field] = stamp;
@@ -53,6 +57,12 @@ function rebaseLocal(item: Payload, other: Payload): Payload {
     const a = item.data.editedAfterFinalizeAt;
     const b = other.data.editedAfterFinalizeAt;
     data.editedAfterFinalizeAt = a !== null && b !== null ? Math.max(a, b) : (a ?? b);
+  }
+  if (item.kind === 'appointment' && other.kind === 'appointment') {
+    for (const entry of Object.values(other.data.overrides)) {
+      vault.hlc.observe(entry.hlc);
+    }
+    data.overrides = mergeAppointmentOverrides(item.data.overrides, other.data.overrides);
   }
   const itemConflictKeys = new Set(item.conflicts.map(conflictKey));
   const otherConflictKeys = new Set(other.conflicts.map(conflictKey));
