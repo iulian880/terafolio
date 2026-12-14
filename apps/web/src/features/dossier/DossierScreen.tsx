@@ -24,6 +24,7 @@ import { fmtCount, t } from '../../text/ro';
 import { Banner, Button, ConfirmCodeDialog, Icon, toast } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
 import { DocumentsTab } from '../documents/DocumentsTab';
+import { SupervisionSummaryDialog } from '../supervision/SupervisionSummaryDialog';
 import { ScalesTab } from '../scales/ScalesTab';
 import { SaveBadge } from '../settings/SettingsStatus';
 import { AppointmentsTab } from './AppointmentsTab';
@@ -52,6 +53,7 @@ function Dossier({ clientId }: { clientId: string }) {
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
   const [confirming, setConfirming] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const mounted = useRef(false);
@@ -165,6 +167,9 @@ function Dossier({ clientId }: { clientId: string }) {
             {t.library.status[data.status]}
           </span>
           <span>{fmtCount(sessions.length, 'ședință', 'ședințe')}</span>
+          {data.supervision && (
+            <span className="dc-supervision-badge">{t.supervision.dossierBadge}</span>
+          )}
           <SaveBadge />
         </div>
         {data.numberProvisional && (
@@ -179,6 +184,14 @@ function Dossier({ clientId }: { clientId: string }) {
             <Icon name={data.pinned ? 'pinFilled' : 'pin'} className="dc-icon-sm" />
             {data.pinned ? 'Demarchează' : 'Marchează'}
           </Button>
+          <Button
+            aria-pressed={data.supervision}
+            onPress={() => save({ supervision: !data.supervision })}
+          >
+            <Icon name="flag" className="dc-icon-sm" />
+            {data.supervision ? t.supervision.unmarkDossier : t.supervision.markDossier}
+          </Button>
+          <Button onPress={() => setSummaryOpen(true)}>{t.supervision.pdfAction}</Button>
           <Button variant="danger" isDisabled={busy} onPress={() => setConfirming(true)}>
             {d.deleteDossier}
           </Button>
@@ -241,6 +254,11 @@ function Dossier({ clientId }: { clientId: string }) {
           {active === index && name === 'documents' && <DocumentsTab clientId={clientId} />}
         </div>
       ))}
+      <SupervisionSummaryDialog
+        clientId={clientId}
+        isOpen={summaryOpen}
+        onOpenChange={setSummaryOpen}
+      />
       <ConfirmCodeDialog
         key={data.code}
         isOpen={confirming}

@@ -50,6 +50,9 @@ export function SessionsTab({
               <strong>{copy.sessionTitle(data.sessionNo)}</strong>
               <time dateTime={data.date}>{displayDate(data.date)}</time>
               <span className="dc-dossier-tag">{copy.status[data.status]}</span>
+              {data.supervision && (
+                <span className="dc-supervision-badge">{t.supervision.sessionBadge}</span>
+              )}
               <span className="dc-payment-badge" data-payment-status={data.paymentStatus}>
                 {formatPaymentBadge(data)}
               </span>

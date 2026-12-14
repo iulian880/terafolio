@@ -838,6 +838,24 @@ export const t = {
     pdfError: 'Nu am putut genera rezumatul de caz PDF. Încearcă din nou.',
     provisionalBlocked:
       'Exportul PDF de supervizare este disponibil după sincronizarea numărului oficial al dosarului.',
+    protocolProvisionalBlocked:
+      'Unul dintre protocoalele incluse are încă număr provizoriu. Sincronizează înainte de export.',
+    noSessions: 'Nu există încă protocoale finalizate de inclus în rezumat.',
+    countLabel: 'Protocoale incluse',
+    countAll: 'Toate',
+    preview: (sessions: number, scales: number) =>
+      `Se includ ${sessions} ${sessions === 1 ? 'protocol' : 'protocoale'} și ${scales} ${scales === 1 ? 'evaluare' : 'evaluări'} pe scale.`,
+    priorityHint: 'Ședințele marcate pentru supervizare sunt incluse primele.',
+    pdfHeading: 'Rezumat de caz pentru supervizare',
+    pdfAnonymous: 'Document anonimizat: fără nume reale și fără date financiare.',
+    pdfGeneral: 'Date generale',
+    pdfPlan: 'Plan terapeutic',
+    pdfProtocols: 'Protocoale incluse',
+    pdfScales: 'Evoluția scalelor clinice',
+    pdfSession: (no: number, date: string) => `Ședința ${no} · ${date}`,
+    pdfMarked: 'Marcat pentru supervizare',
+    pdfEmptyField: '—',
+    pdfScaleColumns: { date: 'Data', scale: 'Scala', score: 'Scor', severity: 'Severitate' },
   },
   documents: {
     title: 'Documente',

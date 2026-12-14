@@ -198,6 +198,13 @@ function Protocol({ sessionId }: { sessionId: string }) {
     if (!current() || pending.current || !live) return;
     store.put('session', sessionId, patch);
   }
+  /** Organizational flag: like payment, it never records a clinical revision. */
+  function toggleSupervision() {
+    const store = useEntities.getState();
+    const live = selectSession(store, sessionId);
+    if (!current() || pending.current || !live) return;
+    store.put('session', sessionId, { supervision: !live.data.supervision });
+  }
   function handlePaymentStatusChange(nextStatus: PaymentStatus) {
     const live = selectSession(useEntities.getState(), sessionId);
     if (!live) return;
@@ -274,6 +281,18 @@ function Protocol({ sessionId }: { sessionId: string }) {
           <Icon name={focusMode ? 'minimize' : 'maximize'} />
           {focusMode ? p.focusExit : p.focusEnter}
         </Button>
+        {!focusMode && (
+          <Button
+            size="sm"
+            className="dc-protocol-supervision"
+            aria-pressed={data.supervision}
+            isDisabled={busy}
+            onPress={() => toggleSupervision()}
+          >
+            <Icon name="flag" />
+            {data.supervision ? t.supervision.unmarkSession : t.supervision.markSession}
+          </Button>
+        )}
         {data.revisions.length > 0 && (
           <Button size="sm" onPress={() => setHistoryOpen(true)}>
             {t.revisions.button(data.revisions.length)}

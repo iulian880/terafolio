@@ -82,6 +82,9 @@ export function ClientTable({
                     <span className="dc-status-dot" aria-hidden="true" />
                     <span>{statusLabel}</span>
                   </span>
+                  {client.data.supervision ? (
+                    <span className="dc-supervision-badge">{t.supervision.dossierBadge}</span>
+                  ) : null}
                 </td>
                 <td className="dc-table-cell-sessions">
                   <span className="tabular-nums">{fmtCount(count, 'ședință', 'ședințe')}</span>

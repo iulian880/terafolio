@@ -270,3 +270,9 @@
     display: none;
   }
 }
+
+@media print {
+  .dc-protocol-supervision {
+    display: none;
+  }
+}
