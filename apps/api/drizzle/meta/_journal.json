@@ -43,6 +43,20 @@
       "when": 1797205231088,
       "tag": "0005_protocol_allocation",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797237309441,
+      "tag": "0006_blobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797237309758,
+      "tag": "0007_blobs_rls",
+      "breakpoints": true
     }
   ]
 }

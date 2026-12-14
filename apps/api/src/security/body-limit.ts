@@ -14,12 +14,12 @@ export function assertContentLengthLimit(req: Request, maxBytes: number): void {
   }
 }
 
-export async function readLimitedText(req: Request, maxBytes: number): Promise<string> {
+export async function readLimitedBytes(req: Request, maxBytes: number): Promise<Buffer> {
   assertContentLengthLimit(req, maxBytes);
 
   const stream = req.body;
   if (!stream) {
-    return '';
+    return Buffer.alloc(0);
   }
 
   const reader = stream.getReader();
@@ -43,7 +43,12 @@ export async function readLimitedText(req: Request, maxBytes: number): Promise<s
     reader.releaseLock();
   }
 
-  return Buffer.concat(chunks, totalBytes).toString('utf8');
+  return Buffer.concat(chunks, totalBytes);
+}
+
+export async function readLimitedText(req: Request, maxBytes: number): Promise<string> {
+  const bytes = await readLimitedBytes(req, maxBytes);
+  return bytes.toString('utf8');
 }
 
 export function limitContentLength(maxBytes: number): MiddlewareHandler {

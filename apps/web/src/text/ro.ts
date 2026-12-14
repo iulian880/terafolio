@@ -163,6 +163,9 @@ export const t = {
     conflict:
       'Datele au fost modificate pe alt dispozitiv. Sincronizează și verifică modificările.',
     payload_too_large: 'Conținutul depășește dimensiunea maximă permisă.',
+    quota_exceeded: 'Spațiul de stocare disponibil pentru cont (250 MB) a fost depășit.',
+    email_unverified: 'Confirmă adresa de email înainte de a încărca documente.',
+    invalid_iv: 'Vectorul de inițializare criptografic este invalid.',
     not_found: 'Resursa solicitată nu a fost găsită.',
     internal: 'A apărut o eroare internă. Încearcă din nou.',
     network: 'Conexiunea la server nu este disponibilă.',
