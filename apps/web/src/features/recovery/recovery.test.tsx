@@ -370,7 +370,8 @@ it('locks SecurityScreen sheet dismissal while newly generated backup codes or r
   digits(t.auth.totpLabel, '123456');
   await press(t.common.continue);
   await screen.findByText(backupCodes[0] ?? '');
-  expect(screen.queryByRole('button', { name: t.common.close })).toBeNull();
+  // The sheet locks from an effect after the codes render; wait for that commit.
+  await waitFor(() => expect(screen.queryByRole('button', { name: t.common.close })).toBeNull());
   await user.keyboard('{Escape}');
   await user.click(document.body);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -384,7 +385,8 @@ it('locks SecurityScreen sheet dismissal while newly generated backup codes or r
   expect(screen.getByRole('button', { name: t.common.close })).toBeVisible();
   await press(t.access.newKit);
   await screen.findByText(t.access.getKit);
-  expect(screen.queryByRole('button', { name: t.common.close })).toBeNull();
+  // The sheet locks from an effect after the codes render; wait for that commit.
+  await waitFor(() => expect(screen.queryByRole('button', { name: t.common.close })).toBeNull());
   await user.keyboard('{Escape}');
   await user.click(document.body);
   expect(screen.getByRole('dialog')).toBeInTheDocument();
