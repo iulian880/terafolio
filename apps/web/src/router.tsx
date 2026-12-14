@@ -37,6 +37,27 @@ function LegacyDossierRedirect() {
   return <Navigate to={`/biblioteca/${encodeURIComponent(clientId ?? '')}`} replace />;
 }
 
+function ReportsDashboardPlaceholder() {
+  return (
+    <WorkspaceShell>
+      <section className="dc-page-card">
+        <h1>{t.reports.title}</h1>
+        <p className="muted">{t.reports.placeholderDescription}</p>
+        <nav aria-label={t.reports.title} className="dc-tabs-nav">
+          <NavLink to="/rapoarte" end className="dc-tab-link">
+            <Icon name="barChart" className="dc-icon-sm" />
+            {t.reports.tabs.dashboard}
+          </NavLink>
+          <NavLink to="/rapoarte/financiar" className="dc-tab-link">
+            <Icon name="wallet" className="dc-icon-sm" />
+            {t.reports.tabs.financial}
+          </NavLink>
+        </nav>
+      </section>
+    </WorkspaceShell>
+  );
+}
+
 function SettingsLayout() {
   const desktop = useMediaQuery('(min-width: 1024px)');
   const security = useLocation().pathname.startsWith('/setari/securitate');
@@ -152,8 +173,15 @@ export const routes: RouteObject[] = [
         element: <CalendarScreen />,
       },
       {
+        path: 'rapoarte',
+        children: [
+          { index: true, element: <ReportsDashboardPlaceholder /> },
+          { path: 'financiar', element: <FinancialScreen /> },
+        ],
+      },
+      {
         path: 'financiar',
-        element: <FinancialScreen />,
+        element: <Navigate to="/rapoarte/financiar" replace />,
       },
       {
         path: 'setari',

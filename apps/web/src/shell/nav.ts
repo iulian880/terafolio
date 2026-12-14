@@ -22,10 +22,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: '/calendar',
   },
   {
-    id: 'financiar',
-    label: t.nav.financiar,
-    icon: 'wallet',
-    to: '/financiar',
+    id: 'rapoarte',
+    label: t.nav.rapoarte,
+    icon: 'barChart',
+    to: '/rapoarte',
   },
   {
     id: 'setari',

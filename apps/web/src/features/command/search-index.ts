@@ -39,7 +39,7 @@ export function searchCommandItems(query: string, ctx: Context): CommandItem[] {
   if (ctx.activeClientId) actions.push('newSession');
   actions.push('newAppointment');
   if (ctx.activeSessionId) actions.push(ctx.focusMode ? 'focusExit' : 'focusEnter');
-  actions.push('lockNow', 'library', 'calendar', 'financial', 'settings');
+  actions.push('lockNow', 'library', 'calendar', 'reports', 'financial', 'settings');
   const items: CommandItem[] = actions.map((action) => ({
     group: 'actions',
     action,

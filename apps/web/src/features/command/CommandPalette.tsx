@@ -76,8 +76,10 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
         return navigate('/biblioteca');
       case 'calendar':
         return navigate('/calendar');
+      case 'reports':
+        return navigate('/rapoarte');
       case 'financial':
-        return navigate('/financiar');
+        return navigate('/rapoarte/financiar');
       case 'settings':
         return navigate('/setari/profil');
       case 'lockNow':
