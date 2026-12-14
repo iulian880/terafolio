@@ -1,0 +1,186 @@
+import { useState } from 'react';
+import { longMonthLabel, shortMonthLabel } from '../../lib/reports';
+
+export interface BarSeries {
+  key: string;
+  label: string;
+  /** CSS modifier, e.g. `cash` → `.dc-bar-cash`. */
+  tone: string;
+}
+
+export interface MonthBarChartProps {
+  title: string;
+  subtitle?: string;
+  series: readonly BarSeries[];
+  months: readonly { yearMonth: string; values: Record<string, number> }[];
+  format: (value: number) => string;
+  emptyText: string;
+}
+
+const VIEW_W = 640;
+const VIEW_H = 240;
+const PAD_LEFT = 52;
+const PAD_RIGHT = 12;
+const PAD_TOP = 16;
+const PAD_BOTTOM = 32;
+const PLOT_W = VIEW_W - PAD_LEFT - PAD_RIGHT;
+const PLOT_H = VIEW_H - PAD_TOP - PAD_BOTTOM;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Rounds the axis maximum up to a readable step so four gridlines land on round numbers. */
+function niceMax(value: number): number {
+  if (value <= 4) return 4;
+  const magnitude = 10 ** Math.floor(Math.log10(value));
+  for (const step of [1, 2, 2.5, 5, 10]) {
+    const max = step * magnitude;
+    if (max >= value && (max / 4) % 1 === 0) return max;
+  }
+  return Math.ceil(value / magnitude) * magnitude;
+}
+
+export function MonthBarChart({
+  title,
+  subtitle,
+  series,
+  months,
+  format,
+  emptyText,
+}: MonthBarChartProps) {
+  const [active, setActive] = useState(months.length - 1);
+  const totals = months.map((m) => series.reduce((sum, s) => sum + (m.values[s.key] ?? 0), 0));
+  const peak = Math.max(0, ...totals);
+  const current = months[active] ?? months[months.length - 1];
+  const currentTotal = totals[active] ?? 0;
+
+  if (peak === 0)
+    return (
+      <section className="dc-chart-card" aria-label={title}>
+        <div className="dc-chart-header">
+          <h3 className="dc-chart-title">{title}</h3>
+        </div>
+        <p className="muted">{emptyText}</p>
+      </section>
+    );
+
+  const max = niceMax(peak);
+  const ticks = [0, max / 4, max / 2, (3 * max) / 4, max];
+  const slot = PLOT_W / months.length;
+  const barW = r1(Math.min(30, slot * 0.62));
+  const yFor = (v: number) => r1(PAD_TOP + PLOT_H - (v / max) * PLOT_H);
+  const describe = (index: number) => {
+    const month = months[index];
+    if (!month) return '';
+    const parts = series
+      .filter((s) => series.length > 1 && (month.values[s.key] ?? 0) > 0)
+      .map((s) => `${s.label} ${format(month.values[s.key] ?? 0)}`);
+    return `${longMonthLabel(month.yearMonth)}: ${format(totals[index] ?? 0)}${
+      parts.length ? ' (' + parts.join(', ') + ')' : ''
+    }`;
+  };
+
+  return (
+    <section className="dc-chart-card" aria-label={title}>
+      <div className="dc-chart-header">
+        <h3 className="dc-chart-title">{title}</h3>
+        {subtitle && <span className="dc-chart-subtitle">{subtitle}</span>}
+      </div>
+      <div className="dc-chart-svg-wrap">
+        <svg
+          className="dc-chart-svg"
+          viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+          role="group"
+          aria-label={title}
+        >
+          {ticks.map((tick) => (
+            <g key={tick}>
+              <line
+                className="dc-chart-grid"
+                x1={PAD_LEFT}
+                y1={yFor(tick)}
+                x2={VIEW_W - PAD_RIGHT}
+                y2={yFor(tick)}
+              />
+              <text
+                className="dc-chart-axis-label"
+                x={PAD_LEFT - 8}
+                y={yFor(tick) + 4}
+                textAnchor="end"
+              >
+                {Number.isInteger(tick) ? tick : tick.toFixed(1)}
+              </text>
+            </g>
+          ))}
+          {months.map((month, index) => {
+            const x = r1(PAD_LEFT + slot * index + (slot - barW) / 2);
+            let base = 0;
+            return (
+              <g
+                key={month.yearMonth}
+                className={'dc-bar' + (index === active ? ' dc-bar-active' : '')}
+                tabIndex={0}
+                role="button"
+                aria-label={describe(index)}
+                aria-pressed={index === active}
+                onMouseEnter={() => setActive(index)}
+                onFocus={() => setActive(index)}
+                onClick={() => setActive(index)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActive(index);
+                  }
+                }}
+              >
+                <rect
+                  className="dc-bar-hit"
+                  x={r1(PAD_LEFT + slot * index)}
+                  y={PAD_TOP}
+                  width={r1(slot)}
+                  height={PLOT_H}
+                />
+                {series.map((s) => {
+                  const value = month.values[s.key] ?? 0;
+                  if (value <= 0) return null;
+                  const top = yFor(base + value);
+                  const height = r1(yFor(base) - top);
+                  base += value;
+                  return (
+                    <rect
+                      key={s.key}
+                      className={'dc-bar-segment dc-bar-' + s.tone}
+                      x={x}
+                      y={top}
+                      width={barW}
+                      height={Math.max(height, 1)}
+                    />
+                  );
+                })}
+                <text
+                  className="dc-chart-axis-label"
+                  x={r1(x + barW / 2)}
+                  y={VIEW_H - 10}
+                  textAnchor="middle"
+                >
+                  {shortMonthLabel(month.yearMonth)}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      {current && (
+        <div className="dc-chart-tooltip" aria-live="polite">
+          <strong>{longMonthLabel(current.yearMonth)}</strong>
+          <span className="tabular-nums">{format(currentTotal)}</span>
+          {series.length > 1 &&
+            series.map((s) => (
+              <span key={s.key} className="dc-bar-legend-item">
+                <span className={'dc-bar-swatch dc-bar-' + s.tone} aria-hidden="true" />
+                {s.label} <span className="tabular-nums">{format(current.values[s.key] ?? 0)}</span>
+              </span>
+            ))}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, act, waitFor } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from 'react-router';
 import {
   advance,
   boot,
@@ -14,6 +14,7 @@ import {
   useSession,
 } from './auth-state';
 import { AuthGate } from './AuthGate';
+import { routes } from '../../router';
 import { PendingTotpResetBanner } from '../recovery/PendingTotpResetBanner';
 import { vault } from '../../local/vault';
 import { api, NetworkError } from '../../api/client';
@@ -262,6 +263,8 @@ it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in Aut
     ['/dosare/c1', 'ok-dosar'],
     ['/protocoale/s1', 'ok-protocol'],
     ['/calendar', 'ok-calendar'],
+    ['/rapoarte', 'ok-rapoarte'],
+    ['/rapoarte/financiar', 'ok-rapoarte-financiar'],
     ['/financiar', 'ok-financiar'],
     ['/setari/profil', 'ok-profil'],
   ] as const;
@@ -276,6 +279,8 @@ it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in Aut
             <Route path="/dosare/:clientId" element={<p>ok-dosar</p>} />
             <Route path="/protocoale/:sessionId" element={<p>ok-protocol</p>} />
             <Route path="/calendar" element={<p>ok-calendar</p>} />
+            <Route path="/rapoarte" element={<p>ok-rapoarte</p>} />
+            <Route path="/rapoarte/financiar" element={<p>ok-rapoarte-financiar</p>} />
             <Route path="/financiar" element={<p>ok-financiar</p>} />
             <Route path="/setari/profil" element={<p>ok-profil</p>} />
             <Route path="/deblocare" element={<p>locked</p>} />
@@ -293,7 +298,15 @@ it('redirects locked vault away from workspace routes to /deblocare', async () =
   await vault.lock();
   useSession.setState({ me: null, route: '/biblioteca', epoch: vault.epoch });
 
-  for (const path of ['/biblioteca', '/dosare/c1', '/protocoale/s1', '/calendar', '/financiar']) {
+  for (const path of [
+    '/biblioteca',
+    '/dosare/c1',
+    '/protocoale/s1',
+    '/calendar',
+    '/rapoarte',
+    '/rapoarte/financiar',
+    '/financiar',
+  ]) {
     const view = render(
       <MemoryRouter initialEntries={[path]}>
         <Routes>
@@ -302,6 +315,8 @@ it('redirects locked vault away from workspace routes to /deblocare', async () =
             <Route path="/dosare/:clientId" element={<p>ok-dosar</p>} />
             <Route path="/protocoale/:sessionId" element={<p>ok-protocol</p>} />
             <Route path="/calendar" element={<p>ok-calendar</p>} />
+            <Route path="/rapoarte" element={<p>ok-rapoarte</p>} />
+            <Route path="/rapoarte/financiar" element={<p>ok-rapoarte-financiar</p>} />
             <Route path="/financiar" element={<p>ok-financiar</p>} />
             <Route path="/deblocare" element={<p>locked</p>} />
           </Route>
@@ -313,9 +328,29 @@ it('redirects locked vault away from workspace routes to /deblocare', async () =
     expect(screen.queryByText('ok-dosar')).toBeNull();
     expect(screen.queryByText('ok-protocol')).toBeNull();
     expect(screen.queryByText('ok-calendar')).toBeNull();
+    expect(screen.queryByText('ok-rapoarte')).toBeNull();
+    expect(screen.queryByText('ok-rapoarte-financiar')).toBeNull();
     expect(screen.queryByText('ok-financiar')).toBeNull();
     view.unmount();
   }
+});
+
+it('redirects /financiar to /rapoarte/financiar and renders /rapoarte placeholder inside WorkspaceShell', async () => {
+  const userId = crypto.randomUUID();
+  await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  useSession.setState({ me: null, route: '/biblioteca', epoch: vault.epoch });
+
+  const routerFin = createMemoryRouter(routes, { initialEntries: ['/financiar'] });
+  const viewFin = render(<RouterProvider router={routerFin} />);
+  await waitFor(() => expect(routerFin.state.location.pathname).toBe('/rapoarte/financiar'));
+  expect(document.querySelector('[style]')).toBeNull();
+  viewFin.unmount();
+
+  const routerRep = createMemoryRouter(routes, { initialEntries: ['/rapoarte'] });
+  const viewRep = render(<RouterProvider router={routerRep} />);
+  expect(await screen.findByRole('heading', { name: 'Rapoarte' })).toBeVisible();
+  expect(document.querySelector('[style]')).toBeNull();
+  viewRep.unmount();
 });
 
 it.each(['dirty', 'userId', 'deviceId'])(

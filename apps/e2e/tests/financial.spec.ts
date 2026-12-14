@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
 import {
   button,
@@ -10,6 +11,13 @@ import {
   submit,
   synced,
 } from '../fixtures/flow';
+
+/** Financiar lives under Rapoarte since Phase 4 (4-tab navigation). */
+async function openFinancial(page: Page) {
+  await page.getByRole('link', { name: 'Rapoarte', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Financiar', exact: true }).click();
+  await expect(page).toHaveURL(/rapoarte\/financiar$/);
+}
 
 test('financial KPIs, payment without clinical revision, focus mode, UTF-8 BOM CSV and cascade deletion', async ({
   page,
@@ -52,8 +60,7 @@ test('financial KPIs, payment without clinical revision, focus mode, UTF-8 BOM C
   await synced(page);
 
   // 3. Navigate to Financiar: verify KPIs, quick-mark 0002 as paid, verify immediate update + reload persistence
-  await page.getByRole('link', { name: 'Financiar', exact: true }).click();
-  await expect(page).toHaveURL(/financiar$/);
+  await openFinancial(page);
 
   await expect(page.locator('[data-kpi="paid"]')).toContainText('300 RON');
   await expect(page.locator('[data-kpi="unpaid"]')).toContainText('300 RON');
@@ -71,7 +78,7 @@ test('financial KPIs, payment without clinical revision, focus mode, UTF-8 BOM C
   await page.reload();
   await field(page, 'PIN de deblocare').fill('124678');
   await submit(page);
-  await page.getByRole('link', { name: 'Financiar', exact: true }).click();
+  await openFinancial(page);
   await expect(page.locator('[data-kpi="paid"]')).toContainText('600 RON');
   await expect(page.locator('[data-kpi="unpaid"]')).toContainText('0 RON');
 
@@ -120,7 +127,7 @@ test('financial KPIs, payment without clinical revision, focus mode, UTF-8 BOM C
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
   await expect(page.locator('.dc-appt-card')).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Financiar', exact: true }).click();
+  await openFinancial(page);
   await expect(page.locator('tr.dc-financial-row')).toHaveCount(0);
   await expect(page.locator('[data-kpi="paid"]')).toContainText('0 RON');
 });

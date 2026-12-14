@@ -25,13 +25,16 @@ export type TestApp = {
   clock: TestClock;
   events: SyncEvents;
   post(path: string, body?: unknown, headers?: RequestHeaders): Promise<Response>;
+  put(path: string, body?: unknown, headers?: RequestHeaders): Promise<Response>;
   get(path: string, headers?: RequestHeaders): Promise<Response>;
   delete(path: string, body?: unknown, headers?: RequestHeaders): Promise<Response>;
   withJar(): TestApp;
   close(): Promise<void>;
 };
 
-export type TestAppOverrides = Partial<Pick<Config, 'publicOrigin' | 'minKdfMemory' | 'trustProxy'>>;
+export type TestAppOverrides = Partial<Pick<Config, 'publicOrigin' | 'minKdfMemory' | 'trustProxy'>> & {
+  blobQuotaBytes?: number;
+};
 
 function applySetCookies(jar: Map<string, string>, setCookies: string[], now: Date): void {
   for (const header of setCookies) {
@@ -164,6 +167,7 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
     mailer,
     clock,
     events,
+    ...(overrides.blobQuotaBytes !== undefined ? { blobQuotaBytes: overrides.blobQuotaBytes } : {}),
   };
   const app = createApp(deps);
   app.get('/api/__test/full', requireSession(deps, 'full'), (c) => c.json({ ok: true }));
@@ -179,7 +183,7 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
 
   const wrapWithJar = (jar: Map<string, string>): TestApp => {
     const sendRequest = async (
-      method: 'GET' | 'POST' | 'DELETE',
+      method: 'GET' | 'POST' | 'PUT' | 'DELETE',
       path: string,
       body?: unknown,
       extraHeaders?: RequestHeaders,
@@ -224,6 +228,7 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
       clock,
       events,
       post: (path, body, headers) => sendRequest('POST', path, body, headers),
+      put: (path, body, headers) => sendRequest('PUT', path, body, headers),
       get: (path, headers) => sendRequest('GET', path, undefined, headers),
       delete: (path, body, headers) => sendRequest('DELETE', path, body, headers),
       withJar: () => wrapWithJar(new Map<string, string>()),

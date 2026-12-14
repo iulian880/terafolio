@@ -770,3 +770,53 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* Logo cabinet (Profil) și antetul protocolului */
+.dc-logo-field .dc-logo-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.dc-logo-preview {
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 4.5rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  overflow: hidden;
+}
+
+.dc-logo-preview[data-empty='false'] {
+  border-style: solid;
+  background: var(--color-surface);
+}
+
+.dc-logo-preview img,
+.dc-accpi-logo {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.dc-accpi-logo {
+  width: 64px;
+  height: 56px;
+}
+
+/* Supervizare: insignă discretă pe dosare și ședințe */
+.dc-supervision-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--color-brass);
+  border-radius: 999px;
+  background: var(--color-brass-soft);
+  color: var(--color-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

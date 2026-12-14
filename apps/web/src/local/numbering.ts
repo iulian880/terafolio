@@ -16,13 +16,16 @@ import {
   selectAppointmentsForClient,
   selectClient,
   selectClients,
+  selectDocumentsForClient,
   selectProfile,
+  selectScalesForClient,
   selectSession,
   selectSessionsForClient,
   useEntities,
   type EntitiesState,
   type SessionRecord,
 } from './entities';
+import { deleteEncryptedBlob } from './blob-store';
 import { localDb } from './db';
 import { saveQueue } from './save-queue';
 import { vault } from './vault';
@@ -206,19 +209,37 @@ export async function deleteClientCascade(clientId: string): Promise<'pending' |
   const state = useEntities.getState();
   const sessions = selectSessionsForClient(state, clientId);
   const appointments = selectAppointmentsForClient(state, clientId);
+  const scales = selectScalesForClient(state, clientId);
+  const documents = selectDocumentsForClient(state, clientId);
   for (const session of sessions) {
     useEntities.getState().remove('session', session.id);
   }
   for (const appointment of appointments) {
     useEntities.getState().remove('appointment', appointment.id);
   }
+  for (const scale of scales) {
+    useEntities.getState().remove('scale', scale.id);
+  }
+  for (const doc of documents) {
+    useEntities.getState().remove('document', doc.id);
+  }
   useEntities.getState().remove('client', clientId);
   await saveQueue.flush();
   if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
+  for (const doc of documents) {
+    try {
+      await deleteEncryptedBlob(doc.data.blobId);
+    } catch {
+      // Best-effort remote blob cleanup; local cache row was already removed.
+    }
+    if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
+  }
   // A failed write stays queued for retry even when flush resolves.
   return saveQueue.has(clientId) ||
     sessions.some((session) => saveQueue.has(session.id)) ||
-    appointments.some((appointment) => saveQueue.has(appointment.id))
+    appointments.some((appointment) => saveQueue.has(appointment.id)) ||
+    scales.some((scale) => saveQueue.has(scale.id)) ||
+    documents.some((doc) => saveQueue.has(doc.id))
     ? 'pending'
     : 'deleted';
 }

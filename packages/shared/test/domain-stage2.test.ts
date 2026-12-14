@@ -399,11 +399,20 @@ describe('domain/session', () => {
 
 describe('domain/record stage 2 extensions', () => {
   it('exposes expanded ENTITY_KINDS and LONG_TEXT_FIELDS', () => {
-    expect([...ENTITY_KINDS]).toEqual(['profile', 'client', 'session', 'appointment']);
+    expect([...ENTITY_KINDS]).toEqual([
+      'profile',
+      'client',
+      'session',
+      'appointment',
+      'scale',
+      'document',
+    ]);
     expect(EntityKindSchema.parse('profile')).toBe('profile');
     expect(EntityKindSchema.parse('client')).toBe('client');
     expect(EntityKindSchema.parse('session')).toBe('session');
     expect(EntityKindSchema.parse('appointment')).toBe('appointment');
+    expect(EntityKindSchema.parse('scale')).toBe('scale');
+    expect(EntityKindSchema.parse('document')).toBe('document');
     expect(EntityKindSchema.safeParse('unknown').success).toBe(false);
 
     expect(LONG_TEXT_FIELDS.profile).toEqual([]);
@@ -416,6 +425,8 @@ describe('domain/record stage 2 extensions', () => {
     ]);
     expect(LONG_TEXT_FIELDS.session).toEqual(['q1', 'q2', 'q3', 'q4', 'q5']);
     expect(LONG_TEXT_FIELDS.appointment).toEqual(['note']);
+    expect(LONG_TEXT_FIELDS.scale).toEqual([]);
+    expect(LONG_TEXT_FIELDS.document).toEqual([]);
   });
 
   it('supports backward-compatible single-arg RecordPayload and narrowed AnyRecordPayload', () => {

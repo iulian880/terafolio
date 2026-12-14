@@ -37,7 +37,15 @@ export type IconName =
   | 'clock'
   | 'repeat'
   | 'edit'
-  | 'externalLink';
+  | 'externalLink'
+  | 'barChart'
+  | 'activity'
+  | 'paperclip'
+  | 'upload'
+  | 'bookmark'
+  | 'wifi'
+  | 'image'
+  | 'flag';
 
 export interface IconProps {
   name: IconName;
@@ -353,6 +361,65 @@ export function Icon({ name, className }: IconProps) {
           <path d="M15 3h6v6" />
           <path d="M10 14 21 3" />
           <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        </svg>
+      );
+    case 'barChart':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="M3 3v18h18" />
+          <path d="M18 17V9" />
+          <path d="M13 17V5" />
+          <path d="M8 17v-3" />
+        </svg>
+      );
+    case 'activity':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </svg>
+      );
+    case 'paperclip':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+        </svg>
+      );
+    case 'upload':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="M12 15V3" />
+          <path d="m7 8 5-5 5 5" />
+          <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+        </svg>
+      );
+    case 'bookmark':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" />
+        </svg>
+      );
+    case 'wifi':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+          <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+          <path d="M12 20h.01" />
+        </svg>
+      );
+    case 'image':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="9" cy="9" r="2" />
+          <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+        </svg>
+      );
+    case 'flag':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1Z" />
+          <path d="M4 22v-7" />
         </svg>
       );
   }

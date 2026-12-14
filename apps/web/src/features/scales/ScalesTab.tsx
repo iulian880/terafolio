@@ -1,0 +1,221 @@
+import { useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import {
+  hasPhq9RiskSignal,
+  PHQ9_DIFFICULTY_OPTIONS,
+  SCALE_KINDS,
+  scaleSeverity,
+  type ScaleKind,
+} from '@dc/shared';
+import {
+  selectScalesForClient,
+  selectSessionsForClient,
+  useEntities,
+  type ScaleRecord,
+} from '../../local/entities';
+import { deleteScaleResult } from '../../local/scales';
+import { t } from '../../text/ro';
+import { Button, Dialog, Icon, toast } from '../../ui';
+import { ScaleFormSheet } from './ScaleFormSheet';
+import {
+  displayIsoDate,
+  formatSeverityLabel,
+  SCALE_MAX_SCORE,
+  SCALE_SHORT_LABELS,
+  ScaleTrendChart,
+} from './ScaleTrendChart';
+import './scales.css';
+
+type ScaleFilter = 'all' | ScaleKind;
+
+export interface ScalesTabProps {
+  clientId: string;
+}
+
+export function ScalesTab({ clientId }: ScalesTabProps) {
+  const scales = useEntities(useShallow((state) => selectScalesForClient(state, clientId)));
+  const sessions = useEntities(useShallow((state) => selectSessionsForClient(state, clientId)));
+
+  const [filter, setFilter] = useState<ScaleFilter>('all');
+  const [formOpen, setFormOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<ScaleRecord | null>(null);
+
+  const sessionMap = useMemo(() => {
+    const map = new Map<string, { sessionNo: number; date: string }>();
+    for (const s of sessions) {
+      map.set(s.id, { sessionNo: s.data.sessionNo, date: s.data.date });
+    }
+    return map;
+  }, [sessions]);
+
+  const filtered = useMemo(() => {
+    if (filter === 'all') return scales;
+    return scales.filter((r) => r.data.scale === filter);
+  }, [filter, scales]);
+
+  const chartScale: ScaleKind | null = useMemo(() => {
+    if (scales.length === 0) return null;
+    if (filter !== 'all') {
+      return scales.some((r) => r.data.scale === filter) ? filter : null;
+    }
+    return scales[0]?.data.scale ?? null;
+  }, [filter, scales]);
+
+  const handleConfirmDelete = () => {
+    if (!pendingDelete) return;
+    deleteScaleResult(pendingDelete.id);
+    setPendingDelete(null);
+    toast(t.scales.toasts.deleted, { tone: 'success' });
+  };
+
+  const defaultScaleForForm: ScaleKind = filter === 'all' ? 'phq9' : filter;
+
+  return (
+    <div className="dc-scales-tab">
+      {scales.length === 0 ? (
+        <div className="dc-dossier-empty">
+          <h3>{t.scales.emptyTitle}</h3>
+          <p className="muted">
+            Aplică scalele PHQ-9, GAD-7 sau Stres 1–10 pentru a urmări evoluția clinică în timp.
+          </p>
+          <Button variant="primary" onPress={() => setFormOpen(true)}>
+            + Aplică scală
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className="dc-scales-toolbar">
+            <div className="dc-scales-filter-group" role="group" aria-label="Filtrează după scală">
+              <button
+                type="button"
+                className="dc-scale-chip"
+                aria-pressed={filter === 'all'}
+                onClick={() => setFilter('all')}
+              >
+                {t.library.filterAll}
+              </button>
+              {SCALE_KINDS.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  className="dc-scale-chip"
+                  aria-pressed={filter === kind}
+                  onClick={() => setFilter(kind)}
+                >
+                  {SCALE_SHORT_LABELS[kind]}
+                </button>
+              ))}
+            </div>
+
+            <Button variant="primary" onPress={() => setFormOpen(true)}>
+              + Aplică scală
+            </Button>
+          </div>
+
+          {chartScale ? <ScaleTrendChart scale={chartScale} results={scales} /> : null}
+
+          {filtered.length === 0 ? (
+            <div className="dc-dossier-empty">
+              <p className="muted">
+                Nu există încă evaluări înregistrate pentru{' '}
+                {filter === 'all' ? 'această scală' : SCALE_SHORT_LABELS[filter]}.
+              </p>
+            </div>
+          ) : (
+            <ul className="dc-scale-list">
+              {filtered.map((record) => {
+                const { scale, score, date, sessionId, difficulty } = record.data;
+                const sev = scaleSeverity(scale, score);
+                const risk = hasPhq9RiskSignal(record.data);
+                const linkedSession = sessionId ? sessionMap.get(sessionId) : undefined;
+                const dateFormatted = displayIsoDate(date);
+                const maxScore = SCALE_MAX_SCORE[scale];
+
+                return (
+                  <li key={record.id} className="dc-scale-card">
+                    <div className="dc-scale-card-top">
+                      <div className="dc-scale-card-meta">
+                        <span className="dc-scale-name">{SCALE_SHORT_LABELS[scale]}</span>
+                        <time className="dc-scale-date" dateTime={date}>
+                          {dateFormatted}
+                        </time>
+                        <span className="dc-scale-score">
+                          {score} / {maxScore}
+                        </span>
+                        {sev ? (
+                          <span className="dc-scale-severity" data-severity={sev}>
+                            {formatSeverityLabel(sev)}
+                          </span>
+                        ) : null}
+                        {risk ? (
+                          <span className="dc-scale-risk-badge">
+                            <Icon name="alertCircle" className="dc-icon-sm" />
+                            <span>
+                              Item 9 pozitiv ({record.data.answers[8] ?? 0}/3) — Semnal clinic
+                            </span>
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="dc-scale-delete-btn"
+                        aria-label={`${t.scales.deleteAction} ${SCALE_SHORT_LABELS[scale]} din ${dateFormatted}`}
+                        onClick={() => setPendingDelete(record)}
+                      >
+                        <Icon name="trash" className="dc-icon-sm" />
+                      </button>
+                    </div>
+
+                    {linkedSession || (scale === 'phq9' && difficulty !== null) ? (
+                      <div className="dc-scale-card-details">
+                        {linkedSession ? (
+                          <span>
+                            Ședința {linkedSession.sessionNo} · {displayIsoDate(linkedSession.date)}
+                          </span>
+                        ) : null}
+                        {scale === 'phq9' && difficulty !== null ? (
+                          <span>
+                            Dificultate funcțională: {PHQ9_DIFFICULTY_OPTIONS[difficulty]}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+
+      <ScaleFormSheet
+        isOpen={formOpen}
+        onOpenChange={setFormOpen}
+        clientId={clientId}
+        defaultScale={defaultScaleForForm}
+      />
+
+      <Dialog
+        isOpen={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title={t.scales.deleteConfirmTitle}
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onPress={() => setPendingDelete(null)}>
+              {t.common.cancel}
+            </Button>
+            <Button variant="danger" onPress={handleConfirmDelete}>
+              {t.common.delete}
+            </Button>
+          </>
+        }
+      >
+        <p>{t.scales.deleteConfirmDescription}</p>
+      </Dialog>
+    </div>
+  );
+}

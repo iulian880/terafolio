@@ -28,6 +28,8 @@ import { SetPinScreen } from './features/onboarding/SetPinScreen';
 import { Entry } from './features/forms';
 import { ForgotPasswordScreen } from './features/recovery/ForgotPasswordScreen';
 import { Lost2faScreen } from './features/recovery/Lost2faScreen';
+import { DashboardScreen } from './features/reports/DashboardScreen';
+import { ReportsLayout } from './features/reports/ReportsLayout';
 import { ProfileScreen } from './features/settings/ProfileScreen';
 import { SecurityScreen } from './features/settings/SecurityScreen';
 import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
@@ -152,8 +154,16 @@ export const routes: RouteObject[] = [
         element: <CalendarScreen />,
       },
       {
+        path: 'rapoarte',
+        element: <ReportsLayout />,
+        children: [
+          { index: true, element: <DashboardScreen /> },
+          { path: 'financiar', element: <FinancialScreen embedded /> },
+        ],
+      },
+      {
         path: 'financiar',
-        element: <FinancialScreen />,
+        element: <Navigate to="/rapoarte/financiar" replace />,
       },
       {
         path: 'setari',

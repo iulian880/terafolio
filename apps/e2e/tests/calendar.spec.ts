@@ -1,13 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../fixtures/csp';
-import {
-  button,
-  field,
-  onboard,
-  protocolNumber,
-  submit,
-  synced,
-} from '../fixtures/flow';
+import { button, field, onboard, protocolNumber, submit, synced } from '../fixtures/flow';
 
 function bucharestTodayIso(): string {
   return new Intl.DateTimeFormat('en-CA', {

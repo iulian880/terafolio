@@ -55,14 +55,15 @@ export function LibraryScreen() {
   );
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<LibraryStatusFilter>('toate');
+  const [supervisionOnly, setSupervisionOnly] = useState(false);
   const [newSheetOpen, setNewSheetOpen] = useState(false);
 
   const viewMode: LibraryViewMode =
     userViewMode ?? readLibraryViewMode(isDesktop, allClients.length);
 
   const filteredClients = useMemo(
-    () => filterAndSortClients(allClients, query, statusFilter),
-    [allClients, query, statusFilter],
+    () => filterAndSortClients(allClients, query, statusFilter, supervisionOnly),
+    [allClients, query, statusFilter, supervisionOnly],
   );
 
   const handleSelectViewMode = (mode: LibraryViewMode) => {
@@ -77,6 +78,7 @@ export function LibraryScreen() {
   const handleResetFilters = () => {
     setQuery('');
     setStatusFilter('toate');
+    setSupervisionOnly(false);
   };
 
   if (!isDesktop && clientId) {
@@ -166,6 +168,16 @@ export function LibraryScreen() {
               <span>{opt.label}</span>
             </button>
           ))}
+          <button
+            type="button"
+            className="dc-filter-chip"
+            aria-pressed={supervisionOnly}
+            title={t.supervision.filterActive}
+            onClick={() => setSupervisionOnly((v) => !v)}
+          >
+            <Icon name="flag" className="dc-icon-sm" />
+            <span>{t.supervision.filterLabel}</span>
+          </button>
         </div>
       </div>
 

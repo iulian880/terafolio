@@ -111,3 +111,46 @@ it('skips fallback if the vault locks during sharing', async () => {
   await shareOrDownloadPdf(new Blob(), 'test.pdf', 'Protocol', () => unlocked);
   expect(downloadBlob).not.toHaveBeenCalled();
 });
+it('draws the practice logo as an embedded image, falling back to the ACCPI emblem', async () => {
+  registerPdfFonts({
+    regular: resolve('src/pdf/fonts/SourceSans3-Regular.ttf'),
+    bold: resolve('src/pdf/fonts/SourceSans3-Bold.ttf'),
+    mono: resolve('src/pdf/fonts/SourceCodePro-Regular.ttf'),
+  });
+  const png = Uint8Array.from(
+    atob(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    ),
+    (c) => c.charCodeAt(0),
+  );
+  const session: SessionData = {
+    clientId: uuid7(),
+    protocolNo: 2,
+    protocolProvisional: false,
+    sessionNo: 1,
+    date: '2026-03-01',
+    durationMin: 50,
+    therapistName: 'Ioana',
+    clientLabel: '#001 · AM',
+    q1: 'a',
+    q2: 'b',
+    q3: 'c',
+    q4: 'd',
+    q5: 'e',
+    status: 'finalizata',
+    finalizedAt: 1,
+    editedAfterFinalizeAt: null,
+    revisions: [],
+    supervision: false,
+    paymentStatus: 'neplatita',
+    paymentMethod: null,
+    paymentAmount: 0,
+    appointmentId: null,
+  };
+  const render = async (logo?: { bytes: Uint8Array; mime: string }) =>
+    new TextDecoder('latin1').decode(
+      await (await buildProtocolPdf({ session, practiceName: 'Cabinet', logo })).arrayBuffer(),
+    );
+  expect(await render({ bytes: png, mime: 'image/png' })).toMatch(/\/Subtype \/Image/);
+  expect(await render()).not.toMatch(/\/Subtype \/Image/);
+});

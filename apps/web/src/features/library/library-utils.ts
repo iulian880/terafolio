@@ -53,11 +53,15 @@ export function filterAndSortClients(
   clients: readonly ClientRecord[],
   query: string,
   status: LibraryStatusFilter,
+  supervisionOnly = false,
 ): ClientRecord[] {
   const normalizedQuery = normalizeSearch(query);
 
   const filtered = clients.filter((client) => {
     if (status !== 'toate' && client.data.status !== status) {
+      return false;
+    }
+    if (supervisionOnly && !client.data.supervision) {
       return false;
     }
     if (!normalizedQuery) {

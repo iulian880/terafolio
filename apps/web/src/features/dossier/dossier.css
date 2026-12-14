@@ -86,7 +86,12 @@
 }
 @media (min-width: 560px) {
   .dc-tabs-list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 960px) {
+  .dc-tabs-list {
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   }
 }
 .dc-tabs-list button {

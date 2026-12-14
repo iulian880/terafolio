@@ -4,9 +4,12 @@ import {
   LONG_TEXT_FIELDS,
   MAX_ENVELOPE_CT_LENGTH,
   type Change,
+  type DocumentData,
   PullResponse,
   PushResponse,
   type PullRecord,
+  type RecordPayload,
+  type ScaleResultData,
 } from '@dc/shared';
 import type { StoreApi } from 'zustand';
 import { api, ApiError, NetworkError } from '../api/client';
@@ -77,6 +80,22 @@ function mergePayload(base: Payload | null, local: Payload, remote: Payload, now
         local,
         remote as AppointmentRecord,
         LONG_TEXT_FIELDS.appointment,
+        now,
+      );
+    case 'scale':
+      return merge3(
+        base?.kind === 'scale' ? base : null,
+        local,
+        remote as RecordPayload<ScaleResultData, 'scale'>,
+        LONG_TEXT_FIELDS.scale,
+        now,
+      );
+    case 'document':
+      return merge3(
+        base?.kind === 'document' ? base : null,
+        local,
+        remote as RecordPayload<DocumentData, 'document'>,
+        LONG_TEXT_FIELDS.document,
         now,
       );
   }

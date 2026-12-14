@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LogoMimeSchema } from './document.js';
 
 export const AUTO_LOCK_MINUTES = [1, 2, 5, 10] as const;
 export const AutoLockMinSchema = z.union([z.literal(1), z.literal(2), z.literal(5), z.literal(10)]);
@@ -15,6 +16,8 @@ export const ProfileDataSchema = z.object({
   theme: ThemeSchema,
   defaultDurationMin: z.number().int().min(10).max(240),
   defaultFee: z.number().int().min(0).max(100000),
+  logoBlobId: z.string().uuid().nullable().optional(),
+  logoMime: LogoMimeSchema.nullable().optional(),
 });
 export type ProfileData = z.infer<typeof ProfileDataSchema>;
 

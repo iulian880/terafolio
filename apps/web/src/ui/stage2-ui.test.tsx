@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '../shell/AppShell';
 import { NAV_ITEMS } from '../shell/nav';
 import { fmtCount, t } from '../text/ro';
-import { AutoGrowTextarea, ConfirmCodeDialog, SelectField } from './index';
+import { AutoGrowTextarea, ConfirmCodeDialog, Icon, SelectField, type IconName } from './index';
 
 describe('AutoGrowTextarea', () => {
   function AutoGrowHarness({
@@ -259,21 +259,86 @@ describe('Stage 2 navigation & focusMode', () => {
     vi.unstubAllGlobals();
   });
 
-  it('NAV_ITEMS contains exact [biblioteca, calendar, financiar, setari] in order with zero cedilla characters', () => {
+  it('NAV_ITEMS contains exact [biblioteca, calendar, rapoarte, setari] in order with zero cedilla characters', () => {
     expect(NAV_ITEMS.map((item) => item.id)).toEqual([
       'biblioteca',
       'calendar',
-      'financiar',
+      'rapoarte',
       'setari',
     ]);
     expect(NAV_ITEMS[0]).toMatchObject({ id: 'biblioteca', to: '/biblioteca', icon: 'library' });
     expect(NAV_ITEMS[1]).toMatchObject({ id: 'calendar', to: '/calendar', icon: 'calendar' });
-    expect(NAV_ITEMS[2]).toMatchObject({ id: 'financiar', to: '/financiar', icon: 'wallet' });
+    expect(NAV_ITEMS[2]).toMatchObject({ id: 'rapoarte', to: '/rapoarte', icon: 'barChart' });
     expect(NAV_ITEMS[3]).toMatchObject({ id: 'setari', to: '/setari', icon: 'settings' });
 
     const cedillaRe = /[\u015f\u0163\u015e\u0162]/;
     for (const item of NAV_ITEMS) {
       expect(item.label).not.toMatch(cedillaRe);
+    }
+  });
+
+  it('renders all Stage 4 SVG icons with 24x24 viewBox, aria-hidden and zero inline styles', () => {
+    const stage4Icons: readonly IconName[] = [
+      'barChart',
+      'activity',
+      'paperclip',
+      'upload',
+      'bookmark',
+      'wifi',
+      'image',
+      'flag',
+    ];
+    const { container } = render(
+      <div>
+        {stage4Icons.map((name) => (
+          <Icon key={name} name={name} />
+        ))}
+      </div>,
+    );
+    const svgs = container.querySelectorAll('svg');
+    expect(svgs).toHaveLength(stage4Icons.length);
+    for (const svg of svgs) {
+      expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
+      expect(svg).toHaveAttribute('aria-hidden', 'true');
+      expect(svg).toHaveClass('dc-icon');
+    }
+    expect(container.querySelector('[style]')).toBeNull();
+  });
+
+  it('exposes Stage 4 Romanian copy without cedilla diacritics', () => {
+    const cedillaRe = /[\u015f\u0163\u015e\u0162]/;
+    expect(t.nav.rapoarte).toBe('Rapoarte');
+    expect(t.dossier.tabs.scales).toBe('Scale & Evoluție');
+    expect(t.dossier.tabs.documents).toBe('Documente');
+    expect(t.command.actions.reports).toBe('Rapoarte');
+    expect(t.dossier.deleteWarningAll('#001 · AM', 2, 1)).toMatch(/scale|evaluări/i);
+    expect(t.dossier.deleteWarningAll('#001 · AM', 2, 1)).toMatch(/document/i);
+    expect(t.scales.severity.minimal).toBe('Minimă');
+    expect(t.scales.severity.mild).toBe('Ușoară');
+    expect(t.scales.severity.moderate).toBe('Moderată');
+    expect(t.scales.severity.moderately_severe).toBe('Moderat-severă');
+    expect(t.scales.severity.severe).toBe('Severă');
+    expect(t.reports.tabs.dashboard).toBe('Dashboard');
+    expect(t.reports.tabs.financial).toBe('Financiar');
+    expect(t.supervision.pdfTitle).toBeTruthy();
+    expect(t.documents.quotaTitle).toBeTruthy();
+    expect(t.profile.logoTitle).toBeTruthy();
+
+    const strings: string[] = [];
+    const walk = (value: unknown) => {
+      if (typeof value === 'string') strings.push(value);
+      else if (value && typeof value === 'object') {
+        for (const v of Object.values(value)) walk(v);
+      }
+    };
+    walk(t.scales);
+    walk(t.supervision);
+    walk(t.documents);
+    walk(t.reports);
+    walk(t.profile);
+    expect(strings.length).toBeGreaterThan(20);
+    for (const s of strings) {
+      expect(s).not.toMatch(cedillaRe);
     }
   });
 

@@ -39,7 +39,7 @@ function mockMatchMedia(matchesDesktop: boolean) {
 }
 
 describe('NAV_ITEMS', () => {
-  it('Stage 3 contains biblioteca, calendar, financiar, and setari in order', () => {
+  it('Stage 4 contains biblioteca, calendar, rapoarte, and setari in order', () => {
     expect(NAV_ITEMS).toHaveLength(4);
     expect(NAV_ITEMS[0]).toMatchObject({
       id: 'biblioteca',
@@ -52,9 +52,9 @@ describe('NAV_ITEMS', () => {
       icon: 'calendar',
     });
     expect(NAV_ITEMS[2]).toMatchObject({
-      id: 'financiar',
-      to: '/financiar',
-      icon: 'wallet',
+      id: 'rapoarte',
+      to: '/rapoarte',
+      icon: 'barChart',
     });
     expect(NAV_ITEMS[3]).toMatchObject({
       id: 'setari',

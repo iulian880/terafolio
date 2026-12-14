@@ -16,6 +16,7 @@ const workspacePrefixes = [
   '/dosare',
   '/protocoale',
   '/calendar',
+  '/rapoarte',
   '/financiar',
   '/setari',
 ];

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { utf8 } from './bytes.js';
 
 export const KdfParamsSchema = z.object({
   alg: z.literal('argon2id'),
@@ -45,4 +46,8 @@ export function aadRecord(
   keyVersion: number = KEY_VERSION,
 ): string {
   return `dc/v1|${userId}|rec|${recordId}|${keyVersion}`;
+}
+
+export function aadBlob(userId: string, blobId: string): Uint8Array {
+  return utf8(`dc:v1:blob:${userId}:${blobId}`);
 }

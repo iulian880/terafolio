@@ -83,6 +83,10 @@ it('persists pin, general details and all plan fields encrypted across tab chang
   const tab = screen.getByRole('tab', { name: 'Date generale' });
   tab.focus();
   await user.keyboard('{ArrowLeft}');
+  expect(screen.getByRole('tab', { name: 'Documente (0)' })).toHaveFocus();
+  await user.keyboard('{ArrowLeft}');
+  expect(screen.getByRole('tab', { name: 'Scale & Evoluție (0)' })).toHaveFocus();
+  await user.keyboard('{ArrowLeft}');
   expect(screen.getByRole('tab', { name: 'Programări (0)' })).toHaveFocus();
   await user.keyboard('{ArrowLeft}');
   expect(screen.getByRole('tab', { name: 'Plan terapeutic' })).toHaveFocus();
@@ -361,9 +365,7 @@ it('shows upcoming and recent appointments, allows creating a client-bound appoi
   // Upcoming sorted ASC: today (10:00) before in3Days (14:00) before in5Days (16:00)
   const upcomingText = upcomingGroup.textContent ?? '';
   expect(upcomingText.indexOf('Azi dimineață')).toBeLessThan(upcomingText.indexOf('Viitoare 1'));
-  expect(upcomingText.indexOf('Viitoare 1')).toBeLessThan(
-    upcomingText.indexOf('Anulată viitoare'),
-  );
+  expect(upcomingText.indexOf('Viitoare 1')).toBeLessThan(upcomingText.indexOf('Anulată viitoare'));
   expect(within(upcomingGroup).getByText(t.calendar.todayBadge)).toBeVisible();
   expect(within(upcomingGroup).getAllByLabelText(t.calendar.recurringBadge).length).toBeGreaterThan(
     0,
@@ -372,7 +374,9 @@ it('shows upcoming and recent appointments, allows creating a client-bound appoi
   // Clicking an occurrence opens AppointmentSheet in edit mode
   await user.click(within(upcomingGroup).getByRole('button', { name: /Azi dimineață/ }));
   const editSheet = screen.getByRole('dialog');
-  expect(within(editSheet).getByRole('heading', { name: t.calendar.editAppointmentTitle })).toBeVisible();
+  expect(
+    within(editSheet).getByRole('heading', { name: t.calendar.editAppointmentTitle }),
+  ).toBeVisible();
   await user.click(within(editSheet).getByRole('button', { name: t.common.cancel }));
 
   // History sorted DESC: past2Days before past10Days
@@ -395,7 +399,9 @@ it('shows upcoming and recent appointments, allows creating a client-bound appoi
   expect(document.querySelector('[style]')).toBeNull();
 
   // Quick "Deschide protocolul" on completed appointment navigates to /protocoale/:id
-  await user.click(within(historyGroup).getByRole('button', { name: t.calendar.actions.openProtocol }));
+  await user.click(
+    within(historyGroup).getByRole('button', { name: t.calendar.actions.openProtocol }),
+  );
   const sessions = selectSessionsForClient(useEntities.getState(), id);
   expect(sessions).toHaveLength(1);
   expect(await screen.findByRole('status', { name: 'Protocol' })).toHaveTextContent(

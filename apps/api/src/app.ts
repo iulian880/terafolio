@@ -4,6 +4,7 @@ import { ZodError } from 'zod';
 import { handleRecoveryRotate } from './auth/recovery-code.js';
 import { createAuthRoutes } from './auth/routes.js';
 import { type AppEnv, requireSession } from './auth/session.js';
+import { createBlobRoutes } from './blobs/routes.js';
 import type { Clock } from './clock.js';
 import type { Config } from './config.js';
 import { createCounterRoutes } from './counters/routes.js';
@@ -44,6 +45,7 @@ export type AppDeps = {
   mailer: Mailer;
   clock: Clock;
   events?: SyncEventsLike;
+  blobQuotaBytes?: number;
 };
 
 function isApiPath(path: string): boolean {
@@ -88,6 +90,13 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.post('/api/recovery-code/rotate', requireSession(resolvedDeps, 'full'), handleRecoveryRotate(resolvedDeps));
   app.route('/api/sync', createSyncRoutes(resolvedDeps));
   app.route('/api/counters', createCounterRoutes(resolvedDeps));
+  app.route(
+    '/api/blobs',
+    createBlobRoutes(
+      resolvedDeps,
+      deps.blobQuotaBytes !== undefined ? { quotaBytes: deps.blobQuotaBytes } : undefined,
+    ),
+  );
 
   app.onError((err, c) => {
     let res: Response;

@@ -148,6 +148,9 @@ describe('errors', () => {
       'dek_proof_invalid',
       'conflict',
       'payload_too_large',
+      'quota_exceeded',
+      'email_unverified',
+      'invalid_iv',
       'not_found',
       'internal',
     ];

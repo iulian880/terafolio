@@ -61,6 +61,9 @@ export function BinderShelf({ clients, sessionCounts, selectedClientId }: Binder
                   <span className="dc-binder-sessions">
                     {fmtCount(count, 'ședință', 'ședințe')}
                   </span>
+                  {client.data.supervision ? (
+                    <span className="dc-supervision-badge">{t.supervision.dossierBadge}</span>
+                  ) : null}
                 </div>
 
                 {reason ? <p className="dc-binder-reason">{reason}</p> : null}

@@ -68,6 +68,8 @@ function open(path = '/biblioteca') {
         />
         <Route path="/protocoale/:sessionId" element={<ProtocolScreen />} />
         <Route path="/calendar" element={<LocationProbe />} />
+        <Route path="/rapoarte" element={<LocationProbe />} />
+        <Route path="/rapoarte/financiar" element={<LocationProbe />} />
         <Route path="/financiar" element={<LocationProbe />} />
       </Routes>
     </MemoryRouter>,
@@ -218,7 +220,7 @@ it('searches appointments by code, date (RO and ISO), time and status, navigatin
   expect(location.textContent).not.toContain('Notă');
 });
 
-it('executes Calendar, Financiar and + Programare nouă actions from the palette', async () => {
+it('executes Calendar, Rapoarte, Financiar and + Programare nouă actions from the palette', async () => {
   const user = open();
   await user.keyboard(shortcut);
   await user.click(screen.getByRole('option', { name: t.command.actions.newAppointment }));
@@ -237,8 +239,14 @@ it('executes Calendar, Financiar and + Programare nouă actions from the palette
   cleanup();
   const user3 = open();
   await user3.keyboard(shortcut);
-  await user3.click(screen.getByRole('option', { name: t.command.actions.financial }));
-  expect(await screen.findByTestId('location')).toHaveTextContent('/financiar');
+  await user3.click(screen.getByRole('option', { name: t.command.actions.reports }));
+  expect(await screen.findByTestId('location')).toHaveTextContent('/rapoarte');
+
+  cleanup();
+  const user4 = open();
+  await user4.keyboard(shortcut);
+  await user4.click(screen.getByRole('option', { name: t.command.actions.financial }));
+  expect(await screen.findByTestId('location')).toHaveTextContent('/rapoarte/financiar');
 });
 
 it('clears appointments and query from DOM immediately on vault.lock()', async () => {
