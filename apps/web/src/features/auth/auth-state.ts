@@ -291,10 +291,27 @@ export async function logout() {
  * The server account no longer exists: lock, then wipe this device unconditionally (unsynced
  * edits have nowhere to go) and return to the login screen.
  */
-export async function accountDeleted() {
-  await lock();
-  await withReplicaLock(() => wipeLocal());
-  set({ route: '/autentificare', me: null });
+let deletingAccount: Promise<void> | null = null;
+/**
+ * Locks, wipes this device and returns to sign-in. The deletion signal can arrive twice (sync
+ * engine and API client): concurrent calls share one run, and only the first resolves `true`.
+ */
+export async function accountDeleted(): Promise<boolean> {
+  if (deletingAccount) {
+    await deletingAccount;
+    return false;
+  }
+  deletingAccount = (async () => {
+    await lock();
+    await withReplicaLock(() => wipeLocal());
+    set({ route: '/autentificare', me: null });
+  })();
+  try {
+    await deletingAccount;
+    return true;
+  } finally {
+    deletingAccount = null;
+  }
 }
 export async function lock(remote = false) {
   invalidateRequests();

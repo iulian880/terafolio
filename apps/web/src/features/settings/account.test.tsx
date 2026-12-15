@@ -150,6 +150,15 @@ describe('account deleted elsewhere', () => {
   });
 });
 
+describe('accountDeleted() runs once', () => {
+  it('concurrent calls share one wipe and only the first reports it', async () => {
+    const results = await Promise.all([accountDeleted(), accountDeleted()]);
+    expect(results).toEqual([true, false]);
+    expect(await localDb.records.count()).toBe(0);
+    expect(await accountDeleted()).toBe(true);
+  });
+});
+
 describe('ServerViewScreen', () => {
   it('lists what the server can see without any network call', () => {
     render(

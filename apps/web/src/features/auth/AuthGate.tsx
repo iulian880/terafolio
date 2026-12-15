@@ -61,7 +61,9 @@ export function AuthGate() {
       else void refreshMeIfOnline();
     };
     const deleted = () => {
-      void accountDeleted().then(() => toast(t.account.deletedToast, { tone: 'info' }));
+      void accountDeleted().then((first) => {
+        if (first) toast(t.account.deletedToast, { tone: 'info' });
+      });
     };
     window.addEventListener('dc-unauthorized', expired);
     window.addEventListener('dc-account-deleted', deleted);

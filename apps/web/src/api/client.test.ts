@@ -1,6 +1,6 @@
 import { afterEach, it, expect, vi } from 'vitest';
 import { z } from 'zod';
-import { api, NetworkError } from './client';
+import { api, apiDelete, bindAccount, NetworkError, submit } from './client';
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -33,4 +33,31 @@ it('distinguishes server errors from network outages', async () => {
     retryAfterSec: 42,
   });
   await expect(api.get('/x', z.void())).rejects.toBeInstanceOf(NetworkError);
+});
+it('scopes the account, session and audit routes to the bound user', async () => {
+  const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', fetch);
+  bindAccount(() => 'u-a');
+  try {
+    await api.get('/auth/sessions', z.void());
+    await submit('/auth/sessions/abc/revoke');
+    await submit('/auth/sessions/revoke-others');
+    await api.get('/audit', z.void());
+    await apiDelete('/account', {}, z.void());
+    await api.get('/accounting', z.void());
+  } finally {
+    bindAccount(() => null);
+  }
+  const sent = fetch.mock.calls.map((call) => {
+    const [url, init] = call as unknown as [string, RequestInit];
+    return [url, (init.headers as Record<string, string> | undefined)?.['X-DC-User']];
+  });
+  expect(sent).toEqual([
+    ['/api/auth/sessions', 'u-a'],
+    ['/api/auth/sessions/abc/revoke', 'u-a'],
+    ['/api/auth/sessions/revoke-others', 'u-a'],
+    ['/api/audit', 'u-a'],
+    ['/api/account', 'u-a'],
+    ['/api/accounting', undefined],
+  ]);
 });
