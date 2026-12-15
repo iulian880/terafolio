@@ -223,6 +223,17 @@ it('coalesces repeated events and reschedules an event received during a slow pu
   await vi.waitFor(() => expect(server.pulls).toEqual([0, 0]));
 });
 
+it('syncs at once when the live stream drops, so a revoked or deleted account is noticed', async () => {
+  const a = await device();
+  a.engine.start();
+  await vi.waitFor(() => expect(server.pulls).toEqual([0]));
+  await vi.waitFor(() => expect(useSyncStatus.getState().state).toBe('idle'));
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  for (const lost of server.lostSubscribers) lost();
+  await vi.advanceTimersByTimeAsync(1000);
+  await vi.waitFor(() => expect(server.pulls).toHaveLength(2));
+});
+
 it('uses a non-blocking lock and refreshes the other tab from IndexedDB', async () => {
   let busy = false;
   const request = vi.fn(

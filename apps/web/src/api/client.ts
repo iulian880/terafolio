@@ -81,8 +81,13 @@ export const api = {
     request(path, schema, undefined, headers),
   post: <T>(path: string, body: unknown, schema: z.ZodType<T>, headers?: RequestHeaders) =>
     request(path, schema, body, headers),
-  events(onChanged: (lastSeq: number) => void) {
+  /**
+   * Live change notifications. `onLost` fires when the stream drops: the server closes it when
+   * the session is revoked or the account deleted, and the browser's retry then fails silently.
+   */
+  events(onChanged: (lastSeq: number) => void, onLost?: () => void) {
     const stream = new EventSource('/api/sync/events');
+    if (onLost) stream.addEventListener('error', () => onLost());
     function handle(e: MessageEvent<string>) {
       const seq = Number(e.data);
       if (Number.isSafeInteger(seq) && seq >= 0) onChanged(seq);

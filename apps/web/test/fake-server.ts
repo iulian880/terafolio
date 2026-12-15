@@ -76,9 +76,15 @@ export class FakeServer implements Client {
   afterPush?: () => Promise<void>;
   afterPull?: () => Promise<void>;
 
-  events(callback: (seq: number) => void) {
+  lostSubscribers = new Set<() => void>();
+
+  events(callback: (seq: number) => void, onLost?: () => void) {
     this.subscribers.add(callback);
-    return () => this.subscribers.delete(callback);
+    if (onLost) this.lostSubscribers.add(onLost);
+    return () => {
+      this.subscribers.delete(callback);
+      if (onLost) this.lostSubscribers.delete(onLost);
+    };
   }
 
   private counterKey(headers: Record<string, string> | undefined, name: CounterName): string {

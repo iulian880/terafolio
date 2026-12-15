@@ -215,3 +215,27 @@ Minorele rămase, amânate (vezi ledger-ul):
 - noile rute de cont nu trimit `X-DC-User`;
 - evenimentul de cont șters poate fi tratat de două ori.
 
+
+## 9. Etapa 6 — întărire înainte de date reale
+
+Etapa a închis constatările minore amânate din §8. Fiecare reparație are un test care a picat înainte de ea.
+
+### Închise
+
+| Constatare | Remediere | Test |
+|---|---|---|
+| M-1. Emailul în clar în cheile `rate_limits`. | Cheile per email sunt `prefix:hmac(SERVER_HMAC_SECRET, email)` (`emailRateKey`), pentru login, recuperare și „2FA pierdut”. | `apps/api/test/rate-limit-keys.test.ts` |
+| M-3. O singură rețea Docker în producție. | Rețeaua `backend` e `internal: true` (Postgres, migrare, API); `edge` leagă API-ul de Caddy și de SMTP. Verificat pe stack-ul pornit: Postgres nu iese în afară, API-ul da. | Verificare manuală, pașii sunt în `SECURITY-CHECKLIST.md` §3 |
+| M-4. IP-ul complet, `Referer` și `Origin` în logurile Caddy. | `ip_mask 24 48` pe `remote_ip`/`client_ip`, ca trunchierea din API; `Referer`, `Origin`, `X-Forwarded-For`, `X-Real-Ip` șterse. | `caddy adapt` + linie de log verificată pe stack-ul pornit |
+| M-5. Id-urile din backup nu erau verificate ca UUID. | `BackupPayloadSchema` cere `id` UUID pentru fiecare înregistrare. | `account-backup.test.ts`, `backup.test.ts`: „refuses a correctly encrypted file whose record ids are not UUIDs” |
+| M-6. Parola de backup fără indicator. | Descrierea câmpului spune, în cuvinte, „Parolă slabă / acceptabilă / bună” și sfătuiește o frază lungă, diferită de parola contului. Minimul rămâne 10. | `backup-password.test.ts`, `backup-screen.test.tsx` |
+| Data ultimului backup era per dispozitiv. | `lastBackupAt` e câmp sincronizat al profilului (§8 din specificație). Un import mai vechi nu coboară data. Valoarea locală veche contează în continuare, dacă e mai nouă. | `backup.test.ts`, `backup-screen.test.tsx`, `contracts.test.ts` |
+| Rutele de sesiuni, jurnal și cont nu trimiteau `X-DC-User`. | Clientul le adaugă; serverul răspunde 401 dacă tabul aparține altui cont. | `client.test.ts` |
+| Evenimentul „cont șters” putea porni ștergerea locală de două ori. | `accountDeleted()` rulează o singură dată; doar primul apel arată toast-ul. | `account.test.tsx` |
+| Al doilea dispozitiv deschis nu afla de ștergerea contului decât la sincronizarea periodică (până la 60 s), iar testul E2E lipsea. | Când fluxul SSE cade (serverul îl închide la revocare și la ștergere), motorul sincronizează imediat și primește `account_deleted`. | `engine.test.ts`; E2E `account-delete.spec.ts`: „deleting the account wipes a second device…” |
+| Progresul stătea pe loc în timpul criptării finale; testul de eșec la export avea un singur document. | Faza „Se criptează backup-ul…” (și „Se verifică parola și fișierul…” la import); test cu trei documente, al doilea lipsă. | `backup.test.ts`, `backup-screen.test.tsx` |
+
+### Asumate, neschimbate
+
+- **M-2.** `POST /auth/register` răspunde `409 email_taken`. Un răspuns fals de succes ar cere o sesiune de onboarding pentru un cont inexistent, adică un redesign al înregistrării. Limita per IP rămâne.
+- **Dispozitivul a cărui sesiune a fost deja curățată de pe server** nu află de ștergerea contului. Datele lui locale rămân criptate cu cheia derivată din parolă, iar contul nu mai poate fi deblocat.

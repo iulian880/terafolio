@@ -97,3 +97,45 @@ test('revoking a session signs the other device out, and deleting the account wi
   await expect(a.getByRole('alert')).toBeVisible();
   await expect(a).toHaveURL(/autentificare$/);
 });
+
+test('deleting the account wipes a second device that is open at the same time', async ({
+  page: a,
+  browser,
+  csp,
+}, info) => {
+  test.setTimeout(150000);
+  const account = await onboard(a);
+  await createClient(a, 'DL08');
+
+  const deviceB = await browser.newContext({
+    baseURL: info.project.use.baseURL,
+    viewport: a.viewportSize(),
+  });
+  const b = await deviceB.newPage();
+  await csp(b);
+  try {
+    await b.goto('/autentificare');
+    await login(b, account.email, account.password);
+    await digits(b, await totpFresh(account.totpSecret));
+    await submit(b);
+    await pin(b);
+    await expect(b.getByText('DL08').first()).toBeVisible({ timeout: 20000 });
+    expect(await localRows(b)).toBeGreaterThan(0);
+
+    await a.getByRole('link', { name: 'Setări', exact: true }).click();
+    await a
+      .getByRole('link', { name: /^(Cont|Ștergerea contului)/ })
+      .first()
+      .click();
+    await field(a, 'Parola contului').fill(account.password);
+    await field(a, 'Confirmare').fill('ȘTERG');
+    await button(a, 'Șterge definitiv contul').click();
+    await expect(a).toHaveURL(/autentificare$/, { timeout: 20000 });
+
+    // Device B is left alone: it must notice by itself, without a reload or a click.
+    await expect(b).toHaveURL(/autentificare$/, { timeout: 20000 });
+    await expect.poll(() => localRows(b), { timeout: 10000 }).toBe(0);
+  } finally {
+    await deviceB.close();
+  }
+});

@@ -173,7 +173,8 @@ export class SyncEngine {
     useSyncStatus.setState(useSyncStatus.getInitialState(), true);
     const kick = () => this.syncSoon();
     const run = () => void this.syncNow();
-    const offEvents = this.deps.api.events(kick);
+    // A dropped stream may mean a revoked session or a deleted account: ask the server now.
+    const offEvents = this.deps.api.events(kick, kick);
     const offLock = this.deps.vault.onLock(() => this.stop());
     const interval = setInterval(run, 60000);
     globalThis.window?.addEventListener('focus', run);
