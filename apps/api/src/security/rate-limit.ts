@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { rateLimits } from '../db/schema.js';
+import { hmac } from './server-crypto.js';
 
 export type RateLimitResult = {
   ok: boolean;
@@ -58,4 +59,12 @@ export async function rateLimit(
   }
 
   return { ok: true, retryAfterSec: 0 };
+}
+
+/**
+ * Rate-limit key for a per-email limit. The email is replaced by an HMAC under the server secret,
+ * so `rate_limits` never holds an address in clear text (also after the account is deleted).
+ */
+export function emailRateKey(secret: Uint8Array, prefix: string, email: string): string {
+  return `${prefix}:${hmac(secret, `rl-email|${email}`).toString('base64url')}`;
 }

@@ -18,7 +18,7 @@ import {
   sendMailInBackground,
   withLatencyFloor,
 } from '../security/latency.js';
-import { rateLimit } from '../security/rate-limit.js';
+import { emailRateKey, rateLimit } from '../security/rate-limit.js';
 import { ipTrunc, normalizeEmail, sha256 } from '../security/server-crypto.js';
 import { verifySecondFactor } from './backup-codes.js';
 import { checkCode, checkCodeTx, issueCode, markCodeVerified } from './email-codes.js';
@@ -63,7 +63,7 @@ export function handleRecoveryRequest(deps: AppDeps) {
       if (ipRl.ok) {
         const rl = await rateLimit(
           deps.db,
-          `recovery-req:${email}`,
+          emailRateKey(deps.config.serverHmacSecret, 'recovery-req', email),
           RECOVERY_REQ_LIMIT,
           RECOVERY_REQ_WINDOW_SEC,
           now,
@@ -133,7 +133,7 @@ export function handleRecoveryStart(deps: AppDeps) {
 
     const emailRl = await rateLimit(
       deps.db,
-      `recovery-start-email:${email}`,
+      emailRateKey(deps.config.serverHmacSecret, 'recovery-start-email', email),
       RECOVERY_START_EMAIL_LIMIT,
       RECOVERY_STEP_WINDOW_SEC,
       now,
@@ -255,7 +255,7 @@ export function handleRecoveryComplete(deps: AppDeps) {
 
     const emailRl = await rateLimit(
       deps.db,
-      `recovery-complete-email:${email}`,
+      emailRateKey(deps.config.serverHmacSecret, 'recovery-complete-email', email),
       RECOVERY_COMPLETE_EMAIL_LIMIT,
       RECOVERY_STEP_WINDOW_SEC,
       now,

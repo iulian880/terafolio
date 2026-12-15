@@ -13,7 +13,7 @@ import {
   sendMailInBackground,
   withLatencyFloor,
 } from '../security/latency.js';
-import { rateLimit } from '../security/rate-limit.js';
+import { emailRateKey, rateLimit } from '../security/rate-limit.js';
 import { ipTrunc, normalizeEmail } from '../security/server-crypto.js';
 import { checkCodeTx, issueCode } from './email-codes.js';
 import { type AppEnv, getRequestMeta, getSession, parseJsonBody } from './session.js';
@@ -46,7 +46,7 @@ export function handleTotpLostRequest(deps: AppDeps) {
       if (ipRl.ok) {
         const rl = await rateLimit(
           deps.db,
-          `totp-lost-req:${email}`,
+          emailRateKey(deps.config.serverHmacSecret, 'totp-lost-req', email),
           TOTP_LOST_REQ_LIMIT,
           TOTP_LOST_REQ_WINDOW_SEC,
           now,
@@ -115,7 +115,7 @@ export function handleTotpLostConfirm(deps: AppDeps) {
 
     const emailRl = await rateLimit(
       deps.db,
-      `totp-lost-confirm-email:${email}`,
+      emailRateKey(deps.config.serverHmacSecret, 'totp-lost-confirm-email', email),
       TOTP_LOST_CONFIRM_EMAIL_LIMIT,
       TOTP_LOST_CONFIRM_WINDOW_SEC,
       now,

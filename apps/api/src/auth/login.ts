@@ -7,7 +7,7 @@ import type { Db } from '../db/client.js';
 import { rateLimits, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { tplNewDevice } from '../mail/templates.js';
-import { type RateLimitResult, rateLimit } from '../security/rate-limit.js';
+import { emailRateKey, type RateLimitResult, rateLimit } from '../security/rate-limit.js';
 import { ipTrunc, normalizeEmail } from '../security/server-crypto.js';
 import { verifySecondFactor } from './backup-codes.js';
 import { verifyAuthKey } from './register.js';
@@ -80,7 +80,7 @@ export function handleLogin(deps: AppDeps) {
 
     const body = await parseJsonBody(c, LoginBody);
     const email = normalizeEmail(body.email);
-    const emailFailKey = `login-fail:${email}`;
+    const emailFailKey = emailRateKey(deps.config.serverHmacSecret, 'login-fail', email);
 
     const emailRl = await checkEmailFailLimit(
       deps.db,
