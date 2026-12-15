@@ -272,6 +272,16 @@ export const t = {
     optional: 'Opțional',
     required: 'Obligatoriu',
   },
+  contact: {
+    email: 'petcuiulian@icloud.com',
+    phone: '+40 747 102 040',
+    phoneHref: 'tel:+40747102040',
+    help: 'Ai nevoie de ajutor?',
+    title: 'Ajutor și contact',
+    // ⁠ (word joiner) keeps „scrie-mi” and „sună-mă” on one line on narrow screens.
+    hint: 'Pentru întrebări sau probleme, scrie-⁠mi sau sună-⁠mă.',
+    write: 'Ai o întrebare sau o idee? Scrie-⁠mi sau sună-⁠mă:',
+  },
   crash: {
     title: 'Pagina nu s-a putut afișa',
     hint: 'A apărut o eroare sau conexiunea s-a întrerupt. Reîncarcă pagina pentru a continua.',

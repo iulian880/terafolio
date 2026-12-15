@@ -1147,3 +1147,27 @@ html:has(.dc-modal-overlay) {
     scroll-behavior: auto !important;
   }
 }
+
+/* Developer contact: tap-to-write and tap-to-call links with full-size touch targets. */
+.dc-contact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  min-width: 0;
+}
+
+.dc-contact a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brass);
+  text-underline-offset: 0.28em;
+  overflow-wrap: anywhere;
+}
+
+.dc-contact a:hover {
+  color: var(--color-primary);
+}

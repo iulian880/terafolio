@@ -17,6 +17,15 @@ test('a new visitor lands on the presentation and can start registering', async 
 test('after logging out the device goes straight to sign-in', async ({ page }) => {
   await onboard(page);
   await profile(page);
+  // Signed-in testers can reach the developer from Settings.
+  await expect(page.getByRole('link', { name: 'petcuiulian@icloud.com' })).toHaveAttribute(
+    'href',
+    'mailto:petcuiulian@icloud.com',
+  );
+  await expect(page.getByRole('link', { name: '+40 747 102 040' })).toHaveAttribute(
+    'href',
+    'tel:+40747102040',
+  );
   await logout(page);
   await page.goto('/');
   await expect(page).toHaveURL(/autentificare$/);

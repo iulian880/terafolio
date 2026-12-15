@@ -36,6 +36,7 @@ import { BackupScreen } from './features/settings/BackupScreen';
 import { DeleteAccountScreen } from './features/settings/DeleteAccountScreen';
 import { ServerViewScreen } from './features/settings/ServerViewScreen';
 import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
+import { ContactLinks } from './features/contact/ContactLinks';
 
 function LegacyDossierRedirect() {
   const { clientId } = useParams();
@@ -133,6 +134,7 @@ function SettingsLayout() {
               ))}
             </nav>
             <SecurityStatus />
+            <SettingsContact />
           </aside>
           <div className="settings-detail">
             <SettingsTopbar />
@@ -157,9 +159,19 @@ function SettingsLayout() {
           <div className="dc-page-card">
             <Outlet />
           </div>
+          <SettingsContact />
         </section>
       )}
     </WorkspaceShell>
+  );
+}
+function SettingsContact() {
+  return (
+    <section className="settings-contact" aria-labelledby="settings-contact-title">
+      <h2 id="settings-contact-title">{t.contact.title}</h2>
+      <p>{t.contact.hint}</p>
+      <ContactLinks />
+    </section>
   );
 }
 function SettingsTopbar() {

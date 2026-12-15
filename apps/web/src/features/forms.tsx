@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError, NetworkError } from '../api/client';
 import { t } from '../text/ro';
 import { Button, Banner, PasswordField, TextField, CodeInput, Icon } from '../ui';
+import { ContactLinks } from './contact/ContactLinks';
 export class FormError extends Error {}
 export function explain(err: unknown) {
   if (err instanceof FormError) return err.message;
@@ -73,6 +74,9 @@ export function Entry({
           <h1>{title}</h1>
           {hint && <p className="intro">{hint}</p>}
           {children}
+          <p className="entry-help">
+            {t.contact.help} <ContactLinks />
+          </p>
         </section>
       </div>
     </main>

@@ -494,6 +494,21 @@ it('a late sign-out signal after logout leaves the login form alone', async () =
   view.unmount();
 });
 
+it('the sign-in screen shows how to reach the developer', async () => {
+  useSession.setState({ me: null, route: '/autentificare', epoch: vault.epoch });
+  const router = createMemoryRouter(routes, { initialEntries: ['/autentificare'] });
+  const view = render(<RouterProvider router={router} />);
+  expect(await screen.findByRole('link', { name: 'petcuiulian@icloud.com' })).toHaveAttribute(
+    'href',
+    'mailto:petcuiulian@icloud.com',
+  );
+  expect(screen.getByRole('link', { name: '+40 747 102 040' })).toHaveAttribute(
+    'href',
+    'tel:+40747102040',
+  );
+  view.unmount();
+});
+
 it('login offers a link to the landing page', async () => {
   useSession.setState({ me: null, route: '/autentificare', epoch: vault.epoch });
   const router = createMemoryRouter(routes, { initialEntries: ['/autentificare'] });
