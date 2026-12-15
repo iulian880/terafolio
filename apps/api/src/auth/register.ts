@@ -1,4 +1,4 @@
-import { b64u, RegisterBody } from '@dc/shared';
+import { b64u, LEGAL_VERSION, RegisterBody } from '@dc/shared';
 import { type Algorithm, hash, hashRaw, parseOptions } from '@node-rs/argon2';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';
@@ -125,6 +125,11 @@ export function handleRegister(deps: AppDeps) {
     const body = await parseJsonBody(c, RegisterBody);
     const email = normalizeEmail(body.email);
 
+    // The account exists only together with the express acceptance of the documents in force.
+    if (body.termsVersion !== LEGAL_VERSION) {
+      throw new HttpError(409, 'terms_outdated');
+    }
+
     if (body.kdfParams.m < deps.config.minKdfMemory) {
       throw new HttpError(400, 'invalid_input');
     }
@@ -144,6 +149,8 @@ export function handleRegister(deps: AppDeps) {
         kdfParams: body.kdfParams,
         wrappedDekPassword: body.wrappedDekPassword,
         dekProofHash,
+        termsVersion: body.termsVersion,
+        termsAcceptedAt: now,
         createdAt: now,
         updatedAt: now,
       });

@@ -64,6 +64,13 @@
       "when": 1797281482146,
       "tag": "0008_deleted_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797346897640,
+      "tag": "0009_terms_acceptance",
+      "breakpoints": true
     }
   ]
 }

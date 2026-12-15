@@ -3,6 +3,7 @@ export { crockford, InvalidCodeError } from './base32.js';
 export * from './crypto-constants.js';
 export * from './envelope.js';
 export * from './errors.js';
+export * from './legal.js';
 export * from './uuid7.js';
 export * from './api/auth.js';
 export * from './api/blobs.js';

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { KdfParamsSchema } from '../crypto-constants.js';
 import { B64u16, B64u32, WrappedDekEnvelopeSchema } from '../envelope.js';
+import { LegalVersionSchema } from '../legal.js';
 
 export const EmailSchema = z.string().trim().toLowerCase().email().max(254);
 
@@ -33,6 +34,8 @@ export const RegisterBody = z.object({
   kdfParams: KdfParamsSchema,
   wrappedDekPassword: WrappedDekEnvelopeSchema,
   dekProof: B64u32,
+  /** Versiunea documentelor legale acceptate în mod expres la crearea contului. */
+  termsVersion: LegalVersionSchema,
 });
 export type RegisterBody = z.infer<typeof RegisterBody>;
 
@@ -104,6 +107,8 @@ export const MeResponse = z.object({
   kdfSalt: B64u16,
   kdfParams: KdfParamsSchema,
   pendingTotpReset: PendingTotpResetSchema.nullable(),
+  /** Versiunea documentelor legale acceptată de cont; null dacă nu a acceptat niciuna. */
+  termsVersion: z.string().nullable(),
 });
 export type MeResponse = z.infer<typeof MeResponse>;
 

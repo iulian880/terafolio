@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import {
   b64u,
   KDF_DEFAULT,
+  LEGAL_VERSION,
   type RegisterBody,
   TotpConfirmResponse,
   TotpSetupResponse,
@@ -10,10 +11,7 @@ import * as OTPAuth from 'otpauth';
 import type { MailTag, MemoryMailer } from '../../src/mail/mailer.js';
 import type { TestApp } from './test-app.js';
 
-export function fakeAccount(
-  email: string,
-  overrides: Partial<RegisterBody> = {},
-): RegisterBody {
+export function fakeAccount(email: string, overrides: Partial<RegisterBody> = {}): RegisterBody {
   return {
     userId: randomUUID(),
     email,
@@ -26,6 +24,7 @@ export function fakeAccount(
       ct: b64u.encode(randomBytes(48)),
     },
     dekProof: b64u.encode(randomBytes(32)),
+    termsVersion: LEGAL_VERSION,
     ...overrides,
   };
 }

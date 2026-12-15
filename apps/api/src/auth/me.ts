@@ -4,12 +4,7 @@ import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';
 import { totpResetRequests, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import {
-  type AppEnv,
-  clearSessionCookie,
-  getSession,
-  revokeSessionById,
-} from './session.js';
+import { type AppEnv, clearSessionCookie, getSession, revokeSessionById } from './session.js';
 
 export function handleMe(deps: AppDeps) {
   return async (c: Context<AppEnv>): Promise<Response> => {
@@ -24,6 +19,7 @@ export function handleMe(deps: AppDeps) {
         recoverySetAt: users.recoverySetAt,
         kdfSalt: users.kdfSalt,
         kdfParams: users.kdfParams,
+        termsVersion: users.termsVersion,
       })
       .from(users)
       .where(eq(users.id, session.userId))
@@ -63,6 +59,7 @@ export function handleMe(deps: AppDeps) {
       pendingTotpReset: pendingReset
         ? { effectiveAt: pendingReset.effectiveAt.toISOString() }
         : null,
+      termsVersion: user.termsVersion,
     };
 
     return c.json(response, 200);

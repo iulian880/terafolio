@@ -308,6 +308,10 @@ function ScaleFormBody({
         </div>
       </div>
 
+      {scale === 'phq9' || scale === 'gad7' ? (
+        <p className="dc-scale-note">{t.scales.form.notDiagnosis}</p>
+      ) : null}
+
       {error ? <Banner tone="danger">{error}</Banner> : null}
 
       {scale === 'phq9' || scale === 'gad7' ? (

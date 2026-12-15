@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, b64u, uuid7 } from '@dc/shared';
+import { CLIENT_DEFAULTS, LEGAL_VERSION, b64u, uuid7 } from '@dc/shared';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -28,6 +28,7 @@ const ME = {
   kdfSalt: b64u.encode(new Uint8Array(16).fill(3)),
   kdfParams: { alg: 'argon2id', m: 1024, t: 1, p: 1 },
   pendingTotpReset: null,
+  termsVersion: LEGAL_VERSION,
 };
 
 type Call = { method: string; path: string; body?: string };
@@ -172,5 +173,13 @@ describe('ServerViewScreen', () => {
     for (const item of t.serverView.items) expect(screen.getByText(item)).toBeVisible();
     expect(screen.getByText(t.serverView.operatorBackups)).toBeVisible();
     expect(calls).toHaveLength(0);
+  });
+
+  it('mentions the record of accepted documents and does not call the database backups encrypted', () => {
+    expect(t.serverView.items.some((item) => item.includes('documentelor legale'))).toBe(true);
+    expect(t.serverView.items.some((item) => item.includes('Jurnalele tehnice'))).toBe(true);
+    // The daily database dumps are plain pg_dump files: only the clinical content inside is encrypted.
+    expect(t.serverView.operatorBackups).not.toContain('sunt criptate');
+    expect(t.serverView.operatorBackups).toContain('conținutul clinic');
   });
 });

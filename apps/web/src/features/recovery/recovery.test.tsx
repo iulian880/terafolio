@@ -8,6 +8,7 @@ import {
   b64u,
   DeviceResetCompleteBody,
   KDF_DEFAULT,
+  LEGAL_VERSION,
   PasswordChangeBody,
   RecoveryCompleteBody,
   type MeResponse,
@@ -39,6 +40,7 @@ const me: MeResponse = {
   totpEnabled: true,
   recoverySet: true,
   pendingTotpReset: null,
+  termsVersion: LEGAL_VERSION,
   kdfSalt: b64u.encode(new Uint8Array(16)),
   kdfParams: KDF_DEFAULT,
 };

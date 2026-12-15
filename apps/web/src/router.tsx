@@ -37,6 +37,15 @@ import { DeleteAccountScreen } from './features/settings/DeleteAccountScreen';
 import { ServerViewScreen } from './features/settings/ServerViewScreen';
 import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
 import { ContactLinks } from './features/contact/ContactLinks';
+import { LegalLinks } from './features/legal/LegalLinks';
+import { TermsUpdateScreen } from './features/legal/TermsUpdateScreen';
+import { LEGAL_PATHS, TERMS_UPDATE_ROUTE } from './features/legal/legal-meta';
+
+// Function form: the object form clears its loaded property on the shared `lazy` object, so a
+// second router built from the same `routes` (tests) would lose the route.
+const loadLegalScreen = async () => ({
+  Component: (await import('./features/legal/LegalScreen')).LegalScreen,
+});
 
 function LegacyDossierRedirect() {
   const { clientId } = useParams();
@@ -171,6 +180,7 @@ function SettingsContact() {
       <h2 id="settings-contact-title">{t.contact.title}</h2>
       <p>{t.contact.hint}</p>
       <ContactLinks />
+      <LegalLinks />
     </section>
   );
 }
@@ -227,6 +237,8 @@ export const routes: RouteObject[] = [
       { path: '2fa-pierdut', element: <Lost2faScreen /> },
       { path: 'offline-prima-autentificare', element: <Unavailable /> },
       { path: 'indisponibil', element: <Unavailable storage /> },
+      ...Object.values(LEGAL_PATHS).map((path) => ({ path: path.slice(1), lazy: loadLegalScreen })),
+      { path: TERMS_UPDATE_ROUTE.slice(1), element: <TermsUpdateScreen /> },
       {
         path: 'biblioteca',
         element: <LibraryScreen />,

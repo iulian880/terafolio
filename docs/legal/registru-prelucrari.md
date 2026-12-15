@@ -1,0 +1,142 @@
+# Evidența activităților de prelucrare (art. 30 GDPR)
+
+Document intern. Nu se publică. Se pune la dispoziția ANSPDCP la cerere (art. 30 alin. (4)) și a
+terapeuților care cer informații potrivit Acordului de prelucrare a datelor (secțiunea „Informații și
+audit”).
+
+- **Versiune:** 2026-12-15, aceeași cu `LEGAL_VERSION` din `packages/shared/src/legal.ts`.
+- **Responsabil:** Iulian Petcu.
+- **Revizuire:** la fiecare schimbare a documentelor legale, a infrastructurii sau a furnizorilor și
+  cel puțin o dată pe an.
+- **De ce ținem evidența:** scutirea de la art. 30 alin. (5) nu se aplică, pentru că prelucrarea nu
+  este ocazională, iar datele găzduite pentru terapeuți pot include date privind sănătatea (art. 9).
+
+Textele publicate sunt în `apps/web/src/features/legal/legal-docs.ts` (paginile `/termeni`,
+`/confidentialitate`, `/acord-prelucrare`). Dacă evidența și textele publicate nu concordă, se
+corectează amândouă în același commit.
+
+## A. Furnizorul ca operator (art. 30 alin. (1))
+
+- **Operator:** Iulian Petcu, persoană fizică, România. Datele de contact sunt cele publicate în
+  aplicație (`t.contact` din `apps/web/src/text/ro.ts`).
+- **Reprezentant în UE:** nu e cazul, operatorul este în România.
+- **Responsabil cu protecția datelor (DPO):** nedesemnat. Art. 37 nu îl impune în beta: operatorul nu
+  este autoritate publică, iar găzduirea criptată pentru câțiva terapeuți nu este prelucrare „pe scară
+  largă”. Se reevaluează când numărul conturilor crește.
+
+| #   | Activitate                          | Scop                                                                                        | Temei (art. 6 alin. (1)) | Persoane vizate                                                     | Date                                                                                                                                                                                                         | Destinatari         | Termen de ștergere                                                                                                        |
+| --- | ----------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| A1  | Conturi                             | crearea și administrarea contului; dovada acceptării termenilor                             | lit. b), f)              | titularii de cont                                                   | email, data creării, a confirmării emailului și a ultimei autentificări, `terms_version`, `terms_accepted_at`                                                                                                | —                   | cât timp există contul; conturile neconfirmate, după 7 zile (job orar)                                                    |
+| A2  | Autentificare și chei               | autentificarea și deblocarea datelor                                                        | lit. b)                  | titularii de cont                                                   | amprenta cheii de autentificare, cheia datelor împachetată (parolă, cod de recuperare), sare și parametri de derivare, amprenta de confirmare a cheii, secretul 2FA criptat, amprentele codurilor de rezervă | —                   | cât timp există contul                                                                                                    |
+| A3  | Sincronizarea conținutului          | păstrarea și sincronizarea datelor criptate între dispozitive                               | lit. b)                  | titularii de cont (conținutul privește clienții lor, vezi partea B) | înregistrări și documente criptate, mărime, momentul modificării, contoarele de dosare și protocoale                                                                                                         | —                   | cât timp există contul                                                                                                    |
+| A4  | Sesiuni și evenimente de securitate | dispozitive conectate, istoric de securitate, prevenirea accesului neautorizat              | lit. b), f)              | titularii de cont                                                   | IP trunchiat, browser și sistem de operare, momentele evenimentelor                                                                                                                                          | —                   | sesiuni: la expirare (30 de zile de inactivitate, cel mult 90 de zile) sau la o zi după închidere; evenimente: 90 de zile |
+| A5  | Limitarea încercărilor              | prevenirea ghicirii parolelor și a abuzurilor                                               | lit. f)                  | titulari de cont și vizitatori                                      | contoare legate de IP trunchiat sau de o amprentă a emailului                                                                                                                                                | —                   | cel mult 2 zile                                                                                                           |
+| A6  | Emailuri despre cont                | coduri, kit de recuperare, anunțuri de securitate, de serviciu și despre documentele legale | lit. b), f)              | titularii de cont                                                   | email, conținutul emailului (codurile de unică folosință; codul de recuperare doar în tranzit)                                                                                                               | Brevo               | coduri: la o zi după expirare; codul de recuperare nu se păstrează; la Brevo, potrivit condițiilor Brevo                  |
+| A7  | Jurnale tehnice                     | funcționarea și securitatea serviciului, investigarea erorilor                              | lit. f)                  | titulari de cont și vizitatori                                      | Caddy: IP trunchiat (/24, /48), data și ora, adresa fără parametri, rezultatul, antetele fără cookie, autentificare, Referer sau Origin (rămâne browserul); API: metoda, adresa, rezultatul, durata          | —                   | rotație Docker `json-file`: 3 × 10 MB pentru fiecare container                                                            |
+| A8  | Corespondență                       | răspunsul la mesaje                                                                         | lit. b), f)              | cei care ne scriu sau ne sună                                       | email sau telefon, conținutul mesajului                                                                                                                                                                      | Apple (iCloud Mail) | cel mult 2 ani de la ultimul mesaj, cu excepția apărării unui drept                                                       |
+| A9  | Copii de siguranță                  | refacerea serviciului după un incident                                                      | lit. f)                  | toate de mai sus                                                    | baza de date în aceeași formă ca pe server (conținutul rămâne criptat)                                                                                                                                       | —                   | 30 de zile (`dosare-clienti-server/backup.ps1`, sarcina programată „Dosare clienti - backup zilnic”)                      |
+| A10 | După ștergerea contului             | golirea datelor de pe celelalte dispozitive                                                 | lit. f)                  | foștii titulari de cont                                             | amprentele sesiunilor șterse, fără email                                                                                                                                                                     | —                   | 90 de zile                                                                                                                |
+
+### Destinatari și transferuri
+
+| Destinatar                                             | Rol                                              | Ce primește                                                                              | Țară         | Garanții                                                                       |
+| ------------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------ |
+| Brevo (Sendinblue SAS, 9-17 rue Salneuve, 75017 Paris) | persoană împuternicită pentru A6                 | email, conținutul emailurilor despre cont                                                | Franța (UE)  | acordul de prelucrare al Brevo, din condițiile lor                             |
+| Tailscale Inc.                                         | persoană împuternicită pentru conexiune (Funnel) | IP și date tehnice despre conexiune; conținutul trece criptat (TLS se termină pe server) | SUA          | DPA-ul Tailscale cu clauzele contractuale standard (art. 46 alin. (2) lit. c)) |
+| Apple (iCloud Mail)                                    | furnizorul căsuței de email                      | mesajele primite pe email                                                                | SUA, posibil | condițiile și politica de confidențialitate Apple                              |
+| Autorități publice                                     | destinatar                                       | ce cere legea                                                                            | România      | doar cu temei legal                                                            |
+
+### Interesul legitim (art. 6 alin. (1) lit. f)), pe scurt
+
+- **Jurnale, limitarea încercărilor, evenimente de securitate:** fără ele serviciul nu poate fi apărat
+  de atacuri. IP-ul este trunchiat, nu se jurnalizează parole, coduri, emailuri sau conținut, iar
+  termenele sunt scurte. Persoana vizată se poate aștepta la asemenea jurnale.
+- **Copii de siguranță:** protejează chiar datele titularilor. Conținutul rămâne criptat, termenul este
+  de 30 de zile, iar accesul îl are doar operatorul.
+- **Dovada acceptării termenilor:** sunt păstrate doar versiunea și momentul, cât timp există contul.
+
+Concluzie: interesele și drepturile persoanelor vizate nu prevalează. Se reevaluează la orice
+schimbare a acestor prelucrări.
+
+### Evaluarea impactului (art. 35)
+
+Pentru datele contului (A1–A10), riscul nu este ridicat, așa că nu se face o evaluare a impactului.
+Pentru datele clienților, evaluarea ține de terapeuți, ca operatori. Furnizorul îi ajută cu Anexa 2 a
+acordului și cu această evidență (art. 28 alin. (3) lit. f)).
+
+### Dovada acceptării documentelor legale
+
+- Contul păstrează `users.terms_version` și `users.terms_accepted_at`. Înregistrarea nu este posibilă
+  fără cele două bife (termeni și acord de prelucrare; clauzele exprese, art. 1203 Cod civil).
+- Textul exact al fiecărei versiuni rămâne în istoricul git. Commit-ul care publică o versiune primește
+  eticheta `legal-<versiune>`, de exemplu `legal-2026-12-15`.
+
+## B. Furnizorul ca persoană împuternicită (art. 30 alin. (2))
+
+- **Persoana împuternicită:** Iulian Petcu, datele de contact de mai sus.
+- **Operatorii:** fiecare titular de cont (terapeut), identificat prin emailul contului din tabelul
+  `users`. Lista lor la zi se obține din baza de date. Datele de contact ale DPO-ului fiecărui
+  operator, dacă are unul, ni le comunică operatorul.
+- **Categorii de prelucrări:** stocarea criptată a înregistrărilor și documentelor, sincronizarea lor
+  între dispozitivele operatorului, transmiterea prin rețea, copiile de siguranță (30 de zile) și
+  ștergerea la ștergerea contului.
+- **Persoane vizate:** clienții operatorului și, după caz, aparținătorii lor sau alte persoane
+  menționate în dosare.
+- **Date:** cele introduse de operator, inclusiv date privind sănătatea. La server ajung doar criptate
+  pe dispozitiv (AES-256-GCM). Furnizorul vede doar metadatele tehnice: mărimea, momentul modificării
+  și contoarele.
+- **Subprocesatori:** Tailscale Inc. (SUA), doar pentru datele de conexiune, cu clauzele contractuale
+  standard. Brevo nu primește date ale clienților.
+- **Transferuri:** datele criptate sunt stocate în România. Conexiunea trece prin Tailscale (SUA).
+- **Măsuri de securitate:** Anexa 2 a acordului, plus:
+  - containerele Docker rulează read-only, fără capabilități (`cap_drop: ALL`) și cu
+    `no-new-privileges`;
+  - Postgres nu este expus în afara rețelei interne Docker;
+  - Caddy ascultă doar pe 127.0.0.1:8080, în spatele Tailscale Funnel;
+  - jurnalele sunt filtrate și se rotesc.
+
+### Măsuri de completat
+
+- [ ] Criptarea discurilor calculatorului-server (BitLocker pe C: și D:). La 2026-12-15 era oprită pe
+      ambele. Baza de date (volumul Docker) și copiile de siguranță conțin în clar emailurile și
+      metadatele.
+- [ ] O copie de siguranță în afara calculatorului, criptată (de exemplu cu `age`), ca să existe o
+      refacere și după pierderea discului.
+
+## C. Încălcări ale securității datelor (art. 33–34)
+
+Procedura:
+
+1. Se oprește incidentul și se păstrează dovezile: jurnalele și o copie a bazei.
+2. Se completează un rând în tabelul de mai jos, chiar dacă incidentul nu trebuie notificat
+   (art. 33 alin. (5)).
+3. **Ca operator** (datele contului): dacă există un risc pentru persoane, se notifică ANSPDCP în cel
+   mult 72 de ore de la constatare. Notificarea se face prin formularul de pe dataprotection.ro sau la
+   anspdcp@dataprotection.ro. Dacă riscul este ridicat, se anunță și titularii de cont.
+4. **Ca persoană împuternicită** (datele clienților): se anunță terapeuții afectați fără întârziere
+   nejustificată, în 48 de ore când se poate, cu informațiile de la art. 33 alin. (3). Notificarea
+   către ANSPDCP o decid ei, ca operatori.
+
+| Data constatării | Ce s-a întâmplat | Date și persoane afectate | Consecințe probabile | Măsuri luate | ANSPDCP (da sau nu, data) | Anunțați (cine, data) |
+| ---------------- | ---------------- | ------------------------- | -------------------- | ------------ | ------------------------- | --------------------- |
+|                  |                  |                           |                      |              |                           |                       |
+
+## D. Cererile persoanelor vizate (art. 15–22)
+
+Răspunsul se dă în cel mult o lună, prelungibilă cu două luni pentru cereri complexe, cu anunț în
+prima lună. Cererile privind datele clienților se trimit terapeutului (operatorul), pe care îl ajutăm
+potrivit acordului.
+
+| Data | Cine | Dreptul invocat | Ce am făcut | Data răspunsului |
+| ---- | ---- | --------------- | ----------- | ---------------- |
+|      |      |                 |             |                  |
+
+## E. Modificarea documentelor legale
+
+1. Se modifică textele din `legal-docs.ts` și se actualizează `LEGAL_VERSION`.
+2. Pentru modificări în defavoarea utilizatorilor sau care schimbă prelucrarea datelor, titularii de
+   cont primesc un email cu cel puțin 30 de zile înainte (termenii, secțiunea „Modificarea
+   termenilor”). Lista adreselor se ia din tabelul `users`.
+3. La publicare, conturile existente văd ecranul „Am actualizat documentele legale” și nu pot intra în
+   aplicație până nu acceptă. Pot exporta un backup sau își pot șterge contul.
+4. Se etichetează commit-ul cu `legal-<versiune>` și se actualizează această evidență.

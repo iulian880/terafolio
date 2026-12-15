@@ -32,12 +32,18 @@ export async function profile(page: Page) {
   await expect(page).toHaveURL(/setari\/profil$/);
   await expect(field(page, 'Nume psihoterapeut')).toBeVisible();
 }
+/** Ticks the two legal acceptance boxes (sign-up and the new-documents screen). */
+export async function acceptLegal(page: Page) {
+  await page.getByRole('checkbox', { name: /^Am citit și accept/ }).check();
+  await page.getByRole('checkbox', { name: /^Accept în mod expres/ }).check();
+}
 export async function onboard(page: Page, email = emailAddress()) {
   const password = randomUUID();
   await page.goto('/inregistrare');
   await field(page, 'Adresă de email').fill(email);
   await field(page, 'Parolă nouă').fill(password);
   await field(page, 'Confirmă parola').fill(password);
+  await acceptLegal(page);
   await submit(page);
   await expect(page).toHaveURL(/verificare$/);
   await digits(page, codeFrom((await readMail('verify', email)).text, 8));

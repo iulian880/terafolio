@@ -26,12 +26,51 @@ test('after logging out the device goes straight to sign-in', async ({ page }) =
     'href',
     'tel:+40747102040',
   );
+  // …and read the legal documents without leaving the unlocked app.
+  await page.getByRole('link', { name: 'Termeni și condiții' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Termeni și condiții' })).toBeVisible();
+  await page.getByRole('button', { name: 'Înapoi' }).click();
+  await expect(page).toHaveURL(/setari\/profil$/);
   await logout(page);
   await page.goto('/');
   await expect(page).toHaveURL(/autentificare$/);
   await page.getByRole('link', { name: 'Ce este Terafolio?' }).click();
   await expect(page).toHaveURL(/bun-venit$/);
   await page.getByRole('link', { name: 'Am deja cont' }).first().click();
+  await expect(page).toHaveURL(/autentificare$/);
+});
+
+test('the legal documents are public pages linked from the landing', async ({ page }) => {
+  await page.goto('/bun-venit');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Termeni și condiții' }).click();
+  await expect(page).toHaveURL(/termeni$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Termeni și condiții' })).toBeVisible();
+  await expect(page.getByText(/^Versiunea din \d{1,2} \p{L}+ \d{4}$/u)).toBeVisible();
+  await page
+    .getByRole('contentinfo')
+    .getByRole('link', { name: 'Politica de confidențialitate' })
+    .click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Politica de confidențialitate' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Înapoi' }).click();
+  await expect(page).toHaveURL(/termeni$/);
+  // A first visit straight to a document, with no history in the app.
+  await page.goto('/acord-prelucrare');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Acordul de prelucrare a datelor' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Înapoi' })).toHaveCount(0);
+});
+
+test('the sign-in screen opens the legal documents in a new tab', async ({ page }) => {
+  await page.goto('/bun-venit');
+  await page.getByRole('link', { name: 'Am deja cont' }).first().click();
+  const terms = page.getByRole('link', { name: 'Termeni și condiții' });
+  await expect(terms).toHaveAttribute('target', '_blank');
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), terms.click()]);
+  await expect(tab.getByRole('heading', { level: 1, name: 'Termeni și condiții' })).toBeVisible();
+  await tab.close();
   await expect(page).toHaveURL(/autentificare$/);
 });
 

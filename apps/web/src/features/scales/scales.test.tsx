@@ -137,10 +137,23 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     expect(document.querySelector('[style]')).toBeNull();
   });
 
+  it('says next to the score that it is not a diagnosis', async () => {
+    const user = renderDossier();
+    await user.click(screen.getByRole('tab', { name: 'Scale & Evoluție (0)' }));
+    await user.click(
+      within(screen.getByRole('tabpanel')).getByRole('button', { name: /\+ Aplică scală/i }),
+    );
+    const dialog = within(screen.getByRole('dialog'));
+    await user.click(dialog.getByRole('button', { name: /^GAD-7$/i }));
+    expect(dialog.getByText(t.scales.form.notDiagnosis)).toBeVisible();
+  });
+
   it('completes GAD-7 with official corrected item 5 text and Pfizer license', async () => {
     const user = renderDossier();
     await user.click(screen.getByRole('tab', { name: 'Scale & Evoluție (0)' }));
-    await user.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: /\+ Aplică scală/i }));
+    await user.click(
+      within(screen.getByRole('tabpanel')).getByRole('button', { name: /\+ Aplică scală/i }),
+    );
 
     const dialog = within(screen.getByRole('dialog'));
     await user.click(dialog.getByRole('button', { name: /^GAD-7$/i }));
@@ -174,7 +187,9 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
   it('completes Stres 1–10 without any severity bands', async () => {
     const user = renderDossier();
     await user.click(screen.getByRole('tab', { name: 'Scale & Evoluție (0)' }));
-    await user.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: /\+ Aplică scală/i }));
+    await user.click(
+      within(screen.getByRole('tabpanel')).getByRole('button', { name: /\+ Aplică scală/i }),
+    );
 
     const dialog = within(screen.getByRole('dialog'));
     await user.click(dialog.getByRole('button', { name: /^Stres 1–10$/i }));
