@@ -33,3 +33,20 @@ test('the landing page ships as its own chunk', async ({ page, request }) => {
   await chunk;
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(HEADLINE);
 });
+
+test('on a phone the leaning spine stays whole inside its row', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/bun-venit');
+  const row = page.locator('.lp-spines');
+  await row.scrollIntoViewIfNeeded();
+  const fit = await row.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const spines = [...el.querySelectorAll('[role="tab"]')].map((s) => s.getBoundingClientRect());
+    return {
+      vertical: el.scrollHeight - el.clientHeight,
+      leftmost: Math.min(...spines.map((s) => s.left)) - box.left,
+    };
+  });
+  expect(fit.vertical).toBeLessThanOrEqual(0);
+  expect(fit.leftmost).toBeGreaterThanOrEqual(0);
+});

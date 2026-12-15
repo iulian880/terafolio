@@ -99,6 +99,16 @@ describe('LandingScreen', () => {
   it('states only verified security claims', () => {
     renderLanding();
     expect(document.body.textContent).not.toContain('Cheia rămâne la tine');
+    // The server does receive the email in plain text: never say it gets only encrypted data.
+    expect(document.body.textContent).not.toContain('primește doar date criptate');
+  });
+
+  it('puts the binder page after the spines and lets it take focus', () => {
+    renderLanding();
+    const tablist = screen.getByRole('tablist');
+    const panel = screen.getByRole('tabpanel');
+    expect(tablist.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(panel).toHaveAttribute('tabindex', '0');
   });
 
   it('credits the developer', () => {

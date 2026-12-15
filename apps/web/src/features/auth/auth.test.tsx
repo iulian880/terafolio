@@ -220,6 +220,16 @@ it('honors backupPending and kitPending checkpoints in decideRoute and boot', as
   expect(useSession.getState().route).toBe('/inregistrare/kit-recuperare');
 });
 
+it('marks the device as having had an account after a PIN unlock', async () => {
+  // PIN unlock calls vault.unlock directly (local/pin.ts), never openVault.
+  const userId = crypto.randomUUID();
+  await localDb.meta.put({ key: checkpoint('kit', userId), value: 1 });
+  await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  expect(hadAccountHere()).toBe(false);
+  await enter();
+  expect(hadAccountHere()).toBe(true);
+});
+
 it('refreshes me on online reconnect after offline PIN unlock and renders PendingTotpResetBanner', async () => {
   const userId = crypto.randomUUID();
   const effectiveAt = '2026-12-20T08:30:00Z';

@@ -166,20 +166,6 @@ export function Shelf({
   if (!current) return null;
   return (
     <div className="lp-shelf">
-      <div
-        key={current.id}
-        role="tabpanel"
-        id={PANEL_ID}
-        aria-labelledby={binderTabId(current.id)}
-        className={`lp-page lp-c-${current.id}`}
-      >
-        <p className="lp-page-label">{current.spine}</p>
-        <div aria-hidden="true">
-          <BinderArt id={current.id} />
-        </div>
-        <h3>{current.title}</h3>
-        <p>{current.body}</p>
-      </div>
       <div className="lp-shelf-row">
         <div role="tablist" aria-label={label} className="lp-spines">
           {binders.map((binder, index) => {
@@ -207,6 +193,21 @@ export function Shelf({
           })}
         </div>
         <div className="lp-ledge" aria-hidden="true" />
+      </div>
+      <div
+        key={current.id}
+        role="tabpanel"
+        id={PANEL_ID}
+        aria-labelledby={binderTabId(current.id)}
+        tabIndex={0}
+        className={`lp-page lp-c-${current.id}`}
+      >
+        <p className="lp-page-label">{current.spine}</p>
+        <div aria-hidden="true">
+          <BinderArt id={current.id} />
+        </div>
+        <h3>{current.title}</h3>
+        <p>{current.body}</p>
       </div>
     </div>
   );

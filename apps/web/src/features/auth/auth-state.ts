@@ -172,6 +172,8 @@ export async function enter() {
   const epoch = vault.epoch;
   const userId = vault.userId;
   if (!vault.isUnlocked() || !userId) return;
+  // Every unlock path (password or PIN) ends here, so the device remembers it had an account.
+  markHadAccount();
   if (await localDb.meta.get(checkpoint('backup', userId))) {
     set({ route: '/inregistrare/coduri' });
     return;

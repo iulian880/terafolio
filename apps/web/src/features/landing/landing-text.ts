@@ -101,7 +101,7 @@ export const LANDING = {
       },
       {
         title: 'Serverul nu poate citi',
-        body: 'Serverul primește doar date criptate și nu le poate citi.',
+        body: 'Serverul păstrează doar date pe care nu le poate citi.',
       },
       {
         title: 'Fără nume de clienți',
