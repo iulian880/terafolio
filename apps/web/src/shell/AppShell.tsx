@@ -77,9 +77,13 @@ export function AppShell({
           <div className="dc-rail-top">
             <div className="dc-rail-brand">
               <div className="dc-brand-id">
-                <span className="dc-brand-mark" aria-hidden="true">
-                  DC
-                </span>
+                <img
+                  className="dc-brand-mark"
+                  src="/icons/icon.svg"
+                  width="32"
+                  height="32"
+                  alt=""
+                />
                 {!collapsed ? (
                   <div className="dc-brand-text">
                     <span className="dc-brand-name">{t.app.name}</span>
@@ -142,9 +146,13 @@ export function AppShell({
           ) : (
             <header className="dc-mobile-header">
               <div className="dc-brand-id">
-                <span className="dc-brand-mark" aria-hidden="true">
-                  DC
-                </span>
+                <img
+                  className="dc-brand-mark"
+                  src="/icons/icon.svg"
+                  width="32"
+                  height="32"
+                  alt=""
+                />
                 <span className="dc-brand-name">{t.app.name}</span>
               </div>
 

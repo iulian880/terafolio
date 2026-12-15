@@ -849,18 +849,13 @@ html:has(.dc-modal-overlay) {
   min-width: 0;
 }
 
+/* The Terafolio icon, framed like on the entry cover so it stays visible on the dark rail. */
 .dc-brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 2rem;
   height: 2rem;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-rail-accent);
-  color: #142621;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 0.9375rem;
+  border: 1px solid #d5bd8775;
+  border-radius: 0.5rem;
   flex-shrink: 0;
 }
 

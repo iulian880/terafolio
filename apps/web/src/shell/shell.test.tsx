@@ -89,6 +89,21 @@ describe('AppShell', () => {
     }
   });
 
+  it('brands the shell with the Terafolio icon, not the old DC initials', () => {
+    for (const desktop of [false, true]) {
+      mockMatchMedia(desktop);
+      const { container, unmount } = render(
+        <MemoryRouter>
+          <AppShell>Conținut</AppShell>
+        </MemoryRouter>,
+      );
+      const brand = container.querySelector('.dc-brand-id');
+      expect(brand?.querySelector('img[src="/icons/icon.svg"]')).not.toBeNull();
+      expect(brand?.textContent).not.toContain('DC');
+      unmount();
+    }
+  });
+
   it('omits the desktop lock action without a handler', () => {
     mockMatchMedia(true);
     render(
