@@ -10,7 +10,13 @@ import { IDLE_EVENT, startIdleLock } from '../../lock/idle';
 import { Spinner, toast } from '../../ui';
 import { t } from '../../text/ro';
 
-const publicPaths = ['/autentificare', '/inregistrare', '/recuperare', '/2fa-pierdut'];
+const publicPaths = [
+  '/bun-venit',
+  '/autentificare',
+  '/inregistrare',
+  '/recuperare',
+  '/2fa-pierdut',
+];
 const workspacePrefixes = [
   '/biblioteca',
   '/dosare',
@@ -108,7 +114,9 @@ export function AuthGate() {
   const allowed = ready
     ? isWorkspacePath(pathname)
     : pathname + search === targetRoute ||
-      ((targetRoute === '/autentificare' || targetRoute.startsWith('/deblocare')) &&
+      ((targetRoute === '/autentificare' ||
+        targetRoute === '/bun-venit' ||
+        targetRoute.startsWith('/deblocare')) &&
         publicPaths.includes(pathname));
   if (!allowed) return <Navigate to={targetRoute} replace />;
   return <Outlet key={epoch} />;

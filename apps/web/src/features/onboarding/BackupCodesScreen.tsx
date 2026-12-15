@@ -38,7 +38,7 @@ export function BackupCodesScreen({
                 ],
                 { type: 'text/plain;charset=utf-8' },
               ),
-              'Coduri-rezerva-2FA-Dosare-clienti.txt',
+              'Coduri-rezerva-2FA-Terafolio.txt',
             );
             setExported(true);
           }}

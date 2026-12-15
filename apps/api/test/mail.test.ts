@@ -20,6 +20,23 @@ const FORBIDDEN_CEDILLA_RE = /[\u015f\u0163\u015e\u0162]/;
 const ACTION_LINK_RE = /https?:\/\/[^\s"]*[?#][^\s"]*(token|code)=/i;
 
 describe('Mail templates & transports', () => {
+  it('puts Terafolio in every subject', () => {
+    const at = new Date('2026-12-15T10:00:00Z');
+    const mails = [
+      tplVerify('123456'),
+      tplRecoveryKit('ABCD-EFGH'),
+      tplRecoveryCode('123456'),
+      tplDeviceResetCode('123456'),
+      tplPasswordChanged(at),
+      tplNewDevice(at, 'Firefox'),
+      tplTotpLostCode('123456'),
+      tplTotpLostRequested(at),
+      tplTotpLostReminder(at, 3),
+      tplTotpResetDone(),
+    ];
+    for (const mail of mails) expect(mail.subject).toMatch(/ — Terafolio$/);
+  });
+
   const tempDirs: string[] = [];
 
   afterEach(async () => {

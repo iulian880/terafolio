@@ -4,7 +4,7 @@ export type RenderedMail = {
   html: string;
 };
 
-const APP_NAME = 'Dosare clienți';
+const APP_NAME = 'Terafolio';
 
 const dateFormatter = new Intl.DateTimeFormat('ro-RO', {
   dateStyle: 'long',
@@ -65,7 +65,7 @@ export function tplRecoveryKit(display: string): RenderedMail {
   const text = [
     'Bună,',
     '',
-    'Acesta este kitul tău de recuperare pentru contul Dosare clienți.',
+    'Acesta este kitul tău de recuperare pentru contul Terafolio.',
     'Cheia de recuperare:',
     '',
     display,

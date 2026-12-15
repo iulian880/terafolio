@@ -391,7 +391,7 @@ describe('backup criptat', () => {
   });
 
   it('names the file by date and flags backups older than 30 days', () => {
-    expect(backupFilename('2026-12-14')).toBe('Backup-dosare-clienti-2026-12-14.json');
+    expect(backupFilename('2026-12-14')).toBe('Backup-Terafolio-2026-12-14.json');
     expect(isBackupStale(undefined, '2026-12-14')).toBe(true);
     expect(isBackupStale('2026-11-14T10:00:00.000Z', '2026-12-14')).toBe(false);
     expect(isBackupStale('2026-11-13T10:00:00.000Z', '2026-12-14')).toBe(true);

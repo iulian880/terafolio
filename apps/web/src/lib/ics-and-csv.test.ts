@@ -246,7 +246,7 @@ describe('ics-export', () => {
     // VCALENDAR + VTIMEZONE headers
     expect(ics).toContain('BEGIN:VCALENDAR\r\n');
     expect(ics).toContain('VERSION:2.0\r\n');
-    expect(ics).toContain('PRODID:-//Dosare Clienti//Calendar//RO\r\n');
+    expect(ics).toContain('PRODID:-//Terafolio//Calendar//RO\r\n');
     expect(ics).toContain('CALSCALE:GREGORIAN\r\n');
     expect(ics).toContain('METHOD:PUBLISH\r\n');
     expect(ics).toContain('BEGIN:VTIMEZONE\r\n');

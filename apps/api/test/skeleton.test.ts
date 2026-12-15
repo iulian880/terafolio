@@ -178,7 +178,7 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     expect(cfg.serverHmacSecret).toHaveLength(32);
     expect(cfg.mail).toEqual({
       transport: 'memory',
-      from: 'Dosare clienți <no-reply@dosare-clienti.local>',
+      from: 'Terafolio <no-reply@terafolio.local>',
     });
     expect(cfg.webDist).toBe('');
 

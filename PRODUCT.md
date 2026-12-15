@@ -16,7 +16,7 @@ Psihoterapeuți din România (practică individuală; înregistrare deschisă, f
 
 ## Product Purpose
 
-**Dosare clienți** este spațiul complet de documentare clinică și organizare a cabinetului pentru psihoterapeuți (în limba română, cu suport nativ pentru standardul de protocol ACCPI). Permite gestionarea dosarelor anonimizate ale clienților, completarea și exportul PDF A4 al protocoalelor de ședință, calendarul cu recurențe, evidența plăților, scalele clinice (PHQ-9, GAD-7, stres 1–10), pregătirea supervizării și rapoartele de cabinet — cu sincronizare multi-device și funcționare completă offline.
+**Terafolio** (fost „Dosare clienți” până la 2026-12-15) este spațiul complet de documentare clinică și organizare a cabinetului pentru psihoterapeuți (în limba română, cu suport nativ pentru standardul de protocol ACCPI). Permite gestionarea dosarelor anonimizate ale clienților, completarea și exportul PDF A4 al protocoalelor de ședință, calendarul cu recurențe, evidența plăților, scalele clinice (PHQ-9, GAD-7, stres 1–10), pregătirea supervizării și rapoartele de cabinet — cu sincronizare multi-device și funcționare completă offline.
 
 ## Positioning
 
@@ -46,7 +46,7 @@ Arhitectură **Zero-Knowledge / End-to-End Encrypted (E2EE)**: tot conținutul c
 
 ## Brand Commitments
 
-- **Nume produs:** „Dosare clienți” (cu diacritice corecte).
+- **Nume produs:** „Terafolio” (fost „Dosare clienți” până la 2026-12-15). Identificatorii interni (`dosare-clienti-backup`, baza locală `dosare-clienti`, prefixele `dc-`) rămân neschimbați pentru compatibilitate.
 - **Culori fixe nenegociabile (standard clinic & ACCPI):**
   - Statusuri dosar: Activ `#2e9e4f`, În pauză `#3b82f6`, Încheiat `#8a8a8a`.
   - Protocol ACCPI: titlu `#1b3a5c`, chenar „PROTOCOL Nr.” `#8c1d40`, și cele 5 casete:

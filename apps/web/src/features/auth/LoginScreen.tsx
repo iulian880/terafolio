@@ -71,7 +71,10 @@ export function LoginScreen() {
             <Link to="/2fa-pierdut">{t.access.lost}</Link>
           </>
         ) : (
-          <Link to="/inregistrare">{t.auth.switchToRegister}</Link>
+          <>
+            <Link to="/inregistrare">{t.auth.switchToRegister}</Link>
+            <Link to="/bun-venit">{t.auth.whatIs}</Link>
+          </>
         )}
       </div>
     </Entry>

@@ -33,7 +33,7 @@ export class ConfigError extends Error {
 
 const DEFAULT_PORT = 8787;
 const DEFAULT_MIN_KDF_MEMORY = 65536;
-const DEFAULT_MAIL_FROM = 'Dosare clienți <no-reply@dosare-clienti.local>';
+const DEFAULT_MAIL_FROM = 'Terafolio <no-reply@terafolio.local>';
 const VALID_TRANSPORTS = new Set<MailTransport>(['smtp', 'file', 'memory']);
 
 function nonEmpty(value: string | undefined): string | undefined {

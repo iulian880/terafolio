@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
-        name: 'Dosare clienți',
-        short_name: 'Dosare',
+        name: 'Terafolio',
+        short_name: 'Terafolio',
         lang: 'ro',
         display: 'standalone',
         start_url: '/',

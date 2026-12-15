@@ -10,6 +10,7 @@ import {
   decideRoute,
   enter,
   logout,
+  openVault,
   unlockPassword,
   useSession,
 } from './auth-state';
@@ -24,6 +25,8 @@ import { localDb, wipeLocal } from '../../local/db';
 import { setPin } from '../../local/pin';
 import { useEntities } from '../../local/entities';
 import { saveQueue } from '../../local/save-queue';
+import { forgetHadAccount, hadAccountHere, markHadAccount } from '../../local/had-account';
+import { ApiError } from '../../api/client';
 
 afterEach(async () => {
   cleanup();
@@ -31,10 +34,12 @@ afterEach(async () => {
   await wipeLocal();
   useSession.setState({ me: null, route: '', engine: undefined });
   vi.restoreAllMocks();
+  forgetHadAccount();
 });
 const full = { stage: 'full', userId: 'u1' } as const;
 it.each([
   ['unauthorized', true, 'u1', '/autentificare'],
+  ['unauthorized', false, undefined, '/bun-venit'],
   [full, true, 'u1', '/deblocare'],
   [full, false, undefined, '/deblocare?mod=parola'],
   [full, true, 'u2', '/deblocare?mod=parola'],
@@ -42,6 +47,11 @@ it.each([
   ['offline', false, undefined, '/offline-prima-autentificare'],
 ] as const)('decides route for %o, pin %s', (me, hasPin, userId, route) => {
   expect(decideRoute({ online: me !== 'offline', me, local: { userId, hasPin } })).toBe(route);
+});
+it('sends a device that once had an account to sign-in, not to the landing page', () => {
+  expect(
+    decideRoute({ online: true, me: 'unauthorized', local: { hasPin: false, hadAccount: true } }),
+  ).toBe('/autentificare');
 });
 it('password after eviction uses unlock without TOTP and restores access, lock clears sensitive DOM', async () => {
   const keys = await createAccountKeys('test-password-1234');
@@ -88,10 +98,12 @@ it('logout wipes IndexedDB records, meta and device tables', async () => {
   expect(await localDb.device.count()).toBe(1);
 
   vi.spyOn(api, 'post').mockResolvedValue(undefined);
+  markHadAccount();
   await logout();
 
   expect(vault.isUnlocked()).toBe(false);
   expect(useSession.getState().route).toBe('/autentificare');
+  expect(hadAccountHere()).toBe(true);
   expect(await localDb.records.count()).toBe(0);
   expect(await localDb.meta.count()).toBe(0);
   expect(await localDb.device.count()).toBe(0);
@@ -206,6 +218,16 @@ it('honors backupPending and kitPending checkpoints in decideRoute and boot', as
   await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
   await enter();
   expect(useSession.getState().route).toBe('/inregistrare/kit-recuperare');
+});
+
+it('marks the device as having had an account after a PIN unlock', async () => {
+  // PIN unlock calls vault.unlock directly (local/pin.ts), never openVault.
+  const userId = crypto.randomUUID();
+  await localDb.meta.put({ key: checkpoint('kit', userId), value: 1 });
+  await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  expect(hadAccountHere()).toBe(false);
+  await enter();
+  expect(hadAccountHere()).toBe(true);
 });
 
 it('refreshes me on online reconnect after offline PIN unlock and renders PendingTotpResetBanner', async () => {
@@ -405,4 +427,47 @@ it('clears typed credentials on /autentificare and /deblocare when the idle lock
   });
   for (const f of screen.getAllByLabelText(t.auth.passwordLabel)) expect(f).toHaveValue('');
   expect(screen.getByLabelText(t.auth.emailLabel)).toHaveValue('');
+});
+
+it('marks the device when a vault opens', async () => {
+  const keys = await createAccountKeys('test-password-1234');
+  expect(hadAccountHere()).toBe(false);
+  await openVault(keys.userId, 'a@example.org', keys.dekRaw.slice());
+  expect(hadAccountHere()).toBe(true);
+});
+
+it('boot sends a brand-new device to the landing page', async () => {
+  vi.spyOn(api, 'get').mockRejectedValue(new ApiError(401, 'unauthorized'));
+  await boot();
+  expect(useSession.getState().route).toBe('/bun-venit');
+
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('blocked');
+  });
+  await boot();
+  expect(useSession.getState().route).toBe('/bun-venit');
+});
+
+it('lets a landing visitor open register, login and recovery but not the workspace', async () => {
+  for (const path of ['/inregistrare', '/autentificare', '/recuperare', '/2fa-pierdut']) {
+    useSession.setState({ me: null, route: '/bun-venit', epoch: vault.epoch });
+    const router = createMemoryRouter(routes, { initialEntries: [path] });
+    const view = render(<RouterProvider router={router} />);
+    await waitFor(() => expect(router.state.location.pathname).toBe(path));
+    view.unmount();
+  }
+  useSession.setState({ me: null, route: '/bun-venit', epoch: vault.epoch });
+  const router = createMemoryRouter(routes, { initialEntries: ['/biblioteca/x'] });
+  const view = render(<RouterProvider router={router} />);
+  await waitFor(() => expect(router.state.location.pathname).toBe('/bun-venit'));
+  view.unmount();
+});
+
+it('login offers a link to the landing page', async () => {
+  useSession.setState({ me: null, route: '/autentificare', epoch: vault.epoch });
+  const router = createMemoryRouter(routes, { initialEntries: ['/autentificare'] });
+  const view = render(<RouterProvider router={router} />);
+  const link = await screen.findByRole('link', { name: 'Ce este Terafolio?' });
+  expect(link).toHaveAttribute('href', '/bun-venit');
+  view.unmount();
 });

@@ -1,240 +1,264 @@
 ---
-name: Dosare clienți
-description: Dosare clinice criptate pentru psihoterapeuți, legate ca într-un atelier de pânză de carte și alamă.
-world: "002a36fe23dcf2e7"
+name: Terafolio
+description: Terafolio, dosare clinice criptate pentru psihoterapeuți, legate ca într-un atelier de pânză de carte și alamă.
+world: '002a36fe23dcf2e7'
 colors:
-  forest-bookcloth: "#1b342d"
-  forest-bookcloth-hover: "#24443b"
-  forest-bookcloth-dark: "#142621"
-  rail-text: "#eef3ef"
-  rail-muted: "#a3bdb4"
-  alabaster-canvas: "#f7f6f2"
-  paper: "#ffffff"
-  paper-alt: "#f1eee6"
-  linen-border: "#ddd6c7"
-  linen-border-strong: "#c8beaa"
-  control-border: "#887d6a"
-  ink: "#1a1d1b"
-  ink-muted: "#5d5b54"
-  burnished-brass: "#9a6b2f"
-  brass-soft: "#f5ebd9"
-  pine: "#1f7a5a"
-  pine-hover: "#186449"
-  pine-soft: "#e6f3ee"
-  pine-contrast: "#ffffff"
-  danger: "#c0392b"
-  danger-hover: "#a12f23"
-  danger-soft: "#fdecea"
-  warning: "#8a5610"
-  info: "#1b4d6e"
-  info-soft: "#e9f0f8"
-  pin-dot: "#1b342d"
-  anthracite-canvas: "#1c1b18"
-  anthracite-paper: "#25231f"
-  anthracite-paper-alt: "#2e2b26"
-  anthracite-border: "#3a362f"
-  chalk-ink: "#eeebe3"
-  chalk-ink-muted: "#aba498"
-  lamplit-brass: "#d4a15e"
-  pine-dark: "#34a87e"
-  pine-contrast-dark: "#10211b"
-  status-activ: "#2e9e4f"
-  status-pauza: "#3b82f6"
-  status-incheiat: "#8a8a8a"
-  accpi-title: "#1b3a5c"
-  accpi-nr: "#8c1d40"
-  accpi-q1-bg: "#e8f5f2"
-  accpi-q1-accent: "#0f9aa0"
-  accpi-q2-bg: "#f1ecf8"
-  accpi-q2-accent: "#6b3fa0"
-  accpi-q3-bg: "#e9f0f8"
-  accpi-q3-accent: "#1f4e79"
-  accpi-q4-bg: "#fff6e6"
-  accpi-q4-accent: "#d9701a"
-  accpi-q5-bg: "#fbeaf0"
-  accpi-q5-accent: "#8c1d40"
+  forest-bookcloth: '#1b342d'
+  forest-bookcloth-hover: '#24443b'
+  forest-bookcloth-dark: '#142621'
+  rail-text: '#eef3ef'
+  rail-muted: '#a3bdb4'
+  alabaster-canvas: '#f7f6f2'
+  paper: '#ffffff'
+  paper-alt: '#f1eee6'
+  linen-border: '#ddd6c7'
+  linen-border-strong: '#c8beaa'
+  control-border: '#887d6a'
+  ink: '#1a1d1b'
+  ink-muted: '#5d5b54'
+  burnished-brass: '#9a6b2f'
+  brass-soft: '#f5ebd9'
+  pine: '#1f7a5a'
+  pine-hover: '#186449'
+  pine-soft: '#e6f3ee'
+  pine-contrast: '#ffffff'
+  danger: '#c0392b'
+  danger-hover: '#a12f23'
+  danger-soft: '#fdecea'
+  warning: '#8a5610'
+  info: '#1b4d6e'
+  info-soft: '#e9f0f8'
+  pin-dot: '#1b342d'
+  anthracite-canvas: '#1c1b18'
+  anthracite-paper: '#25231f'
+  anthracite-paper-alt: '#2e2b26'
+  anthracite-border: '#3a362f'
+  chalk-ink: '#eeebe3'
+  chalk-ink-muted: '#aba498'
+  lamplit-brass: '#d4a15e'
+  pine-dark: '#34a87e'
+  pine-contrast-dark: '#10211b'
+  status-activ: '#2e9e4f'
+  status-pauza: '#3b82f6'
+  status-incheiat: '#8a8a8a'
+  accpi-title: '#1b3a5c'
+  accpi-nr: '#8c1d40'
+  accpi-q1-bg: '#e8f5f2'
+  accpi-q1-accent: '#0f9aa0'
+  accpi-q2-bg: '#f1ecf8'
+  accpi-q2-accent: '#6b3fa0'
+  accpi-q3-bg: '#e9f0f8'
+  accpi-q3-accent: '#1f4e79'
+  accpi-q4-bg: '#fff6e6'
+  accpi-q4-accent: '#d9701a'
+  accpi-q5-bg: '#fbeaf0'
+  accpi-q5-accent: '#8c1d40'
+  lp-paper: '#fdfcf8'
+  lp-paper-dark: '#ebe6da'
+  lp-paper-ink: '#1a1d1b'
+  lp-paper-muted: '#4f4d47'
+  lp-label: '#f3ecdc'
+  lp-cloth-title: '#e9dcc2'
 typography:
   display:
-    fontFamily: "Literata, Georgia, Cambria, serif"
-    fontSize: "clamp(1.7rem, 3vw, 2.1rem)"
+    fontFamily: 'Literata, Georgia, Cambria, serif'
+    fontSize: 'clamp(1.7rem, 3vw, 2.1rem)'
     fontWeight: 600
     lineHeight: 1.22
-    letterSpacing: "-0.035em"
+    letterSpacing: '-0.035em'
   headline:
-    fontFamily: "Literata, Georgia, Cambria, serif"
-    fontSize: "1.5rem"
+    fontFamily: 'Literata, Georgia, Cambria, serif'
+    fontSize: '1.5rem'
     fontWeight: 700
-    letterSpacing: "-0.01em"
+    letterSpacing: '-0.01em'
   title:
-    fontFamily: "Literata, Georgia, Cambria, serif"
-    fontSize: "1.35rem"
+    fontFamily: 'Literata, Georgia, Cambria, serif'
+    fontSize: '1.35rem'
     fontWeight: 600
     lineHeight: 1.4
-    letterSpacing: "-0.01em"
+    letterSpacing: '-0.01em'
   title-sm:
-    fontFamily: "Literata, Georgia, Cambria, serif"
-    fontSize: "1.125rem"
+    fontFamily: 'Literata, Georgia, Cambria, serif'
+    fontSize: '1.125rem'
     fontWeight: 700
   body:
     fontFamily: "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "0.9375rem"
+    fontSize: '0.9375rem'
     fontWeight: 400
     lineHeight: 1.5
   intro:
     fontFamily: "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "1.06rem"
+    fontSize: '1.06rem'
     fontWeight: 400
     lineHeight: 1.48
   label:
     fontFamily: "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "0.9375rem"
+    fontSize: '0.9375rem'
     fontWeight: 600
   caption:
     fontFamily: "'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif"
-    fontSize: "0.86rem"
+    fontSize: '0.86rem'
     fontWeight: 400
     lineHeight: 1.35
   mono:
     fontFamily: "'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace"
-    fontSize: "1rem"
+    fontSize: '1rem'
     fontWeight: 600
     lineHeight: 1.6
-    fontFeature: "\"tnum\" 1"
+    fontFeature: '"tnum" 1'
   mono-key:
     fontFamily: "'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace"
-    fontSize: "1.15rem"
+    fontSize: '1.15rem'
     fontWeight: 600
     lineHeight: 1
-    fontFeature: "\"tnum\" 1"
+    fontFeature: '"tnum" 1'
 rounded:
-  sm: "6px"
-  md: "10px"
-  lg: "14px"
-  pill: "999px"
+  sm: '6px'
+  md: '10px'
+  lg: '14px'
+  pill: '999px'
 spacing:
-  xs: "0.25rem"
-  sm: "0.5rem"
-  md: "0.75rem"
-  lg: "1rem"
-  xl: "1.25rem"
-  2xl: "1.5rem"
+  xs: '0.25rem'
+  sm: '0.5rem'
+  md: '0.75rem'
+  lg: '1rem'
+  xl: '1.25rem'
+  2xl: '1.5rem'
 components:
   button-primary:
-    backgroundColor: "{colors.pine}"
-    textColor: "{colors.pine-contrast}"
-    rounded: "{rounded.sm}"
-    padding: "0.5rem 1rem"
-    height: "2.5rem"
+    backgroundColor: '{colors.pine}'
+    textColor: '{colors.pine-contrast}'
+    rounded: '{rounded.sm}'
+    padding: '0.5rem 1rem'
+    height: '2.5rem'
   button-primary-hover:
-    backgroundColor: "{colors.pine-hover}"
+    backgroundColor: '{colors.pine-hover}'
   button-secondary:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
-    padding: "0.5rem 1rem"
-    height: "2.5rem"
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.sm}'
+    padding: '0.5rem 1rem'
+    height: '2.5rem'
   button-secondary-hover:
-    backgroundColor: "{colors.paper-alt}"
+    backgroundColor: '{colors.paper-alt}'
   button-danger:
-    backgroundColor: "{colors.danger}"
-    textColor: "{colors.pine-contrast}"
-    rounded: "{rounded.sm}"
-    padding: "0.5rem 1rem"
-    height: "2.5rem"
+    backgroundColor: '{colors.danger}'
+    textColor: '{colors.pine-contrast}'
+    rounded: '{rounded.sm}'
+    padding: '0.5rem 1rem'
+    height: '2.5rem'
   button-danger-hover:
-    backgroundColor: "{colors.danger-hover}"
+    backgroundColor: '{colors.danger-hover}'
   button-ghost:
-    textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
-    padding: "0.5rem 1rem"
+    textColor: '{colors.ink}'
+    rounded: '{rounded.sm}'
+    padding: '0.5rem 1rem'
   button-ghost-hover:
-    backgroundColor: "{colors.paper-alt}"
+    backgroundColor: '{colors.paper-alt}'
   input:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "0.5rem 0.75rem"
-    height: "2.625rem"
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    typography: '{typography.body}'
+    rounded: '{rounded.sm}'
+    padding: '0.5rem 0.75rem'
+    height: '2.625rem'
   code-cell:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    typography: "{typography.mono}"
-    rounded: "{rounded.sm}"
-    width: "2.75rem"
-    height: "3.125rem"
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    typography: '{typography.mono}'
+    rounded: '{rounded.sm}'
+    width: '2.75rem'
+    height: '3.125rem'
   page-card:
-    backgroundColor: "{colors.paper}"
-    rounded: "{rounded.lg}"
-    padding: "1.5rem"
+    backgroundColor: '{colors.paper}'
+    rounded: '{rounded.lg}'
+    padding: '1.5rem'
   lock-card:
-    backgroundColor: "{colors.paper}"
-    rounded: "{rounded.lg}"
-    padding: "clamp(1.1rem, 4vw, 1.6rem)"
+    backgroundColor: '{colors.paper}'
+    rounded: '{rounded.lg}'
+    padding: 'clamp(1.1rem, 4vw, 1.6rem)'
   key:
-    backgroundColor: "{colors.paper-alt}"
-    textColor: "{colors.ink}"
-    typography: "{typography.mono-key}"
-    rounded: "{rounded.md}"
-    height: "3rem"
+    backgroundColor: '{colors.paper-alt}'
+    textColor: '{colors.ink}'
+    typography: '{typography.mono-key}'
+    rounded: '{rounded.md}'
+    height: '3rem'
   key-hover:
-    backgroundColor: "{colors.brass-soft}"
+    backgroundColor: '{colors.brass-soft}'
   key-ok:
-    backgroundColor: "{colors.pine}"
-    textColor: "{colors.pine-contrast}"
-    rounded: "{rounded.md}"
-    height: "3rem"
+    backgroundColor: '{colors.pine}'
+    textColor: '{colors.pine-contrast}'
+    rounded: '{rounded.md}'
+    height: '3rem'
   rail:
-    backgroundColor: "{colors.forest-bookcloth}"
-    textColor: "{colors.rail-text}"
-    width: "228px"
+    backgroundColor: '{colors.forest-bookcloth}'
+    textColor: '{colors.rail-text}'
+    width: '228px'
   rail-link:
-    textColor: "{colors.rail-muted}"
-    rounded: "{rounded.sm}"
-    padding: "0.625rem 0.75rem"
+    textColor: '{colors.rail-muted}'
+    rounded: '{rounded.sm}'
+    padding: '0.625rem 0.75rem'
   rail-link-hover:
-    backgroundColor: "{colors.forest-bookcloth-hover}"
-    textColor: "{colors.rail-text}"
+    backgroundColor: '{colors.forest-bookcloth-hover}'
+    textColor: '{colors.rail-text}'
   bottom-link-active:
-    backgroundColor: "{colors.brass-soft}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.sm}"
-    height: "2.75rem"
+    backgroundColor: '{colors.brass-soft}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.sm}'
+    height: '2.75rem'
   settings-row:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    padding: "0.85rem 0.95rem"
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    padding: '0.85rem 0.95rem'
   settings-row-active:
-    backgroundColor: "{colors.brass-soft}"
+    backgroundColor: '{colors.brass-soft}'
   ledger-row:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    padding: "0.85rem 1rem"
-    height: "3.5rem"
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    padding: '0.85rem 1rem'
+    height: '3.5rem'
   ledger-row-hover:
-    backgroundColor: "{colors.paper-alt}"
+    backgroundColor: '{colors.paper-alt}'
   save-badge:
-    backgroundColor: "{colors.pine-soft}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "0.35rem 0.75rem"
+    backgroundColor: '{colors.pine-soft}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.pill}'
+    padding: '0.35rem 0.75rem'
   save-badge-pending:
-    backgroundColor: "{colors.brass-soft}"
+    backgroundColor: '{colors.brass-soft}'
   save-badge-danger:
-    backgroundColor: "{colors.danger-soft}"
+    backgroundColor: '{colors.danger-soft}'
   dialog:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    width: "30rem"
+    backgroundColor: '{colors.paper}'
+    textColor: '{colors.ink}'
+    rounded: '{rounded.lg}'
+    width: '30rem'
   sheet-handle:
-    backgroundColor: "{colors.linen-border-strong}"
-    rounded: "{rounded.pill}"
-    width: "2.6rem"
-    height: "0.3rem"
+    backgroundColor: '{colors.linen-border-strong}'
+    rounded: '{rounded.pill}'
+    width: '2.6rem'
+    height: '0.3rem'
+  landing-cta:
+    backgroundColor: '{colors.pine}'
+    textColor: '{colors.pine-contrast}'
+    rounded: '{rounded.md}'
+    padding: '0.85rem 1.6rem'
+    height: '3.25rem'
+  landing-page:
+    backgroundColor: '{colors.lp-paper}'
+    textColor: '{colors.lp-paper-ink}'
+    padding: '1rem 1.4rem 1.4rem'
+    width: '23rem'
+  landing-sheet:
+    backgroundColor: '{colors.lp-paper}'
+    textColor: '{colors.lp-paper-ink}'
+  landing-contents-entry:
+    textColor: '{colors.lp-paper-ink}'
+    padding: '1rem 0.25rem'
+    height: '2.75rem'
 ---
 
-# Design System: Dosare clienți
+# Design System: Terafolio
 
 ## Overview
 
@@ -246,7 +270,10 @@ The system refuses sterile clinical-blue SaaS dashboards and pastel wellness tem
 
 Phase 2 adds the library, client dossier, ACCPI session protocol and command palette to the account, lock, recovery and settings screens. Phase 3 adds the recurring calendar (Agendă, Săptămână, Lună), appointment sheet, anonymized `.ics` export, dossier `Programări` tab, protocol payment bar and monthly financial summary with accounting `.csv` export.
 
+The product is named Terafolio (formerly „Dosare clienți”). Internal ids keep the old name on purpose: the IndexedDB database `dosare-clienti` and the `dc-` class and storage prefixes. The presentation page at `/bun-venit` („Raftul cu dosare”) takes the same atelier outward: a bookcloth panel holds a shelf of binder spines, choosing one pulls its paper page out, and the protection band sets what the therapist sees beside what the server sees.
+
 **Key Characteristics:**
+
 - Forest bookcloth chrome, paper work surfaces, one brass trim line.
 - Pine green for primary actions only. Brass for selection, focus, links and trim.
 - Literata for headings, Source Sans 3 for UI, Source Code Pro for every exact number.
@@ -259,27 +286,35 @@ Phase 2 adds the library, client dossier, ACCPI session protocol and command pal
 A warm, low-chroma library palette: forest cloth, linen paper and brass hardware, with pine as the only saturated action color.
 
 ### Primary
+
 - **Therapeutic Pine** (#1f7a5a light, #34a87e dark): primary buttons, the keypad OK key, checked choice chips, the save badge's "synced" tone and positive status values (`Activă`, `Setat`). Hover deepens to #186449 in light mode and lifts to #47b990 in dark. Text on pine is white in light mode and #10211b in dark.
 
 ### Secondary
+
 - **Burnished Brass** (#9a6b2f light, Lamplit Brass #d4a15e dark): the trim line (2px rail edge, 2px mobile-header base, 3px lock-card crown), the focus ring, the caret, link underlines, the progress bar, secondary and input hover borders, and the pending save tone. **Brass Soft** (#f5ebd9 light, #352b1d dark) fills selected settings rows, the active bottom-nav item, keypad hover and the text selection.
 
 ### Tertiary
+
 - **Forest Bookcloth** (#1b342d light, #142621 dark): the desktop rail (228px, collapsing to 68px), the mobile header, the entry cover panel and the active tab. Rail text is #eef3ef, muted rail text is #a3bdb4 (#98b2a8 dark), and inside the rail the focus ring switches to #d4a15e.
 
 ### Neutral
+
 - **Alabaster Canvas** (#f7f6f2) / **Anthracite Canvas** (#1c1b18): the page background.
 - **Paper** (#ffffff) / **Anthracite Paper** (#25231f): cards, dialogs, inputs and rows. **Paper Alt** (#f1eee6 / #2e2b26) is used for row hover, keypad keys, dialog footers and disabled fields.
 - **Linen Border** (#ddd6c7 / #3a362f) for hairlines between rows. **Linen Border Strong** (#c8beaa / #4d473d) for card and dialog edges. **Control Border** (#887d6a) for the edges of inputs, choice chips and secondary buttons (3:1 against paper).
 - **Ink** (#1a1d1b / #eeebe3) for text. **Ink Muted** (#5d5b54 / #aba498) for descriptions, captions and placeholders.
 - **Feedback:** danger #c0392b (dark #e06457) on #fdecea; warning text #8a5610 (dark #e0b270) on the brass-soft tint; info #1b4d6e (dark #8ec0e8) on #e9f0f8.
 - **PIN dot** (`--color-pin`: #1b342d light, #d4a15e dark): fill for entered PIN dots. Bookcloth in light mode, brass in dark, so the dots stay visible on either paper.
+- **Landing paper** (scoped to `.lp`, landing only): warm paper `--lp-paper` #fdfcf8 (#ebe6da in dark, so sheets stay light paper on the anthracite canvas), ink #1a1d1b, muted #4f4d47, spine labels #f3ecdc (#e6dcc6 dark), cloth-panel heading #e9dcc2. Headings on landing paper are forest #1b342d.
+- **Binder cloths** (`.lp-c-<id>` sets `--cloth` and spine height `--h`): protocol #8fa58b, programari #c4a57a, plati #e2d8c2, scale #4e7a63, supervizare #a59a6f, securitate #b9c2a9. They colour spines, the pulled page's top edge and the contents chips, nothing else.
 
 ### Fixed brand constraints
+
 - **Dossier status:** Activ #2e9e4f, În pauză #3b82f6, Încheiat #8a8a8a.
 - **ACCPI protocol:** title #1b3a5c, "PROTOCOL Nr." frame #8c1d40, and five boxes (background / accent): #e8f5f2 / #0f9aa0, #f1ecf8 / #6b3fa0, #e9f0f8 / #1f4e79, #fff6e6 / #d9701a, #fbeaf0 / #8c1d40. These are defined in tokens.css but not used yet. They are fixed by the brief.
 
 ### Named Rules
+
 **The Fixed Palette Rule.** The status colors and the ACCPI protocol palette are non-negotiable brand constants. They never shift between themes, are never retuned for harmony, and are never used for anything other than dossier status and the ACCPI protocol.
 
 **The One Pine Rule.** Pine marks the forward action and positive state only. Selection, focus and emphasis are brass. If a screen has two pine buttons, one of them is wrong.
@@ -295,6 +330,7 @@ A warm, low-chroma library palette: forest cloth, linen paper and brass hardware
 All three families are self-hosted woff2 files under the OFL with full Romanian glyph coverage (ș ț Ș Ț ă â î). The PDF uses TTF copies from `src/pdf/fonts`.
 
 ### Hierarchy
+
 - **Display** (Literata 600, clamp(1.7rem, 3vw, 2.1rem), line-height 1.22, -0.035em, `text-wrap: balance`): the h1 on entry, lock and settings screens.
 - **Headline** (Literata 700, 1.5rem): `.dc-page-title` on standalone page cards.
 - **Title** (Literata 600, 1.35rem, line-height 1.4): settings section headings (h2).
@@ -321,6 +357,7 @@ All three families are self-hosted woff2 files under the OFL with full Romanian 
 Flat paper on canvas, separated by hairline linen borders first and shadows second. Shadows are soft and ambient (never hard offsets) and grow only with how far a layer floats.
 
 **Shadow Vocabulary:**
+
 - **sm** (`0 1px 2px rgba(26,29,27,0.06)`; dark `0 1px 3px rgba(0,0,0,0.28)`): resting cards, page cards and secondary buttons.
 - **md** (`0 6px 20px rgba(26,29,27,0.12)`; dark `0 8px 24px rgba(0,0,0,0.42)`): the lock card, toasts and the mobile bottom bar.
 - **lg** (`0 16px 36px rgba(26,29,27,0.18)`; dark `0 18px 42px rgba(0,0,0,0.56)`): dialogs and sheets.
@@ -328,18 +365,24 @@ Flat paper on canvas, separated by hairline linen borders first and shadows seco
 
 **The Paper Stack Rule.** Rows and list items never get their own shadow. They are separated by 1px linen hairlines inside one bordered container (the settings section list and the security ledger).
 
+On the landing, `.lp-sheet` takes shadow md and the pulled `.lp-page` floats with a deeper ambient shadow (`0 18px 40px rgb(0 0 0 / 0.34)`) because it sits on dark cloth. The brass ledge under the spines carries `0 8px 14px rgb(0 0 0 / 0.3)`. All three are soft and centred below; none is an offset.
+
 ## Shapes
 
 Gently rounded, like bound board corners: 6px (`sm`) for buttons, inputs, code cells, nav links and chips. 10px (`md`) for banners, toasts, row containers, keypad keys and the PIN field. 14px (`lg`) for cards, dialogs and the top corners of sheets. 999px pills are used only for the save badge, the sheet handle and the scrollbar thumb. Circles are reserved for PIN dots and status dots.
 
 Borders are 1px throughout. The only heavier lines are the brass trim (2px on the rail edge and mobile header, 3px on the lock-card crown) and the 1.5px PIN-dot ring. Icons are inline SVG line icons (1.75 stroke, round caps and joins) at 1, 1.125 and 1.375rem.
 
-**The Brass Trim Rule.** Brass edge lines belong to the binding: the rail, the mobile header and the lock card. Status, severity and selection are never signalled with a colored side stripe. Banners and toasts use a full border plus a soft tint and a leading icon. Selected rows use a brass-soft fill with an inset 1px brass ring.
+Landing paper (`.lp-page`, `.lp-sheet`) has square corners like a sheet pulled from a binder. Spines are 4px at the head and 2px at the foot.
+
+**The Brass Trim Rule.** Brass edge lines belong to the binding: the rail, the mobile header, the lock card and, on the landing, the bookcloth panel's 3px edge and the top edges of paper sheets. Status, severity and selection are never signalled with a colored side stripe. Banners and toasts use a full border plus a soft tint and a leading icon. Selected rows use a brass-soft fill with an inset 1px brass ring.
 
 ## Components
 
 ### Buttons
+
 Quiet bookbinder's hardware: solid where it acts, paper where it waits.
+
 - **Shape:** 6px radius, 1px border, Source Sans 3 600. Sizes: sm 2rem (0.375rem 0.75rem), md 2.5rem (0.5rem 1rem), lg 2.875rem (0.625rem 1.25rem). Inside forms and dialogs buttons wrap text and are at least 2.8rem tall.
 - **Primary:** pine fill with pine border; hover pine-hover.
 - **Secondary:** paper fill, control-border edge, sm shadow; hover paper-alt with a brass border.
@@ -349,98 +392,141 @@ Quiet bookbinder's hardware: solid where it acts, paper where it waits.
 - **States:** focus is a 2px brass outline at a 2px offset. Disabled is 0.56 opacity with a not-allowed cursor. Transitions are 140ms ease on color properties only.
 
 ### Inputs
+
 - **Text field:** paper, control-border edge, 6px radius, 2.625rem tall (2.95rem in entry stacks), 0.5rem 0.75rem padding. Hover gives a brass border. Focus gives a brass border plus a 2px brass outline. Invalid gives a danger border with a 600-weight danger-hover message below. Disabled is paper-alt with muted text. A password toggle sits inside the right edge.
 - **Mono numeric field** (`.dc-field-mono`): the same input in Source Code Pro with tabular figures, for numbers such as fee and session length.
 - **Code input:** one cell per digit, 2.75 × 3.125rem, Source Code Pro 600 at 1.25rem. Cells flex to fill the row inside forms. Paste is supported.
 - **Choice chips:** radio labels as 6px chips with a control-border edge. When checked they take a pine-soft fill and a pine border.
 
 ### Cards and containers
+
 - **Page card:** paper, strong linen border, 14px radius, 1.5rem padding (clamp(1rem, 3vw, 2rem) in settings), sm shadow.
 - **Banner:** full 1px border plus a tinted fill plus a leading icon. Tones are info, success (pine), warning (brass border, warning text) and danger.
 - **Toast:** paper, md shadow, a tone-colored border and icon, bottom-right above the safe area.
 
 ### Navigation
+
 - **Rail (desktop):** forest bookcloth, 228px wide (68px collapsed, 160ms width transition), with a 2px brass right edge. Links are muted rail text. Hover uses the rail-hover fill. The current page gets a translucent brass fill (rgba(212,161,94,0.2)) with a brass border. The footer holds the sync indicator and a "Blochează acum" lock button.
 - **Mobile header and bottom bar:** a forest header with a 2px brass base. The bottom bar is paper with a strong top border, md shadow and safe-area padding. The active item gets a brass-soft fill with a brass border.
 - **Settings section list:** `.settings-row` items (icon, title with caption, chevron) inside one bordered 10px container. Hover is paper-alt. The current row gets brass-soft with an inset 1px brass ring.
 
 ### Signature: Lock card and PIN keypad
+
 The vault door. A paper `.lock-card` with a 3px brass crown, md shadow and 14px radius holds a centered PIN pad. The real `<input type="password">` stays in the form for labels, physical keyboards and assistive tech, and is drawn as a row of 0.8rem dots (at least six, up to 12). Empty dots have a 1.5px strong-linen ring; filled dots take `--color-pin`. Focus rings the whole dot field in brass. Below it sits a 3 × 4 `.keypad` grid of 3rem paper-alt keys in Source Code Pro (hover brass-soft, press 1px down, 120ms ease-out). The bottom row is "Șterge" (sans text key), 0 and a pine OK key. An sr-only live region announces the digit count.
 
 ### Signature: Save badge and security status
+
 - **Save badge:** a pill with a leading 0.5rem dot that says whether edits are safe. ok is pine-soft with a pine border and dot ("Salvat local și sincronizat"). pending is brass (saving, syncing, offline with a pending count). danger is the danger tint (save or sync error).
 - **Security status:** a small bordered card with a Literata heading and a definition list. Labels are muted on the left, values are 600 weight on the right, and confirmed values turn pine. Unknown values say so instead of guessing.
 
 ### Signature: Security ledger
+
 Security actions are a ledger, not a button pile. A borderless list inside one 10px bordered container. Each `.ledger-row` is a full-width button at least 3.5rem tall: title plus muted caption, an optional pine state word (`Setat`, `Activă`) and a chevron. Hover is paper-alt. Focus is an inset 2px brass outline. Busy rows show a progress cursor. The exit action sits below a hairline, as a danger button.
 
 ### Dialogs and sheets
+
 Custom dialogs only. Desktop dialogs are paper, 14px radius, lg shadow and 30rem wide (24 / 40rem variants), with a header (Literata title, hairline) and a paper-alt footer. On mobile the same content opens as a bottom sheet: full width, at most 85dvh, 14px top corners, safe-area bottom padding, and a 2.6 × 0.3rem pill drag handle in strong linen.
 
 ### Library binders and list
+
 Each linked binder sits on a brass shelf. Its raised tab and written status share the fixed status palette. A blue ribbon identifies pinned dossiers. The label pairs a large mono code with its smaller dossier number. List mode keeps the same ordering and exposes the pin button. At 1024px and up the library and dossier scroll independently.
 
 ### Dossier tabs
+
 Four tabs (`Date generale`, `Ședințe`, `Programări`, `Plan terapeutic`) lay out in a 2×2 grid on narrow screens and four equal columns from 560px up, keeping a 44px minimum height. A brass outline and tint mark the active panel. The header groups save status with the session count. New session is the forward action. `Ședințe` displays each protocol's payment pill (`Plătită`, `Neplătită`, `Pro bono`); `Programări` lists upcoming and past occurrences with one-tap protocol navigation. The delete dialog offers a pre-deletion financial `.csv` export before code confirmation.
 
 ### Calendar (Agendă, Săptămână, Lună)
+
 A three-way segmented switcher toggles between `Agendă` (5-day stream with an explicit `· Azi` brass pill on today's header), `Săptămână` (7-column desktop grid, stacked day cards on mobile) and `Lună` (7-column date grid with a day-detail panel). Outside-month cells use `paper-alt` with muted ink rather than reduced opacity so contrast stays AA in both themes. Appointment status pills pair semantic borders and soft tints with `--color-ink` on pine-soft (`Efectuată`) for AA contrast in light and dark modes.
 
 ### Appointment sheet and `.ics` export
+
 Creating or editing an appointment opens a Dialog on desktop or bottom Sheet on mobile. Recurring occurrences present a two-option scope switcher (`Doar această ocurență` / `Toată seria`) and a quick action (`Marchează efectuată și deschide protocolul`) that links directly to the ACCPI protocol. The `.ics` export dialog leads with a warning banner stating that exported `.ics` files are unencrypted and anonymized (`Ședință #NNN`, no client codes or notes).
 
 ### Protocol payment bar and Financial summary
+
 Below the ACCPI sheet metadata sits a compact payment bar (`Plătită` / `Neplătită` / `Pro bono`, amount in mono tabular figures, payment method) that hides in Focus mode and saves without creating a clinical revision. The `/financiar` screen presents four KPI cards (`Încasat`, `Restanțe` highlighted in brass-soft when non-zero, `Total ședințe`, `Defalcare metode`), status filter chips, a hairline-bordered ledger table (collapsing to stacked cards on mobile with 44px link targets), inline quick-pay controls and UTF-8 BOM `.csv` export for the selected month or full history.
 
 ### ACCPI sheet
+
 The sheet stays light in either theme. Navy headings, a wine protocol number and five fixed question colors follow the printed form. Each answer grows with a hidden text mirror. At 390px, metadata fits two columns with 44px date and therapist inputs. Focus mode removes workspace navigation. Provisional numbers block PDF and printing.
 
 ### Command palette
+
 Ctrl/Cmd+K or the search button opens a combobox over grouped actions, dossiers and protocols. Arrow keys move the brass selection, Enter runs the command and Escape closes the dialog. Result rows are at least 44px high. Search terms stay in the open dialog.
 
 ### Entry cover illustration
+
 Desktop entry screens (≥900px) show a CSS-drawn shelf of five linen binders (sage, tan, cream, forest and khaki spines with ruled brass-framed labels and ring holes) on a brass ledge, over faint woven bookcloth texture. It is decorative, drawn entirely in CSS, and stays within the CSP.
 
 ### Clinical scales and trend chart
+
 The `Scale & Evoluție` tab filters by scale with chips (`Toate`, `PHQ-9`, `GAD-7`, `Stres 1–10`) and opens the scale form as a Dialog on desktop and a bottom Sheet on mobile. Each item is a fieldset of `aria-pressed` answer buttons at least 44px high. A positive PHQ-9 item 9 raises a persistent danger Banner (`Alertă clinică`) above the tabs. The trend chart is hand-drawn SVG: geometry lives in attributes and colour in CSS classes, so it stays inside the CSP. Severity bands are tinted, and risk points are filled `danger`. Each point is a focusable group with a transparent 28-unit hit circle, so it measures at least 24px on a 390px screen (WCAG 2.5.8). An `aria-live` caption repeats the score and severity of the focused point.
 
 ### Encrypted documents tab
+
 `Documente (n)` lists files as hairline rows: name, size, date and the pinned state, followed by icon buttons (open, download, `Disponibil offline` toggle with `aria-pressed`, delete) at 44px. A `<meter>` above the list shows quota use out of 250 MB. Upload uses a visually hidden file input behind a primary button. Rejections (type, size, quota, offline) appear inline with `role="alert"`. Deletion always goes through the custom confirmation Dialog.
 
 ### Practice logo
+
 Profile → `Logo cabinet` previews the decrypted logo from a revocable `blob:` URL, with replace and remove actions. The same logo replaces the ACCPI emblem in the protocol header and in the protocol PDF. Without a logo, the original emblem stays.
 
 ### Supervision marker and case summary
+
 A brass-soft `În supervizare` pill (`.dc-supervision-badge`) marks dossiers on binders, in the table, in the dossier header and on marked sessions. The Library has an `În supervizare` filter chip. The `Rezumat de caz PDF` dialog has radio counts (3/5/10/all), plan and scales checkboxes, a live preview line and a mandatory anonymity confirmation checkbox. A warning Banner explains every block (provisional numbers, no finalized sessions).
 
 ### Reports dashboard
+
 `Rapoarte` is a two-link segmented header (`Dashboard` / `Financiar`). The dashboard opens with four KPI cards (`Dosare pe status`, `Ședințe luna curentă`, `Rata anulare & neprezentare (90 zile)`, `Programări următoarele 7 zile`) and two 12-month SVG bar charts (sessions; stacked revenue by payment method). Each month is a focusable group whose full-height hit rect spans its slot, and an `aria-live` tooltip announces the exact values. On narrow cards the chart keeps a 360px minimum and scrolls inside its frame, so the page itself never scrolls sideways. The upcoming list ends with a 44px `Deschide calendarul` link.
 
 ### Sessions panel
+
 Securitate → `Sesiuni active` is a hairline ledger (`.dc-account-list`). Each row shows the device name (derived from the browser string, e.g. `Chrome pe Windows`), with last activity and the truncated IP below it in small muted text. The current device shows an `Acest dispozitiv` state label instead of a button. Every other row has a secondary `Revocă` button whose accessible name includes the device. Revoking, or `Deconectează celelalte dispozitive` (shown when there are 2+ sessions), always confirms in the custom Dialog with a danger action. A revoked device is signed out on its next request.
 
 ### Security journal
+
 `Jurnal de securitate` follows the Sessions panel on the same ledger pattern. Each row has a bold Romanian event label, a `<time>` and a muted `· device · IP` tail. It shows the last 50 events, never clinical data. Loading and errors use an inline Banner with a retry button.
 
 ### Backup screen
+
 Setări → `Backup criptat` has two titled sections in one card:
+
 - **Exportă backup:** a warning Banner says the backup password cannot be recovered. Below it are two PasswordFields with a live character counter (minimum 10) and a primary `Exportă backup` button with a download icon. The button stays disabled until both fields match.
 - **Importă backup:** a secondary file-picker button over a hidden input, followed by the chosen file name in muted text. Then a PasswordField and a radio fieldset (`Adaugă doar ce lipsește` / `Înlocuiește tot`). `Înlocuiește tot` always opens a danger confirmation Dialog.
 
 Progress appears in one `aria-live` line. Errors (wrong password, invalid file, document unavailable) appear in an inline danger Banner.
 
 ### Backup banner
+
 When at least one dossier exists and the last backup on this device is older than 30 days (or there is none), a warning Banner shows at the top of the workspace. It has a `Fă un backup` link-button and an `Amână` ghost button, which hides the banner for 7 days. It never blocks the work underneath.
 
 ### Account deletion
+
 Setări → `Ștergerea contului` puts a danger Banner first (`Ștergerea este definitivă`), with the consequences and the 30-day operator backup expiry. Under it are underlined brass links to `Mergi la Backup` and `Ce vede serverul`. The form asks for the account password and a typed `ȘTERG` confirmation (the version without diacritics is accepted too). The danger submit stays disabled until both are valid. After deletion, local data is wiped and the app returns to `/autentificare`.
 
 ### „Ce vede serverul”
+
 A plain reading page (`.dc-server-view`), reached from Securitate and from account deletion, not from the settings navigation. It has a short intro, a bulleted list of the technical metadata the server keeps, a `Ce nu vede niciodată` subheading with the zero-knowledge statement, and a muted note on operator backups. In-content links are underlined, brass, 600 weight, with a 44px hit height.
+
+### Presentation page (`/bun-venit`)
+
+„Raftul cu dosare” is the page for devices without an account (`src/features/landing/`). Every class is prefixed `lp-` and scoped under `.lp`; `landing.css` loads only with the landing chunk. Header: brand plus an underlined brass `.lp-link` to `/autentificare`. Hero (two columns from 1024px): Literata 600 h1 at clamp(2.2rem, 1.5rem + 2.2vw, 3.15rem) with one pine word, a muted lead, the pine `.lp-cta` (3.25rem tall, 10px radius) beside a brass link to `#protectie`, a beta line and a hairline-topped list of guarantees.
+
+- **Bookcloth panel** (`.lp-cloth`): rail colour under the `--lp-weave` texture (two faint repeating-linear-gradients, one light horizontal, one dark vertical), with a 3px brass edge on top on narrow screens and on the left from 1024px. It holds the Shelf.
+- **Shelf** (`Shelf.tsx`): a `tablist` of binder spines (`.lp-spine`, `role="tab"`, 3.5rem wide, 3rem on phones) standing on a brass-gradient ledge. Each spine is cloth plus weave with a darker strip on its right fifth, a brass-ringed ring hole and a vertical Literata label on `--lp-label` in a brass frame. The selected spine leans out with `rotate(-6deg)` from bottom centre (280ms, cubic-bezier(0.16, 1, 0.3, 1)); hover only brightens (`brightness(1.08)`), with no float. Focus is a 3px rail-accent outline. Below 640px the row scrolls sideways with scroll-snap and spines shrink to 68% height. The tablist comes first in the DOM and the panel (`tabIndex=0`) follows it; from 640px up CSS `order` lifts the pulled page above the shelf, while on phones it stays below the spines.
+- **Pulled page** (`.lp-page`, `role="tabpanel"`): up to 23rem, square corners, a 6px top edge in the binder's cloth colour with a 1px brass hairline, a Literata label with the binder name, then a symbolic drawing (`.lp-art`: protocol boxes, rows, notes or cipher) and the binder's title and body. It enters with a 280ms rise (`lp-pull`), off under reduced motion.
+- **Paper sheet** (`.lp-sheet`): landing paper with a 3px brass top edge and shadow md. Used for the contents list, the cipher sheet and the note.
+- **Contents list** (`.lp-contents`, an `ol`): hairline-separated entries, each a full-width button that selects that binder's tab on the shelf. A cloth-coloured chip (weave over `--cloth`), Literata name, muted body and a brown chevron that slides 0.2rem on hover. At least 44px; four columns (chip, 10rem name, body, chevron) from 800px.
+- **Protection band** (`#protectie`, `.lp-protect`): rail cloth with weave. A cipher sheet („Ce vezi tu” / „Ce vede serverul”: the plain line, then a mono hex string) sits under the heading, beside a `dl.lp-ledger` of facts, two columns from 800px, each item topped by a rail-accent hairline.
+- **Signed note** (`.lp-note` on a paper sheet, on `surface-alt`): why the beta is free, closed by `.lp-sign`, the author's name in Literata above a hairline.
+- **Closing:** a centred repeat of the CTA with the sign-in link, then a footer with the brand.
+
+**The Verified Claims Rule.** Security claims on the landing are limited to what the product does today: AES-256 encryption on the device, a server that cannot read the data, no client names (code and number only), mandatory 2FA, offline unlock with a PIN, and an encrypted backup with a password of the therapist's choice. No certifications, no compliance badges and no post-beta pricing.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** keep every style in bundled stylesheets: `style-src 'self'`, no inline `style` attributes in the DOM, no runtime-injected `<style>`, and self-hosted fonts only (`font-src 'self'`).
 - **Do** use the fixed status colors (#2e9e4f, #3b82f6, #8a8a8a) and the ACCPI palette (#1b3a5c, #8c1d40 and the five box pairs) exactly as specified, in both themes.
 - **Do** keep dark mode warm anthracite (#1c1b18 canvas, #25231f paper, #eeebe3 ink).
@@ -450,14 +536,19 @@ A plain reading page (`.dc-server-view`), reached from Securitate and from accou
 - **Do** set codes, PINs and amounts in Source Code Pro with tabular figures.
 - **Do** group related actions and settings as hairline-separated rows in one bordered 10px container.
 - **Do** underline text links in brass at a 0.28em offset, and style mode-switch ghost buttons the same way.
+- **Do** keep landing styles under `.lp` with the `lp-` prefix, and give a new binder a `.lp-c-<id>` class (`--h`, `--cloth`) rather than inline values.
+- **Do** keep one pine action per viewport on the landing: the primary CTA (hero, repeated once in the closing band). Every other action there is a brass-underlined link.
 
 ### Don't:
+
 - **Don't** call `alert`, `confirm` or `prompt`.
 - **Don't** use pure black (#000) as a dark-mode surface or text color.
 - **Don't** use clinical SaaS blue or pastel wellness tints as chrome. Blue (#3b82f6) exists only as the "În pauză" status.
-- **Don't** signal status or selection with a colored side stripe. Brass edges are reserved for the rail, the mobile header and the lock-card crown.
+- **Don't** signal status or selection with a colored side stripe. Brass edges are reserved for the rail, the mobile header, the lock-card crown and, on the landing, the cloth panel and paper sheet tops.
 - **Don't** add a second pine action to a view, or use pine for selection or focus.
 - **Don't** use system or fallback faces for headings. Headings are Literata.
 - **Don't** add eyebrow or kicker labels above headings, or uppercase tracked micro-labels.
 - **Don't** use emoji or font glyphs as icons. Icons are inline SVG line icons.
 - **Don't** use hard offset shadows. Elevation is the three soft ambient steps.
+- **Don't** claim certifications, compliance or post-beta pricing on the landing. Security claims stay within the verified list.
+- **Don't** make landing spines float or jump on hover. Only the selected spine moves, and it leans.

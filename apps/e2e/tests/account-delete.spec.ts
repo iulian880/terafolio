@@ -90,9 +90,10 @@ test('revoking a session signs the other device out, and deleting the account wi
   await expect(remove).toBeDisabled();
   await field(a, 'Confirmare').fill('sterg');
   await remove.click();
-  await expect(a).toHaveURL(/autentificare$/, { timeout: 20000 });
+  await expect(a).toHaveURL(/bun-venit$/, { timeout: 20000 });
   await expect.poll(() => localRows(a)).toBe(0);
 
+  await a.getByRole('link', { name: 'Am deja cont' }).first().click();
   await login(a, account.email, account.password);
   await expect(a.getByRole('alert')).toBeVisible();
   await expect(a).toHaveURL(/autentificare$/);
@@ -130,10 +131,10 @@ test('deleting the account wipes a second device that is open at the same time',
     await field(a, 'Parola contului').fill(account.password);
     await field(a, 'Confirmare').fill('ȘTERG');
     await button(a, 'Șterge definitiv contul').click();
-    await expect(a).toHaveURL(/autentificare$/, { timeout: 20000 });
+    await expect(a).toHaveURL(/bun-venit$/, { timeout: 20000 });
 
     // Device B is left alone: it must notice by itself, without a reload or a click.
-    await expect(b).toHaveURL(/autentificare$/, { timeout: 20000 });
+    await expect(b).toHaveURL(/bun-venit$/, { timeout: 20000 });
     await expect.poll(() => localRows(b), { timeout: 10000 }).toBe(0);
   } finally {
     await deviceB.close();

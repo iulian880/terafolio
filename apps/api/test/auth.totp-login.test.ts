@@ -71,7 +71,7 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     const parsedUri = OTPAuth.URI.parse(setup.otpauthUri);
     expect(parsedUri).toBeInstanceOf(OTPAuth.TOTP);
     const parsedTotp = parsedUri as OTPAuth.TOTP;
-    expect(parsedTotp.issuer).toBe('Dosare clienți');
+    expect(parsedTotp.issuer).toBe('Terafolio');
     expect(parsedTotp.label).toBe('onboard2fa@example.com');
     expect(parsedTotp.algorithm).toBe('SHA1');
     expect(parsedTotp.digits).toBe(6);

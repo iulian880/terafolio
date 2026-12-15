@@ -21,7 +21,7 @@ export function RecoveryKitScreen({
     const pdf = await buildRecoveryKitPdf({ email, display, createdAt });
     downloadBlob(
       pdf,
-      'Kit-recuperare-Dosare-clienti-' + fmtDate(createdAt).split('.').reverse().join('-') + '.pdf',
+      'Kit-recuperare-Terafolio-' + fmtDate(createdAt).split('.').reverse().join('-') + '.pdf',
     );
     setDownloaded(true);
   }
