@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AcceptTermsBody,
   ApiErrorSchema,
   B64u16,
   B64u32,
@@ -13,6 +14,7 @@ import {
   KDF_DEFAULT,
   KdfParamsSchema,
   KEY_VERSION,
+  LEGAL_VERSION,
   LoginBody,
   LoginResponse,
   LONG_TEXT_FIELDS,
@@ -166,6 +168,7 @@ describe('errors', () => {
       'cannot_revoke_current',
       'invalid_confirmation',
       'account_deleted',
+      'terms_outdated',
       'internal',
     ];
     expect([...ERROR_CODES]).toEqual(expectedCodes);
@@ -255,6 +258,7 @@ describe('auth API schemas', () => {
         kdfParams: KDF_DEFAULT,
         wrappedDekPassword: maxAllowedEnv,
         dekProof: b32,
+        termsVersion: LEGAL_VERSION,
       }).success,
     ).toBe(true);
     expect(
@@ -266,6 +270,7 @@ describe('auth API schemas', () => {
         kdfParams: KDF_DEFAULT,
         wrappedDekPassword: oversizedEnv,
         dekProof: b32,
+        termsVersion: LEGAL_VERSION,
       }).success,
     ).toBe(false);
 
@@ -360,6 +365,7 @@ describe('auth API schemas', () => {
         kdfParams: KDF_DEFAULT,
         wrappedDekPassword: validEnvelope,
         dekProof: b32,
+        termsVersion: LEGAL_VERSION,
       }).email,
     ).toBe('test@example.com');
 
@@ -421,6 +427,7 @@ describe('auth API schemas', () => {
         kdfSalt: b16,
         kdfParams: KDF_DEFAULT,
         pendingTotpReset: null,
+        termsVersion: LEGAL_VERSION,
       }).pendingTotpReset,
     ).toBeNull();
     expect(
@@ -434,6 +441,7 @@ describe('auth API schemas', () => {
         kdfSalt: b16,
         kdfParams: KDF_DEFAULT,
         pendingTotpReset: { effectiveAt: '2026-12-20T12:00:00.000Z' },
+        termsVersion: null,
       }).pendingTotpReset,
     ).toEqual({ effectiveAt: '2026-12-20T12:00:00.000Z' });
 
@@ -688,5 +696,47 @@ describe('domain contracts', () => {
     };
     const ProfileRecordSchema = createRecordPayloadSchema(ProfileDataSchema);
     expect(ProfileRecordSchema.parse(record)).toEqual(record);
+  });
+});
+
+describe('legal documents contract', () => {
+  it('names the version in force as a date and accepts it in the terms body', () => {
+    expect(LEGAL_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(AcceptTermsBody.parse({ version: LEGAL_VERSION })).toEqual({ version: LEGAL_VERSION });
+    expect(AcceptTermsBody.safeParse({ version: '' }).success).toBe(false);
+    expect(AcceptTermsBody.safeParse({ version: 'v'.repeat(33) }).success).toBe(false);
+    expect(AcceptTermsBody.safeParse({}).success).toBe(false);
+  });
+
+  it('requires the accepted version at registration and reports it in /me', () => {
+    const userId = crypto.randomUUID();
+    const register = {
+      userId,
+      email: 'a@b.ro',
+      authKey: b32,
+      kdfSalt: b16,
+      kdfParams: KDF_DEFAULT,
+      wrappedDekPassword: validEnvelope,
+      dekProof: b32,
+    };
+    expect(RegisterBody.safeParse(register).success).toBe(false);
+    expect(RegisterBody.safeParse({ ...register, termsVersion: LEGAL_VERSION }).success).toBe(true);
+
+    const me = {
+      userId,
+      email: 'ana@example.com',
+      stage: 'full',
+      emailVerified: true,
+      totpEnabled: true,
+      recoverySet: true,
+      kdfSalt: b16,
+      kdfParams: KDF_DEFAULT,
+      pendingTotpReset: null,
+    };
+    expect(MeResponse.safeParse(me).success).toBe(false);
+    expect(MeResponse.parse({ ...me, termsVersion: null }).termsVersion).toBeNull();
+    expect(MeResponse.parse({ ...me, termsVersion: LEGAL_VERSION }).termsVersion).toBe(
+      LEGAL_VERSION,
+    );
   });
 });

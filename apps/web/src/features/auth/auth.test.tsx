@@ -20,7 +20,7 @@ import { PendingTotpResetBanner } from '../recovery/PendingTotpResetBanner';
 import { vault } from '../../local/vault';
 import { api, NetworkError } from '../../api/client';
 import { createAccountKeys } from '../../crypto/account';
-import { b64u, KDF_DEFAULT, PROFILE_ID, type MeResponse } from '@dc/shared';
+import { b64u, KDF_DEFAULT, LEGAL_VERSION, PROFILE_ID, type MeResponse } from '@dc/shared';
 import { localDb, wipeLocal } from '../../local/db';
 import { setPin } from '../../local/pin';
 import { useEntities } from '../../local/entities';
@@ -64,6 +64,7 @@ it('password after eviction uses unlock without TOTP and restores access, lock c
     totpEnabled: true,
     recoverySet: true,
     pendingTotpReset: null,
+    termsVersion: LEGAL_VERSION,
   };
   const post = vi
     .spyOn(api, 'post')
@@ -131,6 +132,7 @@ it('never persists plaintext email in localDb.meta after unlock', async () => {
     totpEnabled: true,
     recoverySet: true,
     pendingTotpReset: null,
+    termsVersion: LEGAL_VERSION,
   };
   vi.spyOn(api, 'post').mockResolvedValue({
     userId: keys.userId,
@@ -152,6 +154,7 @@ it('routes locked full-stage onboarding user to password unlock first and resume
     totpEnabled: true,
     recoverySet: false,
     pendingTotpReset: null,
+    termsVersion: LEGAL_VERSION,
   };
   expect(
     decideRoute({
@@ -206,6 +209,7 @@ it('honors backupPending and kitPending checkpoints in decideRoute and boot', as
     kdfSalt: b64u.encode(new Uint8Array(16)),
     kdfParams: KDF_DEFAULT,
     pendingTotpReset: null,
+    termsVersion: LEGAL_VERSION,
   };
   await localDb.meta.put({ key: checkpoint('backup', userId), value: 1 });
   vi.spyOn(api, 'get').mockResolvedValue(me);
@@ -243,6 +247,7 @@ it('refreshes me on online reconnect after offline PIN unlock and renders Pendin
     kdfSalt: b64u.encode(new Uint8Array(16)),
     kdfParams: KDF_DEFAULT,
     pendingTotpReset: { effectiveAt },
+    termsVersion: LEGAL_VERSION,
   };
   await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
   useSession.setState({ me: null, route: '/setari/profil', epoch: vault.epoch });
@@ -505,6 +510,25 @@ it('the sign-in screen shows how to reach the developer', async () => {
   expect(screen.getByRole('link', { name: '+40 747 102 040' })).toHaveAttribute(
     'href',
     'tel:+40747102040',
+  );
+  view.unmount();
+});
+
+it('the sign-in screen links to the legal documents', async () => {
+  useSession.setState({ me: null, route: '/autentificare', epoch: vault.epoch });
+  const router = createMemoryRouter(routes, { initialEntries: ['/autentificare'] });
+  const view = render(<RouterProvider router={router} />);
+  expect(await screen.findByRole('link', { name: 'Termeni și condiții' })).toHaveAttribute(
+    'href',
+    '/termeni',
+  );
+  expect(screen.getByRole('link', { name: 'Politica de confidențialitate' })).toHaveAttribute(
+    'href',
+    '/confidentialitate',
+  );
+  expect(screen.getByRole('link', { name: 'Acordul de prelucrare a datelor' })).toHaveAttribute(
+    'href',
+    '/acord-prelucrare',
   );
   view.unmount();
 });

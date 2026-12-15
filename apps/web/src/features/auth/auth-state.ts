@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {
+  LEGAL_VERSION,
   MeResponse,
   LoginResponse,
   PreloginResponse,
@@ -29,6 +30,7 @@ import { FormError, type Factor } from '../forms';
 import { t } from '../../text/ro';
 import { broadcastLock } from '../../lock/broadcast';
 import { clearToasts } from '../../ui';
+import { TERMS_UPDATE_ROUTE } from '../legal/legal-meta';
 
 type Input = {
   online: boolean;
@@ -188,10 +190,25 @@ export async function enter() {
   useSession.getState().engine?.stop();
   const engine = createSyncEngine();
   engine.start();
-  set({ route: '/biblioteca', engine });
+  // The data is loaded first, so an account that does not accept new legal documents can still
+  // export a backup and delete itself from the update screen.
+  set({ route: termsAccepted(userId) ? '/biblioteca' : TERMS_UPDATE_ROUTE, engine });
   if (navigator.onLine && !useSession.getState().me) {
     void refreshMeIfOnline();
   }
+}
+/** Offline the version is unknown: the next online unlock asks again. */
+function termsAccepted(userId: string) {
+  const { me } = useSession.getState();
+  return !me || me.userId !== userId || me.termsVersion === LEGAL_VERSION;
+}
+/** Records the acceptance of the legal documents in force, then opens the workspace. */
+export async function acceptTerms() {
+  await submit('/auth/terms', { version: LEGAL_VERSION });
+  await refreshMe();
+  if (!vault.isUnlocked()) return;
+  if (useSession.getState().engine) set({ route: '/biblioteca' });
+  else await enter();
 }
 export async function advance(replacePin = false) {
   const me = await refreshMe();

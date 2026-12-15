@@ -916,3 +916,79 @@
   font-size: 0.9rem;
   color: var(--color-ink-muted);
 }
+.settings-contact .dc-legal-links {
+  margin-top: 0.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+/* Entry screens: the legal links sit under the help line, quieter than the form's own links. */
+.entry-form > .dc-legal-links {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+.entry .dc-legal-links a {
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}
+.entry .dc-legal-links a:hover {
+  color: var(--color-primary);
+}
+/* Sign-up and new documents: what to read, then the two separate acceptance boxes. */
+.legal-consent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-border);
+}
+.legal-consent-docs {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-ink-muted);
+}
+.legal-consent .dc-legal-links {
+  column-gap: 1rem;
+  margin-bottom: 0.35rem;
+}
+.entry .legal-consent .dc-legal-links a {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.entry .legal-consent .dc-legal-links a:hover {
+  color: var(--color-primary);
+}
+.check.consent {
+  align-items: flex-start;
+  padding: 0.5rem 0;
+  line-height: 1.45;
+}
+.check.consent input {
+  flex: none;
+  margin: 0.15rem 0 0;
+}
+.legal-decline {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+.legal-decline h2 {
+  font: 600 1.05rem/1.35 var(--font-serif);
+  margin: 0 0 0.35rem;
+}
+.legal-decline p {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+.legal-decline-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+.legal-decline-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}

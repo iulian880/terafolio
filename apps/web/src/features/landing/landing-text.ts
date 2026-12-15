@@ -40,7 +40,7 @@ export const BINDERS: readonly { id: BinderId; spine: string; title: string; bod
     id: 'securitate',
     spine: 'Securitate',
     title: 'Doar tu poți citi ce scrii',
-    body: 'Totul se criptează pe dispozitivul tău înainte să plece spre server. Serverul păstrează doar date pe care nu le poate citi.',
+    body: 'Dosarele se criptează pe dispozitivul tău înainte să plece spre server, iar serverul nu le poate citi. Știe doar emailul contului și câteva date tehnice.',
   },
 ];
 
@@ -56,7 +56,7 @@ export const LANDING = {
   guarantees: [
     {
       lead: 'Criptat pe dispozitivul tău.',
-      rest: 'Serverul păstrează doar date pe care nu le poate citi.',
+      rest: 'Serverul nu poate citi dosarele.',
     },
     { lead: 'Fără nume de clienți.', rest: 'Fiecare dosar are un cod și un număr.' },
   ],
@@ -93,15 +93,15 @@ export const LANDING = {
   protection: {
     title: 'Ce scrii în cabinet rămâne al tău',
     intro:
-      'Terafolio e construit astfel încât nici serverul pe care stau datele să nu le poată citi.',
+      'Terafolio e construit astfel încât nici serverul pe care stau dosarele să nu le poată citi.',
     facts: [
       {
         title: 'Criptare pe dispozitiv',
-        body: 'Datele se criptează pe telefonul sau calculatorul tău (AES-256) înainte să ajungă la server.',
+        body: 'Dosarele, programările, plățile și documentele se criptează pe telefonul sau calculatorul tău (AES-256) înainte să ajungă la server.',
       },
       {
-        title: 'Serverul nu poate citi',
-        body: 'Serverul păstrează doar date pe care nu le poate citi.',
+        title: 'Serverul nu poate citi dosarele',
+        body: 'Le păstrează doar criptate. Știe doar emailul contului și câteva date tehnice, pe care aplicația ți le arată.',
       },
       {
         title: 'Fără nume de clienți',

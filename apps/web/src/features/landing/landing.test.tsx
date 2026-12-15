@@ -119,6 +119,31 @@ describe('LandingScreen', () => {
       expect(link).toHaveAttribute('href', 'tel:+40747102040');
   });
 
+  it('says exactly what the server keeps', () => {
+    renderLanding();
+    const text = document.body.textContent ?? '';
+    // The server also keeps the account email and a few technical details, in plain text.
+    expect(text).not.toContain('doar date pe care nu le poate citi');
+    expect(text).toContain('Știe doar emailul contului');
+  });
+
+  it('links to the terms, the privacy notice and the processing agreement', () => {
+    renderLanding();
+    const footer = within(screen.getByRole('contentinfo'));
+    expect(footer.getByRole('link', { name: 'Termeni și condiții' })).toHaveAttribute(
+      'href',
+      '/termeni',
+    );
+    expect(footer.getByRole('link', { name: 'Politica de confidențialitate' })).toHaveAttribute(
+      'href',
+      '/confidentialitate',
+    );
+    expect(footer.getByRole('link', { name: 'Acordul de prelucrare a datelor' })).toHaveAttribute(
+      'href',
+      '/acord-prelucrare',
+    );
+  });
+
   it('credits the developer', () => {
     renderLanding();
     expect(

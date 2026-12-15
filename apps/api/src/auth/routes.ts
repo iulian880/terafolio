@@ -9,6 +9,7 @@ import { handlePasswordChange } from './password-change.js';
 import { handlePrelogin } from './prelogin.js';
 import { handleRecoveryComplete, handleRecoveryRequest, handleRecoveryStart } from './recovery.js';
 import { handleRegister } from './register.js';
+import { handleAcceptTerms } from './terms.js';
 import { type AppEnv, requireSession } from './session.js';
 import { handleTotpConfirm, handleTotpSetup } from './totp.js';
 import { handleTotpLostCancel, handleTotpLostConfirm, handleTotpLostRequest } from './totp-lost.js';
@@ -53,6 +54,7 @@ export function createAuthRoutes(deps: AppDeps): Hono<AppEnv> {
     handleDeviceResetComplete(deps),
   );
   router.get('/me', requireSession(deps, 'any'), handleMe(deps));
+  router.post('/terms', requireSession(deps, 'any'), handleAcceptTerms(deps));
   registerSessionRoutes(router, deps);
   router.post('/logout', requireSession(deps, 'any'), handleLogout(deps));
 

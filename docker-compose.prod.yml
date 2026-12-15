@@ -12,6 +12,13 @@ x-hardening: &hardening
   read_only: true
   cap_drop: [ALL]
   security_opt: ['no-new-privileges:true']
+  # Jurnalele se rotesc: cel mult 3 fișiere × 10 MB pentru fiecare container, cum spune
+  # politica de confidențialitate (/confidentialitate, „Jurnale tehnice”).
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '3'
 
 services:
   postgres:

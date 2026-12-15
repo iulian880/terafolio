@@ -5,6 +5,7 @@ import { t } from '../../text/ro';
 import { BINDERS, LANDING, type BinderId } from './landing-text';
 import { BinderArt, Shelf, binderTabId } from './Shelf';
 import { ContactLinks } from '../contact/ContactLinks';
+import { LegalLinks } from '../legal/LegalLinks';
 import './landing.css';
 
 function Brand() {
@@ -147,6 +148,7 @@ export function LandingScreen() {
       <footer className="lp-foot">
         <Brand />
         <ContactLinks />
+        <LegalLinks />
         <span>{LANDING.footer}</span>
       </footer>
     </div>

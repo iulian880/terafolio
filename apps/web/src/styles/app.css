@@ -1171,3 +1171,30 @@ html:has(.dc-modal-overlay) {
 .dc-contact a:hover {
   color: var(--color-primary);
 }
+
+/* Legal documents: a quieter row of links, still with full-size touch targets. */
+.dc-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dc-legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 400;
+  color: var(--color-ink-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brass);
+  text-underline-offset: 0.28em;
+  overflow-wrap: anywhere;
+}
+
+.dc-legal-links a:hover {
+  color: var(--color-primary);
+}

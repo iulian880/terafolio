@@ -25,13 +25,15 @@ export const t = {
       'Valoarea contoarelor de protocoale și de dosare, adică numărul lor.',
       'Codul de recuperare, doar în tranzit, cât durează trimiterea emailului; nu este stocat.',
       'IP-ul trunchiat și browserul la autentificări și la evenimentele de securitate, păstrate 90 de zile.',
+      'Versiunea documentelor legale pe care le-ai acceptat și momentul acceptării.',
+      'Jurnalele tehnice ale serverului web: IP-ul trunchiat, browserul, adresa cererii fără parametri și rezultatul ei, cu rotație automată (cel mult 30 MB pentru fiecare componentă).',
       'După ștergerea contului: doar amprentele sesiunilor șterse, fără email sau alt identificator, timp de 90 de zile, ca celelalte dispozitive să afle că trebuie să-și golească datele.',
     ],
     neverTitle: 'Ce nu vede niciodată',
     never:
       'Codurile și datele clienților, protocoalele, programările, plățile, scalele, documentele, logoul, numele tău și parolele (inclusiv parola de backup).',
     operatorBackups:
-      'Backup-urile bazei de date făcute de operator sunt criptate și expiră în 30 de zile; după ștergerea contului, datele tale dispar din ele în cel mult 30 de zile.',
+      'Operatorul face copii de siguranță ale bazei de date, păstrate 30 de zile. În ele, conținutul clinic rămâne criptat, iar emailul și datele tehnice de mai sus apar așa cum sunt pe server. După ștergerea contului, datele tale dispar din copii în cel mult 30 de zile.',
   },
   backup: {
     exportTitle: 'Exportă backup',
@@ -282,6 +284,33 @@ export const t = {
     hint: 'Pentru întrebări sau probleme, scrie-⁠mi sau sună-⁠mă.',
     write: 'Ai o întrebare sau o idee? Scrie-⁠mi sau sună-⁠mă:',
   },
+  legal: {
+    heading: 'Documente legale',
+    terms: 'Termeni și condiții',
+    privacy: 'Politica de confidențialitate',
+    dpa: 'Acordul de prelucrare a datelor',
+    termsLink: 'Termenii și condițiile',
+    version: (date: string) => 'Versiunea din ' + date,
+    back: 'Înapoi',
+    contents: 'Cuprins',
+    others: 'Celelalte documente',
+    questions: 'Întrebări despre aceste documente? Scrie-⁠mi sau sună-⁠mă:',
+    consentTerms: 'Am citit și accept Termenii și condițiile și Acordul de prelucrare a datelor.',
+    consentExpress: (section: number) =>
+      `Accept în mod expres clauzele din secțiunea ${section} a Termenilor: limitarea răspunderii, suspendarea și închiderea contului, modificarea termenilor, transferul contractului, legea aplicabilă și instanța competentă.`,
+    consentDocs: 'Citește documentele (se deschid într-o filă nouă):',
+    update: {
+      title: 'Am actualizat documentele legale',
+      hint: (date: string) =>
+        `Versiunea din ${date} a termenilor, a acordului de prelucrare a datelor și a politicii de confidențialitate se aplică de acum contului tău. Citește documentele și acceptă-le ca să continui.`,
+      submit: 'Accept și continui',
+      declineTitle: 'Nu ești de acord?',
+      decline:
+        'Poți să exporți un backup cu toate datele și apoi să ștergi contul. Celelalte funcții rămân închise până accepți.',
+      backup: 'Exportă un backup',
+      deleteAccount: 'Șterge contul',
+    },
+  },
   crash: {
     title: 'Pagina nu s-a putut afișa',
     hint: 'A apărut o eroare sau conexiunea s-a întrerupt. Reîncarcă pagina pentru a continua.',
@@ -310,6 +339,8 @@ export const t = {
     cannot_revoke_current: 'Sesiunea acestui dispozitiv se încheie din „Ieși din cont”.',
     invalid_confirmation: 'Tastează exact cuvântul ȘTERG pentru confirmare.',
     account_deleted: 'Contul a fost șters.',
+    terms_outdated:
+      'Documentele legale s-au actualizat între timp. Reîncarcă pagina și citește versiunea nouă.',
     internal: 'A apărut o eroare internă. Încearcă din nou.',
     network: 'Conexiunea la server nu este disponibilă.',
     unknown: 'A apărut o eroare neașteptată.',
@@ -952,6 +983,8 @@ export const t = {
       notes: 'Observații clinice',
       notesPlaceholder: 'Context clinic sau observații relevante…',
       save: 'Salvează evaluarea',
+      notDiagnosis:
+        'Scorul și pragul de severitate urmează regulile publicate ale scalei și sunt orientative, nu un diagnostic. Interpretarea clinică îți aparține.',
     },
     chart: {
       title: 'Evoluția scorurilor',

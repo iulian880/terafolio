@@ -3,6 +3,7 @@ import { ApiError, NetworkError } from '../api/client';
 import { t } from '../text/ro';
 import { Button, Banner, PasswordField, TextField, CodeInput, Icon } from '../ui';
 import { ContactLinks } from './contact/ContactLinks';
+import { LegalLinks } from './legal/LegalLinks';
 export class FormError extends Error {}
 export function explain(err: unknown) {
   if (err instanceof FormError) return err.message;
@@ -35,11 +36,14 @@ export function Entry({
   title,
   hint,
   step,
+  legal = true,
   children,
 }: {
   title: string;
   hint?: string;
   step?: number;
+  /** Links to the legal documents; off where the consent boxes already link to them. */
+  legal?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -77,6 +81,7 @@ export function Entry({
           <p className="entry-help">
             {t.contact.help} <ContactLinks />
           </p>
+          {legal && <LegalLinks newTab />}
         </section>
       </div>
     </main>

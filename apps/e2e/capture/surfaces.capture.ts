@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page, TestInfo } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
 import {
+  acceptLegal,
   button,
   createClient,
   onboard,
@@ -101,6 +102,7 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
   await shot('register-errors');
   await field(page, 'Parolă nouă').fill(password);
   await field(page, 'Confirmă parola').fill(password);
+  await acceptLegal(page);
   await submit(page);
   await expect(page).toHaveURL(/verificare$/);
   await shot('verify-email');
@@ -530,6 +532,60 @@ test('capture every Phase 5 surface', async ({ page }, info) => {
       expect.soft(state.overflow, String(state.state)).toBe(false);
       if (info.project.use.isMobile)
         expect.soft(state.smallTargets, String(state.state)).toEqual([]);
+    }
+  }
+});
+
+test('capture the legal documents', async ({ page }, info) => {
+  const { shot, audit, dir } = reviewer(page, info, 'legal-');
+  const full = (name: string) =>
+    page.screenshot({ path: dir + 'full-' + name + '.png', fullPage: true });
+  for (const [path, title] of [
+    ['/termeni', 'Termeni și condiții'],
+    ['/confidentialitate', 'Politica de confidențialitate'],
+    ['/acord-prelucrare', 'Acordul de prelucrare a datelor'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await shot(path.slice(1));
+    await full(path.slice(1));
+  }
+  if (info.project.use.isMobile) {
+    await page.getByText('Cuprins', { exact: true }).click();
+    await expect(page.getByRole('navigation', { name: 'Cuprins' })).toBeVisible();
+    await shot('acord-prelucrare-cuprins');
+  }
+  await page.goto('/inregistrare');
+  await shot('register-consent');
+  await full('register-consent');
+
+  // An account that accepted an older version meets the new-documents screen when it unlocks.
+  await onboard(page);
+  await page.route('**/api/auth/me', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), termsVersion: null } });
+  });
+  await page.reload();
+  await field(page, 'PIN de deblocare').fill('124678');
+  await submit(page);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Am actualizat documentele legale' }),
+  ).toBeVisible();
+  await shot('terms-update');
+  await full('terms-update');
+  await page.unroute('**/api/auth/me');
+  await acceptLegal(page);
+  await button(page, 'Accept și continui').click();
+  await expect(page).toHaveURL(/biblioteca$/);
+
+  if (process.env.DC_AUDIT) {
+    writeFileSync(
+      dir + '../audit-legal-' + info.project.name + '.json',
+      JSON.stringify(audit, null, 1),
+    );
+    for (const state of audit) {
+      expect.soft(state.violations, String(state.state)).toEqual([]);
+      expect.soft(state.overflow, String(state.state)).toBe(false);
     }
   }
 });

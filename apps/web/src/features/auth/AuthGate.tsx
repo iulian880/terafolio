@@ -9,6 +9,7 @@ import { onRemoteLock } from '../../lock/broadcast';
 import { IDLE_EVENT, startIdleLock } from '../../lock/idle';
 import { Spinner, toast } from '../../ui';
 import { t } from '../../text/ro';
+import { isLegalPath, TERMS_UPDATE_ROUTE } from '../legal/legal-meta';
 
 const publicPaths = [
   '/bun-venit',
@@ -26,6 +27,8 @@ const workspacePrefixes = [
   '/financiar',
   '/setari',
 ];
+/** An account that does not accept new legal documents can still take its data and leave. */
+const termsUpdateExits = ['/setari/backup', '/setari/cont'];
 
 function isWorkspacePath(pathname: string): boolean {
   return workspacePrefixes.some(
@@ -111,7 +114,10 @@ export function AuthGate() {
     );
   const isWorkspaceRoute = route === '/biblioteca' || route === '/setari/profil';
   const needsVault =
-    isWorkspaceRoute || route === '/inregistrare/kit-recuperare' || route === '/inregistrare/pin';
+    isWorkspaceRoute ||
+    route === '/inregistrare/kit-recuperare' ||
+    route === '/inregistrare/pin' ||
+    route === TERMS_UPDATE_ROUTE;
   const targetRoute = needsVault && !vault.isUnlocked() ? '/deblocare?mod=parola' : route;
   const ready =
     (targetRoute === '/biblioteca' || targetRoute === '/setari/profil') && vault.isUnlocked();
@@ -120,15 +126,19 @@ export function AuthGate() {
   // Arriving from the landing's "Am deja cont" link carries its own key, also across a reload.
   const freshLoginLoad =
     targetRoute === '/bun-venit' && pathname === '/autentificare' && key === 'default';
-  const allowed = freshLoginLoad
-    ? false
-    : ready
-      ? isWorkspacePath(pathname)
-      : pathname + search === targetRoute ||
-        ((targetRoute === '/autentificare' ||
-          targetRoute === '/bun-venit' ||
-          targetRoute.startsWith('/deblocare')) &&
-          publicPaths.includes(pathname));
+  // The legal documents stay readable in every state, signed in or not.
+  const allowed =
+    isLegalPath(pathname) ||
+    (targetRoute === TERMS_UPDATE_ROUTE && termsUpdateExits.includes(pathname)) ||
+    (freshLoginLoad
+      ? false
+      : ready
+        ? isWorkspacePath(pathname)
+        : pathname + search === targetRoute ||
+          ((targetRoute === '/autentificare' ||
+            targetRoute === '/bun-venit' ||
+            targetRoute.startsWith('/deblocare')) &&
+            publicPaths.includes(pathname)));
   if (!allowed) return <Navigate to={targetRoute} replace />;
   return <Outlet key={epoch} />;
 }

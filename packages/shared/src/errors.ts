@@ -22,6 +22,7 @@ export const ERROR_CODES = [
   'cannot_revoke_current',
   'invalid_confirmation',
   'account_deleted',
+  'terms_outdated',
   'internal',
 ] as const;
 
