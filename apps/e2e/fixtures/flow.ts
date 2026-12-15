@@ -66,6 +66,13 @@ export async function logout(page: Page) {
   await button(page, 'Deconectează-te').click();
   await expect(page).toHaveURL(/autentificare$/);
 }
+/** A device that never had an account: the sign-in address shows the presentation first. */
+export async function signInOnNewDevice(page: Page) {
+  await page.goto('/autentificare');
+  await expect(page).toHaveURL(/bun-venit$/);
+  await page.getByRole('link', { name: 'Am deja cont' }).first().click();
+  await expect(page).toHaveURL(/autentificare$/);
+}
 export async function login(page: Page, email: string, password: string) {
   await field(page, 'Adresă de email').fill(email);
   await field(page, 'Parolă').fill(password);

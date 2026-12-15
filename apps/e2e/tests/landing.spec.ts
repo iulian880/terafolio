@@ -50,3 +50,16 @@ test('on a phone the leaning spine stays whole inside its row', async ({ page })
   expect(fit.vertical).toBeLessThanOrEqual(0);
   expect(fit.leftmost).toBeGreaterThanOrEqual(0);
 });
+
+test('a device without an account that opens the sign-in address sees the presentation first', async ({
+  page,
+}) => {
+  await page.goto('/autentificare');
+  await expect(page).toHaveURL(/bun-venit$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(HEADLINE);
+  await page.getByRole('link', { name: 'Am deja cont' }).first().click();
+  await expect(page).toHaveURL(/autentificare$/);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Autentificare' })).toBeVisible();
+  await expect(page).toHaveURL(/autentificare$/);
+});
