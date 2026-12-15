@@ -532,3 +532,40 @@ test('capture every Phase 5 surface', async ({ page }, info) => {
     }
   }
 });
+
+test('capture the landing surface', async ({ page }, info) => {
+  const { shot, audit, dir } = reviewer(page, info, 'landing-');
+  await page.goto('/');
+  await expect(page).toHaveURL(/bun-venit$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await shot('landing');
+  await page.getByRole('tab', { name: 'Plăți' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Plăți' })).toBeVisible();
+  await shot('landing-plati');
+  await page.getByRole('link', { name: 'Vezi cum îți protejează datele' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Ce scrii în cabinet rămâne al tău' }),
+  ).toBeInViewport();
+  await shot('landing-protectie');
+  if (!info.project.use.isMobile) {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/bun-venit');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await shot('landing-320');
+    if (size) await page.setViewportSize(size);
+  }
+
+  if (process.env.DC_AUDIT) {
+    writeFileSync(
+      dir + '../audit-landing-' + info.project.name + '.json',
+      JSON.stringify(audit, null, 1),
+    );
+    for (const state of audit) {
+      expect.soft(state.violations, String(state.state)).toEqual([]);
+      expect.soft(state.overflow, String(state.state)).toBe(false);
+      if (info.project.use.isMobile || state.state === 'landing-320')
+        expect.soft(state.smallTargets, String(state.state)).toEqual([]);
+    }
+  }
+});

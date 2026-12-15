@@ -66,32 +66,28 @@ export const LANDING = {
   shelfLabel: 'Dosarele aplicației',
   features: {
     title: 'Mai puțin timp pe hârtii, mai mult pentru clienți',
-    intro: 'Tot ce ține de cabinet, într-o singură aplicație, pe toate dispozitivele tale.',
-    items: [
+    intro:
+      'Tot ce ține de cabinet, pe telefon și pe calculator, sincronizat. După prima autentificare merge și fără internet.',
+    contentsLabel: 'Cuprinsul dosarelor',
+    contents: [
       {
-        title: 'Protocolul ACCPI',
+        id: 'protocol',
         body: 'Cele cinci casete ale protocolului, completate în câteva minute și exportate ca PDF A4.',
       },
       {
-        title: 'Programări',
+        id: 'programari',
         body: 'Calendar cu ședințe care se repetă și export în calendarul telefonului.',
       },
       {
-        title: 'Plăți',
+        id: 'plati',
         body: 'Plata marcată pe ședință, sumarul lunii și fișier CSV pentru contabil.',
       },
       {
-        title: 'Scale clinice',
+        id: 'scale',
         body: 'PHQ-9, GAD-7 și stres de la 1 la 10, cu scorul calculat și evoluția în timp.',
       },
-      {
-        title: 'Supervizare',
-        body: 'Rezumatul cazului, pregătit și exportat ca PDF.',
-      },
-      {
-        title: 'Oriunde, chiar și offline',
-        body: 'Pe telefon și pe calculator, sincronizat. După prima autentificare merge și fără internet.',
-      },
+      { id: 'supervizare', body: 'Rezumatul cazului, pregătit și exportat ca PDF.' },
+      { id: 'securitate', body: 'Criptare pe dispozitiv: serverul nu poate citi ce scrii.' },
     ],
   },
   protection: {
@@ -105,7 +101,7 @@ export const LANDING = {
       },
       {
         title: 'Serverul nu poate citi',
-        body: 'Serverul păstrează doar date criptate. Cheia rămâne la tine.',
+        body: 'Serverul primește doar date criptate și nu le poate citi.',
       },
       {
         title: 'Fără nume de clienți',

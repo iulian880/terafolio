@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { Icon } from '../../ui';
 import { t } from '../../text/ro';
-import { BINDERS, LANDING } from './landing-text';
-import { Shelf } from './Shelf';
+import { BINDERS, LANDING, type BinderId } from './landing-text';
+import { BinderArt, Shelf, binderTabId } from './Shelf';
 import './landing.css';
 
 function Brand() {
@@ -15,6 +17,14 @@ function Brand() {
 
 /** First screen for a device that never had an account (design: „Raftul cu dosare”). */
 export function LandingScreen() {
+  const [selected, setSelected] = useState<BinderId>('protocol');
+  const spine = (id: BinderId) => BINDERS.find((b) => b.id === id)?.spine ?? '';
+  function openFromContents(id: BinderId) {
+    setSelected(id);
+    // Focus moves to the binder's spine, which also brings the shelf into view.
+    requestAnimationFrame(() => document.getElementById(binderTabId(id))?.focus());
+  }
+
   return (
     <div className="lp">
       <header className="lp-top">
@@ -55,7 +65,12 @@ export function LandingScreen() {
           </div>
           <div className="lp-cloth">
             <h2>{LANDING.shelfTitle}</h2>
-            <Shelf binders={BINDERS} label={LANDING.shelfLabel} />
+            <Shelf
+              binders={BINDERS}
+              label={LANDING.shelfLabel}
+              selected={selected}
+              onSelect={setSelected}
+            />
             <p className="lp-cloth-hint">{LANDING.shelfHint}</p>
           </div>
         </section>
@@ -65,20 +80,32 @@ export function LandingScreen() {
             <h2 id="lp-features">{LANDING.features.title}</h2>
             <p>{LANDING.features.intro}</p>
           </div>
-          <dl className="lp-index">
-            {LANDING.features.items.map((item) => (
-              <div key={item.title}>
-                <dt>{item.title}</dt>
-                <dd>{item.body}</dd>
-              </div>
+          <ol className="lp-sheet lp-contents" aria-label={LANDING.features.contentsLabel}>
+            {LANDING.features.contents.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={`lp-c-${item.id}`}
+                  onClick={() => openFromContents(item.id)}
+                >
+                  <strong>{spine(item.id)}</strong>
+                  <span>{item.body}</span>
+                  <Icon name="chevronRight" />
+                </button>
+              </li>
             ))}
-          </dl>
+          </ol>
         </section>
 
         <section id="protectie" className="lp-band lp-protect" aria-labelledby="lp-protect">
-          <div className="lp-band-head">
-            <h2 id="lp-protect">{LANDING.protection.title}</h2>
-            <p>{LANDING.protection.intro}</p>
+          <div className="lp-protect-lead">
+            <div className="lp-band-head">
+              <h2 id="lp-protect">{LANDING.protection.title}</h2>
+              <p>{LANDING.protection.intro}</p>
+            </div>
+            <div className="lp-sheet lp-cipher-sheet" aria-hidden="true">
+              <BinderArt id="securitate" />
+            </div>
           </div>
           <dl className="lp-ledger">
             {LANDING.protection.facts.map((fact) => (
@@ -91,11 +118,11 @@ export function LandingScreen() {
         </section>
 
         <section className="lp-band lp-free" aria-labelledby="lp-free">
-          <div>
+          <div className="lp-sheet lp-note">
             <h2 id="lp-free">{LANDING.free.title}</h2>
             <p>{LANDING.free.body}</p>
+            <p className="lp-sign">{LANDING.author}</p>
           </div>
-          <p className="lp-author">{LANDING.author}</p>
         </section>
 
         <section className="lp-band lp-closing" aria-labelledby="lp-closing">

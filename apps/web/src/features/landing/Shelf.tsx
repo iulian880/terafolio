@@ -1,10 +1,10 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 import type { BinderId, BINDERS } from './landing-text';
 
 type Binder = (typeof BINDERS)[number];
 
 /** Symbolic, CSS-drawn page of each binder: never a screenshot of the app. */
-function BinderArt({ id }: { id: BinderId }) {
+export function BinderArt({ id }: { id: BinderId }) {
   switch (id) {
     case 'protocol':
       return (
@@ -119,22 +119,32 @@ function BinderArt({ id }: { id: BinderId }) {
   }
 }
 
+export const binderTabId = (id: BinderId) => `lp-tab-${id}`;
+const PANEL_ID = 'lp-binder-page';
+
 /**
  * The landing page's signature: binders on a brass shelf. Each spine is a tab (roving tabindex,
- * arrows/Home/End); pulling one lifts it off the shelf and shows its page above.
+ * arrows/Home/End); the chosen binder leans out of the row and its page rises above the shelf.
+ * Controlled, so the table of contents further down can open a binder too.
  */
-export function Shelf({ binders, label }: { binders: readonly Binder[]; label: string }) {
-  const [selected, setSelected] = useState<BinderId>(binders[0]?.id ?? 'protocol');
+export function Shelf({
+  binders,
+  label,
+  selected,
+  onSelect,
+}: {
+  binders: readonly Binder[];
+  label: string;
+  selected: BinderId;
+  onSelect: (id: BinderId) => void;
+}) {
   const tabs = useRef(new Map<BinderId, HTMLButtonElement>());
-  const base = useId();
-  const tabId = (id: BinderId) => `${base}-tab-${id}`;
-  const panelId = `${base}-panel`;
   const current = binders.find((b) => b.id === selected) ?? binders[0];
 
   function select(index: number) {
     const next = binders[(index + binders.length) % binders.length];
     if (!next) return;
-    setSelected(next.id);
+    onSelect(next.id);
     tabs.current.get(next.id)?.focus();
   }
 
@@ -159,10 +169,11 @@ export function Shelf({ binders, label }: { binders: readonly Binder[]; label: s
       <div
         key={current.id}
         role="tabpanel"
-        id={panelId}
-        aria-labelledby={tabId(current.id)}
-        className="lp-page"
+        id={PANEL_ID}
+        aria-labelledby={binderTabId(current.id)}
+        className={`lp-page lp-c-${current.id}`}
       >
+        <p className="lp-page-label">{current.spine}</p>
         <div aria-hidden="true">
           <BinderArt id={current.id} />
         </div>
@@ -182,12 +193,12 @@ export function Shelf({ binders, label }: { binders: readonly Binder[]; label: s
                 }}
                 type="button"
                 role="tab"
-                id={tabId(binder.id)}
+                id={binderTabId(binder.id)}
                 aria-selected={active}
-                aria-controls={panelId}
+                aria-controls={PANEL_ID}
                 tabIndex={active ? 0 : -1}
-                className={`lp-spine lp-spine-${binder.id}`}
-                onClick={() => setSelected(binder.id)}
+                className={`lp-spine lp-c-${binder.id}`}
+                onClick={() => onSelect(binder.id)}
                 onKeyDown={(event) => onKeyDown(event, index)}
               >
                 <span>{binder.spine}</span>

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-15T00:00:00Z",
-  "title": "Design System: Dosare clienți",
+  "title": "Design System: Terafolio",
   "extensions": {
     "colorMeta": {
       "forest-bookcloth": {
@@ -278,6 +278,102 @@
         "canonical": "#8c1d40",
         "dark": "#8c1d40",
         "tonalRamp": null
+      },
+      "lp-paper": {
+        "role": "neutral",
+        "displayName": "Landing Paper",
+        "canonical": "#fdfcf8",
+        "dark": "#ebe6da",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "lp-paper-dark": {
+        "role": "neutral",
+        "displayName": "Landing Paper (dark theme)",
+        "canonical": "#ebe6da",
+        "dark": "#ebe6da",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "lp-paper-ink": {
+        "role": "neutral",
+        "displayName": "Landing Paper Ink",
+        "canonical": "#1a1d1b",
+        "dark": "#1a1d1b",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "lp-paper-muted": {
+        "role": "neutral",
+        "displayName": "Landing Paper Muted",
+        "canonical": "#4f4d47",
+        "dark": "#4f4d47",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "lp-label": {
+        "role": "neutral",
+        "displayName": "Spine Label",
+        "canonical": "#f3ecdc",
+        "dark": "#e6dcc6",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
+      },
+      "lp-cloth-title": {
+        "role": "neutral",
+        "displayName": "Cloth Panel Title",
+        "canonical": "#e9dcc2",
+        "dark": "#e9dcc2",
+        "tonalRamp": [
+          "#1c1b18",
+          "#25231f",
+          "#3a362f",
+          "#5d5b54",
+          "#887d6a",
+          "#c8beaa",
+          "#ddd6c7",
+          "#f7f6f2"
+        ]
       }
     },
     "darkTheme": {
@@ -604,11 +700,27 @@
       "description": "Account deletion: danger Banner first, underlined brass links to Backup and Ce vede serverul, password plus typed ȘTERG confirmation; the danger submit stays disabled until both are valid.",
       "html": "<form class=\"ds-del\"><div class=\"ds-del-warn\"><strong>Ștergerea este definitivă</strong></div><a href=\"#\">Mergi la Backup</a><span class=\"ds-del-btn\">Șterge definitiv contul</span></form>",
       "css": ".ds-del{display:grid;gap:.75rem;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-del-warn{padding:.75rem 1rem;border:1px solid #c0392b;border-radius:12px;background:#fdecea;color:#7a1f16}.ds-del a{font-weight:600;color:inherit;text-decoration:underline;text-decoration-color:#a8823a;text-underline-offset:.28em;min-height:44px;display:inline-flex;align-items:center}.ds-del-btn{justify-self:start;background:#c0392b;color:#fff;border-radius:10px;padding:.7rem 1.1rem;font-weight:600}"
+    },
+    {
+      "name": "Landing Shelf",
+      "kind": "custom",
+      "refersTo": "landing-page",
+      "description": "Bookcloth panel with weave holding a tablist of binder spines on a brass ledge; the selected spine leans rotate(-6deg) from bottom centre and its pulled paper page sits above, top edge in the cloth colour plus a brass hairline.",
+      "html": "<div class=\"ds-lp-cloth\"><div class=\"ds-lp-page\"><p class=\"ds-lp-label\">Protocol ACCPI</p><strong>Fiecare ședință, pe formularul tău</strong></div><div class=\"ds-lp-spines\" role=\"tablist\"><button class=\"ds-lp-spine\" role=\"tab\" aria-selected=\"true\"><span>Protocol</span></button><button class=\"ds-lp-spine ds-lp-tan\" role=\"tab\" aria-selected=\"false\"><span>Programări</span></button><button class=\"ds-lp-spine ds-lp-cream\" role=\"tab\" aria-selected=\"false\"><span>Plăți</span></button></div><div class=\"ds-lp-ledge\"></div></div>",
+      "css": ".ds-lp-cloth{display:grid;justify-items:center;gap:1.25rem;padding:2rem 1.5rem;background-color:#1b342d;background-image:repeating-linear-gradient(0deg,rgb(255 255 255/.028) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgb(0 0 0/.07) 0 1px,transparent 1px 4px);border-top:3px solid #9a6b2f;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-lp-page{width:min(100%,18rem);padding:1rem 1.4rem 1.4rem;background:linear-gradient(#9a6b2f,#9a6b2f) top/100% 1px no-repeat,#fdfcf8;border-top:6px solid #8fa58b;box-shadow:0 18px 40px rgb(0 0 0/.34);color:#1a1d1b;font-family:Literata,Georgia,serif}.ds-lp-label{margin:0 0 .75rem;font-size:.85rem;font-weight:600;color:#1b342d}.ds-lp-spines{display:flex;align-items:flex-end;gap:.45rem}.ds-lp-spine{--cloth:#8fa58b;display:flex;justify-content:center;width:3.5rem;height:10rem;padding:2rem 0 .9rem;border:0;border-radius:4px 4px 2px 2px;background:linear-gradient(90deg,var(--cloth) 0 78%,color-mix(in oklab,var(--cloth),#000 16%) 78% 100%);cursor:pointer;transform-origin:bottom center;transition:transform 280ms cubic-bezier(.16,1,.3,1),filter 140ms ease}.ds-lp-tan{--cloth:#c4a57a;height:9rem}.ds-lp-cream{--cloth:#e2d8c2;height:11rem}.ds-lp-spine span{writing-mode:vertical-rl;transform:rotate(180deg);padding:.6rem .3rem;border:1px solid #9a6b2f;border-radius:3px;background:#f3ecdc;font:600 .9rem Literata,Georgia,serif;color:#1b342d}.ds-lp-spine:hover{filter:brightness(1.08)}.ds-lp-spine[aria-selected=\"true\"]{transform:rotate(-6deg)}.ds-lp-spine:focus-visible{outline:3px solid #d4a15e;outline-offset:3px}.ds-lp-ledge{width:13rem;height:1rem;border-radius:3px;background:linear-gradient(#c99a5b,#7d5423);box-shadow:0 8px 14px rgb(0 0 0/.3)}"
+    },
+    {
+      "name": "Landing Contents List",
+      "kind": "nav",
+      "refersTo": "landing-contents-entry",
+      "description": "Paper sheet (3px brass top edge, shadow md) holding hairline-separated buttons that select a binder tab: cloth chip, Literata name, muted body, chevron; at least 44px.",
+      "html": "<ol class=\"ds-lp-sheet\"><li><button class=\"ds-lp-entry\"><strong>Protocol ACCPI</strong><span>Fiecare ședință, pe formularul tău.</span><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 6l6 6-6 6\"/></svg></button></li><li><button class=\"ds-lp-entry ds-lp-tan\"><strong>Programări</strong><span>Ședințe recurente, fără nume.</span><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 6l6 6-6 6\"/></svg></button></li></ol>",
+      "css": ".ds-lp-sheet{margin:0;padding:.75rem 1.5rem;list-style:none;background:linear-gradient(#9a6b2f,#9a6b2f) top/100% 3px no-repeat,#fdfcf8;box-shadow:0 6px 20px rgb(26 29 27/.12);color:#1a1d1b;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-lp-sheet li+li{border-top:1px solid #e7e1d4}.ds-lp-entry{--cloth:#8fa58b;display:grid;grid-template-columns:.7rem minmax(0,1fr) auto;grid-template-areas:\"chip name arrow\" \"chip body arrow\";align-items:center;gap:.2rem 1rem;width:100%;min-height:2.75rem;padding:1rem .25rem;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.ds-lp-tan{--cloth:#c4a57a}.ds-lp-entry:before{content:\"\";grid-area:chip;align-self:stretch;border-radius:2px;background:var(--cloth)}.ds-lp-entry strong{grid-area:name;font:600 1.05rem Literata,Georgia,serif;color:#1b342d}.ds-lp-entry span{grid-area:body;color:#4f4d47}.ds-lp-entry svg{grid-area:arrow;color:#7d5423;transition:transform 160ms ease}.ds-lp-entry:hover svg{transform:translateX(.2rem)}.ds-lp-entry:focus-visible{outline:3px solid #9a6b2f;outline-offset:2px;border-radius:4px}"
     }
   ],
   "narrative": {
     "northStar": "Atelier Pânză de Carte & Alamă",
-    "overview": "Confidential psychotherapy records are treated as bound linen dossiers on a quiet studio shelf. The chrome is deep forest-green bookcloth: the desktop navigation rail, the mobile header and the cover half of the entry screens. The work happens on paper: white sheets in light mode, warm anthracite sheets in dark mode, set on an alabaster or charcoal canvas. A single burnished brass line is the trim that binds the two. It edges the rail and the mobile header, crowns the lock card, marks the selected row and underlines every text link. Pine green is reserved for the one action that moves the therapist forward.\n\nThe system refuses sterile clinical-blue SaaS dashboards and pastel wellness templates. It is an Operate-mode tool used between 50-minute sessions, so it stays calm: flat paper with hairline linen borders, serif headings that read like dossier labels, and mono tabular figures wherever a number has to be read exactly (codes, PINs, fees). Security is shown as quiet, factual state (the save badge, the security status list, the ledger of actions), never as alarm.\n\nPhase 2 adds the library, client dossier, ACCPI session protocol and command palette to the account, lock, recovery and settings screens. Phase 3 adds the recurring calendar (Agendă, Săptămână, Lună), appointment sheet, anonymized .ics export, dossier Programări tab, protocol payment bar and monthly financial summary with accounting .csv export.",
+    "overview": "Confidential psychotherapy records are treated as bound linen dossiers on a quiet studio shelf. The chrome is deep forest-green bookcloth: the desktop navigation rail, the mobile header and the cover half of the entry screens. The work happens on paper: white sheets in light mode, warm anthracite sheets in dark mode, set on an alabaster or charcoal canvas. A single burnished brass line is the trim that binds the two. It edges the rail and the mobile header, crowns the lock card, marks the selected row and underlines every text link. Pine green is reserved for the one action that moves the therapist forward.\n\nThe system refuses sterile clinical-blue SaaS dashboards and pastel wellness templates. It is an Operate-mode tool used between 50-minute sessions, so it stays calm: flat paper with hairline linen borders, serif headings that read like dossier labels, and mono tabular figures wherever a number has to be read exactly (codes, PINs, fees). Security is shown as quiet, factual state (the save badge, the security status list, the ledger of actions), never as alarm.\n\nPhase 2 adds the library, client dossier, ACCPI session protocol and command palette to the account, lock, recovery and settings screens. Phase 3 adds the recurring calendar (Agendă, Săptămână, Lună), appointment sheet, anonymized `.ics` export, dossier `Programări` tab, protocol payment bar and monthly financial summary with accounting `.csv` export.\n\nThe product is named Terafolio (formerly „Dosare clienți”). Internal ids keep the old name on purpose: the IndexedDB database `dosare-clienti` and the `dc-` class and storage prefixes. The presentation page at `/bun-venit` („Raftul cu dosare”) takes the same atelier outward: a bookcloth panel holds a shelf of binder spines, choosing one pulls its paper page out, and the protection band sets what the therapist sees beside what the server sees.",
     "keyCharacteristics": [
       "Forest bookcloth chrome, paper work surfaces, one brass trim line.",
       "Pine green for primary actions only. Brass for selection, focus, links and trim.",
@@ -645,8 +757,13 @@
       },
       {
         "name": "The Brass Trim Rule",
-        "body": "Brass edge lines belong to the binding: the rail, the mobile header and the lock card. Status, severity and selection are never signalled with a colored side stripe. Banners and toasts use a full border plus a soft tint and a leading icon. Selected rows use a brass-soft fill with an inset 1px brass ring.",
+        "body": "Brass edge lines belong to the binding: the rail, the mobile header, the lock card and, on the landing, the bookcloth panel's 3px edge and the top edges of paper sheets. Status, severity and selection are never signalled with a colored side stripe. Banners and toasts use a full border plus a soft tint and a leading icon. Selected rows use a brass-soft fill with an inset 1px brass ring.",
         "section": "shapes"
+      },
+      {
+        "name": "The Verified Claims Rule",
+        "body": "Security claims on the landing are limited to what the product does today: AES-256 encryption on the device, a server that cannot read the data, no client names (code and number only), mandatory 2FA, offline unlock with a PIN, and an encrypted backup with a password of the therapist's choice. No certifications, no compliance badges and no post-beta pricing.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -658,18 +775,22 @@
       "**Do** write all UI copy in Romanian with comma-below ș ț Ș Ț (never cedilla ş ţ), with dates as dd.mm.yyyy.",
       "**Do** set codes, PINs and amounts in Source Code Pro with tabular figures.",
       "**Do** group related actions and settings as hairline-separated rows in one bordered 10px container.",
-      "**Do** underline text links in brass at a 0.28em offset, and style mode-switch ghost buttons the same way."
+      "**Do** underline text links in brass at a 0.28em offset, and style mode-switch ghost buttons the same way.",
+      "**Do** keep landing styles under `.lp` with the `lp-` prefix, and give a new binder a `.lp-c-<id>` class (`--h`, `--cloth`) rather than inline values.",
+      "**Do** keep one pine action per viewport on the landing: the primary CTA (hero, repeated once in the closing band). Every other action there is a brass-underlined link."
     ],
     "donts": [
       "**Don't** call `alert`, `confirm` or `prompt`.",
       "**Don't** use pure black (#000) as a dark-mode surface or text color.",
       "**Don't** use clinical SaaS blue or pastel wellness tints as chrome. Blue (#3b82f6) exists only as the \"În pauză\" status.",
-      "**Don't** signal status or selection with a colored side stripe. Brass edges are reserved for the rail, the mobile header and the lock-card crown.",
+      "**Don't** signal status or selection with a colored side stripe. Brass edges are reserved for the rail, the mobile header, the lock-card crown and, on the landing, the cloth panel and paper sheet tops.",
       "**Don't** add a second pine action to a view, or use pine for selection or focus.",
       "**Don't** use system or fallback faces for headings. Headings are Literata.",
       "**Don't** add eyebrow or kicker labels above headings, or uppercase tracked micro-labels.",
       "**Don't** use emoji or font glyphs as icons. Icons are inline SVG line icons.",
-      "**Don't** use hard offset shadows. Elevation is the three soft ambient steps."
+      "**Don't** use hard offset shadows. Elevation is the three soft ambient steps.",
+      "**Don't** claim certifications, compliance or post-beta pricing on the landing. Security claims stay within the verified list.",
+      "**Don't** make landing spines float or jump on hover. Only the selected spine moves, and it leans."
     ]
   }
 }

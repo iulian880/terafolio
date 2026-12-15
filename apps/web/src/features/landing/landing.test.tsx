@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { LandingScreen } from './LandingScreen';
@@ -79,6 +79,26 @@ describe('LandingScreen', () => {
     const section = document.getElementById('protectie');
     expect(section).not.toBeNull();
     expect(within(section as HTMLElement).getByRole('heading', { level: 2 })).toBeVisible();
+  });
+
+  it('labels the pulled page with its binder', async () => {
+    const user = renderLanding();
+    await user.click(screen.getByRole('tab', { name: 'Scale clinice' }));
+    expect(within(screen.getByRole('tabpanel')).getByText('Scale clinice')).toBeVisible();
+  });
+
+  it('opens a binder from the table of contents', async () => {
+    const user = renderLanding();
+    const contents = screen.getByRole('list', { name: 'Cuprinsul dosarelor' });
+    await user.click(within(contents).getByRole('button', { name: /^Supervizare/ }));
+    const tab = screen.getByRole('tab', { name: 'Supervizare' });
+    expect(tab).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(tab).toHaveFocus());
+  });
+
+  it('states only verified security claims', () => {
+    renderLanding();
+    expect(document.body.textContent).not.toContain('Cheia rămâne la tine');
   });
 
   it('credits the developer', () => {
