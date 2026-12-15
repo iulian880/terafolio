@@ -108,7 +108,7 @@ export function SecurityScreen() {
         ))}
       </ul>
       <p className="muted">{t.security.totalLoss}</p>
-      <p className="muted">
+      <p className="muted dc-server-link">
         <Link to="/setari/server">{t.serverView.title}</Link>
       </p>
       <SessionsPanel />

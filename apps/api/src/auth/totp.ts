@@ -16,7 +16,7 @@ import { sessions, totpBackupCodes, totpResetRequests, users } from '../db/schem
 import { HttpError } from '../errors.js';
 import { MAX_AUTH_BODY_BYTES, readLimitedText } from '../security/body-limit.js';
 import { rateLimit } from '../security/rate-limit.js';
-import { openServerCompat, sealServer, totpAad } from '../security/server-crypto.js';
+import { openServer, sealServer, totpAad } from '../security/server-crypto.js';
 import { generateBackupCodes, verifySecondFactor } from './backup-codes.js';
 import {
   type AppEnv,
@@ -88,19 +88,13 @@ export async function verifyTotp(
   }
 
   const aad = totpAad(userId);
-  let opened: { plaintext: Buffer; legacy: boolean };
+  let secretB32: string;
   try {
-    opened = openServerCompat(appEncryptionKey, user.totpSecretEnc, aad);
+    secretB32 = openServer(appEncryptionKey, user.totpSecretEnc, aad).toString('utf8');
   } catch {
-    // A secret that does not authenticate for this user (tampered or moved) never verifies.
+    // A secret that does not authenticate for this user (tampered, moved or sealed without
+    // the user-bound AAD) never verifies: there is no legacy fallback.
     return false;
-  }
-  const secretB32 = opened.plaintext.toString('utf8');
-  if (opened.legacy) {
-    await db
-      .update(users)
-      .set({ totpSecretEnc: sealServer(appEncryptionKey, opened.plaintext, aad) })
-      .where(and(eq(users.id, userId), eq(users.totpSecretEnc, user.totpSecretEnc)));
   }
   const totp = totpFor(secretB32, user.email);
   const currentCounter = Math.floor(now.getTime() / 1000 / TOTP_PERIOD);
@@ -279,16 +273,12 @@ export function handleTotpConfirm(deps: AppDeps) {
 
     const pendingEnc = user.totpPendingEnc;
     const aad = totpAad(session.userId);
-    let opened: { plaintext: Buffer; legacy: boolean };
+    let secretB32: string;
     try {
-      opened = openServerCompat(deps.config.appEncryptionKey, pendingEnc, aad);
+      secretB32 = openServer(deps.config.appEncryptionKey, pendingEnc, aad).toString('utf8');
     } catch {
       throw new HttpError(400, 'invalid_input');
     }
-    const secretB32 = opened.plaintext.toString('utf8');
-    const activeEnc = opened.legacy
-      ? sealServer(deps.config.appEncryptionKey, opened.plaintext, aad)
-      : pendingEnc;
     const matchedCounter = verifyPendingTotp(secretB32, user.email, body.totp, now);
     if (matchedCounter === null) {
       throw new HttpError(400, 'invalid_code');
@@ -310,7 +300,7 @@ export function handleTotpConfirm(deps: AppDeps) {
       const updated = await tx
         .update(users)
         .set({
-          totpSecretEnc: activeEnc,
+          totpSecretEnc: pendingEnc,
           totpPendingEnc: null,
           totpEnabledAt: now,
           totpLastCounter: matchedCounter,

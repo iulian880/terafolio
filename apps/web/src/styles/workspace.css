@@ -874,8 +874,18 @@
 }
 .dc-delete-account a,
 .dc-server-view a,
-.dc-account-panel + p a {
+.dc-server-link a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brass);
+  text-underline-offset: 0.28em;
+}
+.dc-delete-account a:hover,
+.dc-server-view a:hover,
+.dc-server-link a:hover {
+  color: var(--color-primary);
 }

@@ -78,6 +78,8 @@ export function handleRevokeSession(deps: AppDeps) {
       .where(and(eq(sessions.id, id), liveSessionsOf(session.userId, now)))
       .returning({ id: sessions.id });
     if (revoked.length === 0) throw new HttpError(404, 'not_found');
+    // A revoked device must stop receiving sync notifications at once.
+    deps.events?.disconnectSession(id.toString('hex'));
 
     await audit(
       deps.db,
@@ -103,6 +105,7 @@ export function handleRevokeOtherSessions(deps: AppDeps) {
       .returning({ id: sessions.id });
 
     if (revoked.length > 0) {
+      deps.events?.disconnectUser(session.userId, session.id.toString('hex'));
       await audit(
         deps.db,
         session.userId,

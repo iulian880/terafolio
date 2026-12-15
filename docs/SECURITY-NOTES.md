@@ -144,7 +144,7 @@ Constatările minore amânate din §3 și §6 sunt închise. Fiecare are un test
 |---|---|---|
 | `User-Agent` netratat în `tplNewDevice` | Caracterele de control, CR/LF și U+2028/U+2029 devin spații; șirul se trunchiază la 200 de caractere. | `apps/api/test/mail.test.ts`: „new-device mail strips CR/LF…” |
 | 404 sub `/assets/*` cu `immutable`; symlink-uri în afara `dist` | Un asset lipsă răspunde 404 cu `no-store`. Orice cale e rezolvată cu `realpath`; dacă iese din `dist`, răspunsul e 404. | `apps/api/test/static.test.ts`: „does not cache a missing asset immutably”, „refuses files reached through a symlink…” |
-| Secretul TOTP nu e legat de cont | `sealServer`/`openServer` primesc AAD `totp:<userId>:secret`, același pentru secretul în așteptare și cel activ. `openServerCompat` deschide și secretele vechi, fără AAD, apoi le re-sigilează la prima folosire. | `apps/api/test/skeleton.test.ts`: „sealServer binds AAD…”; `auth.totp-login.test.ts`: „copied to another user…”, „legacy TOTP secret…” |
+| Secretul TOTP nu e legat de cont | `sealServer`/`openServer` primesc AAD `totp:<userId>:secret`, același pentru secretul în așteptare și cel activ. Un secret sigilat fără AAD nu se mai deschide deloc (vezi §8, I-3). | `apps/api/test/skeleton.test.ts`: „sealServer binds AAD…”; `auth.totp-login.test.ts`: „copied to another user…”, „…without the user-bound AAD never verifies…” |
 | Parametrii Argon2id impliciți | `AUTH_HASH_PARAMS = { memoryCost: 19456, timeCost: 2, parallelism: 1 }`. Hash-urile vechi se verifică în continuare. | `apps/api/test/auth.register.test.ts`: „pins explicit Argon2id params…” |
 | `KdfParamsSchema` fără plafoane | `t` între 1 și 10, `p` între 1 și 4, `m` cel mult 1 048 576 KiB. | `packages/shared/test/contracts.test.ts`: „bounds t…” |
 | Cereri „2FA pierdut” rămase active; eșecuri neauditate | Reconfigurarea voluntară a 2FA anulează cererile active și înregistrează `2fa_pierdut_anulat`. Se auditează `deblocare_esuata` (parolă greșită pe `/auth/unlock`) și `2fa_verificare_esuata` (al doilea factor greșit la reconfigurarea 2FA sau la regenerarea codurilor). | `apps/api/test/account.test.ts`: trei teste noi |
@@ -162,4 +162,39 @@ Constatările minore amânate din §3 și §6 sunt închise. Fiecare are un test
 | Bloburi orfane; dimensiunea descărcărilor neverificată | Ruta nouă `GET /api/blobs` întoarce doar id-uri, mărimi și date de creare. `reconcileOrphanBlobs` rulează o dată per motor de sincronizare, după prima sincronizare completă fără modificări în așteptare. Șterge bloburile pe care nu le referă niciun document și nici logoul, dacă sunt mai vechi de 7 zile. Descărcările mai mari decât plafonul serverului sunt refuzate înainte de cache. | `local/blob-orphans.test.ts`; `sync/engine.test.ts`: „runs the after-sync hook once…”; `apps/api/test/blobs.test.ts`: „GET /api/blobs lists only…” |
 
 **Perioadă de grație de 7 zile în loc de 24 de ore:** un dispozitiv offline poate urca un blob fără să fi apucat să trimită documentul care îl referă. După 24 de ore, alt dispozitiv l-ar putea șterge ca orfan, iar documentul ar rămâne fără conținut. Un orfan real ocupă cota doar câteva zile în plus.
+
+## 8. Revizia Etapei 5
+
+Revizie independentă, doar citire, pe tot diff-ul Etapei 5 (subagent `security-reviewer`). Puncte verificate:
+- izolarea sesiunilor și a jurnalului între conturi;
+- cascada la ștergerea contului;
+- parola și conținutul backup-ului;
+- Caddyfile și compose-ul de producție;
+- restul diff-ului.
+
+Nu au ieșit constatări critice.
+
+### Constatări importante, remediate
+
+| Constatare | Remediere | Test |
+|---|---|---|
+| I-1. Revocarea unei sesiuni nu închidea fluxul SSE deja deschis: dispozitivul revocat primea în continuare notificări `changed` și ocupa un loc din limita de conexiuni. | `POST /auth/sessions/:id/revoke` închide fluxul acelei sesiuni (`disconnectSession`). `revoke-others` le închide pe toate, cu excepția sesiunii curente (`disconnectUser`). | `apps/api/test/account.test.ts`: „closes the live sync stream of a revoked session…” |
+| I-2. Un fișier de backup ostil putea cere Argon2id cu 1 GiB și 10 treceri înainte de orice autentificare, iar fișierul era citit integral oricât de mare era. | Importul acceptă cel mult `m` 262 144 KiB, `t` 6 și `p` 2 (exportul folosește 65 536 / 3 / 1). Fișierele mai mari decât `MAX_BACKUP_BYTES` (toată cota de documente în base64 + 64 MiB) sunt refuzate înainte de citire. | `apps/web/src/local/backup.test.ts`: „refuses hostile KDF costs and oversized files…” |
+| I-3. `openServerCompat` accepta permanent secrete TOTP sigilate fără AAD, așa că legarea de cont se putea ocoli mutând un blob vechi pe alt rând. | Fallback-ul a fost eliminat. v2 nu a rulat niciodată în producție, deci nu există rânduri vechi de migrat. Un secret fără AAD-ul contului nu mai trece verificarea. | `apps/api/test/auth.totp-login.test.ts`: „…without the user-bound AAD never verifies (no legacy fallback)”; `skeleton.test.ts`: „sealServer binds AAD…” |
+
+### Găsite la testele E2E și la auditul vizual, remediate
+
+| Constatare | Remediere | Test |
+|---|---|---|
+| Un dispozitiv cu sesiunea revocată rămânea în spațiul de lucru deblocat, cu „Nu am putut încărca sesiunile”, până la următoarea sincronizare. | Apelurile din `account-api` (sesiuni, jurnal, revocare) emit `dc-unauthorized` la `401 unauthorized`, la fel ca motorul de sincronizare. Aplicația se blochează și cere autentificare. | `apps/web/src/features/settings/account-api.test.ts`; `apps/e2e/tests/account-delete.spec.ts` |
+| Linkul „Ce vede serverul” din Securitate avea sub 44 px pe mobil. Linkurile din conținut nu se deosebeau vizual de text. | Clasa `.dc-server-link`. Linkurile sunt subliniate brass, cu greutate 600 și înălțime de 44 px. | Captura Phase 5 cu `DC_AUDIT=1`: 4/4 proiecte, 0 încălcări axe, fără ținte mici și fără overflow |
+
+### Constatări minore, amânate
+
+- **M-1.** Cheile de rate limit pentru recuperare și „2FA pierdut” conțin emailul normalizat în clar. Rămân în `rate_limits` până la curățarea zilnică, chiar și după ștergerea contului. De întărit cu `hmac(serverHmacSecret, email)`.
+- **M-2.** `POST /auth/register` răspunde `409 email_taken`, deci arată dacă un email are cont. Compromis de produs asumat; limita per IP rămâne.
+- **M-3.** În `docker-compose.prod.yml`, toate serviciile sunt într-o singură rețea. O rețea `internal` doar pentru Postgres, migrare și API ar adăuga un strat de apărare.
+- **M-4.** Logurile Caddy păstrează IP-ul complet (`remote_ip`, `client_ip`) și antetele `Referer`/`Origin`. De șters sau trunchiat, ca politica „IP trunchiat” să fie valabilă și pentru proxy.
+- **M-5.** `BackupPayloadSchema` nu verifică dacă `record.id` este un UUID. Un fișier valid, dar construit manual, ar bloca sincronizarea doar pentru propriul cont.
+- **M-6.** Parola de backup are minimum 10 caractere, fără indicator de putere și fără avertisment că nu trebuie să fie parola contului.
 

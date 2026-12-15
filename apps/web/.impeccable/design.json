@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-14T16:27:27.954Z",
+  "generatedAt": "2026-12-15T00:00:00Z",
   "title": "Design System: Dosare clienți",
   "extensions": {
     "colorMeta": {
@@ -580,6 +580,30 @@
       "description": "Hand-drawn 12-month SVG bar chart; each month is a focusable group with a full-slot hit rect and an aria-live tooltip. Min width 360px, scrolls inside its card on narrow screens.",
       "html": "<svg class=\"ds-bars\" viewBox=\"0 0 120 60\" role=\"group\" aria-label=\"Ședințe\"><rect class=\"ds-bar\" x=\"10\" y=\"30\" width=\"16\" height=\"25\"/><rect class=\"ds-bar\" x=\"40\" y=\"15\" width=\"16\" height=\"40\"/><rect class=\"ds-bar ds-bar-on\" x=\"70\" y=\"22\" width=\"16\" height=\"33\"/></svg>",
       "css": ".ds-bars{width:240px;height:auto}.ds-bar{fill:#486c5c}.ds-bar-on{fill:#a8823a}"
+    },
+    {
+      "name": "Session Row",
+      "kind": "list-item",
+      "refersTo": "security-sessions",
+      "description": "Active session in a hairline ledger: device name, then last activity and truncated IP in small muted text; the current device shows a state label, others a 44px secondary Revocă button confirmed in a Dialog.",
+      "html": "<div class=\"ds-sess\"><div><strong>Safari pe iPhone</strong><small>Ultima activitate 14.12.2026, 09:30 · IP 192.0.2.0</small></div><span class=\"ds-sess-btn\">Revocă</span></div>",
+      "css": ".ds-sess{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem 0;border-bottom:1px solid #c8beaa;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-sess div{display:flex;flex-direction:column}.ds-sess small{color:#5d5b54;font-size:.86rem}.ds-sess-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border:1px solid #c8beaa;border-radius:10px;font-weight:600}"
+    },
+    {
+      "name": "Backup Banner",
+      "kind": "banner",
+      "refersTo": "backup-banner",
+      "description": "Workspace-top warning banner when the last backup is older than 30 days or missing; Fă un backup link-button and Amână (7 days). Never blocks the page.",
+      "html": "<div class=\"ds-bb\"><span>Nu ai încă niciun backup al dosarelor.</span><span class=\"ds-bb-act\">Fă un backup</span><span class=\"ds-bb-ghost\">Amână</span></div>",
+      "css": ".ds-bb{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;padding:.75rem 1rem;border:1px solid #8a5610;border-radius:12px;background:#f6ecd9;color:#3b2a0c;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-bb span:first-child{flex:1}.ds-bb-act{border:1px solid #8a5610;border-radius:10px;padding:.4rem .8rem;font-weight:600}.ds-bb-ghost{font-weight:600}"
+    },
+    {
+      "name": "Danger Confirmation Form",
+      "kind": "form",
+      "refersTo": "delete-account",
+      "description": "Account deletion: danger Banner first, underlined brass links to Backup and Ce vede serverul, password plus typed ȘTERG confirmation; the danger submit stays disabled until both are valid.",
+      "html": "<form class=\"ds-del\"><div class=\"ds-del-warn\"><strong>Ștergerea este definitivă</strong></div><a href=\"#\">Mergi la Backup</a><span class=\"ds-del-btn\">Șterge definitiv contul</span></form>",
+      "css": ".ds-del{display:grid;gap:.75rem;font-family:\"Source Sans 3\",system-ui,sans-serif}.ds-del-warn{padding:.75rem 1rem;border:1px solid #c0392b;border-radius:12px;background:#fdecea;color:#7a1f16}.ds-del a{font-weight:600;color:inherit;text-decoration:underline;text-decoration-color:#a8823a;text-underline-offset:.28em;min-height:44px;display:inline-flex;align-items:center}.ds-del-btn{justify-self:start;background:#c0392b;color:#fff;border-radius:10px;padding:.7rem 1.1rem;font-weight:600}"
     }
   ],
   "narrative": {

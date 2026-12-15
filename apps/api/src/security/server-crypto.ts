@@ -89,26 +89,6 @@ export function openServer(key: Uint8Array, sealed: Uint8Array, aad?: string): B
   return Buffer.concat([decipher.update(ct), decipher.final()]);
 }
 
-/**
- * Opens a value sealed with `aad`, or — for rows written before AAD was
- * introduced — without any AAD. `legacy: true` tells the caller to re-seal.
- */
-export function openServerCompat(
-  key: Uint8Array,
-  sealed: Uint8Array,
-  aad: string,
-): { plaintext: Buffer; legacy: boolean } {
-  try {
-    return { plaintext: openServer(key, sealed, aad), legacy: false };
-  } catch (err) {
-    try {
-      return { plaintext: openServer(key, sealed), legacy: true };
-    } catch {
-      throw err;
-    }
-  }
-}
-
 function expandIpv6(ip: string): number[] | null {
   const halves = ip.split('::');
   if (halves.length > 2) {

@@ -5,20 +5,40 @@ import {
   type AuditEvent,
   type SessionInfo,
 } from '@dc/shared';
-import { api, submit } from '../../api/client';
+import { api, ApiError, submit } from '../../api/client';
+
+/**
+ * A revoked or expired session must sign the device out at once, as the sync engine does,
+ * instead of leaving the decrypted workspace open with a load error.
+ */
+async function signedIn<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'unauthorized') {
+      globalThis.window?.dispatchEvent(new Event('dc-unauthorized'));
+    }
+    throw error;
+  }
+}
 
 export async function listSessions(): Promise<SessionInfo[]> {
-  return (await api.get('/auth/sessions', SessionsListResponseSchema)).sessions;
+  return signedIn(
+    async () => (await api.get('/auth/sessions', SessionsListResponseSchema)).sessions,
+  );
 }
 
 export async function revokeSession(id: string): Promise<void> {
-  await submit(`/auth/sessions/${encodeURIComponent(id)}/revoke`);
+  await signedIn(() => submit(`/auth/sessions/${encodeURIComponent(id)}/revoke`));
 }
 
 export async function revokeOtherSessions(): Promise<number> {
-  return (await api.post('/auth/sessions/revoke-others', {}, RevokeOthersResponseSchema)).revoked;
+  return signedIn(
+    async () =>
+      (await api.post('/auth/sessions/revoke-others', {}, RevokeOthersResponseSchema)).revoked,
+  );
 }
 
 export async function listAudit(): Promise<AuditEvent[]> {
-  return (await api.get('/audit', AuditListResponseSchema)).events;
+  return signedIn(async () => (await api.get('/audit', AuditListResponseSchema)).events);
 }

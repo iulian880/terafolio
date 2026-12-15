@@ -470,7 +470,7 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     expect(res.status).toBe(401);
   });
 
-  it('a legacy TOTP secret sealed without AAD still works and is re-sealed with AAD', async () => {
+  it('a TOTP secret sealed without the user-bound AAD never verifies (no legacy fallback)', async () => {
     const t = await makeApp();
     const { body, totpSecret } = await onboardFull(t, 'legacy-aad@example.com');
     const legacy = sealServer(t.config.appEncryptionKey, new TextEncoder().encode(totpSecret));
@@ -482,17 +482,12 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
       authKey: body.authKey,
       totp: totpToken(totpSecret, t.clock.now()),
     });
-    expect(res.status).toBe(200);
-
+    expect(res.status).toBe(401);
     const after = await t.db
       .select({ enc: users.totpSecretEnc })
       .from(users)
       .where(eq(users.id, body.userId));
-    const enc = after[0]?.enc ?? Buffer.alloc(0);
-    expect(enc.equals(legacy)).toBe(false);
-    expect(openServer(t.config.appEncryptionKey, enc, totpAad(body.userId)).toString('utf8')).toBe(
-      totpSecret,
-    );
+    expect(after[0]?.enc?.equals(legacy)).toBe(true);
   });
 
   it('reconfiguring 2FA in full session requires current 2FA and replaces secret + backup codes', async () => {

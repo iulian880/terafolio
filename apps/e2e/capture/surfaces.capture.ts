@@ -484,3 +484,51 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
     }
   }
 });
+
+test('capture every Phase 5 surface', async ({ page }, info) => {
+  const { shot, audit, dir } = reviewer(page, info, 'phase5-');
+  const account = await onboard(page);
+  await createClient(page, 'BK5');
+  await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
+  await expect(page.getByText('Nu ai încă niciun backup al dosarelor.')).toBeVisible();
+  await shot('backup-banner');
+
+  const settings = async (name: RegExp) => {
+    await page.getByRole('link', { name: 'Setări', exact: true }).click();
+    await page.getByRole('link', { name }).first().click();
+  };
+  await settings(/^Securitate/);
+  await expect(page.getByRole('list', { name: 'Sesiuni active' })).toBeVisible();
+  await shot('security-sessions');
+  const journal = page.getByRole('region', { name: 'Jurnal de securitate' });
+  await journal.scrollIntoViewIfNeeded();
+  await expect(journal.getByRole('listitem').first()).toBeVisible();
+  await shot('security-audit');
+
+  await settings(/^Backup/);
+  await expect(page.getByRole('heading', { name: 'Importă backup' })).toBeVisible();
+  await field(page, 'Parola de backup').fill('parola-scurta');
+  await shot('backup-screen');
+
+  await settings(/^(Cont|Ștergerea contului)/);
+  await field(page, 'Parola contului').fill(account.password);
+  await field(page, 'Confirmare').fill('ȘTERG');
+  await shot('delete-account');
+
+  await page.getByRole('link', { name: 'Ce vede serverul', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Ce nu vede niciodată' })).toBeVisible();
+  await shot('server-view');
+
+  if (process.env.DC_AUDIT) {
+    writeFileSync(
+      dir + '../audit-phase5-' + info.project.name + '.json',
+      JSON.stringify(audit, null, 1),
+    );
+    for (const state of audit) {
+      expect.soft(state.violations, String(state.state)).toEqual([]);
+      expect.soft(state.overflow, String(state.state)).toBe(false);
+      if (info.project.use.isMobile)
+        expect.soft(state.smallTargets, String(state.state)).toEqual([]);
+    }
+  }
+});

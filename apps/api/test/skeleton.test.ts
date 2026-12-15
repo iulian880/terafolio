@@ -15,7 +15,6 @@ import {
   ipTrunc,
   normalizeEmail,
   openServer,
-  openServerCompat,
   randomDigits,
   randomToken,
   sealServer,
@@ -309,7 +308,7 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     expect(() => openServer(key, Buffer.alloc(10))).toThrow();
   });
 
-  it('sealServer binds AAD; openServerCompat falls back to legacy no-AAD ciphertext', () => {
+  it('sealServer binds AAD: another AAD or none never opens it', () => {
     const key = randomBytes(32);
     const plaintext = new TextEncoder().encode('JBSWY3DPEHPK3PXP');
     const aadA = totpAad('user-a');
@@ -318,16 +317,7 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     expect(() => openServer(key, sealed, totpAad('user-b'))).toThrow();
     expect(() => openServer(key, sealed)).toThrow();
 
-    const modern = openServerCompat(key, sealed, aadA);
-    expect(modern.legacy).toBe(false);
-    expect(modern.plaintext.toString('utf8')).toBe('JBSWY3DPEHPK3PXP');
-
-    const legacySealed = sealServer(key, plaintext);
-    const legacy = openServerCompat(key, legacySealed, aadA);
-    expect(legacy.legacy).toBe(true);
-    expect(legacy.plaintext.toString('utf8')).toBe('JBSWY3DPEHPK3PXP');
-
-    expect(() => openServerCompat(key, sealed, totpAad('user-b'))).toThrow();
+    expect(() => openServer(key, sealServer(key, plaintext), aadA)).toThrow();
   });
 
   it('timingSafeEq, normalizeEmail, randomDigits, randomToken, sha256, hmac work correctly', () => {

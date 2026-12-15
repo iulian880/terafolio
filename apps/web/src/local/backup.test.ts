@@ -2,7 +2,14 @@ import 'fake-indexeddb/auto';
 import { CLIENT_DEFAULTS, PROFILE_ID, b64u, uuid7 } from '@dc/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeServer } from '../../test/fake-server';
-import { backupFilename, exportBackup, importBackup, isBackupStale, readBackup } from './backup';
+import {
+  MAX_BACKUP_BYTES,
+  backupFilename,
+  exportBackup,
+  importBackup,
+  isBackupStale,
+  readBackup,
+} from './backup';
 import { createDocumentRecord } from './blob-store';
 import { localDb, wipeLocal } from './db';
 import { useEntities } from './entities';
@@ -109,6 +116,25 @@ describe('backup criptat', () => {
 
     expect(snapshot()).toBe(before);
     expect(await localDb.blobs.count()).toBe(blobsBefore);
+  });
+
+  it('refuses hostile KDF costs and oversized files before deriving any key', async () => {
+    await seed();
+    const json = JSON.parse(await fileText(await exportBackup(PASSWORD))) as {
+      kdf: { m: number; t: number; p: number };
+    };
+    for (const kdf of [
+      { ...json.kdf, m: 1_048_576 },
+      { ...json.kdf, t: 10 },
+      { ...json.kdf, p: 4 },
+    ]) {
+      const hostile = new Blob([JSON.stringify({ ...json, kdf })]);
+      await expect(readBackup(hostile, PASSWORD)).rejects.toThrow('backup_invalid');
+    }
+    const text = vi.fn(async () => '{}');
+    const huge = { size: MAX_BACKUP_BYTES + 1, text } as unknown as Blob;
+    await expect(readBackup(huge, PASSWORD)).rejects.toThrow('backup_invalid');
+    expect(text).not.toHaveBeenCalled();
   });
 
   it("import into another account re-encrypts records and blobs with that account's DEK", async () => {

@@ -416,6 +416,28 @@ A brass-soft `În supervizare` pill (`.dc-supervision-badge`) marks dossiers on 
 ### Reports dashboard
 `Rapoarte` is a two-link segmented header (`Dashboard` / `Financiar`). The dashboard opens with four KPI cards (`Dosare pe status`, `Ședințe luna curentă`, `Rata anulare & neprezentare (90 zile)`, `Programări următoarele 7 zile`) and two 12-month SVG bar charts (sessions; stacked revenue by payment method). Each month is a focusable group whose full-height hit rect spans its slot, and an `aria-live` tooltip announces the exact values. On narrow cards the chart keeps a 360px minimum and scrolls inside its frame, so the page itself never scrolls sideways. The upcoming list ends with a 44px `Deschide calendarul` link.
 
+### Sessions panel
+Securitate → `Sesiuni active` is a hairline ledger (`.dc-account-list`). Each row shows the device name (derived from the browser string, e.g. `Chrome pe Windows`), with last activity and the truncated IP below it in small muted text. The current device shows an `Acest dispozitiv` state label instead of a button. Every other row has a secondary `Revocă` button whose accessible name includes the device. Revoking, or `Deconectează celelalte dispozitive` (shown when there are 2+ sessions), always confirms in the custom Dialog with a danger action. A revoked device is signed out on its next request.
+
+### Security journal
+`Jurnal de securitate` follows the Sessions panel on the same ledger pattern. Each row has a bold Romanian event label, a `<time>` and a muted `· device · IP` tail. It shows the last 50 events, never clinical data. Loading and errors use an inline Banner with a retry button.
+
+### Backup screen
+Setări → `Backup criptat` has two titled sections in one card:
+- **Exportă backup:** a warning Banner says the backup password cannot be recovered. Below it are two PasswordFields with a live character counter (minimum 10) and a primary `Exportă backup` button with a download icon. The button stays disabled until both fields match.
+- **Importă backup:** a secondary file-picker button over a hidden input, followed by the chosen file name in muted text. Then a PasswordField and a radio fieldset (`Adaugă doar ce lipsește` / `Înlocuiește tot`). `Înlocuiește tot` always opens a danger confirmation Dialog.
+
+Progress appears in one `aria-live` line. Errors (wrong password, invalid file, document unavailable) appear in an inline danger Banner.
+
+### Backup banner
+When at least one dossier exists and the last backup on this device is older than 30 days (or there is none), a warning Banner shows at the top of the workspace. It has a `Fă un backup` link-button and an `Amână` ghost button, which hides the banner for 7 days. It never blocks the work underneath.
+
+### Account deletion
+Setări → `Ștergerea contului` puts a danger Banner first (`Ștergerea este definitivă`), with the consequences and the 30-day operator backup expiry. Under it are underlined brass links to `Mergi la Backup` and `Ce vede serverul`. The form asks for the account password and a typed `ȘTERG` confirmation (the version without diacritics is accepted too). The danger submit stays disabled until both are valid. After deletion, local data is wiped and the app returns to `/autentificare`.
+
+### „Ce vede serverul”
+A plain reading page (`.dc-server-view`), reached from Securitate and from account deletion, not from the settings navigation. It has a short intro, a bulleted list of the technical metadata the server keeps, a `Ce nu vede niciodată` subheading with the zero-knowledge statement, and a muted note on operator backups. In-content links are underlined, brass, 600 weight, with a 44px hit height.
+
 ## Do's and Don'ts
 
 ### Do:

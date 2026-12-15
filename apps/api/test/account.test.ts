@@ -5,7 +5,7 @@ import {
   RevokeOthersResponseSchema,
   SessionsListResponseSchema,
 } from '@dc/shared';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { withUser } from '../src/db/client.js';
 import { eq } from 'drizzle-orm';
 import { auditEvents, totpResetRequests } from '../src/db/schema.js';
@@ -114,6 +114,27 @@ describe('Sesiuni active și jurnal de audit', () => {
     expect((await d1.get('/api/auth/me')).status).toBe(401);
     expect((await d2.get('/api/auth/me')).status).toBe(401);
     expect(await listSessions(t)).toHaveLength(1);
+  });
+
+  it('closes the live sync stream of a revoked session (single and revoke-others)', async () => {
+    const t = await makeApp();
+    const a = await onboardFull(t, 'sse-revoca@exemplu.ro');
+    await loginOtherDevice(t, a, 'Device SSE 1');
+    const sessions = await listSessions(t);
+    const target = sessions.find((s) => !s.current);
+    const current = sessions.find((s) => s.current);
+    if (!target || !current) throw Error('missing sessions');
+    const hex = (id: string) => Buffer.from(id, 'base64url').toString('hex');
+    const single = vi.spyOn(t.events, 'disconnectSession');
+    const all = vi.spyOn(t.events, 'disconnectUser');
+
+    expect((await t.post(`/api/auth/sessions/${target.id}/revoke`)).status).toBe(204);
+    expect(single).toHaveBeenCalledWith(hex(target.id));
+
+    await loginOtherDevice(t, a, 'Device SSE 2');
+    expect((await t.post('/api/auth/sessions/revoke-others')).status).toBe(200);
+    expect(all).toHaveBeenCalledTimes(1);
+    expect(all.mock.calls[0]?.[1]).toBe(hex(current.id));
   });
 
   it('audit list returns the latest 50 events newest first and none of another account', async () => {

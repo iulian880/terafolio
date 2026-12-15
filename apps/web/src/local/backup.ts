@@ -27,6 +27,7 @@ import {
   type DocumentMime,
   type EntityKind,
   type KdfParams,
+  ACCOUNT_BLOB_QUOTA_BYTES,
 } from '@dc/shared';
 import type { z } from 'zod';
 import { DecryptError, open, seal } from '../crypto/aead';
@@ -42,7 +43,11 @@ export type BackupProgress = (done: number, total: number) => void;
 const LAST_BACKUP_KEY = 'lastBackupAt';
 const DAY_MS = 86_400_000;
 /** Upper bounds for KDF parameters read from a file, so a crafted backup cannot freeze the tab. */
-const KDF_LIMITS = { m: 1_048_576, t: 10, p: 4 } as const;
+// A hostile file must not make the tab derive a huge Argon2id key before anything is
+// authenticated: 4x the export default memory, twice its passes, at most 2 lanes.
+const KDF_LIMITS = { m: 262_144, t: 6, p: 2 } as const;
+/** All documents at full quota, base64-encoded, plus the records: anything larger is not ours. */
+export const MAX_BACKUP_BYTES = Math.ceil((ACCOUNT_BLOB_QUOTA_BYTES * 4) / 3) + 64 * 1024 * 1024;
 
 const DATA_SCHEMAS: Record<EntityKind, z.ZodTypeAny> = {
   profile: ProfileDataSchema,
@@ -149,6 +154,7 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
 
 /** Decrypts and validates a backup file. Never writes anything. */
 export async function readBackup(file: Blob, password: string): Promise<BackupPayload> {
+  if (file.size > MAX_BACKUP_BYTES) throw Error('backup_invalid');
   let parsed: BackupFile;
   try {
     const result = BackupFileSchema.safeParse(JSON.parse(await file.text()));
