@@ -216,6 +216,56 @@ describe('backup criptat', () => {
     expect(await localDb.meta.get('lastBackupAt')).toBeUndefined();
   });
 
+  it('stops at the first missing document in the middle of the list and never fetches the rest', async () => {
+    const { clientId, blobId: first } = await seed();
+    const second = await createDocumentRecord(clientId, {
+      name: 'al-doilea.pdf',
+      mime: 'application/pdf',
+      bytes: PDF,
+    });
+    const third = await createDocumentRecord(clientId, {
+      name: 'al-treilea.pdf',
+      mime: 'application/pdf',
+      bytes: PDF,
+    });
+    await localDb.blobs.clear();
+    server.blobs.delete(`backup-a:${second.data.blobId}`);
+    const fetched: string[] = [];
+    const real = server.fetch.bind(server);
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      fetched.push(new URL(String(input), 'https://test.local').pathname);
+      return real(input, init);
+    });
+
+    await expect(exportBackup(PASSWORD)).rejects.toThrow('backup_document_unavailable');
+    expect(fetched.some((p) => p.includes(first))).toBe(true);
+    expect(fetched.some((p) => p.includes(second.data.blobId))).toBe(true);
+    expect(fetched.some((p) => p.includes(third.data.blobId))).toBe(false);
+  });
+
+  it('reports the encrypting phase before the export finishes', async () => {
+    await seed();
+    const calls: unknown[][] = [];
+    await exportBackup(PASSWORD, (...args) => calls.push(args));
+    expect(calls.at(-2)).toEqual([1, 2, 'encrypting']);
+    expect(calls.at(-1)).toEqual([2, 2]);
+  });
+
+  it('refuses a correctly encrypted file whose record ids are not UUIDs', async () => {
+    await seed();
+    useEntities.getState().create('client', 'nu-e-uuid', {
+      ...CLIENT_DEFAULTS,
+      number: 9,
+      numberProvisional: false,
+      code: 'NU',
+      startDate: '2026-03-01',
+    });
+    const file = await exportBackup(PASSWORD);
+    const before = snapshot();
+    await expect(readBackup(file, PASSWORD)).rejects.toThrow('backup_invalid');
+    expect(snapshot()).toBe(before);
+  });
+
   it('a file of a full document quota still fits under the import size cap', () => {
     // Documents are base64 inside the payload, and the encrypted payload is base64 again.
     expect(MAX_BACKUP_BYTES).toBeGreaterThan(Math.ceil((ACCOUNT_BLOB_QUOTA_BYTES * 16) / 9));

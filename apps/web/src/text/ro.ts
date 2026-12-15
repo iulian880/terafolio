@@ -44,6 +44,14 @@ export const t = {
     passwordLabel: 'Parola de backup',
     passwordRepeatLabel: 'Confirmă parola de backup',
     passwordHint: (n: number) => n + ' caractere introduse · minimum 10',
+    passwordAdvice: 'Folosește o frază lungă, diferită de parola contului.',
+    strength: {
+      slaba: 'Parolă slabă',
+      acceptabila: 'Parolă acceptabilă',
+      buna: 'Parolă bună',
+    },
+    encrypting: 'Se criptează backup-ul…',
+    verifying: 'Se verifică parola și fișierul…',
     exportAction: 'Exportă backup',
     exported: 'Backup salvat.',
     documentUnavailable:

@@ -68,6 +68,31 @@ afterEach(async () => {
 });
 
 describe('BackupScreen — export', () => {
+  it('describes the backup password strength in words, tied to the field', async () => {
+    const user = renderScreen();
+    const field = await screen.findByLabelText(b.passwordLabel);
+    expect(field).toHaveAccessibleDescription(expect.stringContaining(b.passwordAdvice));
+    await user.type(field, 'parolacuzece');
+    expect(field).toHaveAccessibleDescription(expect.stringContaining(b.strength.acceptabila));
+    await user.type(field, '-Verde-7');
+    expect(field).toHaveAccessibleDescription(expect.stringContaining(b.strength.buna));
+  });
+
+  it('announces the encrypting phase while the file is being sealed', async () => {
+    let finish: (blob: Blob) => void = () => {};
+    vi.mocked(backup.exportBackup).mockImplementation(async (_pw, onProgress) => {
+      onProgress?.(1, 2, 'encrypting');
+      return new Promise<Blob>((resolve) => (finish = resolve));
+    });
+    const user = renderScreen();
+    await user.type(await screen.findByLabelText(b.passwordLabel), PASSWORD);
+    await user.type(screen.getByLabelText(b.passwordRepeatLabel), PASSWORD);
+    await user.click(screen.getByRole('button', { name: b.exportAction }));
+    expect(await screen.findByText(b.encrypting)).toBeVisible();
+    finish(new Blob(['{}']));
+    await waitFor(() => expect(downloadBlob).toHaveBeenCalled());
+  });
+
   it('needs a matching backup password of at least 10 characters, then downloads the file', async () => {
     const user = renderScreen();
     expect(await screen.findByText(b.noBackupYet)).toBeVisible();

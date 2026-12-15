@@ -41,7 +41,7 @@ import { useEntities } from './entities';
 import { vault } from './vault';
 
 export type ImportMode = 'replace' | 'merge';
-export type BackupProgress = (done: number, total: number) => void;
+export type BackupProgress = (done: number, total: number, phase?: 'encrypting') => void;
 
 const LAST_BACKUP_KEY = 'lastBackupAt';
 const DAY_MS = 86_400_000;
@@ -172,6 +172,8 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
     onProgress?.(index + 1, total);
   }
 
+  // Key derivation and sealing run for a while on large backups: say so instead of stalling.
+  onProgress?.(total - 1, total, 'encrypting');
   const payload: BackupPayload = { exportedAt: new Date().toISOString(), records, blobs };
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await backupKey(password, salt, KDF_DEFAULT);

@@ -8,6 +8,7 @@ import {
   BackupFileSchema,
   BackupPayloadSchema,
   DeleteAccountRequestSchema,
+  PROFILE_ID,
   SessionInfoSchema,
   b64u,
   isDeleteConfirmation,
@@ -74,6 +75,28 @@ describe('BackupPayloadSchema', () => {
     });
     expect(parsed.records).toHaveLength(1);
     expect(parsed.blobs[0]?.mime).toBe('application/pdf');
+  });
+
+  it('rejects a record whose id is not a UUID and accepts the fixed profile id', () => {
+    const record = (id: string) => ({
+      kind: 'client',
+      id,
+      data: {},
+      fields: {},
+      conflicts: [],
+      deletedHlc: null,
+      createdAt: 1,
+      updatedAt: 2,
+    });
+    const parse = (id: string) =>
+      BackupPayloadSchema.safeParse({
+        exportedAt: '2026-12-14T10:00:00.000Z',
+        records: [record(id)],
+        blobs: [],
+      }).success;
+    expect(parse('abc')).toBe(false);
+    expect(parse('../x')).toBe(false);
+    expect(parse(PROFILE_ID)).toBe(true);
   });
 
   it('rejects an SVG blob and an unknown record kind', () => {

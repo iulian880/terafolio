@@ -31,7 +31,8 @@ export type BackupBlob = z.infer<typeof BackupBlobSchema>;
 /** The decrypted content of a backup file. */
 export const BackupPayloadSchema = z.object({
   exportedAt: z.string().datetime(),
-  records: z.array(createRecordPayloadSchema(z.unknown())),
+  // Ids become IndexedDB keys and sync paths: a hand-made file must not smuggle in anything else.
+  records: z.array(createRecordPayloadSchema(z.unknown()).extend({ id: z.string().uuid() })),
   blobs: z.array(BackupBlobSchema),
 });
 export type BackupPayload = z.infer<typeof BackupPayloadSchema>;

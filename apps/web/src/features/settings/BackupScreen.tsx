@@ -16,6 +16,7 @@ import { vault } from '../../local/vault';
 import { fmtDateTime, t } from '../../text/ro';
 import { Banner, Button, Dialog, Icon, PasswordField, toast } from '../../ui';
 import { explain } from '../forms';
+import { backupPasswordStrength } from './backup-password';
 
 const b = t.backup;
 const MIN_BACKUP_PASSWORD = 10;
@@ -77,8 +78,8 @@ export function BackupScreen() {
     setExporting(true);
     setExportError('');
     try {
-      const blob = await exportBackup(password, (done, total) =>
-        setProgress(b.progress(done, total)),
+      const blob = await exportBackup(password, (done, total, phase) =>
+        setProgress(phase === 'encrypting' ? b.encrypting : b.progress(done, total)),
       );
       if (vault.epoch !== epoch) return;
       downloadBlob(blob, backupFilename(todayIsoDate()));
@@ -100,6 +101,7 @@ export function BackupScreen() {
     setImporting(true);
     setImportError('');
     try {
+      setProgress(b.verifying);
       const payload = await readBackup(file, importPassword);
       const result = await importBackup(payload, chosen, (done, total) =>
         setProgress(b.progress(done, total)),
@@ -127,7 +129,13 @@ export function BackupScreen() {
           autoComplete="new-password"
           value={password}
           onChange={setPassword}
-          description={b.passwordHint(password.length)}
+          description={[
+            b.passwordAdvice,
+            password ? b.strength[backupPasswordStrength(password)] : null,
+            b.passwordHint(password.length),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         />
         <PasswordField
           label={b.passwordRepeatLabel}
