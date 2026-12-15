@@ -28,6 +28,8 @@ Fiecare punct are o comandă de verificare. Rulează lista la prima instalare, a
       `docker inspect $(docker compose -f docker-compose.prod.yml ps -q) --format '{{.Name}} ro={{.HostConfig.ReadonlyRootfs}} drop={{.HostConfig.CapDrop}} add={{.HostConfig.CapAdd}} sec={{.HostConfig.SecurityOpt}}'`.
 - [ ] API-ul rulează ca utilizatorul `node`: `docker compose -f docker-compose.prod.yml exec api id -u` afișează `1000`.
 - [ ] Baza de date nu e expusă: `docker compose -f docker-compose.prod.yml port postgres 5432` nu afișează nimic.
+- [ ] Postgres stă doar în rețeaua internă `backend`, fără ieșire în afară:
+      `docker compose -f docker-compose.prod.yml exec postgres sh -c 'wget -q -T 5 -O /dev/null http://example.com && echo IESE || echo BLOCAT'` afișează `BLOCAT`.
 
 ## 4. Limitarea cererilor
 
@@ -91,5 +93,5 @@ Secretele se generează fiecare separat: `node -e "console.log(crypto.randomByte
 - [ ] Un monitor extern verifică `https://dosare.exemplu.ro/api/healthz` la fiecare minut și alertează după 3 eșecuri.
 - [ ] Healthcheck-ul intern e `healthy`: `docker compose -f docker-compose.prod.yml ps` arată `(healthy)` la `api` și `postgres`.
 - [ ] Jurnalele nu conțin date sensibile:
-      `docker compose -f docker-compose.prod.yml logs --since 24h | grep -Ei 'cookie|authKey|totp|\?code=|@'` nu afișează nimic relevant. Jurnalele Caddy nu au query string și nici cookie-uri.
+      `docker compose -f docker-compose.prod.yml logs --since 24h | grep -Ei 'cookie|authKey|totp|\?code=|@'` nu afișează nimic relevant. Jurnalele Caddy nu au query string, cookie-uri, `Referer` sau `Origin`, iar `remote_ip`/`client_ip` se termină în `.0` (IP mascat /24, /48 pentru IPv6).
 - [ ] Spațiul pe disc rămâne sub 80%: `df -h /var/lib/docker /var/backups`.

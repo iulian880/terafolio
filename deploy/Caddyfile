@@ -31,6 +31,13 @@
 			request>headers>Cookie delete
 			request>headers>Authorization delete
 			request>headers>X-Dc-User delete
+			# IP trunchiat ca în API (/24 pentru IPv4, /48 pentru IPv6), fără Referer/Origin.
+			request>remote_ip ip_mask 24 48
+			request>client_ip ip_mask 24 48
+			request>headers>Referer delete
+			request>headers>Origin delete
+			request>headers>X-Forwarded-For delete
+			request>headers>X-Real-Ip delete
 			resp_headers>Set-Cookie delete
 		}
 	}

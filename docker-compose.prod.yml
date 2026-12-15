@@ -1,8 +1,10 @@
 # Producție: PostgreSQL + migrare + API (servește și aplicația web) + Caddy (HTTPS).
 # Pornire: cp deploy/.env.prod.example .env (completează tot), apoi
 #   docker compose -f docker-compose.prod.yml up -d --build
-# Niciun port nu e publicat în afară de 80/443 pe Caddy. Toate containerele au sistemul
-# de fișiere doar citibil, fără capabilități Linux și fără escaladare de privilegii.
+# Niciun port nu e publicat în afară de 80/443 pe Caddy. Postgres și migrarea stau într-o
+# rețea internă, fără ieșire în afară; doar API-ul și Caddy (rețeaua „edge”) ies în exterior.
+# Toate containerele au sistemul de fișiere doar citibil, fără capabilități Linux și fără
+# escaladare de privilegii.
 # Digest-urile imaginilor se reîmprospătează conform docs/SECURITY-CHECKLIST.md.
 name: dosare-clienti-prod
 
@@ -29,6 +31,7 @@ services:
       - /var/run/postgresql
       - /tmp
     shm_size: 128mb
+    networks: [backend]
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres -d postgres']
       interval: 5s
@@ -43,6 +46,7 @@ services:
     image: dosare-clienti-api:prod
     command: ['node', 'dist/migrate.js']
     restart: 'no'
+    networks: [backend]
     healthcheck:
       disable: true
     tmpfs:
@@ -60,6 +64,8 @@ services:
     image: dosare-clienti-api:prod
     restart: unless-stopped
     init: true
+    # backend: Postgres; edge: Caddy și ieșirea spre SMTP.
+    networks: [backend, edge]
     tmpfs:
       - /tmp
     environment:
@@ -84,6 +90,7 @@ services:
     image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     cap_add: [NET_BIND_SERVICE]
+    networks: [edge]
     ports:
       - '80:80'
       - '443:443'
@@ -100,6 +107,12 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+networks:
+  # Fără ieșire în afară: Postgres și migrarea ajung doar la API.
+  backend:
+    internal: true
+  edge:
 
 volumes:
   pgdata:
