@@ -19,6 +19,7 @@ import { passwordKeys } from '../../crypto/kdf';
 import { unwrapDek } from '../../crypto/dek';
 import { vault } from '../../local/vault';
 import { localDb, wipeLocal } from '../../local/db';
+import { forgetHadAccount, hadAccountHere, markHadAccount } from '../../local/had-account';
 import { hasPin } from '../../local/pin';
 import { saveQueue, useSaveStatus } from '../../local/save-queue';
 import { loadAll } from '../../local/entities';
@@ -34,6 +35,8 @@ type Input = {
   me: MeResponse | Pick<MeResponse, 'stage' | 'userId'> | 'unauthorized' | 'offline';
   local: {
     userId?: string;
+    /** This device has had an account (survives logout, cleared on account deletion). */
+    hadAccount?: boolean;
     hasPin: boolean;
     unlocked?: boolean;
     backupPending?: boolean;
@@ -41,7 +44,8 @@ type Input = {
   };
 };
 export function decideRoute({ me, local }: Input) {
-  if (me === 'unauthorized') return '/autentificare';
+  if (me === 'unauthorized')
+    return local.userId || local.hadAccount ? '/autentificare' : '/bun-venit';
   if (me === 'offline') return local.hasPin ? '/deblocare' : '/offline-prima-autentificare';
   if (me.stage === 'onboarding' && 'emailVerified' in me) {
     if (!me.emailVerified) return '/inregistrare/verificare';
@@ -125,6 +129,7 @@ export async function boot() {
       : false;
     const local = {
       userId,
+      hadAccount: Boolean(userId) || hadAccountHere(),
       hasPin: !!pin && pin.userId === userId,
       unlocked: vault.isUnlocked(),
       backupPending,
@@ -155,6 +160,7 @@ export async function openVault(userId: string, _email: string, dekRaw: Uint8Arr
       );
     }
     await vault.unlock({ userId, dekRaw });
+    markHadAccount();
   } catch (e) {
     if (vault.isUnlocked()) await vault.lock();
     throw e;
@@ -304,7 +310,8 @@ export async function accountDeleted(): Promise<boolean> {
   deletingAccount = (async () => {
     await lock();
     await withReplicaLock(() => wipeLocal());
-    set({ route: '/autentificare', me: null });
+    forgetHadAccount();
+    set({ route: '/bun-venit', me: null });
   })();
   try {
     await deletingAccount;

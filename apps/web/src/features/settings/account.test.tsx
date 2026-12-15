@@ -4,6 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { hadAccountHere, markHadAccount } from '../../local/had-account';
 import { api } from '../../api/client';
 import { localDb, wipeLocal } from '../../local/db';
 import { useEntities } from '../../local/entities';
@@ -98,13 +99,15 @@ describe('DeleteAccountScreen', () => {
     expect(button).toBeEnabled();
   });
 
-  it('deletes the account, wipes this device and goes to the login screen', async () => {
+  it('deletes the account, wipes this device and goes to the landing page', async () => {
+    markHadAccount();
     const user = renderDelete();
     await user.type(screen.getByLabelText(a.passwordLabel), 'parola-contului-mea');
     await user.type(screen.getByLabelText(a.confirmLabel), 'ȘTERG');
     await user.click(screen.getByRole('button', { name: a.deleteAction }));
 
-    await waitFor(() => expect(useSession.getState().route).toBe('/autentificare'));
+    await waitFor(() => expect(useSession.getState().route).toBe('/bun-venit'));
+    expect(hadAccountHere()).toBe(false);
     const del = calls.find((c) => c.method === 'DELETE');
     expect(del?.path).toBe('/api/account');
     const body = JSON.parse(del?.body ?? '{}') as { authKey: string; confirmation: string };
@@ -146,7 +149,7 @@ describe('account deleted elsewhere', () => {
     await accountDeleted();
     expect(vault.isUnlocked()).toBe(false);
     expect(await localDb.records.count()).toBe(0);
-    expect(useSession.getState().route).toBe('/autentificare');
+    expect(useSession.getState().route).toBe('/bun-venit');
   });
 });
 

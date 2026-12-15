@@ -317,6 +317,7 @@ export const t = {
     forgotPassword: 'Ai uitat parola? Folosește codul de recuperare',
     lostTotp: 'Ai pierdut accesul la aplicația 2FA?',
     switchToRegister: 'Nu ai cont? Creează unul nou',
+    whatIs: 'Ce este Terafolio?',
     switchToLogin: 'Ai deja cont? Autentifică-te',
   },
   onboarding: {

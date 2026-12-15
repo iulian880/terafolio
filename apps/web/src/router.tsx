@@ -188,6 +188,12 @@ export const routes: RouteObject[] = [
   {
     element: <AuthGate />,
     children: [
+      {
+        path: 'bun-venit',
+        lazy: {
+          Component: async () => (await import('./features/landing/LandingScreen')).LandingScreen,
+        },
+      },
       { path: 'autentificare', element: <LoginScreen /> },
       { path: 'inregistrare', element: <RegisterScreen /> },
       { path: 'inregistrare/verificare', element: <VerifyEmailScreen /> },
