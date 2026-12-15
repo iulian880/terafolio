@@ -239,3 +239,14 @@ Etapa a închis constatările minore amânate din §8. Fiecare reparație are un
 
 - **M-2.** `POST /auth/register` răspunde `409 email_taken`. Un răspuns fals de succes ar cere o sesiune de onboarding pentru un cont inexistent, adică un redesign al înregistrării. Limita per IP rămâne.
 - **Dispozitivul a cărui sesiune a fost deja curățată de pe server** nu află de ștergerea contului. Datele lui locale rămân criptate cu cheia derivată din parolă, iar contul nu mai poate fi deblocat.
+
+### Revizia finală a ramurii
+
+Un revizor nou, pe toată ramura, n-a găsit probleme critice și a găsit una importantă. Problema importantă e reparată, cu un test care a picat înainte de reparație. Fără rețea, browserul reîncearcă fluxul live la circa 3 s, iar fiecare încercare pornea o sincronizare, cu indicatorul `aria-live` schimbându-se de fiecare dată. Acum fluxul se consideră pierdut doar când browserul a renunțat la el (`readyState === CLOSED`), adică exact la revocare și la ștergerea contului (`client.test.ts`).
+
+Minore amânate:
+- Un import fără dată de backup poate scrie `lastBackupAt = null` cu ceas nou și poate înlocui data mai nouă, încă nesincronizată, a altui dispozitiv.
+- Un client vechi, dinainte de această versiune, elimină câmpul `lastBackupAt` la citire și îl pierde dacă editează profilul. Fereastra e scurtă, datorită actualizării PWA.
+- `markBackupSaved()` ar putea arunca după descărcare dacă seiful s-ar bloca exact atunci. Azi nu e posibil.
+- Vechea valoare locală a datei de backup rămâne citită, fără migrare.
+- După o eroare fatală (502, 429, 401), fluxul live nu se redeschide până la următoarea deblocare. Sincronizarea la 60 s rămâne (preexistent).
