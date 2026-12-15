@@ -27,6 +27,7 @@ vi.mock('../../local/backup', async (importOriginal) => {
     readBackup: vi.fn(),
     importBackup: vi.fn(),
     getLastBackupAt: vi.fn(),
+    markBackupSaved: vi.fn(),
   };
 });
 
@@ -89,6 +90,7 @@ describe('BackupScreen — export', () => {
     await user.click(exportButton);
     await waitFor(() => expect(downloadBlob).toHaveBeenCalledTimes(1));
     expect(vi.mocked(backup.exportBackup).mock.calls[0]?.[0]).toBe(PASSWORD);
+    expect(backup.markBackupSaved).toHaveBeenCalledTimes(1);
     expect(vi.mocked(downloadBlob).mock.calls[0]?.[1]).toBe(
       'Backup-dosare-clienti-2026-12-14.json',
     );

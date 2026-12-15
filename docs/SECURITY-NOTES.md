@@ -198,3 +198,20 @@ Nu au ieșit constatări critice.
 - **M-5.** `BackupPayloadSchema` nu verifică dacă `record.id` este un UUID. Un fișier valid, dar construit manual, ar bloca sincronizarea doar pentru propriul cont.
 - **M-6.** Parola de backup are minimum 10 caractere, fără indicator de putere și fără avertisment că nu trebuie să fie parola contului.
 
+### Revizia finală a ramurii, remediată
+
+Revizorul final a găsit o problemă critică și patru importante, toate în fluxul de backup. Fiecare are un test care a picat înainte de reparație:
+
+- **Limita de rată la import și export.** Peste 30 de documente, importul cădea la limita de 30 de PUT pe minut. Acum, upload-urile și descărcările așteaptă `Retry-After`.
+- **Plafonul de mărime al fișierului.** Plafonul ține acum cont de base64 dublu (16/9), astfel încât un backup la cota plină se poate importa.
+- **`lastBackupAt`.** Data backup-ului se scrie abia după ce fișierul a fost predat browserului (`markBackupSaved`).
+- **„Înlocuiește tot” fără logo.** Importul golește logoul curent, ca profilul să nu mai indice un blob șters.
+- **Numerotarea la import.** Contoarele contului urcă peste numerele restaurate, prin ruta nouă `POST /api/counters/:name/ensure`, care nu scade niciodată un contor. La „Adaugă doar ce lipsește”, un număr deja ocupat devine provizoriu, iar un cod folosit de un dosar activ aduce dosarul importat ca încheiat.
+
+Minorele rămase, amânate (vezi ledger-ul):
+- data ultimului backup este per dispozitiv;
+- fluxul cu al doilea dispozitiv activ la ștergerea contului nu are acoperire E2E;
+- progresul nu se mișcă în timpul criptării finale;
+- noile rute de cont nu trimit `X-DC-User`;
+- evenimentul de cont șters poate fi tratat de două ori.
+

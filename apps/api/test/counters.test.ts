@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   ApiErrorSchema,
+  CounterEnsureResponse,
   CounterNextResponse,
   CounterReleaseResponse,
 } from '@dc/shared';
@@ -190,6 +191,37 @@ describe('Counters API & Postgres RLS', () => {
 
     const sorted = [...values].sort((a, b) => a - b);
     expect(sorted).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('POST /api/counters/:name/ensure ridică contorul (niciodată nu-l scade) și anulează eliberarea veche', async () => {
+    const t = await makeApp();
+    await onboardFull(t, 'counters-ensure@exemplu.ro');
+    const ensure = async (name: string, atLeast: number) =>
+      CounterEnsureResponse.parse(
+        await (await t.post(`/api/counters/${name}/ensure`, { atLeast })).json(),
+      );
+    const grant = CounterNextResponse.parse(
+      await (await t.post('/api/counters/protocol/next')).json(),
+    );
+    expect(await ensure('protocol', 7)).toEqual({ value: 7 });
+    expect(await ensure('protocol', 3)).toEqual({ value: 7 });
+    // The grant handed out before the raise can no longer pull the counter back down.
+    const release = CounterReleaseResponse.parse(
+      await (await t.post('/api/counters/protocol/release', grant)).json(),
+    );
+    expect(release.released).toBe(false);
+    const next = CounterNextResponse.parse(
+      await (await t.post('/api/counters/protocol/next')).json(),
+    );
+    expect(next.value).toBe(8);
+
+    expect(await ensure('client', 4)).toEqual({ value: 4 });
+    const client = CounterNextResponse.parse(
+      await (await t.post('/api/counters/client/next')).json(),
+    );
+    expect(client.value).toBe(5);
+    expect((await t.post('/api/counters/client/ensure', { atLeast: 0 })).status).toBe(400);
+    expect((await t.post('/api/counters/altceva/ensure', { atLeast: 2 })).status).toBe(400);
   });
 
   it('POST /api/counters/protocol/release pe ultimul număr decrementează și următorul next îl reutilizează', async () => {

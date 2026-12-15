@@ -5,6 +5,7 @@ import {
   exportBackup,
   getLastBackupAt,
   importBackup,
+  markBackupSaved,
   readBackup,
   type ImportMode,
 } from '../../local/backup';
@@ -74,6 +75,7 @@ export function BackupScreen() {
       );
       if (vault.epoch !== epoch) return;
       downloadBlob(blob, backupFilename(todayIsoDate()));
+      await markBackupSaved();
       setPassword('');
       setRepeat('');
       toast(b.exported, { tone: 'success' });

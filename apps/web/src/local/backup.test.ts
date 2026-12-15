@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, PROFILE_ID, b64u, uuid7 } from '@dc/shared';
+import { ACCOUNT_BLOB_QUOTA_BYTES, CLIENT_DEFAULTS, PROFILE_ID, b64u, uuid7 } from '@dc/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeServer } from '../../test/fake-server';
 import {
@@ -7,10 +7,13 @@ import {
   backupFilename,
   exportBackup,
   importBackup,
+  getLastBackupAt,
   isBackupStale,
+  markBackupSaved,
   readBackup,
 } from './backup';
 import { createDocumentRecord } from './blob-store';
+import { uploadPracticeLogo } from './logo';
 import { localDb, wipeLocal } from './db';
 import { useEntities } from './entities';
 import { vault } from './vault';
@@ -83,7 +86,7 @@ describe('backup criptat', () => {
     expect(payload.blobs).toHaveLength(1);
     expect(payload.blobs[0]?.id).toBe(blobId);
     expect(new TextDecoder().decode(b64u.decode(payload.blobs[0]?.data ?? ''))).toContain(DOC_TEXT);
-    expect(await localDb.meta.get('lastBackupAt')).toBeDefined();
+    expect(await localDb.meta.get('lastBackupAt')).toBeUndefined();
   });
 
   it('the file contains no plaintext', async () => {
@@ -211,6 +214,98 @@ describe('backup criptat', () => {
     server.blobs.clear();
     await expect(exportBackup(PASSWORD)).rejects.toThrow('backup_document_unavailable');
     expect(await localDb.meta.get('lastBackupAt')).toBeUndefined();
+  });
+
+  it('a file of a full document quota still fits under the import size cap', () => {
+    // Documents are base64 inside the payload, and the encrypted payload is base64 again.
+    expect(MAX_BACKUP_BYTES).toBeGreaterThan(Math.ceil((ACCOUNT_BLOB_QUOTA_BYTES * 16) / 9));
+  });
+
+  it('uploads past the blob rate limit by waiting for Retry-After instead of failing', async () => {
+    await seed();
+    const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    await vault.lock();
+    await wipeLocal();
+    useEntities.getState().reset();
+    await unlockAs('backup-rl');
+    let refused = 0;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? 'GET') === 'PUT' && refused === 0) {
+        refused++;
+        return new Response(JSON.stringify({ error: 'rate_limited', retryAfterSec: 1 }), {
+          status: 429,
+        });
+      }
+      return server.fetch(input, init);
+    });
+    const result = await importBackup(payload, 'merge');
+    expect(refused).toBe(1);
+    expect(result.documents).toBe(1);
+  });
+
+  it('records the backup time only once the file is saved, not when it is built', async () => {
+    await seed();
+    await exportBackup(PASSWORD);
+    expect(await getLastBackupAt()).toBeUndefined();
+    await markBackupSaved();
+    expect(await getLastBackupAt()).toEqual(expect.any(String));
+  });
+
+  it('replace without a logo in the backup clears the logo instead of pointing at a deleted blob', async () => {
+    await seed();
+    const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    const png = Uint8Array.from(
+      atob(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      ),
+      (c) => c.charCodeAt(0),
+    );
+    await uploadPracticeLogo(png, 'image/png');
+    const logoId = (() => {
+      const p = useEntities.getState().records.get(PROFILE_ID);
+      return p?.kind === 'profile' ? p.data.logoBlobId : undefined;
+    })();
+    expect(logoId).toEqual(expect.any(String));
+
+    await importBackup(payload, 'replace');
+    const profile = useEntities.getState().records.get(PROFILE_ID);
+    expect(profile?.kind === 'profile' && profile.data.logoBlobId).toBeFalsy();
+    await expect(exportBackup(PASSWORD)).resolves.toBeInstanceOf(Blob);
+  });
+
+  it('restoring into a fresh account raises its counters past the restored numbers', async () => {
+    await seed();
+    const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    await vault.lock();
+    await wipeLocal();
+    useEntities.getState().reset();
+    await unlockAs('backup-c');
+    await importBackup(payload, 'merge');
+    expect(server.counters.get('backup-c:client')).toBe(1);
+  });
+
+  it('merge never creates a second active dossier with the same number or code', async () => {
+    const { clientId } = await seed();
+    const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    await vault.lock();
+    await wipeLocal();
+    useEntities.getState().reset();
+    await unlockAs('backup-d');
+    const mine = uuid7();
+    useEntities.getState().create('client', mine, {
+      ...CLIENT_DEFAULTS,
+      number: 1,
+      numberProvisional: false,
+      code: 'BK',
+      startDate: '2026-05-01',
+    });
+    await importBackup(payload, 'merge');
+    const restored = useEntities.getState().records.get(clientId);
+    if (restored?.kind !== 'client') throw Error('missing restored client');
+    expect(restored.data.numberProvisional).toBe(true);
+    expect(restored.data.status).toBe('incheiat');
+    const own = useEntities.getState().records.get(mine);
+    expect(own?.kind === 'client' && own.data.status).toBe('activ');
   });
 
   it('names the file by date and flags backups older than 30 days', () => {

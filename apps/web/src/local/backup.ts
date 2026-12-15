@@ -28,8 +28,11 @@ import {
   type EntityKind,
   type KdfParams,
   ACCOUNT_BLOB_QUOTA_BYTES,
+  CounterEnsureResponse,
+  type CounterName,
 } from '@dc/shared';
 import type { z } from 'zod';
+import { api, ApiError } from '../api/client';
 import { DecryptError, open, seal } from '../crypto/aead';
 import { deriveMasterKey } from '../crypto/kdf';
 import { deleteEncryptedBlob, downloadEncryptedBlob, uploadEncryptedBlob } from './blob-store';
@@ -46,8 +49,30 @@ const DAY_MS = 86_400_000;
 // A hostile file must not make the tab derive a huge Argon2id key before anything is
 // authenticated: 4x the export default memory, twice its passes, at most 2 lanes.
 const KDF_LIMITS = { m: 262_144, t: 6, p: 2 } as const;
-/** All documents at full quota, base64-encoded, plus the records: anything larger is not ours. */
-export const MAX_BACKUP_BYTES = Math.ceil((ACCOUNT_BLOB_QUOTA_BYTES * 4) / 3) + 64 * 1024 * 1024;
+/**
+ * All documents at full quota, base64 inside the payload and base64 again as the encrypted
+ * `ct` (16/9 overall), plus room for the records: anything larger is not ours.
+ */
+export const MAX_BACKUP_BYTES = Math.ceil((ACCOUNT_BLOB_QUOTA_BYTES * 16) / 9) + 64 * 1024 * 1024;
+const MAX_RATE_LIMIT_WAITS = 30;
+
+/** Runs a blob transfer, waiting out the server's per-minute limits instead of failing. */
+async function patiently<T>(work: () => Promise<T>): Promise<T> {
+  for (let waits = 0; ; waits++) {
+    try {
+      return await work();
+    } catch (err) {
+      if (
+        !(err instanceof ApiError) ||
+        err.code !== 'rate_limited' ||
+        waits >= MAX_RATE_LIMIT_WAITS
+      )
+        throw err;
+      const seconds = Math.min(Math.max(err.retryAfterSec ?? 5, 1), 60);
+      await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    }
+  }
+}
 
 const DATA_SCHEMAS: Record<EntityKind, z.ZodTypeAny> = {
   profile: ProfileDataSchema,
@@ -121,7 +146,7 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
   for (const [index, [id, info]] of wanted.entries()) {
     let bytes: Uint8Array;
     try {
-      bytes = await downloadEncryptedBlob(id);
+      bytes = await patiently(() => downloadEncryptedBlob(id));
     } catch (err) {
       if (err instanceof Error && err.message === 'locked') throw err;
       throw Error('backup_document_unavailable', { cause: err });
@@ -147,9 +172,16 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
     iv: envelope.iv,
     ct: envelope.ct,
   };
-  await localDb.meta.put({ key: LAST_BACKUP_KEY, value: new Date().toISOString() });
   onProgress?.(total, total);
-  return new Blob([JSON.stringify(file)], { type: 'application/json' });
+  // Built from parts so the large `ct` string is not copied into one more JSON string.
+  const { ct, ...head } = file;
+  const prefix = JSON.stringify(head).slice(0, -1);
+  return new Blob([prefix, ',"ct":"', ct, '"}'], { type: 'application/json' });
+}
+
+/** Called once the backup file has been handed to the browser to save. */
+export async function markBackupSaved(): Promise<void> {
+  await localDb.meta.put({ key: LAST_BACKUP_KEY, value: new Date().toISOString() });
 }
 
 /** Decrypts and validates a backup file. Never writes anything. */
@@ -223,47 +255,119 @@ export async function importBackup(
 
   for (const [index, blob] of uploads.entries()) {
     const logo = needed.get(blob.id)?.logo ?? false;
-    await uploadEncryptedBlob(b64u.decode(blob.data), {
-      blobId: blob.id,
-      declaredMime: blob.mime,
-      maxBytes: logo ? MAX_LOGO_BYTES : MAX_DOCUMENT_BYTES,
-      allowedMimes: logo ? ALLOWED_LOGO_MIMES : ALLOWED_DOCUMENT_MIMES,
-      pinOffline: logo,
-      kind: logo ? 'logo' : 'document',
-    });
+    await patiently(() =>
+      uploadEncryptedBlob(b64u.decode(blob.data), {
+        blobId: blob.id,
+        declaredMime: blob.mime,
+        maxBytes: logo ? MAX_LOGO_BYTES : MAX_DOCUMENT_BYTES,
+        allowedMimes: logo ? ALLOWED_LOGO_MIMES : ALLOWED_DOCUMENT_MIMES,
+        pinOffline: logo,
+        kind: logo ? 'logo' : 'document',
+      }),
+    );
     assertSameVault(epoch);
     onProgress?.(index + 1, total);
   }
 
-  const orphanBlobs: string[] = [];
+  const writes = mode === 'merge' ? avoidCollisions(toWrite, current) : toWrite;
+  await raiseCounters(writes);
+  assertSameVault(epoch);
+
   if (mode === 'replace') {
     const keep = new Set(incoming.map((record) => record.id));
-    const keptBlobs = referencedBlobs(incoming);
-    for (const [blobId] of referencedBlobs(current.values())) {
-      if (!keptBlobs.has(blobId)) orphanBlobs.push(blobId);
-    }
     for (const record of current.values()) {
       if (record.kind !== 'profile' && !keep.has(record.id)) store.remove(record.kind, record.id);
     }
   }
 
-  for (const record of toWrite) {
+  for (const record of writes) {
     const existing = current.get(record.id);
+    // A backup without a logo must clear the current one, not leave a dangling id.
+    const data =
+      record.kind === 'profile'
+        ? { logoBlobId: null, logoMime: null, ...record.data }
+        : record.data;
     if (existing && existing.kind === record.kind) {
       // Overwrite in place: re-creating a removed id would race its own tombstone in sync.
-      store.put(record.kind, record.id, record.data as never);
+      store.put(record.kind, record.id, data as never);
     } else if (record.kind === 'profile') {
-      store.put('profile', PROFILE_ID, record.data as never);
+      store.put('profile', PROFILE_ID, data as never);
     } else {
       if (existing) store.remove(existing.kind, existing.id);
-      store.create(record.kind, record.id, record.data as never);
+      store.create(record.kind, record.id, data as never);
     }
   }
   assertSameVault(epoch);
 
+  // Orphans are judged against what the account references now, after every write.
+  const orphanBlobs: string[] = [];
+  if (mode === 'replace') {
+    const stillUsed = referencedBlobs(useEntities.getState().records.values());
+    for (const [blobId] of referencedBlobs(current.values())) {
+      if (!stillUsed.has(blobId)) orphanBlobs.push(blobId);
+    }
+  }
   for (const blobId of orphanBlobs) {
     await deleteEncryptedBlob(blobId).catch(() => undefined);
   }
   onProgress?.(total, total);
   return { records: toWrite.length, documents: uploads.length };
+}
+
+/**
+ * In a merge, a restored dossier or protocol whose official number is already taken gets a
+ * provisional one (the next sync allocates a fresh official number), and a restored dossier
+ * whose code is used by an active or paused dossier comes back closed (`incheiat`).
+ */
+function avoidCollisions(
+  records: AnyRecordPayload[],
+  current: Map<string, AnyRecordPayload>,
+): AnyRecordPayload[] {
+  const numbers = new Set<number>();
+  const codes = new Set<string>();
+  const protocols = new Set<number>();
+  for (const record of current.values()) {
+    if (record.kind === 'client') {
+      if (!record.data.numberProvisional) numbers.add(record.data.number);
+      if (record.data.status !== 'incheiat') codes.add(record.data.code.toUpperCase());
+    } else if (record.kind === 'session' && !record.data.protocolProvisional) {
+      protocols.add(record.data.protocolNo);
+    }
+  }
+  return records.map((record) => {
+    if (record.kind === 'client') {
+      const data = { ...record.data };
+      if (!data.numberProvisional && numbers.has(data.number)) data.numberProvisional = true;
+      if (data.status !== 'incheiat' && codes.has(data.code.toUpperCase()))
+        data.status = 'incheiat';
+      return { ...record, data };
+    }
+    if (
+      record.kind === 'session' &&
+      !record.data.protocolProvisional &&
+      protocols.has(record.data.protocolNo)
+    ) {
+      const data = { ...record.data, protocolProvisional: true };
+      delete data.allocationId;
+      return { ...record, data };
+    }
+    return record;
+  });
+}
+
+/** Moves the account's counters past every restored official number, before anything is written. */
+async function raiseCounters(records: AnyRecordPayload[]): Promise<void> {
+  let client = 0;
+  let protocol = 0;
+  for (const record of records) {
+    if (record.kind === 'client' && !record.data.numberProvisional)
+      client = Math.max(client, record.data.number);
+    if (record.kind === 'session' && !record.data.protocolProvisional)
+      protocol = Math.max(protocol, record.data.protocolNo);
+  }
+  const headers = vault.userId ? { 'X-DC-User': vault.userId } : undefined;
+  const ensure = (name: CounterName, atLeast: number) =>
+    api.post(`/counters/${name}/ensure`, { atLeast }, CounterEnsureResponse, headers);
+  if (client > 0) await ensure('client', client);
+  if (protocol > 0) await ensure('protocol', protocol);
 }

@@ -1,6 +1,7 @@
 import {
   ACCOUNT_BLOB_QUOTA_BYTES,
   b64u,
+  CounterEnsureBody,
   CounterReleaseBody,
   MAX_DOCUMENT_BYTES,
   PullQuery,
@@ -102,6 +103,19 @@ export class FakeServer implements Client {
     const method = (init?.method ?? 'GET').toUpperCase();
     const path = url.pathname.startsWith('/api/') ? url.pathname.slice(4) : url.pathname;
     const user = getHeader(init?.headers, 'X-DC-User') ?? 'default';
+
+    const ensureMatch = /^\/counters\/(client|protocol)\/ensure$/.exec(path);
+    if (method === 'POST' && ensureMatch) {
+      const name = ensureMatch[1] as CounterName;
+      const { atLeast } = CounterEnsureBody.parse(JSON.parse(String(init?.body ?? '{}')));
+      const key = this.counterKey({ 'X-DC-User': user }, name);
+      const current = this.counters.get(key) ?? 0;
+      if (current < atLeast) {
+        this.counters.set(key, atLeast);
+        this.grants.delete(key);
+      }
+      return jsonResponse({ value: Math.max(current, atLeast) }, 200);
+    }
 
     if (method === 'GET' && path === '/blobs/quota') {
       return jsonResponse(

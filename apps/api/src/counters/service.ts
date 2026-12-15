@@ -73,3 +73,31 @@ export async function releaseProtocolCounter(
     return { released: false, value: currentRows[0]?.value ?? 0 };
   });
 }
+
+/**
+ * Raises a counter to at least `atLeast` and never lowers it. A raise also drops the pending
+ * protocol grant, so an older release cannot pull the counter back under restored numbers.
+ */
+export async function ensureCounter(
+  db: Db,
+  userId: string,
+  name: CounterName,
+  atLeast: number,
+): Promise<{ value: number }> {
+  return withUser(db, userId, async (tx) => {
+    const rows = await tx
+      .insert(counters)
+      .values({ userId, name, value: atLeast, allocationId: null })
+      .onConflictDoUpdate({
+        target: [counters.userId, counters.name],
+        set: {
+          allocationId: sql`CASE WHEN ${counters.value} < ${atLeast} THEN NULL ELSE ${counters.allocationId} END`,
+          value: sql`GREATEST(${counters.value}, ${atLeast})`,
+        },
+      })
+      .returning({ value: counters.value });
+    const row = rows[0];
+    if (!row) throw new Error('Interogarea counters nu a returnat niciun rând');
+    return { value: row.value };
+  });
+}
