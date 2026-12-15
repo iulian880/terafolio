@@ -3,9 +3,11 @@ import { utf8 } from './bytes.js';
 
 export const KdfParamsSchema = z.object({
   alg: z.literal('argon2id'),
-  m: z.number().int().min(1),
-  t: z.number().int().min(1),
-  p: z.number().int().min(1),
+  // Upper bounds stop a hostile server or backup file from making the client
+  // derive with absurd cost (m is in KiB: 1_048_576 = 1 GiB).
+  m: z.number().int().min(1).max(1_048_576),
+  t: z.number().int().min(1).max(10),
+  p: z.number().int().min(1).max(4),
 });
 
 export type KdfParams = z.infer<typeof KdfParamsSchema>;

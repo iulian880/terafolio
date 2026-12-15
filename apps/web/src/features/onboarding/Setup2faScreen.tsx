@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import { TotpSetupResponse, TotpConfirmResponse } from '@dc/shared';
 import { api } from '../../api/client';
 import { t } from '../../text/ro';
@@ -16,6 +16,19 @@ export async function setupTotp(factor?: Factor) {
     qr: await QRCode.toDataURL(setup.otpauthUri, { margin: 4, width: 280 }),
   };
 }
+type TotpSetup = Awaited<ReturnType<typeof setupTotp>>;
+
+/** Enrollment state: the secret and QR live only until the setup is confirmed. */
+export function useTotpEnrollment() {
+  const [setup, setSetup] = useState<TotpSetup>();
+  const [codes, setCodes] = useState<string[]>();
+  const confirmed = useCallback((backupCodes: string[]) => {
+    setSetup(undefined);
+    setCodes(backupCodes);
+  }, []);
+  return { setup, setSetup, codes, confirmed };
+}
+
 export function ConfirmTotp({
   setup,
   onDone,
@@ -85,14 +98,13 @@ export function ResumeBackup() {
   );
 }
 export function Setup2faScreen() {
-  const [setup, setSetup] = useState<Awaited<ReturnType<typeof setupTotp>>>();
-  const [codes, setCodes] = useState<string[]>();
+  const { setup, setSetup, codes, confirmed } = useTotpEnrollment();
   const [error, setError] = useState('');
   const request = useRef<ReturnType<typeof setupTotp> | null>(null);
   useEffect(() => {
     request.current ??= setupTotp();
     void request.current.then(setSetup, (e) => setError(explain(e)));
-  }, []);
+  }, [setSetup]);
   if (codes)
     return (
       <Entry title={t.access.backups} step={4}>
@@ -107,7 +119,13 @@ export function Setup2faScreen() {
           <Button onPress={() => window.location.reload()}>{t.common.retry}</Button>
         </>
       ) : setup ? (
-        <ConfirmTotp setup={setup} onDone={setCodes} />
+        <ConfirmTotp
+          setup={setup}
+          onDone={(backupCodes) => {
+            request.current = null;
+            confirmed(backupCodes);
+          }}
+        />
       ) : (
         <Spinner label={t.common.loading} />
       )}

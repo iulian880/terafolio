@@ -53,9 +53,11 @@ const firstBodyCode = () =>
 let raw: Uint8Array;
 let bundle: Awaited<ReturnType<typeof newRecoveryBundle>>;
 let failures: number;
+let completeRejections: number;
 beforeEach(async () => {
   requests.length = 0;
   failures = 0;
+  completeRejections = 0;
   raw = dek.generateDek();
   bundle = await newRecoveryBundle(me.userId, raw);
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
@@ -69,6 +71,8 @@ beforeEach(async () => {
         });
       case '/api/auth/recovery/complete':
         if (failures-- > 0) throw new TypeError();
+        if (completeRejections-- > 0)
+          return Response.json({ error: 'invalid_code' }, { status: 400 });
         return Response.json({ userId: me.userId, stage: 'full' });
       case '/api/auth/2fa/lost/confirm':
         return Response.json({ effectiveAt });
@@ -174,6 +178,19 @@ it('caps automatic retries at three and manual retry reuses the pending body', a
   await press(t.common.retry);
   await screen.findByText(t.access.getKit);
   expect(new Set(bodies('recovery/complete')).size).toBe(1);
+});
+it('a permanent 4xx from complete drops the pending body so the next attempt is a fresh request', async () => {
+  completeRejections = 1;
+  await start();
+  await newPassword(t.recovery.submit);
+  await screen.findByText(t.errors.invalid_code);
+  expect(screen.queryByText(t.security.retryHint)).toBeNull();
+  await newPassword(t.recovery.submit);
+  await screen.findByText(t.access.getKit);
+  const [first, second] = bodies('recovery/complete').map((b) =>
+    RecoveryCompleteBody.parse(JSON.parse(b)),
+  );
+  expect(first?.requestId).not.toBe(second?.requestId);
 });
 it('requires kit download and checkbox before unlocking the recovered account and requesting a PIN', async () => {
   await start();

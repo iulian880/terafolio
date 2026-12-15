@@ -145,9 +145,23 @@ export function tplPasswordChanged(at: Date): RenderedMail {
   return { subject, text, html };
 }
 
+const MAX_UA_CHARS = 200;
+
+/** C0 controls (incl. CR/LF), DEL and the Unicode line/paragraph separators. */
+function isLineBreakOrControl(ch: string): boolean {
+  const code = ch.codePointAt(0) ?? 0;
+  return code < 0x20 || code === 0x7f || code === 0x2028 || code === 0x2029;
+}
+
 export function tplNewDevice(at: Date, ua: string): RenderedMail {
   const formatted = formatDateUtc(at);
-  const safeUaText = ua.trim() || 'Dispozitiv necunoscut';
+  const safeUaText =
+    Array.from(ua, (ch) => (isLineBreakOrControl(ch) ? ' ' : ch))
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, MAX_UA_CHARS)
+      .trim() || 'Dispozitiv necunoscut';
   const subject = `Conectare nouă în cont — ${APP_NAME}`;
   const text = [
     'Bună,',

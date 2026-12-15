@@ -15,9 +15,11 @@ import {
   ipTrunc,
   normalizeEmail,
   openServer,
+  openServerCompat,
   randomDigits,
   randomToken,
   sealServer,
+  totpAad,
   sha256,
   timingSafeEq,
 } from '../src/security/server-crypto.js';
@@ -29,9 +31,7 @@ const EXPECTED_CSP =
 describe('API skeleton, config, security headers, origin, rate limit & server crypto', () => {
   const cleanups: TestApp[] = [];
 
-  async function makeApp(
-    overrides?: Parameters<typeof createTestApp>[0],
-  ): Promise<TestApp> {
+  async function makeApp(overrides?: Parameters<typeof createTestApp>[0]): Promise<TestApp> {
     const t = await createTestApp(overrides);
     cleanups.push(t);
     return t;
@@ -307,6 +307,27 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
 
     expect(() => openServer(otherKey, sealed)).toThrow();
     expect(() => openServer(key, Buffer.alloc(10))).toThrow();
+  });
+
+  it('sealServer binds AAD; openServerCompat falls back to legacy no-AAD ciphertext', () => {
+    const key = randomBytes(32);
+    const plaintext = new TextEncoder().encode('JBSWY3DPEHPK3PXP');
+    const aadA = totpAad('user-a');
+    const sealed = sealServer(key, plaintext, aadA);
+    expect(openServer(key, sealed, aadA).toString('utf8')).toBe('JBSWY3DPEHPK3PXP');
+    expect(() => openServer(key, sealed, totpAad('user-b'))).toThrow();
+    expect(() => openServer(key, sealed)).toThrow();
+
+    const modern = openServerCompat(key, sealed, aadA);
+    expect(modern.legacy).toBe(false);
+    expect(modern.plaintext.toString('utf8')).toBe('JBSWY3DPEHPK3PXP');
+
+    const legacySealed = sealServer(key, plaintext);
+    const legacy = openServerCompat(key, legacySealed, aadA);
+    expect(legacy.legacy).toBe(true);
+    expect(legacy.plaintext.toString('utf8')).toBe('JBSWY3DPEHPK3PXP');
+
+    expect(() => openServerCompat(key, sealed, totpAad('user-b'))).toThrow();
   });
 
   it('timingSafeEq, normalizeEmail, randomDigits, randomToken, sha256, hmac work correctly', () => {

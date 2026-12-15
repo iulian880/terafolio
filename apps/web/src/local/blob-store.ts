@@ -2,6 +2,7 @@ import {
   ALLOWED_DOCUMENT_MIMES,
   ApiErrorSchema,
   b64u,
+  BlobListResponse,
   BlobPutResponse,
   BlobQuotaResponse,
   detectSafeFileMime,
@@ -13,11 +14,25 @@ import {
 } from '@dc/shared';
 import { ApiError, NetworkError } from '../api/client';
 import { localDb } from './db';
-import { selectClient, selectDocument, useEntities, type DocumentRecord } from './entities';
+import {
+  selectClient,
+  selectDocument,
+  selectDocuments,
+  selectProfile,
+  useEntities,
+  type DocumentRecord,
+} from './entities';
 import { saveQueue } from './save-queue';
 import { vault } from './vault';
 
 const BLOB_FETCH_TIMEOUT_MS = 30000;
+/** Largest ciphertext the server accepts (document cap + GCM tag); anything bigger is refused. */
+const MAX_BLOB_CIPHERTEXT_BYTES = MAX_DOCUMENT_BYTES + 16;
+/**
+ * A server blob no record points at is deleted only after this long, so an upload whose
+ * record is still waiting to be pushed from another (offline) device is never lost.
+ */
+export const BLOB_ORPHAN_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function isOnline(): boolean {
   return typeof navigator === 'undefined' ? true : navigator.onLine !== false;
@@ -57,6 +72,8 @@ export interface UploadEncryptedBlobOptions {
   allowedMimes?: readonly DocumentMime[];
   pinOffline?: boolean;
   blobId?: string;
+  /** Sent as X-DC-Blob-Kind; the server caps `logo` uploads lower. */
+  kind?: 'logo' | 'document';
 }
 
 export interface UploadEncryptedBlobResult {
@@ -98,6 +115,7 @@ export async function uploadEncryptedBlob(
       headers: {
         'Content-Type': 'application/octet-stream',
         'X-DC-Blob-IV': b64u.encode(iv),
+        'X-DC-Blob-Kind': opts.kind ?? 'document',
         'X-DC-CSRF': '1',
         'X-DC-User': userId,
       },
@@ -202,6 +220,8 @@ export async function downloadEncryptedBlob(
     throw new ApiError(500, 'invalid_iv');
   }
 
+  const declared = Number(response.headers.get('Content-Length') ?? '0');
+  if (declared > MAX_BLOB_CIPHERTEXT_BYTES) throw Error('blob_too_large');
   let ciphertext: Uint8Array;
   try {
     ciphertext = new Uint8Array(await response.arrayBuffer());
@@ -209,6 +229,7 @@ export async function downloadEncryptedBlob(
     throw new NetworkError();
   }
   assertEpoch(epoch);
+  if (ciphertext.byteLength > MAX_BLOB_CIPHERTEXT_BYTES) throw Error('blob_too_large');
 
   const plaintext = await vault.decryptBlob(blobId, ciphertext, iv);
   assertEpoch(epoch);
@@ -308,6 +329,48 @@ export async function deleteEncryptedBlob(blobId: string): Promise<void> {
   }
 }
 
+/**
+ * Deletes server blobs that no document or the profile logo references and that are older
+ * than BLOB_ORPHAN_GRACE_MS (left by an interrupted upload or delete). Call only once the
+ * replica is fully pulled and nothing is waiting to be pushed. Returns how many it removed.
+ */
+export async function reconcileOrphanBlobs(now: number = Date.now()): Promise<number> {
+  if (!vault.isUnlocked() || !vault.userId || !isOnline()) return 0;
+  const epoch = vault.epoch;
+  const userId = vault.userId;
+
+  let list: BlobListResponse;
+  try {
+    const response = await fetch('/api/blobs', {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(BLOB_FETCH_TIMEOUT_MS),
+      headers: { 'X-DC-User': userId },
+    });
+    if (!response.ok) return 0;
+    list = BlobListResponse.parse(await response.json());
+  } catch {
+    return 0;
+  }
+  assertEpoch(epoch);
+
+  const state = useEntities.getState();
+  const known = new Set(selectDocuments(state).map((doc) => doc.data.blobId));
+  const logo = selectProfile(state).logoBlobId;
+  if (logo) known.add(logo);
+
+  let removed = 0;
+  for (const blob of list.blobs) {
+    if (known.has(blob.id)) continue;
+    if (now - Date.parse(blob.createdAt) < BLOB_ORPHAN_GRACE_MS) continue;
+    assertEpoch(epoch);
+    await deleteEncryptedBlob(blob.id);
+    removed++;
+  }
+  return removed;
+}
+
 export async function getBlobQuota(): Promise<BlobQuotaResponse> {
   if (!vault.isUnlocked() || !vault.userId) throw Error('locked');
   const epoch = vault.epoch;
@@ -364,6 +427,7 @@ export async function createDocumentRecord(
     declaredMime: file.mime,
     allowedMimes: ALLOWED_DOCUMENT_MIMES,
     pinOffline: opts?.pinOffline,
+    kind: 'document',
   });
   assertEpoch(epoch);
   if (!selectClient(useEntities.getState(), clientId)) {

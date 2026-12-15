@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, afterAll, it, expect } from 'vitest';
@@ -8,18 +8,25 @@ import { EXACT_CSP } from '../src/security/headers.js';
 
 let app: TestApp;
 let dir: string;
+let outside: string;
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), 'dc-fixture-'));
+  outside = await mkdtemp(join(tmpdir(), 'dc-outside-'));
+  await writeFile(join(outside, 'secret.txt'), 'top secret');
   await mkdir(join(dir, 'assets'));
   await writeFile(join(dir, 'index.html'), '<html lang="ro"></html>');
   await writeFile(join(dir, 'assets/app-abc123.js'), 'function app(){}');
   await writeFile(join(dir, 'sw.js'), '// worker');
+  // A junction needs no admin rights on Windows and is a plain dir symlink elsewhere.
+  await symlink(outside, join(dir, 'assets', 'leak'), 'junction');
+  await symlink(outside, join(dir, 'leak'), 'junction');
   app = await createTestApp();
   mountStatic(app.app, dir);
 });
 afterAll(async () => {
   await app?.close();
   if (dir) await rm(dir, { recursive: true, force: true });
+  if (outside) await rm(outside, { recursive: true, force: true });
 });
 
 it.each(['/setari/profil', '/', '/index.html'])(
@@ -48,3 +55,16 @@ it.each(['/api/nope', '/api'])('preserves API 404 JSON at %s', async (path) => {
   expect(res.status).toBe(404);
   expect(await res.json()).toEqual({ error: 'not_found' });
 });
+it('does not cache a missing asset immutably', async () => {
+  const res = await app.get('/assets/missing-zzz.js');
+  expect(res.status).toBe(404);
+  expect(res.headers.get('Cache-Control')).toBe('no-store');
+});
+it.each(['/assets/leak/secret.txt', '/leak/secret.txt'])(
+  'refuses files reached through a symlink out of dist at %s',
+  async (path) => {
+    const res = await app.get(path);
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain('top secret');
+  },
+);

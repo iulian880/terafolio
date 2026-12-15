@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { t } from '../../text/ro';
 import { FactorField, Form, useAction, type Factor } from '../forms';
 import { BackupCodesScreen } from '../onboarding/BackupCodesScreen';
-import { ConfirmTotp, setupTotp } from '../onboarding/Setup2faScreen';
+import { ConfirmTotp, setupTotp, useTotpEnrollment } from '../onboarding/Setup2faScreen';
 
 export function Reconfigure2faSheet({
   onDone,
@@ -12,8 +12,7 @@ export function Reconfigure2faSheet({
   onLockChange?: (locked: boolean) => void;
 }) {
   const [factor, setFactor] = useState<Factor>({ totp: '' });
-  const [setup, setSetup] = useState<Awaited<ReturnType<typeof setupTotp>>>();
-  const [codes, setCodes] = useState<string[]>();
+  const { setup, setSetup, codes, confirmed } = useTotpEnrollment();
   const action = useAction();
   useEffect(() => {
     onLockChange?.(Boolean(codes));
@@ -24,7 +23,7 @@ export function Reconfigure2faSheet({
     return (
       <div className="stack">
         <p>{t.onboarding.totpStepDescription}</p>
-        <ConfirmTotp setup={setup} onDone={setCodes} />
+        <ConfirmTotp setup={setup} onDone={confirmed} />
       </div>
     );
   return (

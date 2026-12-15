@@ -1,4 +1,10 @@
-import { b64u, type BlobPutResponse, type BlobQuotaResponse } from '@dc/shared';
+import {
+  b64u,
+  BlobKindSchema,
+  type BlobListResponse,
+  type BlobPutResponse,
+  type BlobQuotaResponse,
+} from '@dc/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppDeps } from '../app.js';
@@ -12,12 +18,16 @@ import {
   deleteBlob,
   getBlob,
   getQuota,
+  listBlobs,
   MAX_BLOB_CIPHERTEXT_BYTES,
+  MAX_LOGO_CIPHERTEXT_BYTES,
   putBlob,
 } from './service.js';
 
 const BLOBS_RATE_LIMIT = 120;
 const BLOBS_RATE_WINDOW_SEC = 60;
+const BLOB_PUT_RATE_LIMIT = 30;
+const BLOB_PUT_RATE_WINDOW_SEC = 60;
 
 const BlobIdSchema = z.string().uuid();
 
@@ -45,14 +55,24 @@ function parseBlobIv(rawHeader: string | undefined): Buffer {
   return Buffer.from(decoded);
 }
 
-async function enforceBlobRateLimit(deps: AppDeps, userId: string): Promise<void> {
-  const rl = await rateLimit(
-    deps.db,
-    `blobs:${userId}`,
-    BLOBS_RATE_LIMIT,
-    BLOBS_RATE_WINDOW_SEC,
-    deps.clock.now(),
-  );
+/** `X-DC-Blob-Kind` is optional (older clients): missing means `document`. */
+function parseBlobKind(rawHeader: string | undefined): 'logo' | 'document' {
+  if (rawHeader === undefined || rawHeader === '') return 'document';
+  const parsed = BlobKindSchema.safeParse(rawHeader);
+  if (!parsed.success) {
+    throw new HttpError(400, 'invalid_input');
+  }
+  return parsed.data;
+}
+
+async function enforceBlobRateLimit(
+  deps: AppDeps,
+  userId: string,
+  key = `blobs:${userId}`,
+  limit = BLOBS_RATE_LIMIT,
+  windowSec = BLOBS_RATE_WINDOW_SEC,
+): Promise<void> {
+  const rl = await rateLimit(deps.db, key, limit, windowSec, deps.clock.now());
   if (!rl.ok) {
     throw new HttpError(429, 'rate_limited', rl.retryAfterSec);
   }
@@ -70,13 +90,31 @@ export function createBlobRoutes(deps: AppDeps, opts?: BlobServiceOpts): Hono<Ap
     return c.json(quota, 200);
   });
 
-  router.put('/:id', requireSession(deps, 'full'), async (c) => {
+  router.get('/', requireSession(deps, 'full'), async (c) => {
     const session = getSession(c);
     await enforceBlobRateLimit(deps, session.userId);
 
+    const list: BlobListResponse = { blobs: await listBlobs(deps.db, session.userId) };
+    c.header('Cache-Control', 'no-store');
+    return c.json(list, 200);
+  });
+
+  router.put('/:id', requireSession(deps, 'full'), async (c) => {
+    const session = getSession(c);
+    await enforceBlobRateLimit(deps, session.userId);
+    await enforceBlobRateLimit(
+      deps,
+      session.userId,
+      `blob-put:${session.userId}`,
+      BLOB_PUT_RATE_LIMIT,
+      BLOB_PUT_RATE_WINDOW_SEC,
+    );
+
     const blobId = parseBlobId(c.req.param('id'));
     const iv = parseBlobIv(c.req.header('x-dc-blob-iv'));
-    const ciphertext = await readLimitedBytes(c.req.raw, MAX_BLOB_CIPHERTEXT_BYTES);
+    const kind = parseBlobKind(c.req.header('x-dc-blob-kind'));
+    const maxBytes = kind === 'logo' ? MAX_LOGO_CIPHERTEXT_BYTES : MAX_BLOB_CIPHERTEXT_BYTES;
+    const ciphertext = await readLimitedBytes(c.req.raw, maxBytes);
 
     const result: BlobPutResponse = await putBlob(
       deps.db,
@@ -85,6 +123,7 @@ export function createBlobRoutes(deps: AppDeps, opts?: BlobServiceOpts): Hono<Ap
       ciphertext,
       iv,
       opts,
+      maxBytes,
     );
     c.header('Cache-Control', 'no-store');
     return c.json(result, 200);

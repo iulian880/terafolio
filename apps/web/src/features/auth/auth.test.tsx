@@ -382,3 +382,27 @@ it.each(['dirty', 'userId', 'deviceId'])(
     } else expect((await localDb.meta.get(key))?.value).toBe('changed');
   },
 );
+
+it('clears typed credentials on /autentificare and /deblocare when the idle lock fires', async () => {
+  const { LoginScreen } = await import('./LoginScreen');
+  const { UnlockScreen } = await import('./UnlockScreen');
+  const { fireEvent } = await import('@testing-library/react');
+  const { IDLE_EVENT } = await import('../../lock/idle');
+  const { t } = await import('../../text/ro');
+  useSession.setState({ route: '/deblocare?mod=parola' });
+  render(
+    <MemoryRouter>
+      <LoginScreen />
+      <UnlockScreen />
+    </MemoryRouter>,
+  );
+  const fields = screen.getAllByLabelText(t.auth.passwordLabel);
+  expect(fields).toHaveLength(2);
+  for (const f of fields) fireEvent.change(f, { target: { value: 'secret-password-1' } });
+  fireEvent.change(screen.getByLabelText(t.auth.emailLabel), { target: { value: 'a@b.ro' } });
+  act(() => {
+    window.dispatchEvent(new Event(IDLE_EVENT));
+  });
+  for (const f of screen.getAllByLabelText(t.auth.passwordLabel)) expect(f).toHaveValue('');
+  expect(screen.getByLabelText(t.auth.emailLabel)).toHaveValue('');
+});

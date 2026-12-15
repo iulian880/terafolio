@@ -6,7 +6,7 @@ import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
 import { useEntities } from '../../local/entities';
 import { onRemoteLock } from '../../lock/broadcast';
-import { startIdleLock } from '../../lock/idle';
+import { IDLE_EVENT, startIdleLock } from '../../lock/idle';
 import { Spinner, toast } from '../../ui';
 import { t } from '../../text/ro';
 
@@ -73,6 +73,7 @@ export function AuthGate() {
         return cachedAutoLockMin.current ?? PROFILE_DEFAULTS.autoLockMin;
       },
       onIdle: () => {
+        window.dispatchEvent(new Event(IDLE_EVENT));
         if (vault.isUnlocked()) void lock();
         else if (
           pathname === '/recuperare' ||

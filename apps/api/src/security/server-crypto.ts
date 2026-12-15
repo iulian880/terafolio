@@ -56,18 +56,24 @@ export function hmac(key: Uint8Array, data: Uint8Array | string): Buffer {
   return mac.digest();
 }
 
-export function sealServer(key: Uint8Array, plaintext: Uint8Array): Buffer {
+/** AAD for a TOTP secret (pending or active): binds the ciphertext to its user. */
+export function totpAad(userId: string): string {
+  return `totp:${userId}:secret`;
+}
+
+export function sealServer(key: Uint8Array, plaintext: Uint8Array, aad?: string): Buffer {
   if (key.byteLength !== AES_KEY_LEN) {
     throw new Error('Cheia AES-256-GCM trebuie să aibă exact 32 de octeți');
   }
   const iv = randomBytes(GCM_IV_LEN);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
+  if (aad !== undefined) cipher.setAAD(Buffer.from(aad, 'utf8'));
   const ct = Buffer.concat([cipher.update(plaintext), cipher.final()]);
   const tag = cipher.getAuthTag();
   return Buffer.concat([iv, ct, tag]);
 }
 
-export function openServer(key: Uint8Array, sealed: Uint8Array): Buffer {
+export function openServer(key: Uint8Array, sealed: Uint8Array, aad?: string): Buffer {
   if (key.byteLength !== AES_KEY_LEN) {
     throw new Error('Cheia AES-256-GCM trebuie să aibă exact 32 de octeți');
   }
@@ -78,8 +84,29 @@ export function openServer(key: Uint8Array, sealed: Uint8Array): Buffer {
   const tag = sealed.subarray(sealed.byteLength - GCM_TAG_LEN);
   const ct = sealed.subarray(GCM_IV_LEN, sealed.byteLength - GCM_TAG_LEN);
   const decipher = createDecipheriv('aes-256-gcm', key, iv);
+  if (aad !== undefined) decipher.setAAD(Buffer.from(aad, 'utf8'));
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(ct), decipher.final()]);
+}
+
+/**
+ * Opens a value sealed with `aad`, or — for rows written before AAD was
+ * introduced — without any AAD. `legacy: true` tells the caller to re-seal.
+ */
+export function openServerCompat(
+  key: Uint8Array,
+  sealed: Uint8Array,
+  aad: string,
+): { plaintext: Buffer; legacy: boolean } {
+  try {
+    return { plaintext: openServer(key, sealed, aad), legacy: false };
+  } catch (err) {
+    try {
+      return { plaintext: openServer(key, sealed), legacy: true };
+    } catch {
+      throw err;
+    }
+  }
 }
 
 function expandIpv6(ip: string): number[] | null {

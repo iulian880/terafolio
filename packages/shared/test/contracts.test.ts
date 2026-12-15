@@ -96,6 +96,17 @@ describe('crypto constants and AAD', () => {
       false,
     );
   });
+
+  it('KdfParamsSchema bounds t to 1..10, p to 1..4 and m to at most 1_048_576', () => {
+    const ok = (m: number, t: number, p: number) =>
+      KdfParamsSchema.safeParse({ alg: 'argon2id', m, t, p }).success;
+    expect(ok(1_048_576, 10, 4)).toBe(true);
+    expect(ok(1_048_577, 3, 1)).toBe(false);
+    expect(ok(65536, 11, 1)).toBe(false);
+    expect(ok(65536, 0, 1)).toBe(false);
+    expect(ok(65536, 3, 5)).toBe(false);
+    expect(ok(65536, 3, 0)).toBe(false);
+  });
 });
 
 describe('base64url primitives and EnvelopeSchema', () => {
@@ -261,9 +272,9 @@ describe('auth API schemas', () => {
     expect(
       LoginResponse.safeParse({ userId, stage: 'full', wrappedDekPassword: oversizedEnv }).success,
     ).toBe(false);
-    expect(
-      UnlockResponse.safeParse({ userId, wrappedDekPassword: oversizedEnv }).success,
-    ).toBe(false);
+    expect(UnlockResponse.safeParse({ userId, wrappedDekPassword: oversizedEnv }).success).toBe(
+      false,
+    );
     expect(
       RecoveryRotateBody.safeParse({
         dekProof: b32,

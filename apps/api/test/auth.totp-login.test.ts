@@ -15,13 +15,8 @@ import { normalizeBackupCode } from '../src/auth/backup-codes.js';
 import { createSession } from '../src/auth/session.js';
 import { withUser } from '../src/db/client.js';
 import { auditEvents, totpBackupCodes, users } from '../src/db/schema.js';
-import { hmac, openServer } from '../src/security/server-crypto.js';
-import {
-  fakeAccount,
-  onboardFull,
-  registerAndVerify,
-  totpToken,
-} from './helpers/fixtures.js';
+import { hmac, openServer, sealServer, totpAad } from '../src/security/server-crypto.js';
+import { fakeAccount, onboardFull, registerAndVerify, totpToken } from './helpers/fixtures.js';
 import { createTestApp, type TestApp } from './helpers/test-app.js';
 
 const BACKUP_CODE_RE = /^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/;
@@ -29,9 +24,7 @@ const BACKUP_CODE_RE = /^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/;
 describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
   const cleanups: TestApp[] = [];
 
-  async function makeApp(
-    overrides?: Parameters<typeof createTestApp>[0],
-  ): Promise<TestApp> {
+  async function makeApp(overrides?: Parameters<typeof createTestApp>[0]): Promise<TestApp> {
     const t = await createTestApp(overrides);
     cleanups.push(t);
     return t;
@@ -431,7 +424,9 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     expect(encBuf.includes(Buffer.from(totpSecret, 'utf8'))).toBe(false);
 
     // Decrypting with APP_ENCRYPTION_KEY yields the exact base32 secret
-    const decrypted = openServer(t.config.appEncryptionKey, encBuf).toString('utf8');
+    const decrypted = openServer(t.config.appEncryptionKey, encBuf, totpAad(body.userId)).toString(
+      'utf8',
+    );
     expect(decrypted).toBe(totpSecret);
 
     // Backup codes are stored as HMAC-SHA256(SERVER_HMAC_SECRET, 'backup|' + userId + '|' + normalized)
@@ -453,12 +448,60 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     }
   });
 
+  it('a TOTP secret copied to another user no longer opens (AAD binds userId)', async () => {
+    const t = await makeApp();
+    const a = await onboardFull(t, 'aad-a@example.com');
+    const b = await onboardFull(t.withJar(), 'aad-b@example.com');
+    const rowA = await t.db
+      .select({ enc: users.totpSecretEnc })
+      .from(users)
+      .where(eq(users.id, a.body.userId));
+    await t.db
+      .update(users)
+      .set({ totpSecretEnc: rowA[0]?.enc ?? null, totpLastCounter: null })
+      .where(eq(users.id, b.body.userId));
+
+    t.clock.advance(30_000);
+    const res = await t.withJar().post('/api/auth/login', {
+      email: b.body.email,
+      authKey: b.body.authKey,
+      totp: totpToken(a.totpSecret, t.clock.now()),
+    });
+    expect(res.status).toBe(401);
+  });
+
+  it('a legacy TOTP secret sealed without AAD still works and is re-sealed with AAD', async () => {
+    const t = await makeApp();
+    const { body, totpSecret } = await onboardFull(t, 'legacy-aad@example.com');
+    const legacy = sealServer(t.config.appEncryptionKey, new TextEncoder().encode(totpSecret));
+    await t.db.update(users).set({ totpSecretEnc: legacy }).where(eq(users.id, body.userId));
+
+    t.clock.advance(30_000);
+    const res = await t.withJar().post('/api/auth/login', {
+      email: body.email,
+      authKey: body.authKey,
+      totp: totpToken(totpSecret, t.clock.now()),
+    });
+    expect(res.status).toBe(200);
+
+    const after = await t.db
+      .select({ enc: users.totpSecretEnc })
+      .from(users)
+      .where(eq(users.id, body.userId));
+    const enc = after[0]?.enc ?? Buffer.alloc(0);
+    expect(enc.equals(legacy)).toBe(false);
+    expect(openServer(t.config.appEncryptionKey, enc, totpAad(body.userId)).toString('utf8')).toBe(
+      totpSecret,
+    );
+  });
+
   it('reconfiguring 2FA in full session requires current 2FA and replaces secret + backup codes', async () => {
     const t = await makeApp();
-    const { body, totpSecret: oldSecret, backupCodes: oldCodes } = await onboardFull(
-      t,
-      'reconfig@example.com',
-    );
+    const {
+      body,
+      totpSecret: oldSecret,
+      backupCodes: oldCodes,
+    } = await onboardFull(t, 'reconfig@example.com');
 
     // Missing current 2FA -> 401 totp_required
     const missing = await t.post('/api/auth/2fa/setup', {});
@@ -516,10 +559,7 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
 
   it('regenerating backup codes requires valid TOTP, invalidates old codes, and logs audit', async () => {
     const t = await makeApp();
-    const { body, totpSecret, backupCodes: oldCodes } = await onboardFull(
-      t,
-      'regen@example.com',
-    );
+    const { body, totpSecret, backupCodes: oldCodes } = await onboardFull(t, 'regen@example.com');
 
     // Invalid TOTP -> 401 invalid_credentials
     const bad = await t.post('/api/auth/2fa/backup-codes/regenerate', { totp: '000000' });
@@ -590,19 +630,23 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     const authKey = b64u.encode(randomBytes(32));
 
     for (let i = 0; i < 10; i++) {
-      const res = await t.withJar().post(
-        '/api/auth/login',
-        { email: `ip-rl-${i}@example.com`, authKey },
-        { 'x-forwarded-for': '203.0.113.77' },
-      );
+      const res = await t
+        .withJar()
+        .post(
+          '/api/auth/login',
+          { email: `ip-rl-${i}@example.com`, authKey },
+          { 'x-forwarded-for': '203.0.113.77' },
+        );
       expect(res.status).toBe(401);
     }
 
-    const eleventh = await t.withJar().post(
-      '/api/auth/login',
-      { email: 'ip-rl-10@example.com', authKey },
-      { 'x-forwarded-for': '203.0.113.77' },
-    );
+    const eleventh = await t
+      .withJar()
+      .post(
+        '/api/auth/login',
+        { email: 'ip-rl-10@example.com', authKey },
+        { 'x-forwarded-for': '203.0.113.77' },
+      );
     expect(eleventh.status).toBe(429);
     const errBody = ApiErrorSchema.parse(await eleventh.json());
     expect(errBody.error).toBe('rate_limited');
@@ -624,10 +668,7 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
 
     // Disabled account -> 401 invalid_credentials even with valid password + TOTP
     const { body, totpSecret } = await onboardFull(t, 'disabled-login@example.com');
-    await t.db
-      .update(users)
-      .set({ disabledAt: t.clock.now() })
-      .where(eq(users.id, body.userId));
+    await t.db.update(users).set({ disabledAt: t.clock.now() }).where(eq(users.id, body.userId));
 
     t.clock.advance(30_000);
     const disabledRes = await t.withJar().post('/api/auth/login', {
@@ -736,18 +777,18 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     );
 
     // Stale onboarding session cannot confirm the pending secret or self-upgrade
-    const staleConfirm = await t.withJar().post(
-      '/api/auth/2fa/confirm',
-      { totp: totpToken(reconfigSetup.secret, t.clock.now()) },
-      { Cookie: staleCookie },
-    );
+    const staleConfirm = await t
+      .withJar()
+      .post(
+        '/api/auth/2fa/confirm',
+        { totp: totpToken(reconfigSetup.secret, t.clock.now()) },
+        { Cookie: staleCookie },
+      );
     expect(staleConfirm.status).toBe(403);
     expect(ApiErrorSchema.parse(await staleConfirm.json())).toEqual({ error: 'forbidden' });
 
     // Stale onboarding session is still NOT full and original secret is still intact
-    expect(
-      (await t.withJar().get('/api/__test/full', { Cookie: staleCookie })).status,
-    ).toBe(403);
+    expect((await t.withJar().get('/api/__test/full', { Cookie: staleCookie })).status).toBe(403);
 
     const stored = await t.db
       .select({ totpSecretEnc: users.totpSecretEnc })
@@ -756,6 +797,7 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     const currentSecret = openServer(
       t.config.appEncryptionKey,
       stored[0]?.totpSecretEnc ?? Buffer.alloc(0),
+      totpAad(body.userId),
     ).toString('utf8');
     expect(currentSecret).toBe(setupA.secret);
   });

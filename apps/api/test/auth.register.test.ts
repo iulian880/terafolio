@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { ApiErrorSchema, b64u, KDF_DEFAULT, MeResponse, PreloginResponse } from '@dc/shared';
-import { verify } from '@node-rs/argon2';
+import { hash, verify } from '@node-rs/argon2';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { audit } from '../src/audit.js';
 import { checkCode, issueCode } from '../src/auth/email-codes.js';
-import { hashAuthKey, verifyAuthKey } from '../src/auth/register.js';
+import { AUTH_HASH_PARAMS, hashAuthKey, verifyAuthKey } from '../src/auth/register.js';
 import { createSession, revokeSessions, upgradeSession } from '../src/auth/session.js';
 import { withUser } from '../src/db/client.js';
 import { auditEvents, sessions, totpResetRequests, users } from '../src/db/schema.js';
@@ -18,9 +18,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
   const cleanups: TestApp[] = [];
 
-  async function makeApp(
-    overrides?: Parameters<typeof createTestApp>[0],
-  ): Promise<TestApp> {
+  async function makeApp(overrides?: Parameters<typeof createTestApp>[0]): Promise<TestApp> {
     const t = await createTestApp(overrides);
     cleanups.push(t);
     return t;
@@ -231,9 +229,7 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
 
     const out = await t.post('/api/auth/logout');
     expect(out.status).toBe(204);
-    const clearHeader = out.headers
-      .getSetCookie()
-      .find((c) => c.startsWith('__Host-dc_session='));
+    const clearHeader = out.headers.getSetCookie().find((c) => c.startsWith('__Host-dc_session='));
     expect(clearHeader).toBeDefined();
     expect(clearHeader).toContain('Max-Age=0');
 
@@ -320,10 +316,7 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
     const body = fakeAccount('disabled@example.com');
     expect((await t.post('/api/auth/register', body)).status).toBe(201);
 
-    await t.db
-      .update(users)
-      .set({ disabledAt: t.clock.now() })
-      .where(eq(users.id, body.userId));
+    await t.db.update(users).set({ disabledAt: t.clock.now() }).where(eq(users.id, body.userId));
 
     const res = await t.get('/api/auth/me');
     expect(res.status).toBe(401);
@@ -334,18 +327,16 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
     const t = await makeApp();
     for (let i = 0; i < 5; i++) {
       const client = t.withJar();
-      const res = await client.post(
-        '/api/auth/register',
-        fakeAccount(`u${i}@example.com`),
-        { 'x-forwarded-for': '203.0.113.42' },
-      );
+      const res = await client.post('/api/auth/register', fakeAccount(`u${i}@example.com`), {
+        'x-forwarded-for': '203.0.113.42',
+      });
       expect(res.status).toBe(201);
     }
-    const sixth = await t.withJar().post(
-      '/api/auth/register',
-      fakeAccount('u5@example.com'),
-      { 'x-forwarded-for': '203.0.113.42' },
-    );
+    const sixth = await t
+      .withJar()
+      .post('/api/auth/register', fakeAccount('u5@example.com'), {
+        'x-forwarded-for': '203.0.113.42',
+      });
     expect(sixth.status).toBe(429);
     expect(ApiErrorSchema.parse(await sixth.json()).error).toBe('rate_limited');
   });
@@ -446,21 +437,45 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
     );
     const reqId = randomUUID();
     expect(
-      await checkCode(t.db, t.config.serverHmacSecret, body.userId, 'recovery', recCode, t.clock.now(), {
-        consume: false,
-      }),
+      await checkCode(
+        t.db,
+        t.config.serverHmacSecret,
+        body.userId,
+        'recovery',
+        recCode,
+        t.clock.now(),
+        {
+          consume: false,
+        },
+      ),
     ).toBe('ok');
     expect(
-      await checkCode(t.db, t.config.serverHmacSecret, body.userId, 'recovery', recCode, t.clock.now(), {
-        consume: true,
-        requestId: reqId,
-      }),
+      await checkCode(
+        t.db,
+        t.config.serverHmacSecret,
+        body.userId,
+        'recovery',
+        recCode,
+        t.clock.now(),
+        {
+          consume: true,
+          requestId: reqId,
+        },
+      ),
     ).toBe('ok');
     expect(
-      await checkCode(t.db, t.config.serverHmacSecret, body.userId, 'recovery', recCode, t.clock.now(), {
-        consume: true,
-        requestId: reqId,
-      }),
+      await checkCode(
+        t.db,
+        t.config.serverHmacSecret,
+        body.userId,
+        'recovery',
+        recCode,
+        t.clock.now(),
+        {
+          consume: true,
+          requestId: reqId,
+        },
+      ),
     ).toBe('replay_ok');
     // Wrong code with same requestId is NOT replay_ok
     expect(
@@ -520,5 +535,17 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
       Cookie: `__Host-dc_session=${otherToken}`,
     });
     expect(otherMe.status).toBe(401);
+  });
+  it('hashAuthKey pins explicit Argon2id params and old default-param hashes still verify', async () => {
+    expect(AUTH_HASH_PARAMS).toEqual({ memoryCost: 19456, timeCost: 2, parallelism: 1 });
+    const key = b64u.encode(new Uint8Array(32).fill(7));
+    const h = await hashAuthKey(key);
+    expect(h).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
+    expect(await verifyAuthKey(h, key)).toBe(true);
+
+    // A hash written before the params were pinned (library defaults) still verifies.
+    const legacy = await hash(Buffer.from(new Uint8Array(32).fill(7)), { algorithm: 2 });
+    expect(await verifyAuthKey(legacy, key)).toBe(true);
+    expect(await verifyAuthKey(legacy, b64u.encode(new Uint8Array(32).fill(8)))).toBe(false);
   });
 });

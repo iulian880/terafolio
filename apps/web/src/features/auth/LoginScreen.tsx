@@ -5,11 +5,18 @@ import { ApiError } from '../../api/client';
 import { signIn } from './auth-state';
 import { Entry, Email, Form, useAction, FactorField, FormError, type Factor } from '../forms';
 import { t } from '../../text/ro';
+import { useOnIdle } from '../../lock/use-on-idle';
 export function LoginScreen() {
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState('');
   const [factor, setFactor] = useState<Factor>();
   const action = useAction();
+  useOnIdle(() => {
+    setEmail('');
+    setPassword('');
+    setFactor(undefined);
+    action.setError('');
+  });
   async function login() {
     try {
       await signIn(email.trim().toLowerCase(), password, factor);

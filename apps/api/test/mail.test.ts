@@ -90,6 +90,18 @@ describe('Mail templates & transports', () => {
     expect(reminder3.text).toContain('3 zile');
   });
 
+  it('new-device mail strips CR/LF from the User-Agent and truncates it to 200 chars', () => {
+    const evil = 'Mozilla/5.0\r\nBcc: attacker@example.test\r\n' + 'x'.repeat(400);
+    const m = tplNewDevice(new Date('2026-05-10T14:30:00.000Z'), evil);
+    const line = m.text.split('\n').find((l) => l.startsWith('Dispozitiv / navigator: '));
+    expect(line).toBeDefined();
+    expect(m.text).not.toMatch(/\r/);
+    expect(m.text.split('\n').some((l) => l.startsWith('Bcc:'))).toBe(false);
+    const ua = (line ?? '').slice('Dispozitiv / navigator: '.length);
+    expect(ua.length).toBeLessThanOrEqual(200);
+    expect(ua.startsWith('Mozilla/5.0 Bcc: attacker')).toBe(true);
+  });
+
   it('MemoryMailer records and clears messages', async () => {
     const mailer = new MemoryMailer();
     const tpl = tplVerify('12345678');

@@ -4,8 +4,10 @@ import {
   ApiErrorSchema,
   b64u,
   BlobPutResponse,
+  BlobListResponse,
   BlobQuotaResponse,
   MAX_DOCUMENT_BYTES,
+  MAX_LOGO_BYTES,
 } from '@dc/shared';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -385,5 +387,79 @@ describe('Blobs API & Postgres RLS', () => {
     expect(err.error).toBe('rate_limited');
     expect(err.retryAfterSec).toBeGreaterThan(0);
     expect(limited.headers.get('retry-after')).toBe(String(err.retryAfterSec));
+  });
+
+  it('PUT has its own 30/min per-account limit, separate from reads', async () => {
+    const t = await makeApp();
+    const { body } = await onboardFull(t, 'blobs-put-rl@exemplu.ro');
+    await t.db.insert(rateLimits).values({
+      key: `blob-put:${body.userId}`,
+      windowStart: t.clock.now(),
+      count: 30,
+    });
+    const put = await t.put(`/api/blobs/${randomUUID()}`, randomBytes(64), {
+      'Content-Type': 'application/octet-stream',
+      'X-DC-Blob-IV': b64u.encode(randomBytes(12)),
+    });
+    expect(put.status).toBe(429);
+    expect(ApiErrorSchema.parse(await put.json()).error).toBe('rate_limited');
+    expect((await t.get('/api/blobs/quota')).status).toBe(200);
+  });
+
+  it('X-DC-Blob-Kind: logo caps the ciphertext at MAX_LOGO_BYTES + 16; unknown kind is 400', async () => {
+    const t = await makeApp();
+    await onboardFull(t, 'blobs-logo@exemplu.ro');
+    const headers = (kind: string) => ({
+      'Content-Type': 'application/octet-stream',
+      'X-DC-Blob-IV': b64u.encode(randomBytes(12)),
+      'X-DC-Blob-Kind': kind,
+    });
+    const tooBig = await t.put(
+      `/api/blobs/${randomUUID()}`,
+      randomBytes(MAX_LOGO_BYTES + 17),
+      headers('logo'),
+    );
+    expect(tooBig.status).toBe(413);
+    expect(ApiErrorSchema.parse(await tooBig.json()).error).toBe('payload_too_large');
+
+    const exact = await t.put(
+      `/api/blobs/${randomUUID()}`,
+      randomBytes(MAX_LOGO_BYTES + 16),
+      headers('logo'),
+    );
+    expect(exact.status).toBe(200);
+
+    const doc = await t.put(
+      `/api/blobs/${randomUUID()}`,
+      randomBytes(MAX_LOGO_BYTES + 17),
+      headers('document'),
+    );
+    expect(doc.status).toBe(200);
+
+    const bad = await t.put(`/api/blobs/${randomUUID()}`, randomBytes(64), headers('avatar'));
+    expect(bad.status).toBe(400);
+  });
+
+  it("GET /api/blobs lists only the caller's blob ids, sizes and creation times", async () => {
+    const t = await makeApp();
+    await onboardFull(t, 'blobs-list-a@exemplu.ro');
+    const other = t.withJar();
+    await onboardFull(other, 'blobs-list-b@exemplu.ro');
+    const mine = randomUUID();
+    const theirs = randomUUID();
+    const hdr = {
+      'Content-Type': 'application/octet-stream',
+      'X-DC-Blob-IV': b64u.encode(randomBytes(12)),
+    };
+    expect((await t.put(`/api/blobs/${mine}`, randomBytes(100), hdr)).status).toBe(200);
+    expect((await other.put(`/api/blobs/${theirs}`, randomBytes(50), hdr)).status).toBe(200);
+
+    const res = await t.get('/api/blobs');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    const list = BlobListResponse.parse(await res.json());
+    expect(list.blobs).toHaveLength(1);
+    expect(list.blobs[0]).toMatchObject({ id: mine, size: 100 });
+    expect(Date.parse(list.blobs[0]?.createdAt ?? '')).not.toBeNaN();
   });
 });

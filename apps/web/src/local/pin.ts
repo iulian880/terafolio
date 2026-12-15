@@ -16,9 +16,9 @@ export function clearPin() {
 export async function setPin(pin: string) {
   const userId = vault.userId;
   if (!userId) throw Error('locked');
-  const prev = await localDb.device.get('pin');
-  const deviceSecret =
-    prev?.userId === userId ? prev.deviceSecret : crypto.getRandomValues(new Uint8Array(32));
+  // A fresh device secret on every set: an old copy of the PIN bundle (backup, disk image)
+  // stops being useful the moment the PIN is changed, even if the old PIN leaks.
+  const deviceSecret = crypto.getRandomValues(new Uint8Array(32));
   const pinSalt = crypto.getRandomValues(new Uint8Array(16));
   const kek = await pinKek(pin, pinSalt, deviceSecret);
   const wrappedDekPin = await vault.withDekRaw((raw) => wrapDek(kek, raw, aadWrap(userId, 'pin')));

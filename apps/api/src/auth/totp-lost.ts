@@ -1,17 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import {
-  TotpLostConfirmBody,
-  type TotpLostConfirmResponse,
-  TotpLostRequestBody,
-} from '@dc/shared';
+import { TotpLostConfirmBody, type TotpLostConfirmResponse, TotpLostRequestBody } from '@dc/shared';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';
 import { audit } from '../audit.js';
 import { totpResetRequests, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { log } from '../log.js';
 import { tplTotpLostCode, tplTotpLostRequested } from '../mail/templates.js';
+import {
+  ENUMERATION_FLOOR_MS,
+  realLatency,
+  sendMailInBackground,
+  withLatencyFloor,
+} from '../security/latency.js';
 import { rateLimit } from '../security/rate-limit.js';
 import { ipTrunc, normalizeEmail } from '../security/server-crypto.js';
 import { checkCodeTx, issueCode } from './email-codes.js';
@@ -33,58 +34,55 @@ export function handleTotpLostRequest(deps: AppDeps) {
     const body = await parseJsonBody(c, TotpLostRequestBody);
     const email = normalizeEmail(body.email);
 
-    const ipRl = await rateLimit(
-      deps.db,
-      `totp-lost-req-ip:${ipTrunc(meta.ip)}`,
-      TOTP_LOST_REQ_IP_LIMIT,
-      TOTP_LOST_REQ_IP_WINDOW_SEC,
-      now,
-    );
-
-    if (ipRl.ok) {
-      const rl = await rateLimit(
+    await withLatencyFloor(deps.latency ?? realLatency, ENUMERATION_FLOOR_MS, async () => {
+      const ipRl = await rateLimit(
         deps.db,
-        `totp-lost-req:${email}`,
-        TOTP_LOST_REQ_LIMIT,
-        TOTP_LOST_REQ_WINDOW_SEC,
+        `totp-lost-req-ip:${ipTrunc(meta.ip)}`,
+        TOTP_LOST_REQ_IP_LIMIT,
+        TOTP_LOST_REQ_IP_WINDOW_SEC,
         now,
       );
 
-      if (rl.ok) {
-        const rows = await deps.db
-          .select({
-            id: users.id,
-            email: users.email,
-            totpEnabledAt: users.totpEnabledAt,
-            disabledAt: users.disabledAt,
-          })
-          .from(users)
-          .where(sql`lower(${users.email}) = ${email}`)
-          .limit(1);
+      if (ipRl.ok) {
+        const rl = await rateLimit(
+          deps.db,
+          `totp-lost-req:${email}`,
+          TOTP_LOST_REQ_LIMIT,
+          TOTP_LOST_REQ_WINDOW_SEC,
+          now,
+        );
 
-        const user = rows[0];
-        if (user && user.totpEnabledAt !== null && user.disabledAt === null) {
-          const code = await issueCode(
-            deps.db,
-            deps.config.serverHmacSecret,
-            user.id,
-            'totp_lost',
-            now,
-          );
-          const rendered = tplTotpLostCode(code);
-          try {
-            await deps.mailer.send({
-              to: user.email,
-              ...rendered,
-              tag: 'totp_lost_code',
-            });
-          } catch (err: unknown) {
-            const errorName = err instanceof Error ? err.name : typeof err;
-            log('totp_lost_mail_error', { errorName });
+        if (rl.ok) {
+          const rows = await deps.db
+            .select({
+              id: users.id,
+              email: users.email,
+              totpEnabledAt: users.totpEnabledAt,
+              disabledAt: users.disabledAt,
+            })
+            .from(users)
+            .where(sql`lower(${users.email}) = ${email}`)
+            .limit(1);
+
+          const user = rows[0];
+          if (user && user.totpEnabledAt !== null && user.disabledAt === null) {
+            const code = await issueCode(
+              deps.db,
+              deps.config.serverHmacSecret,
+              user.id,
+              'totp_lost',
+              now,
+            );
+            const rendered = tplTotpLostCode(code);
+            sendMailInBackground(
+              deps.mailer,
+              { to: user.email, ...rendered, tag: 'totp_lost_code' },
+              'totp_lost_mail_error',
+            );
           }
         }
       }
-    }
+    });
 
     // Anti-enumerare: răspunde întotdeauna 204.
     return c.body(null, 204);

@@ -142,6 +142,7 @@ export function handleRegenerateBackupCodes(deps: AppDeps) {
       now,
     );
     if (!ok) {
+      await audit(deps.db, session.userId, '2fa_verificare_esuata', meta, now);
       throw new HttpError(401, 'invalid_credentials');
     }
 

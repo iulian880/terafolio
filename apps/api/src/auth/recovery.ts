@@ -11,8 +11,13 @@ import type { AppDeps } from '../app.js';
 import { audit } from '../audit.js';
 import { users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { log } from '../log.js';
 import { tplPasswordChanged, tplRecoveryCode, tplRecoveryKit } from '../mail/templates.js';
+import {
+  ENUMERATION_FLOOR_MS,
+  realLatency,
+  sendMailInBackground,
+  withLatencyFloor,
+} from '../security/latency.js';
 import { rateLimit } from '../security/rate-limit.js';
 import { ipTrunc, normalizeEmail, sha256 } from '../security/server-crypto.js';
 import { verifySecondFactor } from './backup-codes.js';
@@ -46,64 +51,61 @@ export function handleRecoveryRequest(deps: AppDeps) {
     const body = await parseJsonBody(c, RecoveryRequestBody);
     const email = normalizeEmail(body.email);
 
-    const ipRl = await rateLimit(
-      deps.db,
-      `recovery-req-ip:${ipTrunc(meta.ip)}`,
-      RECOVERY_REQ_IP_LIMIT,
-      RECOVERY_REQ_IP_WINDOW_SEC,
-      now,
-    );
-
-    if (ipRl.ok) {
-      const rl = await rateLimit(
+    await withLatencyFloor(deps.latency ?? realLatency, ENUMERATION_FLOOR_MS, async () => {
+      const ipRl = await rateLimit(
         deps.db,
-        `recovery-req:${email}`,
-        RECOVERY_REQ_LIMIT,
-        RECOVERY_REQ_WINDOW_SEC,
+        `recovery-req-ip:${ipTrunc(meta.ip)}`,
+        RECOVERY_REQ_IP_LIMIT,
+        RECOVERY_REQ_IP_WINDOW_SEC,
         now,
       );
 
-      if (rl.ok) {
-        const rows = await deps.db
-          .select({
-            id: users.id,
-            email: users.email,
-            emailVerifiedAt: users.emailVerifiedAt,
-            recoverySetAt: users.recoverySetAt,
-            disabledAt: users.disabledAt,
-          })
-          .from(users)
-          .where(sql`lower(${users.email}) = ${email}`)
-          .limit(1);
+      if (ipRl.ok) {
+        const rl = await rateLimit(
+          deps.db,
+          `recovery-req:${email}`,
+          RECOVERY_REQ_LIMIT,
+          RECOVERY_REQ_WINDOW_SEC,
+          now,
+        );
 
-        const user = rows[0];
-        if (
-          user &&
-          user.emailVerifiedAt !== null &&
-          user.recoverySetAt !== null &&
-          user.disabledAt === null
-        ) {
-          const code = await issueCode(
-            deps.db,
-            deps.config.serverHmacSecret,
-            user.id,
-            'recovery',
-            now,
-          );
-          const rendered = tplRecoveryCode(code);
-          try {
-            await deps.mailer.send({
-              to: user.email,
-              ...rendered,
-              tag: 'recovery_code',
-            });
-          } catch (err: unknown) {
-            const errorName = err instanceof Error ? err.name : typeof err;
-            log('recovery_mail_error', { errorName });
+        if (rl.ok) {
+          const rows = await deps.db
+            .select({
+              id: users.id,
+              email: users.email,
+              emailVerifiedAt: users.emailVerifiedAt,
+              recoverySetAt: users.recoverySetAt,
+              disabledAt: users.disabledAt,
+            })
+            .from(users)
+            .where(sql`lower(${users.email}) = ${email}`)
+            .limit(1);
+
+          const user = rows[0];
+          if (
+            user &&
+            user.emailVerifiedAt !== null &&
+            user.recoverySetAt !== null &&
+            user.disabledAt === null
+          ) {
+            const code = await issueCode(
+              deps.db,
+              deps.config.serverHmacSecret,
+              user.id,
+              'recovery',
+              now,
+            );
+            const rendered = tplRecoveryCode(code);
+            sendMailInBackground(
+              deps.mailer,
+              { to: user.email, ...rendered, tag: 'recovery_code' },
+              'recovery_mail_error',
+            );
           }
         }
       }
-    }
+    });
 
     // Răspunde întotdeauna 204 pentru a nu dezvălui existența sau starea contului.
     return c.body(null, 204);

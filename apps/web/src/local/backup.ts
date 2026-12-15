@@ -223,6 +223,7 @@ export async function importBackup(
       maxBytes: logo ? MAX_LOGO_BYTES : MAX_DOCUMENT_BYTES,
       allowedMimes: logo ? ALLOWED_LOGO_MIMES : ALLOWED_DOCUMENT_MIMES,
       pinOffline: logo,
+      kind: logo ? 'logo' : 'document',
     });
     assertSameVault(epoch);
     onProgress?.(index + 1, total);

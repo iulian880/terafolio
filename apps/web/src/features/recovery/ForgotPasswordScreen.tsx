@@ -32,6 +32,17 @@ import { passwordUpdate } from './password';
 import { RequestCode } from './RequestCode';
 
 type Verified = { userId: string; code: string };
+
+/** 4xx other than timeout and rate limiting: retrying the same body cannot succeed. */
+function isPermanentRejection(e: unknown): boolean {
+  return (
+    e instanceof ApiError &&
+    e.status >= 400 &&
+    e.status < 500 &&
+    e.status !== 408 &&
+    e.status !== 429
+  );
+}
 function VerifyRecovery({
   email,
   onVerified,
@@ -162,14 +173,16 @@ export function ForgotPasswordScreen() {
     for (let attempt = 0; live(id); attempt++) {
       try {
         const result = await api.post('/auth/recovery/complete', body, LoginResponse);
-        if (result.userId !== verified.userId)
-          throw new FormError(t.errors.unauthorized);
+        if (result.userId !== verified.userId) throw new FormError(t.errors.unauthorized);
         if (live(id)) {
           setPending(undefined);
           setDisplay(body.newRecoveryCode);
         }
         return;
       } catch (e) {
+        // A permanent refusal (expired code, wrong proof...) makes the pending body useless:
+        // drop it so the next attempt derives a fresh request instead of replaying a dead one.
+        if (isPermanentRejection(e) && live(id)) setPending(undefined);
         if (!(e instanceof NetworkError) || attempt >= 3) throw e;
       }
     }

@@ -20,17 +20,27 @@ export async function createAccountKeys(
   const kdfParams: KdfParams = { ...params };
   const { authKey, kek } = await passwordKeys(password, kdfSalt, kdfParams);
   const dekRaw = generateDek();
-  const wrappedDekPassword = await wrapDek(kek, dekRaw, aadWrap(userId, 'password'));
-  const proof = await dekProof(dekRaw);
-  return {
-    userId,
-    kdfSalt,
-    kdfParams,
-    authKey,
-    dekRaw,
-    wrappedDekPassword,
-    dekProof: proof,
-  };
+  let handedOver = false;
+  try {
+    const wrappedDekPassword = await wrapDek(kek, dekRaw, aadWrap(userId, 'password'));
+    const proof = await dekProof(dekRaw);
+    handedOver = true;
+    return {
+      userId,
+      kdfSalt,
+      kdfParams,
+      authKey,
+      dekRaw,
+      wrappedDekPassword,
+      dekProof: proof,
+    };
+  } finally {
+    // On success the caller owns (and must zero) the keys; on any failure nobody else does.
+    if (!handedOver) {
+      authKey.fill(0);
+      dekRaw.fill(0);
+    }
+  }
 }
 
 export async function newRecoveryBundle(
@@ -66,6 +76,12 @@ export async function rewrapForPassword(
   const kdfSalt = crypto.getRandomValues(new Uint8Array(16));
   const kdfParams: KdfParams = { ...params };
   const { authKey, kek } = await passwordKeys(newPassword, kdfSalt, kdfParams);
-  const wrappedDekPassword = await wrapDek(kek, dekRaw, aadWrap(userId, 'password'));
-  return { authKey, kdfSalt, kdfParams, wrappedDekPassword };
+  let handedOver = false;
+  try {
+    const wrappedDekPassword = await wrapDek(kek, dekRaw, aadWrap(userId, 'password'));
+    handedOver = true;
+    return { authKey, kdfSalt, kdfParams, wrappedDekPassword };
+  } finally {
+    if (!handedOver) authKey.fill(0);
+  }
 }

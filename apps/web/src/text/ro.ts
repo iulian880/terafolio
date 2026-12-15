@@ -137,6 +137,8 @@ export const t = {
         resetare_dispozitiv: 'Parolă resetată de pe dispozitiv',
         sesiune_revocata: 'Sesiune revocată',
         sesiuni_revocate_toate: 'Celelalte dispozitive deconectate',
+        '2fa_verificare_esuata': 'Verificare în doi pași eșuată',
+        deblocare_esuata: 'Deblocare eșuată (parolă greșită)',
       } satisfies Record<AuditEventType, string>,
     },
     rotate: 'Generează un cod de recuperare nou',
@@ -214,6 +216,7 @@ export const t = {
     ready: 'Modificările au fost salvate.',
     refresh: 'Versiune nouă disponibilă',
     update: 'Actualizează',
+    updateFailed: 'Actualizarea nu a reușit. Încearcă din nou.',
   },
   kit: {
     title: 'Kit de recuperare — Dosare clienți',

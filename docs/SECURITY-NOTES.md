@@ -49,6 +49,8 @@ Acest document rezumă revizia de securitate efectuată la finalul Etapei 1 (fun
 
 Următoarele elemente nu blochează Etapa 1 și au fost centralizate pentru implementare sistematică în etapa de pregătire pentru producție (Etapa 5):
 
+> **Stare:** toate elementele de mai jos sunt închise în Etapa 5 (vezi §7), cu excepția întăririi containerelor, care se face odată cu `docker-compose.prod.yml`.
+
 ### 3.1. Backend și infrastructură
 - **Igienizare `User-Agent` în emailul de dispozitiv nou (`tplNewDevice`):** eliminarea caracterelor CR/LF și trunchierea șirului `User-Agent` înainte de interpolare în corpul mesajului.
 - **Servirea fișierelor statice (`/assets/*`):** asigurarea că răspunsurile `404` pentru rute inexistente sub `/assets/*` nu moștenesc antetul `Cache-Control: immutable`, precum și verificarea `realpath` pentru protecție împotriva symlink-urilor în afara directorului de distribuție.
@@ -125,7 +127,39 @@ Graficele scalelor și ale dashboardului sunt SVG desenat manual: geometria e î
 
 ### Constatări minore de urmărit în Etapa 5
 
+> **Stare:** închise în Etapa 5, vezi §7.
+
 - Limita de 1 MB pentru logo se aplică doar pe client; serverul aplică plafonul general de 10 MB.
 - Rescrierea repetată a aceluiași blob poate genera volum mare de scrieri (120 cereri/min × 10 MB). Ar fi bine o limită de rată dedicată încărcărilor.
 - O ștergere la distanță eșuată sau făcută offline lasă un blob orfan, care rămâne în cotă. Ar fi bine o coadă offline sau o reconciliere periodică.
 - Dimensiunea textului cifrat descărcat nu se reverifică înainte de cache (risc redus: serverul e autentificat).
+
+## 7. Etapa 5 — constatări închise
+
+Constatările minore amânate din §3 și §6 sunt închise. Fiecare are un test care pica înainte de remediere.
+
+### Backend
+
+| Constatare | Remediere | Test |
+|---|---|---|
+| `User-Agent` netratat în `tplNewDevice` | Caracterele de control, CR/LF și U+2028/U+2029 devin spații; șirul se trunchiază la 200 de caractere. | `apps/api/test/mail.test.ts`: „new-device mail strips CR/LF…” |
+| 404 sub `/assets/*` cu `immutable`; symlink-uri în afara `dist` | Un asset lipsă răspunde 404 cu `no-store`. Orice cale e rezolvată cu `realpath`; dacă iese din `dist`, răspunsul e 404. | `apps/api/test/static.test.ts`: „does not cache a missing asset immutably”, „refuses files reached through a symlink…” |
+| Secretul TOTP nu e legat de cont | `sealServer`/`openServer` primesc AAD `totp:<userId>:secret`, același pentru secretul în așteptare și cel activ. `openServerCompat` deschide și secretele vechi, fără AAD, apoi le re-sigilează la prima folosire. | `apps/api/test/skeleton.test.ts`: „sealServer binds AAD…”; `auth.totp-login.test.ts`: „copied to another user…”, „legacy TOTP secret…” |
+| Parametrii Argon2id impliciți | `AUTH_HASH_PARAMS = { memoryCost: 19456, timeCost: 2, parallelism: 1 }`. Hash-urile vechi se verifică în continuare. | `apps/api/test/auth.register.test.ts`: „pins explicit Argon2id params…” |
+| `KdfParamsSchema` fără plafoane | `t` între 1 și 10, `p` între 1 și 4, `m` cel mult 1 048 576 KiB. | `packages/shared/test/contracts.test.ts`: „bounds t…” |
+| Cereri „2FA pierdut” rămase active; eșecuri neauditate | Reconfigurarea voluntară a 2FA anulează cererile active și înregistrează `2fa_pierdut_anulat`. Se auditează `deblocare_esuata` (parolă greșită pe `/auth/unlock`) și `2fa_verificare_esuata` (al doilea factor greșit la reconfigurarea 2FA sau la regenerarea codurilor). | `apps/api/test/account.test.ts`: trei teste noi |
+| Diferențe de timp pe `recovery/request` și `2fa/lost/request` | Răspunsul pleacă după cel puțin 400 ms (`withLatencyFloor`). Emailul se trimite în afara căii de răspuns (`sendMailInBackground`), iar o eroare de trimitere apare în jurnal doar prin numele erorii. | `apps/api/test/security.remediations.test.ts`: „answers after the same 400 ms floor…”, „a failing mailer…” |
+| Logo plafonat doar pe client; scrieri repetate de bloburi | `PUT /api/blobs/:id` are limita lui de 30 de cereri pe minut per cont. Antetul `X-DC-Blob-Kind: logo` plafonează textul cifrat la 1 MiB + 16 octeți. Antetul lipsă înseamnă `document`, pentru clienții vechi. | `apps/api/test/blobs.test.ts`: „PUT has its own 30/min…”, „X-DC-Blob-Kind: logo caps…” |
+
+### Frontend
+
+| Constatare | Remediere | Test |
+|---|---|---|
+| `pending` blocat după un 4xx permanent | `ForgotPasswordScreen` renunță la cererea în așteptare când primește un 4xx (în afară de 408 și 429). Încercarea următoare pornește o cerere nouă. | `recovery.test.tsx`: „a permanent 4xx from complete…” |
+| `UpdatePrompt` fără gardă | O gardă `busy` (ref și state) blochează a doua apăsare. Eroarea afișează un toast și permite o nouă încercare. | `shell/update-prompt.test.tsx` |
+| Secretul TOTP păstrat în starea UI | `useTotpEnrollment` șterge secretul și codul QR când primește codurile de rezervă. Când expiră temporizatorul de inactivitate, `IDLE_EVENT` golește câmpurile din `/autentificare` și `/deblocare`. | `onboarding/totp-enrollment.test.tsx`; `auth.test.tsx`: „clears typed credentials…” |
+| `deviceSecret` reutilizat; chei nezeroizate pe erori | `setPin()` generează un `deviceSecret` nou la fiecare apel. `createAccountKeys` și `rewrapForPassword` zeroizează `authKey` și `dekRaw` pe orice cale de eroare; pe calea reușită, cheile trec în grija apelantului. | `local/pin.test.ts`: „rotates the device secret…”; `crypto/account-zeroize.test.ts` |
+| Bloburi orfane; dimensiunea descărcărilor neverificată | Ruta nouă `GET /api/blobs` întoarce doar id-uri, mărimi și date de creare. `reconcileOrphanBlobs` rulează o dată per motor de sincronizare, după prima sincronizare completă fără modificări în așteptare. Șterge bloburile pe care nu le referă niciun document și nici logoul, dacă sunt mai vechi de 7 zile. Descărcările mai mari decât plafonul serverului sunt refuzate înainte de cache. | `local/blob-orphans.test.ts`; `sync/engine.test.ts`: „runs the after-sync hook once…”; `apps/api/test/blobs.test.ts`: „GET /api/blobs lists only…” |
+
+**Perioadă de grație de 7 zile în loc de 24 de ore:** un dispozitiv offline poate urca un blob fără să fi apucat să trimită documentul care îl referă. După 24 de ore, alt dispozitiv l-ar putea șterge ca orfan, iar documentul ar rămâne fără conținut. Un orfan real ocupă cota doar câteva zile în plus.
+

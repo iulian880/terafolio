@@ -5,6 +5,7 @@ import { PasswordField, Button } from '../../ui';
 import { useSession, unlockPassword, advance, enter, refreshMe } from './auth-state';
 import { hasPin, unlockWithPin } from '../../local/pin';
 import { PinPad } from './PinPad';
+import { useOnIdle } from '../../lock/use-on-idle';
 import { Entry, Form, useAction, useCountdown, FormError } from '../forms';
 export function UnlockScreen() {
   const { me, route } = useSession();
@@ -13,6 +14,10 @@ export function UnlockScreen() {
   const [value, setValue] = useState('');
   const timer = useCountdown(),
     action = useAction();
+  useOnIdle(() => {
+    setValue('');
+    action.setError('');
+  });
   useEffect(() => {
     if (showPassword) return;
     let live = true;

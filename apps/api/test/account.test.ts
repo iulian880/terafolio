@@ -7,7 +7,8 @@ import {
 } from '@dc/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { withUser } from '../src/db/client.js';
-import { auditEvents } from '../src/db/schema.js';
+import { eq } from 'drizzle-orm';
+import { auditEvents, totpResetRequests } from '../src/db/schema.js';
 import { onboardFull, totpToken } from './helpers/fixtures.js';
 import { createTestApp, type TestApp } from './helpers/test-app.js';
 
@@ -159,5 +160,64 @@ describe('Sesiuni active și jurnal de audit', () => {
     await onboardFull(t, 'nostore@exemplu.ro');
     const res = await t.get('/api/audit');
     expect(res.headers.get('Cache-Control')).toBe('no-store');
+  });
+  async function auditTypes(client: TestApp): Promise<string[]> {
+    const res = await client.get('/api/audit');
+    expect(res.status).toBe(200);
+    return AuditListResponseSchema.parse(await res.json()).events.map((e) => e.type);
+  }
+
+  it('voluntary 2FA reconfiguration cancels an active lost-2FA reset request', async () => {
+    const t = await makeApp();
+    const a = await onboardFull(t, 'reconf-reset@exemplu.ro');
+    const now = t.clock.now();
+    await t.db.insert(totpResetRequests).values({
+      id: randomUUID(),
+      userId: a.body.userId,
+      requestedAt: now,
+      effectiveAt: new Date(now.getTime() + 7 * 86_400_000),
+    });
+
+    t.clock.advance(31_000);
+    const setup = await t.post('/api/auth/2fa/setup', {
+      totp: totpToken(a.totpSecret, t.clock.now()),
+    });
+    expect(setup.status).toBe(200);
+    const { secret } = (await setup.json()) as { secret: string };
+    t.clock.advance(31_000);
+    const confirm = await t.post('/api/auth/2fa/confirm', {
+      totp: totpToken(secret, t.clock.now()),
+    });
+    expect(confirm.status).toBe(200);
+
+    const rows = await t.db
+      .select({ cancelledAt: totpResetRequests.cancelledAt })
+      .from(totpResetRequests)
+      .where(eq(totpResetRequests.userId, a.body.userId));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.cancelledAt).not.toBeNull();
+    expect(await auditTypes(t)).toContain('2fa_pierdut_anulat');
+  });
+
+  it('audits deblocare_esuata on a wrong unlock password', async () => {
+    const t = await makeApp();
+    await onboardFull(t, 'unlock-fail@exemplu.ro');
+    const res = await t.post('/api/auth/unlock', {
+      authKey: 'A'.repeat(43),
+    });
+    expect(res.status).toBe(401);
+    expect(await auditTypes(t)).toContain('deblocare_esuata');
+  });
+
+  it('audits 2fa_verificare_esuata when a full session fails the second factor', async () => {
+    const t = await makeApp();
+    await onboardFull(t, '2fa-fail@exemplu.ro');
+    t.clock.advance(31_000);
+    const res = await t.post('/api/auth/2fa/setup', { totp: '000000' });
+    expect(res.status).toBe(401);
+    const regen = await t.post('/api/auth/2fa/backup-codes/regenerate', { totp: '000000' });
+    expect(regen.status).toBe(401);
+    const types = await auditTypes(t);
+    expect(types.filter((x) => x === '2fa_verificare_esuata')).toHaveLength(2);
   });
 });

@@ -16,6 +16,10 @@ export interface StoredFakeBlob {
   iv: Uint8Array;
   ciphertext: Uint8Array;
   size: number;
+  /** ms since epoch; lets tests age a blob for orphan reconciliation. */
+  createdAt?: number;
+  /** Value of the X-DC-Blob-Kind header on the last PUT. */
+  kind?: string;
 }
 
 function getHeader(headers: HeadersInit | undefined, name: string): string | undefined {
@@ -106,6 +110,18 @@ export class FakeServer implements Client {
       );
     }
 
+    if (method === 'GET' && path === '/blobs') {
+      const prefix = `${user}:`;
+      const blobs = [...this.blobs]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, blob]) => ({
+          id: key.slice(prefix.length),
+          size: blob.size,
+          createdAt: new Date(blob.createdAt ?? Date.now()).toISOString(),
+        }));
+      return jsonResponse({ blobs }, 200);
+    }
+
     const blobMatch = /^\/blobs\/([^/]+)$/.exec(path);
     if (blobMatch) {
       const blobId = decodeURIComponent(blobMatch[1] ?? '');
@@ -136,10 +152,13 @@ export class FakeServer implements Client {
           return jsonResponse({ error: 'quota_exceeded' }, 413);
         }
 
+        const kind = getHeader(init?.headers, 'X-DC-Blob-Kind');
         this.blobs.set(key, {
           iv: new Uint8Array(iv),
           ciphertext,
           size: ciphertext.byteLength,
+          createdAt: Date.now(),
+          ...(kind ? { kind } : {}),
         });
         return jsonResponse(
           {

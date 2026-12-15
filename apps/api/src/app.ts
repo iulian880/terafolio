@@ -7,6 +7,7 @@ import { registerAccountRoutes } from './account/routes.js';
 import { type AppEnv, requireSession } from './auth/session.js';
 import { createBlobRoutes } from './blobs/routes.js';
 import type { Clock } from './clock.js';
+import type { Latency } from './security/latency.js';
 import type { Config } from './config.js';
 import { createCounterRoutes } from './counters/routes.js';
 import type { Db } from './db/client.js';
@@ -47,6 +48,8 @@ export type AppDeps = {
   clock: Clock;
   events?: SyncEventsLike;
   blobQuotaBytes?: number;
+  /** Time source for anti-enumeration latency floors (default: real time). */
+  latency?: Latency;
 };
 
 function isApiPath(path: string): boolean {

@@ -3,10 +3,11 @@ import { eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';
 import { users } from '../db/schema.js';
+import { audit } from '../audit.js';
 import { HttpError } from '../errors.js';
 import { rateLimit } from '../security/rate-limit.js';
 import { verifyAuthKey } from './register.js';
-import { type AppEnv, getSession, parseJsonBody } from './session.js';
+import { type AppEnv, getRequestMeta, getSession, parseJsonBody } from './session.js';
 
 const UNLOCK_LIMIT = 10;
 const UNLOCK_WINDOW_SEC = 15 * 60;
@@ -46,6 +47,13 @@ export function handleUnlock(deps: AppDeps) {
 
     const ok = await verifyAuthKey(user.authHash, body.authKey);
     if (!ok) {
+      await audit(
+        deps.db,
+        session.userId,
+        'deblocare_esuata',
+        getRequestMeta(c, deps.config.trustProxy),
+        now,
+      );
       throw new HttpError(401, 'invalid_credentials');
     }
 

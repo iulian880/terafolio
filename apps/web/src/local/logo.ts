@@ -19,6 +19,7 @@ export async function uploadPracticeLogo(bytes: Uint8Array, declaredMime: string
     declaredMime,
     allowedMimes: ALLOWED_LOGO_MIMES,
     pinOffline: true,
+    kind: 'logo',
   });
   if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
   useEntities.getState().put('profile', PROFILE_ID, {

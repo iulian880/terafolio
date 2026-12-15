@@ -84,8 +84,10 @@ describe('aead', () => {
     const k = await importDek(generateDek());
     const env = await seal(k, utf8('secret'), aadRecord('u', 'r1'));
     await expect(open(k, env, aadRecord('u', 'r2'))).rejects.toBeInstanceOf(DecryptError);
+    // The tail must actually change: a ciphertext that already ends in 'AA' is not tampered.
+    const tail = env.ct.endsWith('AA') ? 'BA' : 'AA';
     await expect(
-      open(k, { ...env, ct: env.ct.slice(0, -2) + 'AA' }, aadRecord('u', 'r1')),
+      open(k, { ...env, ct: env.ct.slice(0, -2) + tail }, aadRecord('u', 'r1')),
     ).rejects.toBeInstanceOf(DecryptError);
   });
 

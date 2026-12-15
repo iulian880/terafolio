@@ -462,3 +462,24 @@ it('keeps unsyncable data locally, pushes unrelated changes and retries with enc
   expect(a.profile()?.therapistName).toBe('B');
   expect(await vault.decrypt(sessionId, env)).toEqual(session);
 });
+
+it('runs the after-sync hook once, after the first run that leaves nothing pending', async () => {
+  const db = new LocalDb(crypto.randomUUID());
+  dbs.push(db);
+  await db.meta.bulkPut([
+    { key: 'userId', value: 'alice' },
+    { key: 'deviceId', value: vault.deviceId },
+  ]);
+  const hlc = createHlc(db.name, () => 1);
+  const entities = createStore(() => ({ records: new Map<string, Payload>() }));
+  const afterSync = vi.fn(async () => {});
+  const engine = new SyncEngine({ api: server, localDb: db, vault, entities, hlc, afterSync });
+  engines.push(engine);
+  server.offline = true;
+  await engine.syncNow();
+  expect(afterSync).not.toHaveBeenCalled();
+  server.offline = false;
+  await engine.syncNow();
+  await engine.syncNow();
+  expect(afterSync).toHaveBeenCalledTimes(1);
+});

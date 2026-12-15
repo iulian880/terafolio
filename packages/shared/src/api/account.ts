@@ -17,6 +17,8 @@ export const AUDIT_EVENT_TYPES = [
   'resetare_dispozitiv',
   'sesiune_revocata',
   'sesiuni_revocate_toate',
+  '2fa_verificare_esuata',
+  'deblocare_esuata',
 ] as const;
 export type AuditEventType = (typeof AUDIT_EVENT_TYPES)[number];
 

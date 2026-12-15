@@ -24,6 +24,7 @@ import {
   type SessionRecord,
 } from '../local/entities';
 import { provisionalAfterDeletion, saveQueue, setSyncKick } from '../local/save-queue';
+import { reconcileOrphanBlobs } from '../local/blob-store';
 import { reconcileProvisionals } from '../local/numbering';
 import { t } from '../text/ro';
 import { merge3 } from './merge';
@@ -45,6 +46,8 @@ interface Dependencies {
   >;
   entities: Pick<StoreApi<{ records: Map<string, Payload> }>, 'getState' | 'setState'>;
   hlc: typeof vault.hlc;
+  /** Runs once per engine after the first run that pulled everything and pushed everything. */
+  afterSync?: () => Promise<unknown>;
 }
 
 function mergePayload(base: Payload | null, local: Payload, remote: Payload, now: number): Payload {
@@ -125,7 +128,14 @@ export function* pushBatches(rows: PendingChange[]) {
 }
 
 export function createSyncEngine() {
-  return new SyncEngine({ api, localDb, vault, entities: useEntities, hlc: vault.hlc });
+  return new SyncEngine({
+    api,
+    localDb,
+    vault,
+    entities: useEntities,
+    hlc: vault.hlc,
+    afterSync: () => reconcileOrphanBlobs(),
+  });
 }
 
 export class SyncEngine {
@@ -134,6 +144,7 @@ export class SyncEngine {
   private stopped = false;
   private running = false;
   private reconciling = false;
+  private afterSyncDone = false;
   private timer?: ReturnType<typeof setTimeout>;
   private cleanup?: () => void;
   private refreshVersion = 0;
@@ -364,6 +375,16 @@ export class SyncEngine {
       if (this.active()) await this.refresh(await this.readReplica());
     }
     if (this.active()) useSyncStatus.setState({ state: 'idle', lastSyncAt: Date.now() });
+    if (this.active() && !this.afterSyncDone && this.deps.afterSync) {
+      const pending = await this.owned('r', () =>
+        this.deps.localDb.records.where('dirty').equals(1).count(),
+      );
+      if (pending === 0 && this.active()) {
+        this.afterSyncDone = true;
+        // Housekeeping must never turn a good sync into an error.
+        void this.deps.afterSync().catch(() => {});
+      }
+    }
   }
 
   private async reconcile(headers: Record<string, string>) {

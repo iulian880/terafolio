@@ -1,3 +1,6 @@
+/** Fired on window when the idle timer expires, so entry screens can drop typed secrets. */
+export const IDLE_EVENT = 'dc-idle';
+
 export function startIdleLock({
   minutes,
   onIdle,

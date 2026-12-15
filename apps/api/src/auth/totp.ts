@@ -12,11 +12,11 @@ import * as OTPAuth from 'otpauth';
 import type { AppDeps } from '../app.js';
 import { audit } from '../audit.js';
 import type { Db } from '../db/client.js';
-import { sessions, totpBackupCodes, users } from '../db/schema.js';
+import { sessions, totpBackupCodes, totpResetRequests, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { MAX_AUTH_BODY_BYTES, readLimitedText } from '../security/body-limit.js';
 import { rateLimit } from '../security/rate-limit.js';
-import { openServer, sealServer } from '../security/server-crypto.js';
+import { openServerCompat, sealServer, totpAad } from '../security/server-crypto.js';
 import { generateBackupCodes, verifySecondFactor } from './backup-codes.js';
 import {
   type AppEnv,
@@ -87,7 +87,21 @@ export async function verifyTotp(
     return false;
   }
 
-  const secretB32 = openServer(appEncryptionKey, user.totpSecretEnc).toString('utf8');
+  const aad = totpAad(userId);
+  let opened: { plaintext: Buffer; legacy: boolean };
+  try {
+    opened = openServerCompat(appEncryptionKey, user.totpSecretEnc, aad);
+  } catch {
+    // A secret that does not authenticate for this user (tampered or moved) never verifies.
+    return false;
+  }
+  const secretB32 = opened.plaintext.toString('utf8');
+  if (opened.legacy) {
+    await db
+      .update(users)
+      .set({ totpSecretEnc: sealServer(appEncryptionKey, opened.plaintext, aad) })
+      .where(and(eq(users.id, userId), eq(users.totpSecretEnc, user.totpSecretEnc)));
+  }
   const totp = totpFor(secretB32, user.email);
   const currentCounter = Math.floor(now.getTime() / 1000 / TOTP_PERIOD);
   const delta = totp.validate({
@@ -178,12 +192,23 @@ export function handleTotpSetup(deps: AppDeps) {
       }
       const ok = await verifySecondFactor(deps.db, deps, session.userId, body, now);
       if (!ok) {
+        await audit(
+          deps.db,
+          session.userId,
+          '2fa_verificare_esuata',
+          getRequestMeta(c, deps.config.trustProxy),
+          now,
+        );
         throw new HttpError(401, 'invalid_credentials');
       }
     }
 
     const secret = new OTPAuth.Secret({ size: 20 });
-    const pendingEnc = sealServer(deps.config.appEncryptionKey, utf8(secret.base32));
+    const pendingEnc = sealServer(
+      deps.config.appEncryptionKey,
+      utf8(secret.base32),
+      totpAad(session.userId),
+    );
 
     const setupWhere =
       session.stage === 'onboarding'
@@ -253,7 +278,17 @@ export function handleTotpConfirm(deps: AppDeps) {
     }
 
     const pendingEnc = user.totpPendingEnc;
-    const secretB32 = openServer(deps.config.appEncryptionKey, pendingEnc).toString('utf8');
+    const aad = totpAad(session.userId);
+    let opened: { plaintext: Buffer; legacy: boolean };
+    try {
+      opened = openServerCompat(deps.config.appEncryptionKey, pendingEnc, aad);
+    } catch {
+      throw new HttpError(400, 'invalid_input');
+    }
+    const secretB32 = opened.plaintext.toString('utf8');
+    const activeEnc = opened.legacy
+      ? sealServer(deps.config.appEncryptionKey, opened.plaintext, aad)
+      : pendingEnc;
     const matchedCounter = verifyPendingTotp(secretB32, user.email, body.totp, now);
     if (matchedCounter === null) {
       throw new HttpError(400, 'invalid_code');
@@ -261,6 +296,7 @@ export function handleTotpConfirm(deps: AppDeps) {
 
     const { display, hashes } = generateBackupCodes(deps.config.serverHmacSecret, session.userId);
 
+    let cancelledResets = 0;
     await deps.db.transaction(async (tx) => {
       const confirmWhere =
         session.stage === 'onboarding'
@@ -274,7 +310,7 @@ export function handleTotpConfirm(deps: AppDeps) {
       const updated = await tx
         .update(users)
         .set({
-          totpSecretEnc: pendingEnc,
+          totpSecretEnc: activeEnc,
           totpPendingEnc: null,
           totpEnabledAt: now,
           totpLastCounter: matchedCounter,
@@ -308,6 +344,21 @@ export function handleTotpConfirm(deps: AppDeps) {
 
       if (session.stage === 'onboarding') {
         await upgradeSession(tx, session.id);
+      } else {
+        // A voluntary reconfiguration proves the user holds 2FA again: any pending
+        // "lost 2FA" reset request is moot and must not fire later.
+        const cancelled = await tx
+          .update(totpResetRequests)
+          .set({ cancelledAt: now })
+          .where(
+            and(
+              eq(totpResetRequests.userId, session.userId),
+              isNull(totpResetRequests.cancelledAt),
+              isNull(totpResetRequests.completedAt),
+            ),
+          )
+          .returning({ id: totpResetRequests.id });
+        cancelledResets = cancelled.length;
       }
 
       await tx
@@ -323,6 +374,9 @@ export function handleTotpConfirm(deps: AppDeps) {
     });
 
     await audit(deps.db, session.userId, '2fa_configurat', meta, now);
+    if (cancelledResets > 0) {
+      await audit(deps.db, session.userId, '2fa_pierdut_anulat', meta, now);
+    }
 
     const response: TotpConfirmResponse = { backupCodes: display };
     return c.json(response, 200);

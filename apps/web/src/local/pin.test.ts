@@ -44,3 +44,14 @@ it('scopes hasPin to the requested userId', async () => {
   expect(await hasPin('user-a')).toBe(true);
   expect(await hasPin('user-b')).toBe(false);
 });
+it('rotates the device secret every time a PIN is set, even for the same user', async () => {
+  const before = (await localDb.device.get('pin'))?.deviceSecret;
+  expect(await unlockWithPin('1234', now)).toEqual({ status: 'ok' });
+  await setPin('5678');
+  const after = (await localDb.device.get('pin'))?.deviceSecret;
+  expect(before).toBeDefined();
+  expect(after).toBeDefined();
+  expect(Array.from(after ?? [])).not.toEqual(Array.from(before ?? []));
+  await vault.lock();
+  expect(await unlockWithPin('5678', now)).toEqual({ status: 'ok' });
+});

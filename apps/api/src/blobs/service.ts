@@ -1,8 +1,10 @@
 import {
   ACCOUNT_BLOB_QUOTA_BYTES,
+  type BlobListEntry,
   type BlobPutResponse,
   type BlobQuotaResponse,
   MAX_DOCUMENT_BYTES,
+  MAX_LOGO_BYTES,
 } from '@dc/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import { type Db, withUser } from '../db/client.js';
@@ -11,11 +13,23 @@ import { HttpError } from '../errors.js';
 
 export const MIN_BLOB_CIPHERTEXT_BYTES = 17;
 export const MAX_BLOB_CIPHERTEXT_BYTES = MAX_DOCUMENT_BYTES + 16;
+export const MAX_LOGO_CIPHERTEXT_BYTES = MAX_LOGO_BYTES + 16;
 export const BLOB_IV_BYTES = 12;
 
 export type BlobServiceOpts = {
   quotaBytes?: number;
 };
+
+export async function listBlobs(db: Db, userId: string): Promise<BlobListEntry[]> {
+  return withUser(db, userId, async (tx) => {
+    const rows = await tx
+      .select({ id: blobs.id, size: blobs.size, createdAt: blobs.createdAt })
+      .from(blobs)
+      .where(eq(blobs.userId, userId))
+      .orderBy(blobs.createdAt);
+    return rows.map((r) => ({ id: r.id, size: r.size, createdAt: r.createdAt.toISOString() }));
+  });
+}
 
 export async function putBlob(
   db: Db,
@@ -24,11 +38,12 @@ export async function putBlob(
   ciphertext: Buffer,
   iv: Buffer,
   opts?: BlobServiceOpts,
+  maxCiphertextBytes: number = MAX_BLOB_CIPHERTEXT_BYTES,
 ): Promise<BlobPutResponse> {
   if (iv.length !== BLOB_IV_BYTES) {
     throw new HttpError(400, 'invalid_iv');
   }
-  if (ciphertext.length > MAX_BLOB_CIPHERTEXT_BYTES) {
+  if (ciphertext.length > maxCiphertextBytes) {
     throw new HttpError(413, 'payload_too_large');
   }
   if (ciphertext.length < MIN_BLOB_CIPHERTEXT_BYTES) {
@@ -129,11 +144,7 @@ export async function getBlob(
 
 export async function deleteBlob(db: Db, userId: string, blobId: string): Promise<void> {
   await withUser(db, userId, async (tx) => {
-    await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, userId))
-      .for('update');
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for('update');
 
     const deleted = await tx
       .delete(blobs)

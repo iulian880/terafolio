@@ -7,12 +7,19 @@ import type { Clock } from '../../src/clock.js';
 import type { Config } from '../../src/config.js';
 import { createDb, type Db } from '../../src/db/client.js';
 import { MemoryMailer } from '../../src/mail/mailer.js';
+import type { Latency } from '../../src/security/latency.js';
 import { SyncEvents } from '../../src/sync/events.js';
 import { requireEnv, truncateAll } from './db.js';
 
 export type TestClock = Clock & {
   advance(ms: number): void;
 };
+
+/**
+ * Fake monotonic clock for latency floors: `sleep(ms)` advances virtual time
+ * instantly, so tests assert the floor without waiting for it.
+ */
+export type FakeLatency = Latency & { sleeps: number[] };
 
 export type RequestHeaders = Record<string, string | undefined>;
 
@@ -24,6 +31,7 @@ export type TestApp = {
   mailer: MemoryMailer;
   clock: TestClock;
   events: SyncEvents;
+  latency: FakeLatency;
   post(path: string, body?: unknown, headers?: RequestHeaders): Promise<Response>;
   put(path: string, body?: unknown, headers?: RequestHeaders): Promise<Response>;
   get(path: string, headers?: RequestHeaders): Promise<Response>;
@@ -32,7 +40,9 @@ export type TestApp = {
   close(): Promise<void>;
 };
 
-export type TestAppOverrides = Partial<Pick<Config, 'publicOrigin' | 'minKdfMemory' | 'trustProxy'>> & {
+export type TestAppOverrides = Partial<
+  Pick<Config, 'publicOrigin' | 'minKdfMemory' | 'trustProxy'>
+> & {
   blobQuotaBytes?: number;
 };
 
@@ -161,12 +171,22 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
   };
 
   const events = new SyncEvents();
+  let virtualMs = 0;
+  const latency: FakeLatency = {
+    sleeps: [],
+    now: () => virtualMs,
+    sleep: async (ms: number) => {
+      latency.sleeps.push(ms);
+      virtualMs += ms;
+    },
+  };
   const deps = {
     config,
     db,
     mailer,
     clock,
     events,
+    latency,
     ...(overrides.blobQuotaBytes !== undefined ? { blobQuotaBytes: overrides.blobQuotaBytes } : {}),
   };
   const app = createApp(deps);
@@ -227,6 +247,7 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
       mailer,
       clock,
       events,
+      latency,
       post: (path, body, headers) => sendRequest('POST', path, body, headers),
       put: (path, body, headers) => sendRequest('PUT', path, body, headers),
       get: (path, headers) => sendRequest('GET', path, undefined, headers),

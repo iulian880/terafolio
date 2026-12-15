@@ -20,12 +20,20 @@ const REGISTER_LIMIT = 5;
 const REGISTER_WINDOW_SEC = 60 * 60;
 const ARGON2ID = 2 as Algorithm;
 
+/**
+ * Parametrii Argon2id pentru hash-ul `authKey`, fixați explicit (valorile implicite
+ * ale `@node-rs/argon2@2.2.2`, citite și înghețate) ca o actualizare de bibliotecă
+ * să nu-i schimbe pe tăcute. `verifyAuthKey` citește parametrii din hash, deci
+ * hash-urile vechi se verifică în continuare.
+ */
+export const AUTH_HASH_PARAMS = { memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
+
 export async function hashAuthKey(authKeyB64u: string): Promise<string> {
   const raw = Buffer.from(b64u.decode(authKeyB64u));
   if (raw.length !== 32) {
     throw new HttpError(400, 'invalid_input');
   }
-  return hash(raw, { algorithm: ARGON2ID });
+  return hash(raw, { algorithm: ARGON2ID, ...AUTH_HASH_PARAMS });
 }
 
 /**

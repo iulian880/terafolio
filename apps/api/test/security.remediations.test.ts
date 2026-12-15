@@ -11,14 +11,9 @@ import {
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
-import { rateLimits, sessions } from '../src/db/schema.js';
+import { rateLimits, sessions, users } from '../src/db/schema.js';
 import { runMaintenance } from '../src/jobs.js';
-import {
-  fakeAccount,
-  lastCode,
-  onboardFull,
-  totpToken,
-} from './helpers/fixtures.js';
+import { fakeAccount, lastCode, onboardFull, totpToken } from './helpers/fixtures.js';
 import { createTestApp, type TestApp } from './helpers/test-app.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -90,9 +85,7 @@ async function readChunkWithTimeout(
 describe('Task 23 Wave A — Remedieri de securitate (Backend & Shared)', () => {
   const cleanups: TestApp[] = [];
 
-  async function makeApp(
-    overrides?: Parameters<typeof createTestApp>[0],
-  ): Promise<TestApp> {
+  async function makeApp(overrides?: Parameters<typeof createTestApp>[0]): Promise<TestApp> {
     const t = await createTestApp(overrides);
     cleanups.push(t);
     return t;
@@ -309,34 +302,42 @@ describe('Task 23 Wave A — Remedieri de securitate (Backend & Shared)', () => 
 
     // 2fa/lost/confirm: per-email (10/15m) & per-IP (15/15m)
     for (let i = 0; i < 10; i++) {
-      const r = await t.withJar().post(
-        '/api/auth/2fa/lost/confirm',
-        { email: 'lost-email-rl@example.com', code: '12345678' },
-        { 'x-forwarded-for': `198.51.100.${i + 10}` },
-      );
+      const r = await t
+        .withJar()
+        .post(
+          '/api/auth/2fa/lost/confirm',
+          { email: 'lost-email-rl@example.com', code: '12345678' },
+          { 'x-forwarded-for': `198.51.100.${i + 10}` },
+        );
       expect(r.status).toBe(400);
     }
-    const lostEmail11 = await t.withJar().post(
-      '/api/auth/2fa/lost/confirm',
-      { email: 'lost-email-rl@example.com', code: '12345678' },
-      { 'x-forwarded-for': '198.51.100.99' },
-    );
+    const lostEmail11 = await t
+      .withJar()
+      .post(
+        '/api/auth/2fa/lost/confirm',
+        { email: 'lost-email-rl@example.com', code: '12345678' },
+        { 'x-forwarded-for': '198.51.100.99' },
+      );
     expect(lostEmail11.status).toBe(429);
     expect(ApiErrorSchema.parse(await lostEmail11.json()).error).toBe('rate_limited');
 
     for (let i = 0; i < 15; i++) {
-      const r = await t.withJar().post(
-        '/api/auth/2fa/lost/confirm',
-        { email: `lost-ip-${i}@example.com`, code: '12345678' },
-        { 'x-forwarded-for': '203.0.113.66' },
-      );
+      const r = await t
+        .withJar()
+        .post(
+          '/api/auth/2fa/lost/confirm',
+          { email: `lost-ip-${i}@example.com`, code: '12345678' },
+          { 'x-forwarded-for': '203.0.113.66' },
+        );
       expect(r.status).toBe(400);
     }
-    const lostIp16 = await t.withJar().post(
-      '/api/auth/2fa/lost/confirm',
-      { email: 'lost-ip-15@example.com', code: '12345678' },
-      { 'x-forwarded-for': '203.0.113.66' },
-    );
+    const lostIp16 = await t
+      .withJar()
+      .post(
+        '/api/auth/2fa/lost/confirm',
+        { email: 'lost-ip-15@example.com', code: '12345678' },
+        { 'x-forwarded-for': '203.0.113.66' },
+      );
     expect(lostIp16.status).toBe(429);
     expect(ApiErrorSchema.parse(await lostIp16.json()).error).toBe('rate_limited');
 
@@ -372,37 +373,45 @@ describe('Task 23 Wave A — Remedieri de securitate (Backend & Shared)', () => 
     await setupRecovery(recUser, recUserBody.dekProof);
 
     for (let i = 0; i < 10; i++) {
-      const r = await t.withJar().post(
-        '/api/auth/recovery/request',
-        { email: `dummy-rec-${i}@example.com` },
-        { 'x-forwarded-for': '203.0.113.11' },
-      );
+      const r = await t
+        .withJar()
+        .post(
+          '/api/auth/recovery/request',
+          { email: `dummy-rec-${i}@example.com` },
+          { 'x-forwarded-for': '203.0.113.11' },
+        );
       expect(r.status).toBe(204);
     }
     const mailsBeforeRec = t.mailer.sent.filter((m) => m.tag === 'recovery_code').length;
-    const throttledRec = await t.withJar().post(
-      '/api/auth/recovery/request',
-      { email: recUserBody.email },
-      { 'x-forwarded-for': '203.0.113.11' },
-    );
+    const throttledRec = await t
+      .withJar()
+      .post(
+        '/api/auth/recovery/request',
+        { email: recUserBody.email },
+        { 'x-forwarded-for': '203.0.113.11' },
+      );
     expect(throttledRec.status).toBe(204);
     expect(t.mailer.sent.filter((m) => m.tag === 'recovery_code')).toHaveLength(mailsBeforeRec);
 
     // 2fa/lost/request: per-IP limit (10/15m) returns 204 silently and stops sending mail
     for (let i = 0; i < 10; i++) {
-      const r = await t.withJar().post(
-        '/api/auth/2fa/lost/request',
-        { email: `dummy-lost-${i}@example.com` },
-        { 'x-forwarded-for': '203.0.113.22' },
-      );
+      const r = await t
+        .withJar()
+        .post(
+          '/api/auth/2fa/lost/request',
+          { email: `dummy-lost-${i}@example.com` },
+          { 'x-forwarded-for': '203.0.113.22' },
+        );
       expect(r.status).toBe(204);
     }
     const mailsBeforeLost = t.mailer.sent.filter((m) => m.tag === 'totp_lost_code').length;
-    const throttledLost = await t.withJar().post(
-      '/api/auth/2fa/lost/request',
-      { email: recUserBody.email },
-      { 'x-forwarded-for': '203.0.113.22' },
-    );
+    const throttledLost = await t
+      .withJar()
+      .post(
+        '/api/auth/2fa/lost/request',
+        { email: recUserBody.email },
+        { 'x-forwarded-for': '203.0.113.22' },
+      );
     expect(throttledLost.status).toBe(204);
     expect(t.mailer.sent.filter((m) => m.tag === 'totp_lost_code')).toHaveLength(mailsBeforeLost);
   });
@@ -504,16 +513,20 @@ describe('Task 23 Wave A — Remedieri de securitate (Backend & Shared)', () => 
     const wrongRec = recCode === '00000000' ? '11111111' : '00000000';
 
     for (let i = 0; i < 5; i++) {
-      const existingRes = await t.withJar().post(
-        '/api/auth/recovery/start',
-        { email: body.email, code: wrongRec },
-        { 'x-forwarded-for': `198.51.100.${i + 1}` },
-      );
-      const unknownRes = await t.withJar().post(
-        '/api/auth/recovery/start',
-        { email: 'ghost-start@example.com', code: wrongRec },
-        { 'x-forwarded-for': `198.51.100.${i + 20}` },
-      );
+      const existingRes = await t
+        .withJar()
+        .post(
+          '/api/auth/recovery/start',
+          { email: body.email, code: wrongRec },
+          { 'x-forwarded-for': `198.51.100.${i + 1}` },
+        );
+      const unknownRes = await t
+        .withJar()
+        .post(
+          '/api/auth/recovery/start',
+          { email: 'ghost-start@example.com', code: wrongRec },
+          { 'x-forwarded-for': `198.51.100.${i + 20}` },
+        );
       expect(existingRes.status).toBe(400);
       expect(unknownRes.status).toBe(400);
       expect(await existingRes.json()).toEqual({ error: 'invalid_code' });
@@ -521,11 +534,13 @@ describe('Task 23 Wave A — Remedieri de securitate (Backend & Shared)', () => 
     }
     // 6th attempt with RIGHT code + TOTP -> STILL blocked internally with 400 invalid_code
     t.clock.advance(30_000);
-    const blockedRight = await t.withJar().post(
-      '/api/auth/recovery/start',
-      { email: body.email, code: recCode, totp: totpToken(totpSecret, t.clock.now()) },
-      { 'x-forwarded-for': '198.51.100.90' },
-    );
+    const blockedRight = await t
+      .withJar()
+      .post(
+        '/api/auth/recovery/start',
+        { email: body.email, code: recCode, totp: totpToken(totpSecret, t.clock.now()) },
+        { 'x-forwarded-for': '198.51.100.90' },
+      );
     expect(blockedRight.status).toBe(400);
     expect(ApiErrorSchema.parse(await blockedRight.json())).toEqual({ error: 'invalid_code' });
 
@@ -547,26 +562,32 @@ describe('Task 23 Wave A — Remedieri de securitate (Backend & Shared)', () => 
       newRecoveryCode: fakeRecoveryCode(),
     };
     for (let i = 0; i < 5; i++) {
-      const existingRes = await t.withJar().post(
-        '/api/auth/recovery/complete',
-        { ...baseComplete, email: body.email, code: wrongRec2 },
-        { 'x-forwarded-for': `203.0.113.${i + 1}` },
-      );
-      const unknownRes = await t.withJar().post(
-        '/api/auth/recovery/complete',
-        { ...baseComplete, email: 'ghost-comp@example.com', code: wrongRec2 },
-        { 'x-forwarded-for': `203.0.113.${i + 20}` },
-      );
+      const existingRes = await t
+        .withJar()
+        .post(
+          '/api/auth/recovery/complete',
+          { ...baseComplete, email: body.email, code: wrongRec2 },
+          { 'x-forwarded-for': `203.0.113.${i + 1}` },
+        );
+      const unknownRes = await t
+        .withJar()
+        .post(
+          '/api/auth/recovery/complete',
+          { ...baseComplete, email: 'ghost-comp@example.com', code: wrongRec2 },
+          { 'x-forwarded-for': `203.0.113.${i + 20}` },
+        );
       expect(existingRes.status).toBe(400);
       expect(unknownRes.status).toBe(400);
       expect(await existingRes.json()).toEqual({ error: 'invalid_code' });
       expect(await unknownRes.json()).toEqual({ error: 'invalid_code' });
     }
-    const compBlockedRight = await t.withJar().post(
-      '/api/auth/recovery/complete',
-      { ...baseComplete, email: body.email, code: recCode2 },
-      { 'x-forwarded-for': '203.0.113.90' },
-    );
+    const compBlockedRight = await t
+      .withJar()
+      .post(
+        '/api/auth/recovery/complete',
+        { ...baseComplete, email: body.email, code: recCode2 },
+        { 'x-forwarded-for': '203.0.113.90' },
+      );
     expect(compBlockedRight.status).toBe(400);
     expect(ApiErrorSchema.parse(await compBlockedRight.json())).toEqual({ error: 'invalid_code' });
 
@@ -577,26 +598,32 @@ describe('Task 23 Wave A — Remedieri de securitate (Backend & Shared)', () => 
     const lostCode = lastCode(t.mailer, 'totp_lost_code');
     const wrongLost = lostCode === '00000000' ? '11111111' : '00000000';
     for (let i = 0; i < 5; i++) {
-      const existingRes = await t.withJar().post(
-        '/api/auth/2fa/lost/confirm',
-        { email: body.email, code: wrongLost },
-        { 'x-forwarded-for': `192.0.2.${i + 1}` },
-      );
-      const unknownRes = await t.withJar().post(
-        '/api/auth/2fa/lost/confirm',
-        { email: 'ghost-lost@example.com', code: wrongLost },
-        { 'x-forwarded-for': `192.0.2.${i + 20}` },
-      );
+      const existingRes = await t
+        .withJar()
+        .post(
+          '/api/auth/2fa/lost/confirm',
+          { email: body.email, code: wrongLost },
+          { 'x-forwarded-for': `192.0.2.${i + 1}` },
+        );
+      const unknownRes = await t
+        .withJar()
+        .post(
+          '/api/auth/2fa/lost/confirm',
+          { email: 'ghost-lost@example.com', code: wrongLost },
+          { 'x-forwarded-for': `192.0.2.${i + 20}` },
+        );
       expect(existingRes.status).toBe(400);
       expect(unknownRes.status).toBe(400);
       expect(await existingRes.json()).toEqual({ error: 'invalid_code' });
       expect(await unknownRes.json()).toEqual({ error: 'invalid_code' });
     }
-    const lostBlockedRight = await t.withJar().post(
-      '/api/auth/2fa/lost/confirm',
-      { email: body.email, code: lostCode },
-      { 'x-forwarded-for': '192.0.2.90' },
-    );
+    const lostBlockedRight = await t
+      .withJar()
+      .post(
+        '/api/auth/2fa/lost/confirm',
+        { email: body.email, code: lostCode },
+        { 'x-forwarded-for': '192.0.2.90' },
+      );
     expect(lostBlockedRight.status).toBe(400);
     expect(ApiErrorSchema.parse(await lostBlockedRight.json())).toEqual({ error: 'invalid_code' });
 
@@ -903,6 +930,53 @@ describe('Task 23 Wave A — Remedieri de securitate (Backend & Shared)', () => 
       expect((await readChunkWithTimeout(reopenedReader)).text).toContain('event: hello');
     } finally {
       await Promise.all(readers.map((r) => r.cancel()));
+    }
+  });
+
+  it.each([
+    ['/api/auth/recovery/request', 'recovery_code'],
+    ['/api/auth/2fa/lost/request', 'totp_lost_code'],
+  ] as const)(
+    '%s answers after the same 400 ms floor for existing and unknown accounts, mail off the response path',
+    async (path, tag) => {
+      const t = await createTestApp();
+      try {
+        const { body } = await onboardFull(t, 'floor@example.com');
+        // Recovery mail only goes to accounts with a recovery kit set.
+        await t.db
+          .update(users)
+          .set({ recoverySetAt: t.clock.now() })
+          .where(eq(users.id, body.userId));
+        t.mailer.clear();
+
+        const timeOf = async (email: string): Promise<number> => {
+          const start = t.latency.now();
+          const res = await t.withJar().post(path, { email });
+          expect(res.status).toBe(204);
+          return t.latency.now() - start;
+        };
+
+        const existing = await timeOf(body.email);
+        const unknown = await timeOf('nobody-here@example.com');
+        expect(existing).toBe(400);
+        expect(unknown).toBe(400);
+        expect(t.latency.sleeps).toHaveLength(2);
+        await vi.waitFor(() => expect(t.mailer.sent.filter((m) => m.tag === tag)).toHaveLength(1));
+      } finally {
+        await t.close();
+      }
+    },
+  );
+
+  it('a failing mailer does not fail the anti-enumeration request', async () => {
+    const t = await createTestApp();
+    try {
+      const { body } = await onboardFull(t, 'mailfail@example.com');
+      vi.spyOn(t.mailer, 'send').mockRejectedValue(new Error('smtp down'));
+      const res = await t.withJar().post('/api/auth/recovery/request', { email: body.email });
+      expect(res.status).toBe(204);
+    } finally {
+      await t.close();
     }
   });
 });
