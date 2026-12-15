@@ -60,6 +60,10 @@ export function AuthGate() {
       void lock(true).then(boot);
     });
     const expired = () => {
+      // A request still in flight when the vault locked ends as a synthetic 401; with the vault
+      // already locked there is nothing left to close, and booting again would empty the
+      // sign-in form the person may already be typing into.
+      if (!vault.isUnlocked()) return;
       void lock().then(boot);
     };
     const online = () => {

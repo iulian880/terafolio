@@ -184,9 +184,18 @@ function Unavailable({ storage = false }: { storage?: boolean }) {
     </Entry>
   );
 }
+/** Any render error or a page chunk that fails to load: say so in Romanian and offer a reload. */
+function RouteError() {
+  return (
+    <Entry title={t.crash.title} hint={t.crash.hint}>
+      <Button onPress={() => window.location.reload()}>{t.crash.reload}</Button>
+    </Entry>
+  );
+}
 export const routes: RouteObject[] = [
   {
     element: <AuthGate />,
+    errorElement: <RouteError />,
     children: [
       {
         path: 'bun-venit',

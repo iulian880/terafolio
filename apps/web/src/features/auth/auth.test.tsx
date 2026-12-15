@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, it, expect, vi } from 'vitest';
-import { cleanup, render, screen, act, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, act, waitFor, fireEvent } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
 import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from 'react-router';
 import {
@@ -473,6 +473,24 @@ it('a fresh load of the sign-in page on a device without an account shows the la
   const router = createMemoryRouter(routes, { initialEntries: ['/autentificare'] });
   const view = render(<RouterProvider router={router} />);
   await waitFor(() => expect(router.state.location.pathname).toBe('/bun-venit'));
+  view.unmount();
+});
+
+it('a late sign-out signal after logout leaves the login form alone', async () => {
+  // A request still in flight when the vault locked ends as a synthetic 401 and fires
+  // dc-unauthorized; with the vault already locked there is nothing left to sign out.
+  markHadAccount();
+  vi.spyOn(api, 'get').mockRejectedValue(new ApiError(401, 'unauthorized'));
+  useSession.setState({ me: null, route: '/autentificare', epoch: vault.epoch });
+  const router = createMemoryRouter(routes, { initialEntries: ['/autentificare'] });
+  const view = render(<RouterProvider router={router} />);
+  const email = await screen.findByLabelText('Adresă de email');
+  fireEvent.change(email, { target: { value: 'a@example.org' } });
+  act(() => {
+    window.dispatchEvent(new Event('dc-unauthorized'));
+  });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(screen.getByLabelText('Adresă de email')).toHaveValue('a@example.org');
   view.unmount();
 });
 

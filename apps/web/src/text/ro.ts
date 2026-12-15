@@ -272,6 +272,11 @@ export const t = {
     optional: 'Opțional',
     required: 'Obligatoriu',
   },
+  crash: {
+    title: 'Pagina nu s-a putut afișa',
+    hint: 'A apărut o eroare sau conexiunea s-a întrerupt. Reîncarcă pagina pentru a continua.',
+    reload: 'Reîncarcă pagina',
+  },
   errors: {
     invalid_input: 'Datele introduse nu sunt valide. Verifică câmpurile completate.',
     unauthorized: 'Sesiunea a expirat. Autentifică-te din nou.',
