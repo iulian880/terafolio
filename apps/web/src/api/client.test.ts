@@ -61,3 +61,35 @@ it('scopes the account, session and audit routes to the bound user', async () =>
     ['/api/accounting', undefined],
   ]);
 });
+it('reports a lost live stream only once the browser stops retrying it', () => {
+  class FakeEventSource {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSED = 2;
+    static last: FakeEventSource;
+    readyState = FakeEventSource.CONNECTING;
+    listeners = new Map<string, ((e: Event) => void)[]>();
+    constructor() {
+      FakeEventSource.last = this;
+    }
+    addEventListener(type: string, fn: (e: Event) => void) {
+      this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
+    }
+    close() {}
+    emit(type: string) {
+      for (const fn of this.listeners.get(type) ?? []) fn(new Event(type));
+    }
+  }
+  vi.stubGlobal('EventSource', FakeEventSource);
+  const lost = vi.fn();
+  const off = api.events(() => {}, lost);
+  // Offline: the browser keeps retrying, each failed attempt fires `error` while connecting.
+  FakeEventSource.last.emit('error');
+  FakeEventSource.last.emit('error');
+  expect(lost).not.toHaveBeenCalled();
+  // Revoked session or deleted account: the retry gets 401 and the stream closes for good.
+  FakeEventSource.last.readyState = FakeEventSource.CLOSED;
+  FakeEventSource.last.emit('error');
+  expect(lost).toHaveBeenCalledTimes(1);
+  off();
+});

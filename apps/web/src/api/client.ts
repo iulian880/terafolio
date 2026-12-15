@@ -87,7 +87,12 @@ export const api = {
    */
   events(onChanged: (lastSeq: number) => void, onLost?: () => void) {
     const stream = new EventSource('/api/sync/events');
-    if (onLost) stream.addEventListener('error', () => onLost());
+    // While offline the browser keeps retrying and fires `error` on every attempt; only a
+    // stream it gave up on (401, 5xx) counts as lost.
+    if (onLost)
+      stream.addEventListener('error', () => {
+        if (stream.readyState === EventSource.CLOSED) onLost();
+      });
     function handle(e: MessageEvent<string>) {
       const seq = Number(e.data);
       if (Number.isSafeInteger(seq) && seq >= 0) onChanged(seq);
