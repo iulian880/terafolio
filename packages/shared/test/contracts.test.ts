@@ -627,6 +627,18 @@ describe('domain contracts', () => {
     expect(PROFILE_ID).toBe('00000000-0000-7000-8000-000000000001');
   });
 
+  it('ProfileDataSchema carries a synced lastBackupAt', () => {
+    const ok = (v: unknown) =>
+      ProfileDataSchema.safeParse({ ...PROFILE_DEFAULTS, lastBackupAt: v }).success;
+    expect(ok('2026-12-15T08:00:00.000Z')).toBe(true);
+    expect(ok(null)).toBe(true);
+    expect(ok('ieri')).toBe(false);
+    expect(
+      ProfileDataSchema.parse({ ...PROFILE_DEFAULTS, lastBackupAt: '2026-12-15T08:00:00.000Z' })
+        .lastBackupAt,
+    ).toBe('2026-12-15T08:00:00.000Z');
+  });
+
   it('ProfileDataSchema enforces bounds and enums', () => {
     expect(
       ProfileDataSchema.safeParse({ ...PROFILE_DEFAULTS, therapistName: 'a'.repeat(121) }).success,

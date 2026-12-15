@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, uuid7, type BackupPayload } from '@dc/shared';
+import { CLIENT_DEFAULTS, PROFILE_ID, uuid7, type BackupPayload } from '@dc/shared';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -195,6 +195,16 @@ describe('BackupBanner', () => {
     );
     expect(screen.queryByText(b.bannerStale)).toBeNull();
     expect(screen.queryByText(b.bannerNever)).toBeNull();
+  });
+
+  it('hides as soon as a backup made on another device syncs into the profile', async () => {
+    addClient();
+    vi.mocked(backup.getLastBackupAt).mockResolvedValue('2026-11-01T10:00:00.000Z');
+    renderBanner();
+    expect(await screen.findByText(b.bannerStale)).toBeVisible();
+    vi.mocked(backup.getLastBackupAt).mockResolvedValue('2026-12-14T08:00:00.000Z');
+    useEntities.getState().put('profile', PROFILE_ID, { lastBackupAt: '2026-12-14T08:00:00.000Z' });
+    await waitFor(() => expect(screen.queryByText(b.bannerStale)).toBeNull());
   });
 
   it('snoozes for 7 days, remembered in the local database', async () => {

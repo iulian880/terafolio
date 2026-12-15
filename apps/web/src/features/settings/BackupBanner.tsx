@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PROFILE_ID } from '@dc/shared';
 import { Link } from 'react-router';
 import { getLastBackupAt, isBackupStale } from '../../local/backup';
 import { localDb } from '../../local/db';
@@ -23,6 +24,11 @@ type State = { kind: 'hidden' } | { kind: 'never' } | { kind: 'stale' };
 export function BackupBanner() {
   const hasClients = useEntities((s) => [...s.records.values()].some((r) => r.kind === 'client'));
   const [state, setState] = useState<State>({ kind: 'hidden' });
+  // Re-read when a backup made on another device syncs into the profile.
+  const syncedBackupAt = useEntities((s) => {
+    const profile = s.records.get(PROFILE_ID);
+    return profile?.kind === 'profile' ? (profile.data.lastBackupAt ?? null) : null;
+  });
 
   useEffect(() => {
     let live = true;
@@ -37,7 +43,7 @@ export function BackupBanner() {
     return () => {
       live = false;
     };
-  }, [hasClients]);
+  }, [hasClients, syncedBackupAt]);
 
   if (state.kind === 'hidden') return null;
   return (

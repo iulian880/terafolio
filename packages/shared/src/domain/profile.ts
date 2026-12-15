@@ -18,6 +18,8 @@ export const ProfileDataSchema = z.object({
   defaultFee: z.number().int().min(0).max(100000),
   logoBlobId: z.string().uuid().nullable().optional(),
   logoMime: LogoMimeSchema.nullable().optional(),
+  /** When the last backup file was saved, on any device (synced like every profile field). */
+  lastBackupAt: z.string().datetime().nullable().optional(),
 });
 export type ProfileData = z.infer<typeof ProfileDataSchema>;
 

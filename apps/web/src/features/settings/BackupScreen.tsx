@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { PROFILE_ID } from '@dc/shared';
+import { useEntities } from '../../local/entities';
 import { downloadBlob } from '../../lib/download';
 import {
   backupFilename,
@@ -47,10 +49,15 @@ export function BackupScreen() {
   const exportTitle = useId();
   const importTitle = useId();
 
+  // Re-read when a backup made on another device syncs into the profile.
+  const syncedBackupAt = useEntities((s) => {
+    const profile = s.records.get(PROFILE_ID);
+    return profile?.kind === 'profile' ? (profile.data.lastBackupAt ?? null) : null;
+  });
   const refresh = useCallback(async () => setLastBackupAt(await getLastBackupAt()), []);
   useEffect(() => {
     void Promise.resolve().then(refresh);
-  }, [refresh]);
+  }, [refresh, syncedBackupAt]);
 
   // Locking unmounts the workspace; also drop the passwords from state on the way out.
   useEffect(

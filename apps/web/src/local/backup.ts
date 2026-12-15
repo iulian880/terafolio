@@ -96,9 +96,25 @@ export function isBackupStale(lastBackupAt: string | undefined, today: string): 
   return todayMs - last > (BACKUP_STALE_DAYS + 1) * DAY_MS;
 }
 
+/** The later of two ISO timestamps; either may be missing. */
+function latest(a: string | null | undefined, b: string | null | undefined): string | undefined {
+  if (!a) return b ?? undefined;
+  if (!b) return a;
+  return Date.parse(b) > Date.parse(a) ? b : a;
+}
+
+function profileBackupAt(): string | null | undefined {
+  const profile = useEntities.getState().records.get(PROFILE_ID);
+  return profile?.kind === 'profile' ? profile.data.lastBackupAt : undefined;
+}
+
+/**
+ * The last backup from the synced profile; a device from before the field existed may still hold
+ * a newer local value, which also counts.
+ */
 export async function getLastBackupAt(): Promise<string | undefined> {
   const row = await localDb.meta.get(LAST_BACKUP_KEY);
-  return typeof row?.value === 'string' ? row.value : undefined;
+  return latest(profileBackupAt(), typeof row?.value === 'string' ? row.value : undefined);
 }
 
 async function backupKey(password: string, salt: Uint8Array, kdf: KdfParams): Promise<CryptoKey> {
@@ -181,7 +197,7 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
 
 /** Called once the backup file has been handed to the browser to save. */
 export async function markBackupSaved(): Promise<void> {
-  await localDb.meta.put({ key: LAST_BACKUP_KEY, value: new Date().toISOString() });
+  useEntities.getState().put('profile', PROFILE_ID, { lastBackupAt: new Date().toISOString() });
 }
 
 /** Decrypts and validates a backup file. Never writes anything. */
@@ -280,12 +296,19 @@ export async function importBackup(
     }
   }
 
+  const currentBackupAt = profileBackupAt();
   for (const record of writes) {
     const existing = current.get(record.id);
     // A backup without a logo must clear the current one, not leave a dangling id.
+    // An older backup never moves the last backup date back.
     const data =
       record.kind === 'profile'
-        ? { logoBlobId: null, logoMime: null, ...record.data }
+        ? {
+            logoBlobId: null,
+            logoMime: null,
+            ...record.data,
+            lastBackupAt: latest(currentBackupAt, record.data.lastBackupAt) ?? null,
+          }
         : record.data;
     if (existing && existing.kind === record.kind) {
       // Overwrite in place: re-creating a removed id would race its own tombstone in sync.

@@ -251,6 +251,38 @@ describe('backup criptat', () => {
     expect(await getLastBackupAt()).toEqual(expect.any(String));
   });
 
+  it('marks the backup in the synced profile, with its own field clock', async () => {
+    await seed();
+    await markBackupSaved();
+    const profile = useEntities.getState().records.get(PROFILE_ID);
+    expect(profile?.kind === 'profile' && profile.data.lastBackupAt).toEqual(expect.any(String));
+    expect(profile?.fields.lastBackupAt).toEqual(expect.any(String));
+  });
+
+  it('a backup date synced from another device counts, and so does a newer legacy local one', async () => {
+    await seed();
+    await localDb.meta.put({ key: 'lastBackupAt', value: '2026-10-01T10:00:00.000Z' });
+    useEntities.getState().put('profile', PROFILE_ID, { lastBackupAt: '2026-12-01T10:00:00.000Z' });
+    expect(await getLastBackupAt()).toBe('2026-12-01T10:00:00.000Z');
+    await localDb.meta.put({ key: 'lastBackupAt', value: '2026-12-10T10:00:00.000Z' });
+    expect(await getLastBackupAt()).toBe('2026-12-10T10:00:00.000Z');
+  });
+
+  it('importing an older backup never moves the last backup date back', async () => {
+    await seed();
+    useEntities.getState().put('profile', PROFILE_ID, { lastBackupAt: '2026-11-01T10:00:00.000Z' });
+    const older = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    useEntities.getState().put('profile', PROFILE_ID, { lastBackupAt: '2026-12-14T10:00:00.000Z' });
+    await importBackup(older, 'replace');
+    expect(await getLastBackupAt()).toBe('2026-12-14T10:00:00.000Z');
+
+    useEntities.getState().put('profile', PROFILE_ID, { lastBackupAt: '2026-12-20T10:00:00.000Z' });
+    const newer = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    useEntities.getState().put('profile', PROFILE_ID, { lastBackupAt: '2026-12-14T10:00:00.000Z' });
+    await importBackup(newer, 'replace');
+    expect(await getLastBackupAt()).toBe('2026-12-20T10:00:00.000Z');
+  });
+
   it('replace without a logo in the backup clears the logo instead of pointing at a deleted blob', async () => {
     await seed();
     const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
