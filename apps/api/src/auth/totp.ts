@@ -26,7 +26,7 @@ import {
   upgradeSession,
 } from './session.js';
 
-const TOTP_ISSUER = 'Dosare clienți';
+const TOTP_ISSUER = 'Terafolio';
 const TOTP_ALGORITHM = 'SHA1';
 const TOTP_DIGITS = 6;
 const TOTP_PERIOD = 30;

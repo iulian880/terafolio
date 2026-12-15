@@ -1,6 +1,6 @@
-# Dosare clienți
+# Terafolio
 
-Aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
+**Terafolio** (până la 2026-12-15, „Dosare clienți”) este o aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
 
 > **Toate cele 5 etape sunt livrate.** Dosarele ACCPI, ședințele, scalele clinice, documentele și logoul criptate, calendarul, evidența financiară, rapoartele, setările, backup-ul criptat cu parolă, sesiunile active, jurnalul de securitate, ștergerea contului și instalarea de producție cu Docker și Caddy.
 

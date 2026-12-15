@@ -121,7 +121,7 @@ export function buildCalendarIcs(
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Dosare Clienti//Calendar//RO',
+    'PRODID:-//Terafolio//Calendar//RO',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     ...VTIMEZONE_BUCHAREST,

@@ -58,7 +58,7 @@ export const t = {
       'Un document nu a putut fi descărcat. Conectează-te la internet și încearcă din nou; nu s-a salvat niciun fișier.',
     progress: (done: number, total: number) => 'Se pregătește backup-ul: ' + done + ' din ' + total,
     importTitle: 'Importă backup',
-    importDescription: 'Alege un fișier de backup Dosare clienți și parola cu care a fost creat.',
+    importDescription: 'Alege un fișier de backup Terafolio și parola cu care a fost creat.',
     chooseFile: 'Alege fișierul de backup',
     noFile: 'Niciun fișier ales.',
     importPasswordLabel: 'Parola backup-ului',
@@ -73,7 +73,7 @@ export const t = {
     imported: (records: number, documents: number) =>
       'Backup importat: ' + records + ' înregistrări și ' + documents + ' documente.',
     wrongPassword: 'Parolă de backup greșită sau fișier deteriorat.',
-    invalidFile: 'Fișierul nu este un backup Dosare clienți.',
+    invalidFile: 'Fișierul nu este un backup Terafolio.',
     bannerStale: 'Ultimul backup e mai vechi de 30 de zile.',
     bannerNever: 'Nu ai încă niciun backup al dosarelor.',
     bannerAction: 'Fă un backup',
@@ -227,7 +227,7 @@ export const t = {
     updateFailed: 'Actualizarea nu a reușit. Încearcă din nou.',
   },
   kit: {
-    title: 'Kit de recuperare — Dosare clienți',
+    title: 'Kit de recuperare — Terafolio',
     how: 'Cum recuperezi accesul',
     instructions:
       'În aplicație, alege „Am uitat parola”. Introdu adresa de email, codul primit prin email, codul de recuperare de mai sus și un cod 2FA sau de rezervă. Alege o parolă nouă și salvează noul kit. Acest cod va expira după recuperare.',
@@ -236,7 +236,7 @@ export const t = {
       'Fără parolă, fără acest cod și fără un dispozitiv autentificat, datele nu pot fi recuperate.',
   },
   app: {
-    name: 'Dosare clienți',
+    name: 'Terafolio',
     subtitle: 'Cabinet psihoterapie',
     skipToContent: 'Sari la conținut',
     loading: 'Se încarcă...',

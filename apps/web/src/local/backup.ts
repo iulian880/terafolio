@@ -84,7 +84,7 @@ const DATA_SCHEMAS: Record<EntityKind, z.ZodTypeAny> = {
 };
 
 export function backupFilename(today: string): string {
-  return `Backup-dosare-clienti-${today}.json`;
+  return `Backup-Terafolio-${today}.json`;
 }
 
 /** True when there is no backup yet or the last one is more than BACKUP_STALE_DAYS old. */

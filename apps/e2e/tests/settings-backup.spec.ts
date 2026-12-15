@@ -51,7 +51,7 @@ test('an encrypted backup restores a deleted dossier with its protocol and docum
   const download = page.waitForEvent('download', { timeout: 30000 });
   await button(page, 'Exportă backup').click();
   const file = await download;
-  expect(file.suggestedFilename()).toMatch(/^Backup-dosare-clienti-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(file.suggestedFilename()).toMatch(/^Backup-Terafolio-\d{4}-\d{2}-\d{2}\.json$/);
   const backupPath = await file.path();
   const text = await readFile(backupPath, 'utf8');
   for (const secret of [CODE, MARKER, NOTE, 'scan.pdf']) expect(text).not.toContain(secret);
