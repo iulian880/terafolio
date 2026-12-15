@@ -111,6 +111,14 @@ describe('LandingScreen', () => {
     expect(panel).toHaveAttribute('tabindex', '0');
   });
 
+  it('lets visitors reach the developer by email and phone', () => {
+    renderLanding();
+    for (const link of screen.getAllByRole('link', { name: 'petcuiulian@icloud.com' }))
+      expect(link).toHaveAttribute('href', 'mailto:petcuiulian@icloud.com');
+    for (const link of screen.getAllByRole('link', { name: '+40 747 102 040' }))
+      expect(link).toHaveAttribute('href', 'tel:+40747102040');
+  });
+
   it('credits the developer', () => {
     renderLanding();
     expect(

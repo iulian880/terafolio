@@ -693,6 +693,24 @@
   color: #1b342d;
 }
 
+/* Contact under the signature: paper ink in both themes, like the rest of the note. */
+.lp-note .lp-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+  margin-top: 0.75rem;
+  font-size: 1rem;
+}
+
+.lp-note .dc-contact a {
+  color: #1b342d;
+}
+
+.lp-note .dc-contact a:hover {
+  color: #1f7a5a;
+}
+
 .lp-closing {
   display: grid;
   justify-items: center;

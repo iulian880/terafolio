@@ -889,3 +889,30 @@
 .dc-server-link a:hover {
   color: var(--color-primary);
 }
+.entry-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+  margin: 1.5rem 0 0;
+  font-size: 0.9rem;
+  color: var(--color-ink-muted);
+}
+.settings-contact {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 1rem 1.1rem;
+}
+.settings > .settings-contact {
+  margin-top: 1rem;
+}
+.settings .settings-contact h2 {
+  font: 600 1.05rem/1.35 var(--font-serif);
+  margin: 0 0 0.35rem;
+}
+.settings-contact p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-ink-muted);
+}

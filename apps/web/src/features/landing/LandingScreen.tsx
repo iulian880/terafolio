@@ -4,6 +4,7 @@ import { Icon } from '../../ui';
 import { t } from '../../text/ro';
 import { BINDERS, LANDING, type BinderId } from './landing-text';
 import { BinderArt, Shelf, binderTabId } from './Shelf';
+import { ContactLinks } from '../contact/ContactLinks';
 import './landing.css';
 
 function Brand() {
@@ -122,6 +123,9 @@ export function LandingScreen() {
             <h2 id="lp-free">{LANDING.free.title}</h2>
             <p>{LANDING.free.body}</p>
             <p className="lp-sign">{LANDING.author}</p>
+            <p className="lp-contact">
+              {t.contact.write} <ContactLinks />
+            </p>
           </div>
         </section>
 
@@ -142,6 +146,7 @@ export function LandingScreen() {
 
       <footer className="lp-foot">
         <Brand />
+        <ContactLinks />
         <span>{LANDING.footer}</span>
       </footer>
     </div>
