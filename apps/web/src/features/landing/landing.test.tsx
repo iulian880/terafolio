@@ -1,0 +1,92 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { LandingScreen } from './LandingScreen';
+
+const HEADLINE = 'Tot cabinetul tău, într-un loc sigur și accesibil de oriunde.';
+
+function renderLanding() {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/bun-venit']}>
+      <LandingScreen />
+    </MemoryRouter>,
+  );
+  return user;
+}
+
+afterEach(cleanup);
+
+describe('LandingScreen', () => {
+  it('shows the headline, CTA and beta line', () => {
+    renderLanding();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(HEADLINE);
+    const ctas = screen.getAllByRole('link', { name: 'Creează cont gratuit' });
+    expect(ctas.length).toBeGreaterThan(0);
+    for (const cta of ctas) expect(cta).toHaveAttribute('href', '/inregistrare');
+    const logins = screen.getAllByRole('link', { name: 'Am deja cont' });
+    for (const login of logins) expect(login).toHaveAttribute('href', '/autentificare');
+    expect(screen.getAllByText('Gratuit cât timp aplicația e în beta.').length).toBeGreaterThan(0);
+    const text = document.body.textContent ?? '';
+    for (const banned of ['pentru totdeauna', 'după beta', 'GDPR', 'certificat']) {
+      expect(text).not.toContain(banned);
+    }
+    expect(document.querySelector('[style]')).toBeNull();
+  });
+
+  it('opens a binder from the shelf', async () => {
+    const user = renderLanding();
+    const tabs = within(screen.getByRole('tablist')).getAllByRole('tab');
+    expect(tabs).toHaveLength(6);
+    expect(screen.getByRole('tab', { name: 'Protocol ACCPI' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.click(screen.getByRole('tab', { name: 'Plăți' }));
+    expect(screen.getByRole('tab', { name: 'Plăți' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Plăți' })).toBeVisible();
+  });
+
+  it('moves through binders with the keyboard', async () => {
+    const user = renderLanding();
+    const first = screen.getByRole('tab', { name: 'Protocol ACCPI' });
+    first.focus();
+    await user.keyboard('{ArrowRight}');
+    const second = screen.getByRole('tab', { name: 'Programări' });
+    expect(second).toHaveAttribute('aria-selected', 'true');
+    expect(second).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Securitate' })).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(first).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Securitate' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const focusable = screen.getAllByRole('tab').filter((tab) => tab.tabIndex === 0);
+    expect(focusable).toHaveLength(1);
+    expect(focusable[0]).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('links to the protection section', () => {
+    renderLanding();
+    expect(screen.getByRole('link', { name: 'Vezi cum îți protejează datele' })).toHaveAttribute(
+      'href',
+      '#protectie',
+    );
+    const section = document.getElementById('protectie');
+    expect(section).not.toBeNull();
+    expect(within(section as HTMLElement).getByRole('heading', { level: 2 })).toBeVisible();
+  });
+
+  it('credits the developer', () => {
+    renderLanding();
+    expect(
+      screen.getAllByText(
+        'Construit de Iulian Petcu, dezvoltator, pentru psihoterapeuții din România.',
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+});
