@@ -1,7 +1,10 @@
 import { defineConfig } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 process.env.DC_E2E_ADMIN ??= randomBytes(32).toString('base64url');
-const baseURL = 'http://localhost:8787';
+// DC_E2E_BASE_URL rulează testele pe o instanță deja pornită (de ex. containerul Docker);
+// atunci nu se mai pornește serverul local, iar emailurile se citesc din Mailpit (DC_E2E_MAILPIT).
+const external = process.env.DC_E2E_BASE_URL;
+const baseURL = external ?? 'http://localhost:8787';
 export default defineConfig({
   testDir: 'tests',
   workers: 1,
@@ -23,11 +26,13 @@ export default defineConfig({
       use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } },
     },
   ],
-  webServer: {
-    command: 'node server.mjs',
-    url: baseURL + '/api/healthz',
-    timeout: 45000,
-    reuseExistingServer: false,
-    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
-  },
+  webServer: external
+    ? undefined
+    : {
+        command: 'node server.mjs',
+        url: baseURL + '/api/healthz',
+        timeout: 45000,
+        reuseExistingServer: false,
+        gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
+      },
 });

@@ -1,0 +1,107 @@
+# Producție: PostgreSQL + migrare + API (servește și aplicația web) + Caddy (HTTPS).
+# Pornire: cp deploy/.env.prod.example .env (completează tot), apoi
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Niciun port nu e publicat în afară de 80/443 pe Caddy. Toate containerele au sistemul
+# de fișiere doar citibil, fără capabilități Linux și fără escaladare de privilegii.
+# Digest-urile imaginilor se reîmprospătează conform docs/SECURITY-CHECKLIST.md.
+name: dosare-clienti-prod
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+services:
+  postgres:
+    <<: *hardening
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    restart: unless-stopped
+    # Entrypoint-ul oficial pornește ca root, corectează proprietarul volumului și coboară la
+    # utilizatorul „postgres”: doar pentru asta primește înapoi aceste capabilități.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Completează POSTGRES_PASSWORD în .env}
+      DC_APP_PASSWORD: ${DC_APP_PASSWORD:?Completează DC_APP_PASSWORD în .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/run/postgresql
+      - /tmp
+    shm_size: 128mb
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: dosare-clienti-api:prod
+    command: ['node', 'dist/migrate.js']
+    restart: 'no'
+    healthcheck:
+      disable: true
+    tmpfs:
+      - /tmp
+    environment:
+      NODE_ENV: production
+      # Parolele sunt base64url, deci pot sta direct în URL.
+      DATABASE_URL_MIGRATOR: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *hardening
+    image: dosare-clienti-api:prod
+    restart: unless-stopped
+    init: true
+    tmpfs:
+      - /tmp
+    environment:
+      NODE_ENV: production
+      PORT: '8787'
+      PUBLIC_ORIGIN: https://${DC_DOMAIN:?Completează DC_DOMAIN în .env}
+      # Corect doar pentru că API-ul e accesibil exclusiv prin Caddy, care suprascrie antetele.
+      TRUST_PROXY: 'true'
+      DATABASE_URL: postgresql://dc_app:${DC_APP_PASSWORD}@postgres:5432/postgres
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?Completează APP_ENCRYPTION_KEY în .env}
+      SERVER_HMAC_SECRET: ${SERVER_HMAC_SECRET:?Completează SERVER_HMAC_SECRET în .env}
+      MIN_KDF_MEMORY: '65536'
+      MAIL_TRANSPORT: smtp
+      SMTP_URL: ${SMTP_URL:?Completează SMTP_URL în .env}
+      MAIL_FROM: ${MAIL_FROM:?Completează MAIL_FROM în .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  caddy:
+    <<: *hardening
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    cap_add: [NET_BIND_SERVICE]
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      DC_DOMAIN: ${DC_DOMAIN:?Completează DC_DOMAIN în .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Completează ACME_EMAIL în .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    tmpfs:
+      - /tmp
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

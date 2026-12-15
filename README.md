@@ -2,9 +2,9 @@
 
 Aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
 
-> **Etapa 4** adaugă scalele clinice (PHQ-9, GAD-7 cu textele oficiale în română, stres 1–10) cu grafic de evoluție și alertă pentru itemul 9 PHQ-9, documente atașate dosarului criptate end-to-end (PDF, imagini, TXT; cotă de 250 MB, cache offline cu fixare), logo de cabinet criptat folosit în protocol și în PDF, marcarea pentru supervizare cu rezumat de caz PDF anonimizat și un dashboard `Rapoarte` cu indicatori ai cabinetului și grafice pe 12 luni. Etapa 3 a adus calendarul de programări și evidența financiară.
+> **Toate cele 5 etape sunt livrate.** Dosarele ACCPI, ședințele, scalele clinice, documentele și logoul criptate, calendarul, evidența financiară, rapoartele, setările, backup-ul criptat cu parolă, sesiunile active, jurnalul de securitate, ștergerea contului și instalarea de producție cu Docker și Caddy.
 
-La actualizarea unei instalări existente, aplică migrațiile până la `0007_blobs_rls` inclusiv înainte de a servi cereri cu noul API. Cu `DATABASE_URL_MIGRATOR` configurat, API-ul le aplică automat la pornire. Dacă rulezi migrațiile separat, execută `node apps/api/dist/migrate.js` după build, cu aceeași variabilă în mediul procesului de migrare.
+La actualizarea unei instalări existente, migrațiile se aplică automat: în producție, serviciul `migrate` din `docker-compose.prod.yml` rulează înainte de pornirea API-ului. Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului.
 
 ## Cerințe
 
@@ -39,9 +39,43 @@ docker compose up --build
 - Aplicația și API-ul: <http://localhost:8787>
 - Mailpit, care afișează emailurile trimise: <http://localhost:8025>
 - Rolul `dc_app`, supus RLS, se creează o singură dată, la inițializarea volumului `pgdata`, prin `docker/postgres-init/01-roles.sh`. Dacă schimbi ulterior `DC_APP_PASSWORD`, actualizează rolul manual (`ALTER ROLE dc_app PASSWORD '…'`) sau recreează volumul.
-- Porturile sunt legate doar la `127.0.0.1`. În producție pui în față un reverse proxy cu HTTPS și setezi `PUBLIC_ORIGIN` la adresa publică.
+- Porturile sunt legate doar la `127.0.0.1`. Acest compose e pentru dezvoltare și verificare locală. Pentru producție, vezi secțiunea următoare.
+- Verificare rapidă: `node scripts/smoke-docker.mjs http://localhost:8787` afișează `OK`.
+- E2E pe containere: `DC_E2E_BASE_URL=http://localhost:8787 DC_E2E_MAILPIT=http://localhost:8025 DC_E2E_PG_CONTAINER=dosare-clienti-postgres-1 pnpm -F @dc/e2e test` (ultima variabilă golește limitele de rată între teste prin `docker exec`).
 
 Imaginea se construiește din `apps/api/Dockerfile`. Rulează ca utilizatorul neprivilegiat `node` și servește API-ul și aplicația web construită de pe același port.
+
+## Producție (VPS în UE)
+
+`docker-compose.prod.yml` pornește PostgreSQL, migrarea, API-ul și Caddy. Caddy se ocupă de HTTPS automat (Let's Encrypt) și de HSTS. Numai Caddy publică porturi (80 și 443). Toate containerele rulează cu sistemul de fișiere doar citibil, fără capabilități Linux și fără escaladare de privilegii, iar imaginile sunt fixate prin digest.
+
+1. **Server:** un VPS într-un centru de date din UE, cu Docker Engine și pluginul Compose. Firewall-ul permite doar 22 (SSH, de preferat doar cu cheie), 80 și 443.
+2. **DNS:** înregistrări A (și AAAA, dacă ai IPv6) pentru domeniu, către IP-ul VPS-ului.
+3. **Cod și configurare:**
+   ```sh
+   git clone <depozit> /opt/dosare && cd /opt/dosare
+   cp deploy/.env.prod.example .env
+   # completează DC_DOMAIN, ACME_EMAIL, cele patru secrete (generate separat), SMTP_URL, MAIL_FROM
+   chmod 600 .env
+   ```
+4. **Pornire:**
+   ```sh
+   docker compose -f docker-compose.prod.yml up -d --build
+   node scripts/smoke-docker.mjs https://dosare.exemplu.ro   # așteptat: OK
+   ```
+5. **Verificări:** parcurge [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md) (HTTPS, antete, containere, email SPF/DKIM/DMARC, backup, monitorizare).
+
+**Actualizare:**
+
+```sh
+cd /opt/dosare && git pull
+docker compose -f docker-compose.prod.yml up -d --build --pull always
+node scripts/smoke-docker.mjs https://dosare.exemplu.ro
+```
+
+Serviciul `migrate` aplică migrațiile noi înainte ca API-ul să pornească. Dacă o migrare eșuează, API-ul nu pornește și versiunea veche rămâne oprită. Fă un backup înainte de fiecare actualizare.
+
+**Backup și restaurare:** baza de date conține numai date criptate de client și metadatele descrise în aplicație la „Ce vede serverul”. Backup-ul zilnic se criptează cu `age`, cu retenție de 30 de zile. Restaurarea se testează lunar. Comenzile exacte sunt în [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md), secțiunile 5 și 6. Independent de asta, fiecare utilizator își poate descărca din aplicație un backup propriu, criptat cu parolă (Setări → Backup).
 
 ## Teste și verificări
 
@@ -64,7 +98,8 @@ apps/
 packages/
   shared/   contracte API (zod), plicuri criptate, constante criptografice
 docker/     inițializarea PostgreSQL pentru Compose
-scripts/    pnpm dev, garda de diacritice, verificarea glifelor din fonturi
+deploy/     Caddyfile și modelul de .env pentru producție
+scripts/    pnpm dev, garda de diacritice, verificarea glifelor din fonturi, smoke test Docker
 patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu CSP)
 ```
 
@@ -78,6 +113,8 @@ patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu
 
 ## Documentație
 
+- Lista de verificare pentru producție: [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md)
+- Note de securitate pe etape: [`docs/SECURITY-NOTES.md`](docs/SECURITY-NOTES.md)
 - Design: [`docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md`](docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md)
 - Cerințe: [`docs/superpowers/specs/2026-12-13-dosare-clienti-v2-requirements.md`](docs/superpowers/specs/2026-12-13-dosare-clienti-v2-requirements.md)
 - Planul etapei 1: [`docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa1-fundatie.md`](docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa1-fundatie.md)

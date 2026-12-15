@@ -1,21 +1,39 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import pg from 'pg';
 export { expect };
 export const test = base.extend<{ csp: (page: Page) => Promise<void> }>({
   csp: [
     async ({ page }, use) => {
-      const db = new pg.Client({
-        host: '127.0.0.1',
-        port: 54330,
-        user: 'postgres',
-        database: 'postgres',
-        password: process.env.DC_E2E_ADMIN,
-      });
-      await db.connect();
-      try {
-        await db.query('TRUNCATE rate_limits');
-      } finally {
-        await db.end();
+      // Pe o instanță externă (Docker) baza nu e publicată; limitele se golesc doar prin
+      // `docker exec`, dacă DC_E2E_PG_CONTAINER numește containerul PostgreSQL.
+      const pgContainer = process.env.DC_E2E_PG_CONTAINER;
+      if (process.env.DC_E2E_BASE_URL && pgContainer) {
+        execFileSync('docker', [
+          'exec',
+          pgContainer,
+          'psql',
+          '-U',
+          'postgres',
+          '-d',
+          'postgres',
+          '-qc',
+          'TRUNCATE rate_limits',
+        ]);
+      } else if (!process.env.DC_E2E_BASE_URL) {
+        const db = new pg.Client({
+          host: '127.0.0.1',
+          port: 54330,
+          user: 'postgres',
+          database: 'postgres',
+          password: process.env.DC_E2E_ADMIN,
+        });
+        await db.connect();
+        try {
+          await db.query('TRUNCATE rate_limits');
+        } finally {
+          await db.end();
+        }
       }
       const problems: string[] = [];
       async function observe(p: Page) {

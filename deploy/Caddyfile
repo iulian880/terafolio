@@ -1,0 +1,37 @@
+# Reverse proxy de producție: TLS automat (Let's Encrypt; certificat intern pentru „localhost”).
+# CSP și celelalte antete de securitate sunt setate de API (sursă unică); aici doar HSTS și ascunderea serverului.
+{
+	admin off
+	email {$ACME_EMAIL}
+}
+
+{$DC_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# Fără „preload” până la validarea pașilor din docs/SECURITY-CHECKLIST.md.
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		-Server
+		-Via
+	}
+
+	reverse_proxy api:8787 {
+		# API-ul are TRUST_PROXY=true și citește IP-ul clientului din aceste antete, suprascrise aici.
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_down -Server
+	}
+
+	log {
+		output stdout
+		format filter {
+			wrap json
+			# Fără query string (coduri, căutări) și fără cookie-uri sau antete de autentificare în jurnale.
+			request>uri regexp "\?.*$" ""
+			request>headers>Cookie delete
+			request>headers>Authorization delete
+			request>headers>X-Dc-User delete
+			resp_headers>Set-Cookie delete
+		}
+	}
+}

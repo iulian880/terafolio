@@ -3,6 +3,7 @@ dist/
 .data/
 .env*
 !.env.example
+!.env.prod.example
 apps/e2e/.mail/
 apps/e2e/test-results/
 coverage/
