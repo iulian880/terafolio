@@ -1,6 +1,16 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
-import { profile, digits, field, login, onboard, pin, submit, synced } from '../fixtures/flow';
+import {
+  profile,
+  digits,
+  field,
+  login,
+  onboard,
+  pin,
+  submit,
+  synced,
+  signInOnNewDevice,
+} from '../fixtures/flow';
 import { totpFresh } from '../fixtures/totp';
 
 const settled = (page: Page) =>
@@ -23,7 +33,7 @@ test('two devices merge field edits and the last writer wins on the same field',
   const b = await deviceB.newPage();
   await csp(b);
   try {
-    await b.goto('/autentificare');
+    await signInOnNewDevice(b);
     await login(b, account.email, account.password);
     await digits(b, await totpFresh(account.totpSecret));
     await submit(b);

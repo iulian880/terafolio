@@ -18,6 +18,7 @@ import {
   logout,
   pin,
   submit,
+  signInOnNewDevice,
 } from '../fixtures/flow';
 import { codeFrom, readMail, recoveryCodeFrom } from '../fixtures/mail';
 import { totpFresh } from '../fixtures/totp';
@@ -267,7 +268,7 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
   try {
     const second = await device.newPage();
     await csp(second);
-    await second.goto('/autentificare');
+    await signInOnNewDevice(second);
     await login(second, account.email, account.password);
     await digits(second, await totpFresh(account.totpSecret));
     await submit(second);

@@ -451,13 +451,26 @@ it('boot sends a brand-new device to the landing page', async () => {
 it('lets a landing visitor open register, login and recovery but not the workspace', async () => {
   for (const path of ['/inregistrare', '/autentificare', '/recuperare', '/2fa-pierdut']) {
     useSession.setState({ me: null, route: '/bun-venit', epoch: vault.epoch });
-    const router = createMemoryRouter(routes, { initialEntries: [path] });
+    // Second entry: reached by navigating inside the app (e.g. "Am deja cont" on the landing).
+    const router = createMemoryRouter(routes, {
+      initialEntries: ['/bun-venit', path],
+      initialIndex: 1,
+    });
     const view = render(<RouterProvider router={router} />);
     await waitFor(() => expect(router.state.location.pathname).toBe(path));
     view.unmount();
   }
   useSession.setState({ me: null, route: '/bun-venit', epoch: vault.epoch });
   const router = createMemoryRouter(routes, { initialEntries: ['/biblioteca/x'] });
+  const view = render(<RouterProvider router={router} />);
+  await waitFor(() => expect(router.state.location.pathname).toBe('/bun-venit'));
+  view.unmount();
+});
+
+it('a fresh load of the sign-in page on a device without an account shows the landing', async () => {
+  // An old tab or a remembered address opens /autentificare directly, with no in-app history.
+  useSession.setState({ me: null, route: '/bun-venit', epoch: vault.epoch });
+  const router = createMemoryRouter(routes, { initialEntries: ['/autentificare'] });
   const view = render(<RouterProvider router={router} />);
   await waitFor(() => expect(router.state.location.pathname).toBe('/bun-venit'));
   view.unmount();

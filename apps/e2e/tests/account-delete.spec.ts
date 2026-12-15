@@ -1,6 +1,16 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
-import { button, createClient, digits, field, login, onboard, pin, submit } from '../fixtures/flow';
+import {
+  button,
+  createClient,
+  digits,
+  field,
+  login,
+  onboard,
+  pin,
+  submit,
+  signInOnNewDevice,
+} from '../fixtures/flow';
 import { totpFresh } from '../fixtures/totp';
 
 /** Total rows across every object store of the local database (0 when it was never created). */
@@ -58,7 +68,7 @@ test('revoking a session signs the other device out, and deleting the account wi
   const b = await deviceB.newPage();
   await csp(b);
   try {
-    await b.goto('/autentificare');
+    await signInOnNewDevice(b);
     await login(b, account.email, account.password);
     await digits(b, await totpFresh(account.totpSecret));
     await submit(b);
@@ -115,7 +125,7 @@ test('deleting the account wipes a second device that is open at the same time',
   const b = await deviceB.newPage();
   await csp(b);
   try {
-    await b.goto('/autentificare');
+    await signInOnNewDevice(b);
     await login(b, account.email, account.password);
     await digits(b, await totpFresh(account.totpSecret));
     await submit(b);

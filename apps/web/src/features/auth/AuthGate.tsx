@@ -34,7 +34,7 @@ function isWorkspacePath(pathname: string): boolean {
 }
 export function AuthGate() {
   const { route, epoch } = useSession();
-  const { pathname, search } = useLocation();
+  const { pathname, search, key } = useLocation();
   const cachedAutoLockMin = useRef<number | null>(null);
   useEffect(() => {
     let live = true;
@@ -111,13 +111,20 @@ export function AuthGate() {
   const targetRoute = needsVault && !vault.isUnlocked() ? '/deblocare?mod=parola' : route;
   const ready =
     (targetRoute === '/biblioteca' || targetRoute === '/setari/profil') && vault.isUnlocked();
-  const allowed = ready
-    ? isWorkspacePath(pathname)
-    : pathname + search === targetRoute ||
-      ((targetRoute === '/autentificare' ||
-        targetRoute === '/bun-venit' ||
-        targetRoute.startsWith('/deblocare')) &&
-        publicPaths.includes(pathname));
+  // A device that never had an account sees the landing first, even when an old tab or a
+  // remembered address opens the sign-in page directly ("default" = first load, no in-app history).
+  // Arriving from the landing's "Am deja cont" link carries its own key, also across a reload.
+  const freshLoginLoad =
+    targetRoute === '/bun-venit' && pathname === '/autentificare' && key === 'default';
+  const allowed = freshLoginLoad
+    ? false
+    : ready
+      ? isWorkspacePath(pathname)
+      : pathname + search === targetRoute ||
+        ((targetRoute === '/autentificare' ||
+          targetRoute === '/bun-venit' ||
+          targetRoute.startsWith('/deblocare')) &&
+          publicPaths.includes(pathname));
   if (!allowed) return <Navigate to={targetRoute} replace />;
   return <Outlet key={epoch} />;
 }

@@ -11,6 +11,7 @@ import {
   q1,
   submit,
   synced,
+  signInOnNewDevice,
 } from '../fixtures/flow';
 import { totpFresh } from '../fixtures/totp';
 
@@ -57,7 +58,7 @@ test('concurrent q1 edits preserve both versions and converge after resolution',
   try {
     const b = await device.newPage();
     await csp(b);
-    await b.goto('/autentificare');
+    await signInOnNewDevice(b);
     await login(b, account.email, account.password);
     await digits(b, await totpFresh(account.totpSecret));
     await submit(b);
