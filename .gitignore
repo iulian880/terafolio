@@ -12,3 +12,6 @@ coverage/
 apps/web/.impeccable/mocks/
 .superpowers/
 apps/web/.impeccable/review/
+
+# Serverul de pe calculatorul personal: secrete (.env) și backup-uri. Nu intră niciodată în git.
+dosare-clienti-server/

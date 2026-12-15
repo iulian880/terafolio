@@ -77,6 +77,25 @@ Serviciul `migrate` aplică migrațiile noi înainte ca API-ul să pornească. D
 
 **Backup și restaurare:** baza de date conține numai date criptate de client și metadatele descrise în aplicație la „Ce vede serverul”. Backup-ul zilnic se criptează cu `age`, cu retenție de 30 de zile. Restaurarea se testează lunar. Comenzile exacte sunt în [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md), secțiunile 5 și 6. Independent de asta, fiecare utilizator își poate descărca din aplicație un backup propriu, criptat cu parolă (Setări → Backup).
 
+## Producție pe calculatorul personal (Tailscale Funnel)
+
+Varianta fără VPS și fără domeniu: serverul rulează în Docker Desktop pe Windows, iar Tailscale Funnel îi dă o adresă publică stabilă, `https://<calculator>.<rețea>.ts.net`, cu certificat automat și fără porturi deschise în router.
+
+- **Configurația:** `docker-compose.funnel.yml` (peste `docker-compose.prod.yml`) și `deploy/funnel/Caddyfile`.
+  - Caddy ascultă doar pe `127.0.0.1:8080`.
+  - Primește IP-ul real al vizitatorului prin protocolul PROXY v2.
+  - Fișierele de configurare intră în imagini, deci nu depind de partajarea discului în Docker Desktop.
+- **Secretele și backup-urile** stau în `dosare-clienti-server/` (exclus din git): `.env`, generat ca `deploy/.env.prod.example`, cu `DC_DOMAIN=<calculator>.<rețea>.ts.net`.
+- **Pornire:**
+  ```sh
+  docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml \
+    --env-file dosare-clienti-server/.env -p dosare-clienti up -d --build
+  tailscale funnel --bg --proxy-protocol=2 --tls-terminated-tcp=443 tcp://127.0.0.1:8080
+  ```
+  Funnel cere o singură dată activarea în consola Tailscale (HTTPS + Funnel). Cu `--bg`, setarea rămâne și după repornire.
+- **Oprire:** `docker compose ... -p dosare-clienti down` (fără `-v`, care ar șterge baza de date). Funnel se oprește cu `tailscale funnel --tls-terminated-tcp=443 off`.
+- **Calculatorul trebuie să fie pornit și treaz** pentru sincronizare. Când e oprit, aplicația merge offline pe celelalte dispozitive și se sincronizează la repornire.
+
 ## Teste și verificări
 
 ```sh

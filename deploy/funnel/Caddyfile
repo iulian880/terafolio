@@ -1,0 +1,52 @@
+# Mod „calculator personal”: Tailscale Funnel ține adresa publică https://<calculator>.<rețea>.ts.net,
+# termină TLS și trimite conexiunea aici, cu IP-ul real al vizitatorului în antetul PROXY v2.
+# Portul 8080 e publicat doar pe 127.0.0.1, deci numai Tailscale (local) ajunge la el.
+# CSP și celelalte antete de securitate sunt setate de API; aici doar HSTS și ascunderea serverului.
+{
+	admin off
+	auto_https off
+	servers :8080 {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 5s
+				allow 0.0.0.0/0 ::/0
+			}
+		}
+	}
+}
+
+:8080 {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		-Server
+		-Via
+	}
+
+	reverse_proxy api:8787 {
+		# {remote_host} e IP-ul vizitatorului, citit din antetul PROXY; suprascrie ce trimite clientul.
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_down -Server
+	}
+
+	log {
+		output stdout
+		format filter {
+			wrap json
+			# Fără query string, cookie-uri sau antete de autentificare; IP trunchiat ca în API.
+			request>uri regexp "\?.*$" ""
+			request>headers>Cookie delete
+			request>headers>Authorization delete
+			request>headers>X-Dc-User delete
+			request>headers>Referer delete
+			request>headers>Origin delete
+			request>headers>X-Forwarded-For delete
+			request>headers>X-Real-Ip delete
+			request>remote_ip ip_mask 24 48
+			request>client_ip ip_mask 24 48
+			resp_headers>Set-Cookie delete
+		}
+	}
+}
