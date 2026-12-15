@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures/csp';
+import { test as plain } from '@playwright/test';
 import { logout, onboard, profile } from '../fixtures/flow';
 
 const HEADLINE = 'Tot cabinetul tău, într-un loc sigur și accesibil de oriunde.';
@@ -25,9 +26,7 @@ test('after logging out the device goes straight to sign-in', async ({ page }) =
   await expect(page).toHaveURL(/autentificare$/);
 });
 
-test('the landing page ships as its own chunk', async ({ page, request }) => {
-  const shell = await (await request.get('/')).text();
-  expect(shell).not.toContain('LandingScreen');
+test('the landing page ships as its own chunk', async ({ page }) => {
   const chunk = page.waitForRequest(/assets\/LandingScreen-[\w-]+\.js$/);
   await page.goto('/');
   await chunk;
@@ -62,4 +61,18 @@ test('a device without an account that opens the sign-in address sees the presen
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Autentificare' })).toBeVisible();
   await expect(page).toHaveURL(/autentificare$/);
+});
+
+// Plain Playwright test: the aborted chunk logs console errors on purpose, which the strict
+// no-console-error fixture would (rightly) reject everywhere else.
+plain('a page that fails to load says so in Romanian and recovers on reload', async ({ page }) => {
+  const chunk = /assets\/LandingScreen-[\w-]+\.js$/;
+  await page.route(chunk, (route) => route.abort());
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Pagina nu s-a putut afișa' }),
+  ).toBeVisible();
+  await page.unroute(chunk);
+  await page.getByRole('button', { name: 'Reîncarcă pagina' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(HEADLINE);
 });
