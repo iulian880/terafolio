@@ -22,10 +22,11 @@ export async function setPin(pin: string) {
   const pinSalt = crypto.getRandomValues(new Uint8Array(16));
   const kek = await pinKek(pin, pinSalt, deviceSecret);
   const wrappedDekPin = await vault.withDekRaw((raw) => wrapDek(kek, raw, aadWrap(userId, 'pin')));
-  await localDb.transaction('rw', localDb.meta, localDb.device, async () => {
+  await localDb.transaction('rw', localDb.meta, localDb.device, localDb.shortcut, async () => {
     const owner = await localDb.meta.get('userId');
     if (!vault.isUnlocked() || userId !== vault.userId || owner?.value !== userId)
       throw Error('expired');
+    await localDb.shortcut.clear();
     await localDb.device.put({
       key: 'pin',
       userId,

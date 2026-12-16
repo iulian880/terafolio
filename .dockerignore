@@ -2,7 +2,12 @@
 **/dist
 **/coverage
 **/.impeccable/mocks
+**/.impeccable/review
 **/.impeccable/config.local.json
+dosare-clienti-server
+**/*.dump
+**/.env
+**/.env.*
 .data
 .git
 .env

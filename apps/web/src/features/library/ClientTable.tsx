@@ -3,8 +3,11 @@ import { formatDossierNumber } from '@dc/shared';
 import type { ClientRecord } from '../../local/entities';
 import { fmtCount, t } from '../../text/ro';
 import { Icon } from '../../ui';
+import { appointmentCaption } from './library-utils';
 
 export interface ClientTableProps {
+  next: ReadonlyMap<string, string>;
+  today: string;
   clients: readonly ClientRecord[];
   sessionCounts: ReadonlyMap<string, number>;
   selectedClientId?: string;
@@ -12,6 +15,8 @@ export interface ClientTableProps {
 }
 
 export function ClientTable({
+  next,
+  today,
   clients,
   sessionCounts,
   selectedClientId,
@@ -25,10 +30,10 @@ export function ClientTable({
         <thead>
           <tr>
             <th scope="col">{t.library.columns.number}</th>
-            <th scope="col">{t.library.columns.code}</th>
+            <th scope="col">Client</th>
             <th scope="col">{t.library.columns.status}</th>
             <th scope="col">{t.library.columns.sessions}</th>
-            <th scope="col">{t.library.columns.frequency}</th>
+            <th scope="col">Programare</th>
             <th scope="col" className="dc-table-num">
               {t.library.columns.fee}
             </th>
@@ -43,7 +48,6 @@ export function ClientTable({
             const isSelected = selectedClientId === client.id;
             const isClosed = client.data.status === 'incheiat';
             const statusLabel = t.library.status[client.data.status];
-            const frequencyLabel = t.library.frequency[client.data.frequency];
             const rowClass = isClosed ? 'dc-client-row dc-client-row-closed' : 'dc-client-row';
             const pinAriaLabel = `${client.data.pinned ? t.library.unpinAction : t.library.pinAction} ${client.data.code}`;
 
@@ -74,7 +78,13 @@ export function ClientTable({
                     className="dc-table-code-link"
                     aria-current={isSelected ? 'page' : undefined}
                   >
-                    {client.data.code}
+                    <span className="dc-table-code">{client.data.code}</span>
+
+                    {client.data.displayName?.trim() && (
+                      <span className="dc-table-name" title={client.data.displayName}>
+                        {client.data.displayName}
+                      </span>
+                    )}
                   </Link>
                 </td>
                 <td className="dc-table-cell-status">
@@ -89,7 +99,9 @@ export function ClientTable({
                 <td className="dc-table-cell-sessions">
                   <span className="tabular-nums">{fmtCount(count, 'ședință', 'ședințe')}</span>
                 </td>
-                <td className="dc-table-cell-frequency">{frequencyLabel}</td>
+                <td className="dc-table-cell-frequency">
+                  {appointmentCaption(next.get(client.id), today) || '—'}
+                </td>
                 <td className="dc-table-cell-fee dc-table-num">
                   <span className="dc-table-mono">{`${client.data.fee} ${t.library.currency}`}</span>
                 </td>

@@ -9,10 +9,7 @@ export function ReportsLayout() {
     <WorkspaceShell>
       <section className="dc-page-card dc-reports">
         <header className="dc-reports-header">
-          <div>
-            <h1>{t.reports.title}</h1>
-            <p className="muted">{t.reports.subtitle}</p>
-          </div>
+          <h1>{t.reports.title}</h1>
           <nav aria-label={t.reports.title} className="dc-reports-tabs">
             <NavLink to="/rapoarte" end className="dc-reports-tab">
               <Icon name="barChart" className="dc-icon-sm" />

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { B64u32 } from '../envelope.js';
 import { isDeleteConfirmation } from '../domain/backup.js';
+import { RememberDeviceSchema } from './auth.js';
 
 /** Single source of truth for audit event types (server writes them, client labels them). */
 export const AUDIT_EVENT_TYPES = [
@@ -32,6 +33,7 @@ export const SessionInfoSchema = z.object({
   ipTrunc: z.string().max(64),
   userAgent: z.string().max(256),
   current: z.boolean(),
+  rememberDevice: RememberDeviceSchema.optional(),
 });
 export type SessionInfo = z.infer<typeof SessionInfoSchema>;
 

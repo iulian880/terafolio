@@ -12,18 +12,21 @@ import * as OTPAuth from 'otpauth';
 import type { AppDeps } from '../app.js';
 import { audit } from '../audit.js';
 import type { Db } from '../db/client.js';
-import { sessions, totpBackupCodes, totpResetRequests, users } from '../db/schema.js';
+import { emailCodes, sessions, totpBackupCodes, totpResetRequests, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { MAX_AUTH_BODY_BYTES, readLimitedText } from '../security/body-limit.js';
 import { rateLimit } from '../security/rate-limit.js';
 import { openServer, sealServer, totpAad } from '../security/server-crypto.js';
 import { generateBackupCodes, verifySecondFactor } from './backup-codes.js';
+import { verifyAuthKey } from './register.js';
 import {
   type AppEnv,
   getRequestMeta,
   getSession,
   parseJsonBody,
   upgradeSession,
+  rememberAfterSetup,
+  revokeSessions,
 } from './session.js';
 
 const TOTP_ISSUER = 'Terafolio';
@@ -165,6 +168,8 @@ export function handleTotpSetup(deps: AppDeps) {
         email: users.email,
         emailVerifiedAt: users.emailVerifiedAt,
         totpEnabledAt: users.totpEnabledAt,
+        passwordOnly: users.passwordOnly,
+        authHash: users.authHash,
       })
       .from(users)
       .where(eq(users.id, session.userId))
@@ -176,9 +181,13 @@ export function handleTotpSetup(deps: AppDeps) {
     }
 
     if (session.stage === 'onboarding') {
-      if (user.emailVerifiedAt === null || user.totpEnabledAt !== null) {
+      if (user.emailVerifiedAt === null || user.totpEnabledAt !== null || user.passwordOnly) {
         throw new HttpError(403, 'forbidden');
       }
+    } else if (user.passwordOnly && !user.totpEnabledAt) {
+      const { authKey } = await parseJsonBody(c, TotpSetupBody);
+      if (!authKey || !(await verifyAuthKey(user.authHash, authKey)))
+        throw new HttpError(401, 'invalid_credentials');
     } else {
       const body = await parseOptionalTotpSetupBody(c);
       if (body.totp === undefined && body.backupCode === undefined) {
@@ -206,8 +215,16 @@ export function handleTotpSetup(deps: AppDeps) {
 
     const setupWhere =
       session.stage === 'onboarding'
-        ? and(eq(users.id, session.userId), isNull(users.totpEnabledAt))
-        : eq(users.id, session.userId);
+        ? and(
+            eq(users.id, session.userId),
+            isNull(users.totpEnabledAt),
+            eq(users.passwordOnly, false),
+          )
+        : and(
+            eq(users.id, session.userId),
+            eq(users.passwordOnly, user.passwordOnly),
+            eq(users.authHash, user.authHash),
+          );
 
     const updated = await deps.db
       .update(users)
@@ -303,6 +320,7 @@ export function handleTotpConfirm(deps: AppDeps) {
           totpSecretEnc: pendingEnc,
           totpPendingEnc: null,
           totpEnabledAt: now,
+          passwordOnly: false,
           totpLastCounter: matchedCounter,
           updatedAt: now,
         })
@@ -333,8 +351,14 @@ export function handleTotpConfirm(deps: AppDeps) {
       );
 
       if (session.stage === 'onboarding') {
-        await upgradeSession(tx, session.id);
+        await upgradeSession(tx, session, now);
       } else {
+        if (!user.totpEnabledAt) {
+          await revokeSessions(tx, session.userId, session.id, now);
+          await tx
+            .delete(emailCodes)
+            .where(and(eq(emailCodes.userId, session.userId), eq(emailCodes.purpose, 'recovery')));
+        }
         // A voluntary reconfiguration proves the user holds 2FA again: any pending
         // "lost 2FA" reset request is moot and must not fire later.
         const cancelled = await tx
@@ -368,6 +392,9 @@ export function handleTotpConfirm(deps: AppDeps) {
       await audit(deps.db, session.userId, '2fa_pierdut_anulat', meta, now);
     }
 
+    if (session.stage === 'full' && !user.totpEnabledAt)
+      deps.events?.disconnectUser(session.userId, session.id.toString('hex'));
+    rememberAfterSetup(c, session);
     const response: TotpConfirmResponse = { backupCodes: display };
     return c.json(response, 200);
   };

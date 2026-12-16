@@ -31,6 +31,7 @@ export class LocalDb extends Dexie {
   declare records: Table<RecordRow, string>;
   declare meta: Table<{ key: string; value: string | number }, string>;
   declare device: Table<PinRow, string>;
+  declare shortcut: Table<{ userId: string; key: CryptoKey; wrapped: Envelope }, string>;
   declare blobs: Table<BlobRow, string>;
   constructor(name = 'dosare-clienti') {
     super(name);
@@ -41,6 +42,7 @@ export class LocalDb extends Dexie {
       device: '&key',
       blobs: '&id, lastAccessedAt, pinned',
     });
+    this.version(3).stores({ shortcut: '&userId' });
   }
 }
 export const localDb = new LocalDb();

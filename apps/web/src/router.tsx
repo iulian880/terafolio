@@ -35,7 +35,7 @@ import { SecurityScreen } from './features/settings/SecurityScreen';
 import { BackupScreen } from './features/settings/BackupScreen';
 import { DeleteAccountScreen } from './features/settings/DeleteAccountScreen';
 import { ServerViewScreen } from './features/settings/ServerViewScreen';
-import { SaveBadge, SecurityStatus } from './features/settings/SettingsStatus';
+import { SaveBadge } from './features/settings/SettingsStatus';
 import { ContactLinks } from './features/contact/ContactLinks';
 import { LegalLinks } from './features/legal/LegalLinks';
 import { TermsUpdateScreen } from './features/legal/TermsUpdateScreen';
@@ -123,7 +123,6 @@ function useSettingsSection() {
 
 function SettingsLayout() {
   const desktop = useMediaQuery('(min-width: 1024px)');
-  const security = useSettingsSection().path === 'securitate';
   return (
     <WorkspaceShell>
       {desktop ? (
@@ -142,7 +141,6 @@ function SettingsLayout() {
                 </NavLink>
               ))}
             </nav>
-            <SecurityStatus />
             <SettingsContact />
           </aside>
           <div className="settings-detail">
@@ -164,7 +162,6 @@ function SettingsLayout() {
             ))}
           </nav>
           <SettingsTopbar />
-          {security && <SecurityStatus />}
           <div className="dc-page-card">
             <Outlet />
           </div>
@@ -190,7 +187,6 @@ function SettingsTopbar() {
     <header className="settings-topbar">
       <div>
         <h2>{section.title}</h2>
-        <p className="muted">{section.description}</p>
       </div>
       <SaveBadge />
     </header>

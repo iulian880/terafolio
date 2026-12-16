@@ -36,12 +36,14 @@ export function Entry({
   title,
   hint,
   step,
+  total = 4,
   legal = true,
   children,
 }: {
   title: string;
   hint?: string;
   step?: number;
+  total?: number;
   /** Links to the legal documents; off where the consent boxes already link to them. */
   legal?: boolean;
   children: ReactNode;
@@ -71,8 +73,8 @@ export function Entry({
           </div>
           {step && (
             <div className="progress">
-              {t.access.progress(step)}
-              <progress value={step} max={6} />
+              {t.access.progress(step, total)}
+              <progress value={step} max={total} />
             </div>
           )}
           <h1>{title}</h1>

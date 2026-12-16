@@ -12,6 +12,7 @@ const client: ClientData = {
   number: 7,
   numberProvisional: false,
   code: 'SV',
+  displayName: 'Ștefania Marin',
   startDate: '2026-02-01',
   age: 34,
   fee: 351,
@@ -122,7 +123,7 @@ describe('supervision PDF', () => {
       'PHQ-9',
     ])
       expect(text).toContain(expected);
-    for (const forbidden of ['Popescu', 'Ionescu', '777', '351', 'card', 'Plătită', 'RON'])
+    for (const forbidden of ['Popescu', 'Ionescu', 'Marin', '777', '351', 'card', 'Plătită', 'RON'])
       expect(text).not.toContain(forbidden);
   });
 

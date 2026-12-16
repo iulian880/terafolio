@@ -64,7 +64,11 @@ export function KitStep() {
   const me = useSession((s) => s.me);
   if (!vault.isUnlocked()) return <Navigate to="/deblocare?mod=parola" replace />;
   return (
-    <Entry step={5} title={t.onboarding.recoveryStepTitle}>
+    <Entry
+      step={me?.totpEnabled ? 5 : 3}
+      total={me?.totpEnabled ? 6 : 4}
+      title={t.onboarding.recoveryStepTitle}
+    >
       <GenerateKit email={me?.email ?? ''} onDone={() => advance()} />
     </Entry>
   );

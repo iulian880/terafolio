@@ -19,10 +19,6 @@
   margin: 0;
 }
 
-.dc-reports-header p {
-  margin: 0.25rem 0 0;
-}
-
 .dc-reports-tabs {
   display: flex;
   gap: 0.375rem;

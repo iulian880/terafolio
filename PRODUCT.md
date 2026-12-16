@@ -20,11 +20,11 @@ Psihoterapeuți din România (practică individuală; înregistrare deschisă, f
 
 ## Positioning
 
-Arhitectură **Zero-Knowledge / End-to-End Encrypted (E2EE)**: tot conținutul clinic, programările, sumele și documentele sunt criptate pe dispozitiv cu AES-GCM-256 (DEK/KEK) înainte de a ajunge la server. Serverul stochează doar plicuri opace și nu poate citi notițele clinice, păstrând totuși recuperarea contului prin email cu un cod de recuperare R (varianta 2, fără stocarea lui R pe server) și 2FA TOTP obligatoriu.
+Arhitectură **Zero-Knowledge / End-to-End Encrypted (E2EE)**: tot conținutul clinic, programările, sumele și documentele sunt criptate pe dispozitiv cu AES-GCM-256 (DEK/KEK) înainte de a ajunge la server. Serverul stochează doar plicuri opace și nu poate citi notițele clinice, păstrând totuși recuperarea contului prin email cu un cod de recuperare R (varianta 2, fără stocarea lui R pe server) și 2FA TOTP opțional la înregistrare.
 
 ## Operating Context
 
-- **Ritual clinic:** ședințe standard de 50 de minute; clienții sunt identificați strict prin cod (1–4 caractere) și număr de dosar (`#001`), fără a cere nume reale.
+- **Ritual clinic:** ședințe standard de 50 de minute; clienții au un cod (1–4 caractere), număr de dosar și un nume opțional criptat.
 - **Standard ACCPI:** formular structurat cu antet, „PROTOCOL DE ȘEDINȚĂ TERAPEUTICĂ”, chenar „PROTOCOL Nr.” (autoincrement global `0001`), grilă 2×2 și 5 casete colorate dedicate, editabil după finalizare cu istoric de revizii și export PDF A4.
 - **Confidențialitate operațională:** deblocare rapidă cu PIN local (offline), auto-blocare configurabilă la inactivitate (implicit 2 min) cu ștergerea imediată a cheii și a datelor decriptate din memorie și din DOM.
 - **Medii de lucru:** PWA instalabil pe mobil (iOS/Android cu safe-area și coduri de 8 cifre pe email în loc de linkuri) și aplicație desktop cu sidebar colapsabil și master-detail.
@@ -33,7 +33,7 @@ Arhitectură **Zero-Knowledge / End-to-End Encrypted (E2EE)**: tot conținutul c
 ## Capabilities and Constraints
 
 - **Funcționalități planificate (5 etape):**
-  - Etapa 1 (curentă): cont complet (email verificat cu cod 8 cifre, 2FA obligatoriu cu 10 coduri de rezervă, kit de recuperare PDF, PIN), login, auto-blocare, recuperare prin email, „Am pierdut 2FA” (așteptare 7 zile), profil sincronizat criptat, PWA offline.
+  - Etapa 1 (curentă): cont complet (email verificat cu cod 8 cifre, 2FA opțional cu 10 coduri de rezervă, kit de recuperare PDF, PIN opțional sau acces printr-o apăsare în sesiunea online), login, auto-blocare, recuperare prin email, „Am pierdut 2FA” (așteptare 7 zile), profil sincronizat criptat, PWA offline.
   - Etapa 2: bibliotecă (Mod Raft + Mod Listă), dosar client, protocol ACCPI cu Mod Focus, PDF A4 și printare, command palette (`Ctrl/Cmd+K`).
   - Etapa 3: calendar (Agendă, Săptămână, Lună, recurențe, export `.ics` local anonimizat) și evidență financiară (CSV contabilitate local).
   - Etapa 4: scale clinice oficiale RO (PHQ-9, GAD-7, stres 1–10), supervizare (PDF rezumat de caz), documente atașate criptate (250 MB/cont), rapoarte.

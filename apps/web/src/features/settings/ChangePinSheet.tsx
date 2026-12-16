@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { b64u, UnlockResponse } from '@dc/shared';
 import { api } from '../../api/client';
 import { passwordKeys } from '../../crypto/kdf';
+import { skipPin } from '../../local/shortcut';
 import { setPin, unlockWithPin } from '../../local/pin';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
@@ -25,10 +26,17 @@ async function verifyPassword(password: string) {
   }
 }
 
-export function ChangePinSheet({ onDone }: { onDone: () => void }) {
+export function ChangePinSheet({
+  onDone,
+  initial = false,
+}: {
+  onDone: () => void;
+  initial?: boolean;
+}) {
   const [current, setCurrent] = useState('');
   const [pin, setNewPin] = useState('');
-  const [password, setPassword] = useState(false);
+  const [password, setPassword] = useState(initial);
+  const [remove, setRemove] = useState(false);
   const action = useAction(),
     timer = useCountdown();
   function switchMode() {
@@ -56,14 +64,15 @@ export function ChangePinSheet({ onDone }: { onDone: () => void }) {
     }
     if (vault.epoch !== epoch || vault.userId !== userId)
       throw new FormError(t.errors.unauthorized);
-    await setPin(pin);
+    if (remove) await skipPin();
+    else await setPin(pin);
     onDone();
   }
   return (
     <Form
       action={action}
       submit={save}
-      label={t.common.save}
+      label={remove ? 'Dezactivează PIN-ul' : t.common.save}
       disabled={!password && timer.seconds > 0}
     >
       <PasswordField
@@ -78,11 +87,35 @@ export function ChangePinSheet({ onDone }: { onDone: () => void }) {
         onChange={setCurrent}
       />
       {!password && timer.seconds > 0 && <p role="status">{t.access.cooldown(timer.seconds)}</p>}
-      <Button variant="ghost" isDisabled={action.busy} onPress={switchMode}>
-        {password ? t.access.pinMode : t.security.passwordMode}
-      </Button>
-      <p className="muted">{t.security.newPin}</p>
-      <NewPin value={pin} onChange={setNewPin} />
+      {!initial && (
+        <Button variant="ghost" isDisabled={action.busy} onPress={switchMode}>
+          {password ? t.access.pinMode : t.security.passwordMode}
+        </Button>
+      )}
+      {!initial && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={remove}
+            onChange={(e) => {
+              setRemove(e.target.checked);
+              setNewPin('');
+            }}
+          />
+          Renunță la PIN pe acest dispozitiv
+        </label>
+      )}
+      {remove ? (
+        <p>
+          Fără PIN, oricine are acces la acest dispozitiv poate deschide seiful cu o apăsare cât
+          timp sesiunea este activă. Ai nevoie de internet.
+        </p>
+      ) : (
+        <>
+          <p className="muted">{t.security.newPin}</p>
+          <NewPin value={pin} onChange={setNewPin} />
+        </>
+      )}
     </Form>
   );
 }

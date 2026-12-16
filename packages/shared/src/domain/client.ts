@@ -24,11 +24,7 @@ function isValidIsoCalendarDate(value: string): boolean {
   }
   const dt = new Date(Date.UTC(year, month - 1, day));
   dt.setUTCFullYear(year);
-  return (
-    dt.getUTCFullYear() === year &&
-    dt.getUTCMonth() + 1 === month &&
-    dt.getUTCDate() === day
-  );
+  return dt.getUTCFullYear() === year && dt.getUTCMonth() + 1 === month && dt.getUTCDate() === day;
 }
 
 export const IsoDateSchema = z
@@ -40,6 +36,7 @@ export const ClientDataSchema = z.object({
   number: z.number().int().min(1),
   numberProvisional: z.boolean(),
   code: ClientCodeSchema,
+  displayName: z.string().max(100).optional(),
   status: ClientStatusSchema,
   pinned: z.boolean(),
   age: z.number().int().min(1).max(120).nullable(),

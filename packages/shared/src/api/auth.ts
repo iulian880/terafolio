@@ -14,6 +14,8 @@ export const RecoveryCodeSchema = z
 
 export const AuthStageSchema = z.enum(['onboarding', 'full']);
 export type AuthStage = z.infer<typeof AuthStageSchema>;
+export const RememberDeviceSchema = z.enum(['30', '90', 'always']);
+export type RememberDevice = z.infer<typeof RememberDeviceSchema>;
 
 export const PreloginBody = z.object({
   email: EmailSchema,
@@ -27,6 +29,7 @@ export const PreloginResponse = z.object({
 export type PreloginResponse = z.infer<typeof PreloginResponse>;
 
 export const RegisterBody = z.object({
+  rememberDevice: RememberDeviceSchema.optional(),
   userId: z.string().uuid(),
   email: EmailSchema,
   authKey: B64u32,
@@ -41,10 +44,12 @@ export type RegisterBody = z.infer<typeof RegisterBody>;
 
 export const VerifyEmailBody = z.object({
   code: EmailCodeSchema,
+  skipTotp: z.boolean().optional(),
 });
 export type VerifyEmailBody = z.infer<typeof VerifyEmailBody>;
 
 export const TotpSetupBody = z.object({
+  authKey: B64u32.optional(),
   totp: TotpCodeSchema.optional(),
   backupCode: BackupCodeSchema.optional(),
 });
@@ -67,6 +72,7 @@ export const TotpConfirmResponse = z.object({
 export type TotpConfirmResponse = z.infer<typeof TotpConfirmResponse>;
 
 export const LoginBody = z.object({
+  rememberDevice: RememberDeviceSchema.optional(),
   email: EmailSchema,
   authKey: B64u32,
   totp: TotpCodeSchema.optional(),
@@ -91,6 +97,7 @@ export const UnlockResponse = z.object({
   wrappedDekPassword: WrappedDekEnvelopeSchema,
 });
 export type UnlockResponse = z.infer<typeof UnlockResponse>;
+export const DeviceUnlockResponse = z.object({ userId: z.string().uuid(), salt: B64u32 });
 
 export const PendingTotpResetSchema = z.object({
   effectiveAt: z.string(),

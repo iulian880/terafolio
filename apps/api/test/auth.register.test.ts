@@ -332,11 +332,9 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
       });
       expect(res.status).toBe(201);
     }
-    const sixth = await t
-      .withJar()
-      .post('/api/auth/register', fakeAccount('u5@example.com'), {
-        'x-forwarded-for': '203.0.113.42',
-      });
+    const sixth = await t.withJar().post('/api/auth/register', fakeAccount('u5@example.com'), {
+      'x-forwarded-for': '203.0.113.42',
+    });
     expect(sixth.status).toBe(429);
     expect(ApiErrorSchema.parse(await sixth.json()).error).toBe('rate_limited');
   });
@@ -503,15 +501,14 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
 
     // upgradeSession allows access to /api/__test/full and rejects onboarding-only routes with 403 forbidden
     const userSessions = await t.db
-      .select({ id: sessions.id })
+      .select({ id: sessions.id, rememberDevice: sessions.rememberDevice })
       .from(sessions)
       .where(eq(sessions.userId, body.userId));
     expect(userSessions).toHaveLength(1);
-    const primarySessionId = userSessions[0]?.id;
-    expect(primarySessionId).toBeDefined();
-    if (primarySessionId) {
-      await upgradeSession(t.db, primarySessionId);
-    }
+    const [primary] = userSessions;
+    if (!primary) throw Error('Missing onboarding session');
+    const primarySessionId = primary.id;
+    await upgradeSession(t.db, primary, t.clock.now());
 
     const fullOk = await t.get('/api/__test/full');
     expect(fullOk.status).toBe(200);

@@ -19,6 +19,7 @@ import { useEntities } from './entities';
 import { vault } from './vault';
 
 const REASON = 'Anxietate-distinctiva-la-examene-7319';
+const PATIENT_NAME = 'Ștefania Marin';
 const DOC_TEXT = 'confidential-consent-text-4421';
 const PDF = new TextEncoder().encode(`%PDF-1.7\n${DOC_TEXT}\n%%EOF`);
 const PASSWORD = 'parola-de-backup-sigura';
@@ -37,6 +38,7 @@ async function seed(): Promise<{ clientId: string; documentId: string; blobId: s
     number: 1,
     numberProvisional: false,
     code: 'BK',
+    displayName: PATIENT_NAME,
     startDate: '2026-03-01',
     reason: REASON,
   });
@@ -80,6 +82,9 @@ describe('backup criptat', () => {
     expect(progress.length).toBeGreaterThan(0);
 
     const payload = await readBackup(file, PASSWORD);
+    expect(payload.records.find((r) => r.id === clientId)?.data).toMatchObject({
+      displayName: PATIENT_NAME,
+    });
     expect(payload.records.map((r) => r.id).sort()).toEqual(
       [clientId, documentId, PROFILE_ID].sort(),
     );
@@ -95,6 +100,8 @@ describe('backup criptat', () => {
     const parsed = JSON.parse(text) as Record<string, unknown>;
     expect(Object.keys(parsed).sort()).toEqual(['ct', 'format', 'iv', 'kdf', 'salt', 'v']);
     expect(text).not.toContain(REASON);
+    expect(text).not.toContain(PATIENT_NAME);
+    expect(JSON.stringify(await localDb.records.toArray())).not.toContain(PATIENT_NAME);
     expect(text).not.toContain(DOC_TEXT);
     expect(text).not.toContain('Terapeut Test');
     expect(text).not.toContain(PASSWORD);

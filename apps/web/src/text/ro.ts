@@ -27,11 +27,11 @@ export const t = {
       'IP-ul trunchiat și browserul la autentificări și la evenimentele de securitate, păstrate 90 de zile.',
       'Versiunea documentelor legale pe care le-ai acceptat și momentul acceptării.',
       'Jurnalele tehnice ale serverului web: IP-ul trunchiat, browserul, adresa cererii fără parametri și rezultatul ei, cu rotație automată (cel mult 30 MB pentru fiecare componentă).',
-      'După ștergerea contului: doar amprentele sesiunilor șterse, fără email sau alt identificator, timp de 90 de zile, ca celelalte dispozitive să afle că trebuie să-și golească datele.',
+      'După ștergerea contului: doar amprentele sesiunilor șterse, fără email sau alt identificator, timp de 90 de zile sau până la expirarea sesiunii „Mereu” dacă aceasta este mai lungă (cel mult 365 de zile), ca celelalte dispozitive să afle că trebuie să-și golească datele.',
     ],
     neverTitle: 'Ce nu vede niciodată',
     never:
-      'Codurile și datele clienților, protocoalele, programările, plățile, scalele, documentele, logoul, numele tău și parolele (inclusiv parola de backup).',
+      'Codurile, numele și celelalte date ale clienților, protocoalele, programările, plățile, scalele, documentele, logoul, numele tău și parolele (inclusiv parola de backup).',
     operatorBackups:
       'Operatorul face copii de siguranță ale bazei de date, păstrate 30 de zile. În ele, conținutul clinic rămâne criptat, iar emailul și datele tehnice de mai sus apar așa cum sunt pe server. După ștergerea contului, datele tale dispar din copii în cel mult 30 de zile.',
   },
@@ -84,7 +84,7 @@ export const t = {
   security: {
     wrongCode: 'Cod de recuperare greșit.',
     recoverHint:
-      'Ai nevoie de acces la email, de codul de recuperare din kit și de un cod 2FA sau de rezervă.',
+      'Ai nevoie de acces la email, de codul din kit și, dacă ai activat 2FA, de un cod din aplicația de autentificare sau de rezervă.',
     rotateHint:
       'După schimbarea parolei vei primi un kit nou. Vechiul cod de recuperare nu va mai funcționa.',
     retryHint:
@@ -111,6 +111,11 @@ export const t = {
       description:
         'Dispozitivele autentificate în contul tău. Revocă orice sesiune pe care nu o recunoști.',
       thisDevice: 'Acest dispozitiv',
+      remembered: {
+        '30': 'Memorat 30 de zile',
+        '90': 'Memorat 90 de zile',
+        always: 'Memorat mereu',
+      },
       lastSeen: (when: string) => 'Ultima activitate ' + when,
       ip: (ip: string) => 'IP ' + ip,
       revoke: 'Revocă',
@@ -193,7 +198,7 @@ export const t = {
       'Am trimis un cod de 8 cifre la ' + email + '. Codul este valabil 15 minute.',
     resend: 'Retrimite codul',
     resendIn: (sec: number) => 'Retrimite codul peste ' + sec + ' s',
-    progress: (n: number) => 'Pasul ' + n + ' din 6',
+    progress: (n: number, total = 4) => 'Pasul ' + n + ' din ' + total,
     generate: 'Se generează cheile…',
     mismatch: 'Parolele nu coincid.',
     minimum: (n: number) => n + ' caractere introduse · minimum 12',
@@ -215,7 +220,8 @@ export const t = {
     cooldown: (s: number) => 'PIN blocat. Încearcă din nou peste ' + s + ' s.',
     attempts: (n: number) =>
       'PIN incorect. Încercări rămase până la blocare\u00a0—\u00a0' + n + '.',
-    firstOffline: 'Ai nevoie de internet pentru prima autentificare pe acest dispozitiv.',
+    firstOffline:
+      'Conectează-te la internet pentru a continua. Deblocarea offline este disponibilă dacă ai configurat un PIN pe acest dispozitiv.',
     other: 'Folosește alt cont',
     dirty:
       'Pe acest dispozitiv există modificări nesincronizate. Conectează-te la contul inițial și sincronizează-le înainte de deconectare sau de schimbarea contului.',
@@ -232,7 +238,7 @@ export const t = {
     title: 'Kit de recuperare — Terafolio',
     how: 'Cum recuperezi accesul',
     instructions:
-      'În aplicație, alege „Am uitat parola”. Introdu adresa de email, codul primit prin email, codul de recuperare de mai sus și un cod 2FA sau de rezervă. Alege o parolă nouă și salvează noul kit. Acest cod va expira după recuperare.',
+      'În aplicație, alege „Am uitat parola”. Introdu adresa de email, codul primit prin email, codul de recuperare de mai sus și, dacă ai activat 2FA, un cod din aplicația de autentificare sau de rezervă. Alege o parolă nouă și salvează noul kit. Acest cod va expira după recuperare.',
     keep: 'Păstrează documentul într-un loc sigur, separat de parolă. Nu trimite codul altei persoane.',
     warning:
       'Fără parolă, fără acest cod și fără un dispozitiv autentificat, datele nu pot fi recuperate.',
@@ -376,7 +382,7 @@ export const t = {
       'Scanează codul QR cu aplicația de autentificare și confirmă cu un cod de 6 cifre.',
     pinStepTitle: 'PIN de deblocare rapidă',
     pinStepDescription:
-      'Alege un PIN de 4–12 cifre pentru deblocare rapidă și offline pe acest dispozitiv.',
+      'Opțional. Alege 4–12 cifre pentru deblocare rapidă, inclusiv fără internet.',
     completeAction: 'Finalizează configurarea',
   },
   lock: {
@@ -393,7 +399,7 @@ export const t = {
     okLabel: 'OK, deblochează',
     digits: (n: number) => (n === 1 ? '1 cifră introdusă' : n + ' cifre introduse'),
     pinLockedOut: 'Prea multe încercări cu PIN. Deblochează cu parola contului.',
-    offlineFirstTitle: 'Prima autentificare necesită conexiune',
+    offlineFirstTitle: 'Ai nevoie de internet',
     offlineFirstDescription:
       'Pentru a descărca și inițializa seiful criptat pe acest dispozitiv, conectează-te la internet și autentifică-te o dată.',
   },
@@ -425,8 +431,8 @@ export const t = {
     themeSystem: 'Sistem',
     themeLight: 'Luminos',
     themeDark: 'Întunecat',
-    defaultDurationLabel: 'Durată implicită ședință (minute)',
-    defaultFeeLabel: 'Onorariu implicit (RON)',
+    defaultDurationLabel: 'Durată (minute)',
+    defaultFeeLabel: 'Onorariu (RON)',
     savedToast: 'Preferințele au fost salvate.',
     changePassword: 'Schimbă parola',
     changePin: 'Schimbă PIN-ul',
@@ -505,12 +511,11 @@ export const t = {
     title: 'Bibliotecă',
     subtitle: 'Dosarele confidențiale ale cabinetului.',
     summary: (total: number, todayAppointments = 0) =>
-      `${fmtCount(total, 'dosar', 'dosare')} • ${todayAppointments} cu programare azi`,
+      fmtCount(total, 'dosar', 'dosare') +
+      (todayAppointments ? ` • ${todayAppointments} cu programare azi` : ''),
     newClient: '+ Client nou',
     newClientTitle: 'Client nou',
-    newClientDescription:
-      'Creează un dosar anonimizat. Codul clientului rămâne criptat pe dispozitiv.',
-    searchPlaceholder: 'Cod, număr sau motiv…',
+    searchPlaceholder: 'Nume sau cod…',
     searchLabel: 'Caută dosare',
     clearSearch: 'Șterge căutarea',
     viewShelf: 'Mod Raft',
@@ -535,10 +540,8 @@ export const t = {
     pinnedBadgeAria: 'Dosar marcat',
     pinAction: 'Marchează dosarul',
     unpinAction: 'Scoate marcajul',
-    dossierPrefix: 'Dosar',
     emptyTitle: 'Niciun dosar încă',
     emptyDescription: 'Adaugă primul dosar pentru a începe să lucrezi cu protocoalele de ședință.',
-    emptyCta: 'Adaugă primul client',
     emptyFilteredTitle: 'Niciun dosar nu corespunde căutării',
     emptyFilteredDescription: 'Modifică termenul de căutare sau filtrele de status.',
     resetFilters: 'Resetează filtrele',
@@ -601,7 +604,8 @@ export const t = {
     deletedToast: 'Dosarul a fost șters.',
     fields: {
       code: 'Cod client',
-      codeHint: '1–4 caractere (inițiale sau cod anonimizat, ex. AM)',
+      displayName: 'Nume pacient',
+      codeHint: '1–4 caractere, de ex. AM',
       status: 'Status',
       age: 'Vârstă (ani)',
       startDate: 'Data începerii',
@@ -862,7 +866,6 @@ export const t = {
   },
   financial: {
     title: 'Evidență financiară',
-    subtitle: 'Încasări, restanțe și export contabil pentru ședințele înregistrate.',
     periodLabel: 'Perioadă',
     periods: {
       currentMonth: 'Luna curentă',
@@ -1093,7 +1096,6 @@ export const t = {
   },
   reports: {
     title: 'Rapoarte',
-    subtitle: 'Indicatori clinici, activitate și evidență financiară a cabinetului.',
     tabs: {
       dashboard: 'Dashboard',
       financial: 'Financiar',

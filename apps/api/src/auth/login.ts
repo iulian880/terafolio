@@ -1,5 +1,5 @@
 import { LoginBody, type LoginResponse } from '@dc/shared';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';
 import { audit } from '../audit.js';
@@ -100,6 +100,8 @@ export function handleLogin(deps: AppDeps) {
         authHash: users.authHash,
         wrappedDekPassword: users.wrappedDekPassword,
         totpEnabledAt: users.totpEnabledAt,
+        passwordOnly: users.passwordOnly,
+        emailVerifiedAt: users.emailVerifiedAt,
         disabledAt: users.disabledAt,
       })
       .from(users)
@@ -120,8 +122,17 @@ export function handleLogin(deps: AppDeps) {
       throw new HttpError(401, 'invalid_credentials');
     }
 
-    if (user.totpEnabledAt === null) {
-      const token = await createSession(deps.db, user.id, 'onboarding', meta, now);
+    const passwordOnly =
+      user.passwordOnly && user.emailVerifiedAt !== null && user.totpEnabledAt === null;
+    if (user.totpEnabledAt === null && !passwordOnly) {
+      const token = await createSession(
+        deps.db,
+        user.id,
+        'onboarding',
+        meta,
+        now,
+        body.rememberDevice,
+      );
       setSessionCookie(c, token);
       const response: LoginResponse = {
         userId: user.id,
@@ -130,28 +141,42 @@ export function handleLogin(deps: AppDeps) {
       return c.json(response, 200);
     }
 
-    if (body.totp === undefined && body.backupCode === undefined) {
+    if (!passwordOnly && body.totp === undefined && body.backupCode === undefined) {
       throw new HttpError(401, 'totp_required');
     }
 
-    const secondFactorOk = await verifySecondFactor(
-      deps.db,
-      deps,
-      user.id,
-      {
-        ...(body.totp !== undefined ? { totp: body.totp } : {}),
-        ...(body.backupCode !== undefined ? { backupCode: body.backupCode } : {}),
-      },
-      now,
-    );
+    const secondFactorOk =
+      passwordOnly ||
+      (await verifySecondFactor(
+        deps.db,
+        deps,
+        user.id,
+        {
+          ...(body.totp !== undefined ? { totp: body.totp } : {}),
+          ...(body.backupCode !== undefined ? { backupCode: body.backupCode } : {}),
+        },
+        now,
+      ));
     if (!secondFactorOk) {
       await rateLimit(deps.db, emailFailKey, LOGIN_EMAIL_FAIL_LIMIT, LOGIN_WINDOW_SEC, now);
       await audit(deps.db, user.id, 'login_esuat', meta, now);
       throw new HttpError(401, 'invalid_credentials');
     }
 
-    const token = await createSession(deps.db, user.id, 'full', meta, now);
-    setSessionCookie(c, token);
+    const token = await deps.db.transaction(async (tx) => {
+      // Serialize password-only sign-in with enabling 2FA and changing credentials.
+      const [current] = await tx
+        .select({ passwordOnly: users.passwordOnly, totp: users.totpEnabledAt })
+        .from(users)
+        .where(
+          and(eq(users.id, user.id), eq(users.authHash, user.authHash), isNull(users.disabledAt)),
+        )
+        .for('update');
+      if (!current || (passwordOnly && (!current.passwordOnly || current.totp)))
+        throw new HttpError(401, 'invalid_credentials');
+      return createSession(tx, user.id, 'full', meta, now, body.rememberDevice);
+    });
+    setSessionCookie(c, token, body.rememberDevice);
     await audit(deps.db, user.id, 'login', meta, now);
 
     const rendered = tplNewDevice(now, meta.ua);

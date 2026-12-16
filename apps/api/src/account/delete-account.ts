@@ -52,13 +52,19 @@ export function handleDeleteAccount(deps: AppDeps) {
     const tombstoneUntil = new Date(now.getTime() + SESSION_ABSOLUTE_TTL_MS);
     await deps.db.transaction(async (tx) => {
       const ids = await tx
-        .select({ id: sessions.id })
+        .select({ id: sessions.id, absoluteExpiresAt: sessions.absoluteExpiresAt })
         .from(sessions)
         .where(eq(sessions.userId, session.userId));
       if (ids.length > 0) {
         await tx
           .insert(deletedSessions)
-          .values(ids.map((row) => ({ id: row.id, expiresAt: tombstoneUntil })))
+          .values(
+            ids.map((row) => ({
+              id: row.id,
+              expiresAt:
+                row.absoluteExpiresAt > tombstoneUntil ? row.absoluteExpiresAt : tombstoneUntil,
+            })),
+          )
           .onConflictDoNothing();
       }
       // ON DELETE CASCADE removes records, blobs, counters, sessions, codes, audit and 2FA rows.

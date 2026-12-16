@@ -159,8 +159,8 @@ it('records the opening snapshot once, shows read-only changes and isolates Esca
 it('prevents provisional exports', () => {
   useEntities.getState().put('session', id, { protocolProvisional: true });
   open();
-  expect(screen.getByText(t.pdf.printAction)).toBeDisabled();
-  expect(screen.getByText(t.pdf.exportAction)).toBeDisabled();
+  expect(screen.getByRole('button', { name: t.pdf.printAction })).toBeDisabled();
+  expect(screen.getByRole('button', { name: t.pdf.exportAction })).toBeDisabled();
   expect(screen.getByText(p.provisionalExportBlocked)).toBeVisible();
 });
 it('reuses an empty protocol after autosave and an acknowledged deletion', async () => {
@@ -263,8 +263,8 @@ it.each(['flush', 'allocation'])(
 it('prevents provisional dossier exports including keyboard printing', () => {
   useEntities.getState().put('client', clientId, { numberProvisional: true });
   open();
-  expect(screen.getByText(t.pdf.printAction)).toBeDisabled();
-  expect(screen.getByText(t.pdf.exportAction)).toBeDisabled();
+  expect(screen.getByRole('button', { name: t.pdf.printAction })).toBeDisabled();
+  expect(screen.getByRole('button', { name: t.pdf.exportAction })).toBeDisabled();
   expect(screen.getByText(p.provisionalClientBlocked)).toBeVisible();
   expect(document.querySelector('.dc-accpi-sheet')).toHaveAttribute('data-print-blocked', 'true');
   expect(fireEvent.keyDown(window, { key: 'p', ctrlKey: true })).toBe(false);
@@ -282,7 +282,7 @@ it.each([true, false])('guards PDF delivery after async work, lock=%s', async (l
     );
   vi.mocked(shareOrDownloadPdf).mockClear();
   const user = open();
-  await user.click(screen.getByText(t.pdf.exportAction));
+  await user.click(screen.getByRole('button', { name: t.pdf.exportAction }));
   await vi.waitFor(() => expect(buildProtocolPdf).toHaveBeenCalledOnce());
   if (lock) await act(async () => vault.lock());
   await act(async () => {

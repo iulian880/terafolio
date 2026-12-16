@@ -58,6 +58,14 @@ export function GeneralTab({
         : t.library.codeInvalidError;
   return (
     <div className="dc-dossier-form">
+      <TextField
+        label={fields.displayName}
+        value={data.displayName ?? ''}
+        onChange={(displayName) => save({ displayName })}
+        autoComplete="off"
+        maxLength={100}
+        placeholder={t.common.optional}
+      />
       <div className="dc-dossier-fields">
         <TextField
           className="dc-field-mono"

@@ -1,9 +1,13 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { PROFILE_ID, DEFAULT_APPOINTMENT_TZ, type ShelfSort } from '@dc/shared';
+import { pulse } from '../../ui/haptics';
+import { LibraryPreferences } from './LibraryPreferences';
 import { Outlet, useNavigate, useParams } from 'react-router';
 import {
   selectAllSessions,
   selectClients,
-  selectTodayAppointmentClientCount,
+  selectAppointments,
+  selectProfile,
   useEntities,
   type ClientRecord,
 } from '../../local/entities';
@@ -15,7 +19,14 @@ import { Button, Icon } from '../../ui';
 import { BinderShelf } from './BinderShelf';
 import { ClientTable } from './ClientTable';
 import {
-  countSessionsByClient,
+  clearFilters,
+  matchesFilters,
+  moveVisible,
+  orderClients,
+  practiceIndex,
+  sortLabels,
+  scheduleLabels,
+  type Filters,
   filterAndSortClients,
   readLibraryViewMode,
   readStoredLibraryViewMode,
@@ -36,6 +47,12 @@ const STATUS_FILTERS: readonly {
   { value: 'incheiat', label: t.library.status.incheiat },
 ];
 
+const time = new Intl.DateTimeFormat('ro-RO', {
+  timeZone: DEFAULT_APPOINTMENT_TZ,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 export function LibraryScreen() {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const { clientId } = useParams<{ clientId?: string }>();
@@ -75,11 +92,28 @@ export function LibraryScreen() {
   const records = useEntities((s) => s.records);
   const allClients = useMemo(() => selectClients({ records }), [records]);
   const allSessions = useMemo(() => selectAllSessions({ records }), [records]);
-  const sessionCounts = useMemo(() => countSessionsByClient(allSessions), [allSessions]);
-  const todayAppointmentsCount = useMemo(
-    () => selectTodayAppointmentClientCount({ records }, todayIsoDate()),
-    [records],
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const update = () => setNow(new Date());
+    const timer = window.setInterval(update, 60000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
+  const today = todayIsoDate(now);
+  const at = time.format(now);
+  const { shelfOrder, shelfSort: sort = 'standard' } = selectProfile({ records });
+  const index = useMemo(
+    () => practiceIndex(selectAppointments({ records }), allSessions, today, at),
+    [records, allSessions, today, at],
   );
+  const sessionCounts = index.counts;
+  const todayAppointmentsCount = allClients.filter((c) => index.todayIds.has(c.id)).length;
+  const [filters, setFilters] = useState<Filters>(clearFilters);
+  const [preferences, setPreferences] = useState(false);
+  const customFilters = filters.schedule !== 'all' || filters.pinned || filters.drafts;
 
   const [userViewMode, setUserViewMode] = useState<LibraryViewMode | null>(
     readStoredLibraryViewMode,
@@ -92,17 +126,45 @@ export function LibraryScreen() {
   const viewMode: LibraryViewMode =
     userViewMode ?? readLibraryViewMode(isDesktop, allClients.length);
 
-  const filteredClients = useMemo(
-    () => filterAndSortClients(allClients, query, statusFilter, supervisionOnly),
-    [allClients, query, statusFilter, supervisionOnly],
+  const ordered = useMemo(
+    () => orderClients(filterAndSortClients(allClients, '', 'toate'), sort, shelfOrder, index),
+    [allClients, sort, shelfOrder, index],
   );
+  const filteredClients = useMemo(() => {
+    const matches = new Set(
+      filterAndSortClients(allClients, query, statusFilter, supervisionOnly).map((c) => c.id),
+    );
+    return ordered.filter((c) => matches.has(c.id) && matchesFilters(c, filters, index));
+  }, [ordered, allClients, query, statusFilter, supervisionOnly, filters, index]);
+  const move = useCallback(
+    (from: string, to: string) => {
+      const shelfOrder = moveVisible(
+        ordered.map((c) => c.id),
+        filteredClients.map((c) => c.id),
+        from,
+        to,
+      );
+      if (!shelfOrder) return;
+      useEntities.getState().put('profile', PROFILE_ID, { shelfOrder, shelfSort: 'manual' });
+      pulse();
+    },
+    [ordered, filteredClients],
+  );
+  function applyPreferences(next: ShelfSort, options: Filters) {
+    if (next !== sort) useEntities.getState().put('profile', PROFILE_ID, { shelfSort: next });
+    setFilters(options);
+    setPreferences(false);
+    pulse();
+  }
 
   const handleSelectViewMode = (mode: LibraryViewMode) => {
+    if (mode !== viewMode) pulse();
     setUserViewMode(mode);
     writeLibraryViewMode(mode);
   };
 
   const handleTogglePin = (client: ClientRecord) => {
+    pulse();
     useEntities.getState().put('client', client.id, { pinned: !client.data.pinned });
   };
 
@@ -110,6 +172,7 @@ export function LibraryScreen() {
     setQuery('');
     setStatusFilter('toate');
     setSupervisionOnly(false);
+    setFilters(clearFilters);
     search.current?.focus();
   };
 
@@ -138,7 +201,7 @@ export function LibraryScreen() {
           aria-label={t.library.newClient}
           onPress={() => setNewSheetOpen(true)}
         >
-          <span aria-hidden="true">+</span> {t.library.newClientTitle}
+          <Icon name="plus" /> {t.library.newClientTitle}
         </Button>
       </header>
 
@@ -174,6 +237,18 @@ export function LibraryScreen() {
               ) : null}
             </div>
 
+            <button
+              type="button"
+              className="dc-tune"
+              data-active={customFilters || sort !== 'standard'}
+              aria-label="Sortare și filtre"
+              title="Sortare și filtre"
+              aria-haspopup="dialog"
+              onClick={() => setPreferences(true)}
+            >
+              <Icon name="tune" />
+              <span>Sortare și filtre</span>
+            </button>
             <div className="dc-view-switch" role="group" aria-label={t.library.viewSwitchLabel}>
               <button
                 type="button"
@@ -208,7 +283,10 @@ export function LibraryScreen() {
                 className="dc-filter-chip"
                 data-status={opt.value === 'toate' ? undefined : opt.value}
                 aria-pressed={statusFilter === opt.value}
-                onClick={() => setStatusFilter(opt.value)}
+                onClick={() => {
+                  pulse();
+                  setStatusFilter(opt.value);
+                }}
               >
                 {opt.value !== 'toate' ? (
                   <span className="dc-status-dot" aria-hidden="true" />
@@ -222,12 +300,36 @@ export function LibraryScreen() {
               aria-label={t.supervision.filterLabel}
               aria-pressed={supervisionOnly}
               title={t.supervision.filterActive}
-              onClick={() => setSupervisionOnly((v) => !v)}
+              onClick={() => {
+                pulse();
+                setSupervisionOnly((v) => !v);
+              }}
             >
               <Icon name="flag" className="dc-icon-sm" />
               <span>{t.supervision.filterLabel}</span>
             </button>
           </div>
+          {(customFilters || (sort !== 'standard' && sort !== 'manual')) && (
+            <div className="dc-library-applied">
+              <button type="button" onClick={() => setPreferences(true)}>
+                {[
+                  sort !== 'standard' && sortLabels[sort],
+                  filters.schedule !== 'all' && scheduleLabels[filters.schedule],
+                  filters.drafts && 'În lucru',
+                  filters.pinned && 'Marcate',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </button>
+              <button
+                type="button"
+                aria-label="Elimină sortarea și filtrele suplimentare"
+                onClick={() => applyPreferences('standard', clearFilters)}
+              >
+                <Icon name="x" className="dc-icon-sm" />
+              </button>
+            </div>
+          )}
         </div>
       )}
       {allClients.length > 0 && (
@@ -246,9 +348,6 @@ export function LibraryScreen() {
           </div>
           <h2>{t.library.emptyTitle}</h2>
           <p className="muted">{t.library.emptyDescription}</p>
-          <Button variant="secondary" onPress={() => setNewSheetOpen(true)}>
-            {t.library.emptyCta}
-          </Button>
         </div>
       ) : filteredClients.length === 0 ? (
         <div className="dc-library-empty dc-page-card">
@@ -261,12 +360,18 @@ export function LibraryScreen() {
         </div>
       ) : viewMode === 'raft' ? (
         <BinderShelf
+          move={move}
+          next={index.next}
+          today={today}
+          showNext={sort === 'next' || filters.schedule === 'soon'}
           clients={filteredClients}
           sessionCounts={sessionCounts}
           selectedClientId={clientId}
         />
       ) : (
         <ClientTable
+          next={index.next}
+          today={today}
           clients={filteredClients}
           sessionCounts={sessionCounts}
           selectedClientId={clientId}
@@ -294,6 +399,14 @@ export function LibraryScreen() {
           void navigate(`/biblioteca/${id}`);
         }}
       />
+      {preferences && (
+        <LibraryPreferences
+          sort={sort}
+          filters={filters}
+          onClose={() => setPreferences(false)}
+          apply={applyPreferences}
+        />
+      )}
     </WorkspaceShell>
   );
 }

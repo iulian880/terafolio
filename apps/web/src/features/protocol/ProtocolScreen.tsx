@@ -285,12 +285,13 @@ function Protocol({ sessionId }: { sessionId: string }) {
           <Button
             size="sm"
             className="dc-protocol-supervision"
+            aria-label={data.supervision ? t.supervision.unmarkSession : t.supervision.markSession}
             aria-pressed={data.supervision}
             isDisabled={busy}
             onPress={() => toggleSupervision()}
           >
             <Icon name="flag" />
-            {data.supervision ? t.supervision.unmarkSession : t.supervision.markSession}
+            <span>{t.supervision.dossierBadge}</span>
           </Button>
         )}
         {data.revisions.length > 0 && (
@@ -301,12 +302,22 @@ function Protocol({ sessionId }: { sessionId: string }) {
         <Button
           size="sm"
           isDisabled={blocked || busy || exporting}
+          aria-label={exporting ? t.pdf.exporting : t.pdf.exportAction}
+          className="dc-protocol-export"
           onPress={() => void exportPdf()}
         >
-          {exporting ? t.pdf.exporting : t.pdf.exportAction}
+          <Icon name="fileText" />
+          <span>{exporting ? t.pdf.exporting : t.pdf.exportAction}</span>
         </Button>
-        <Button size="sm" isDisabled={blocked || busy} onPress={() => window.print()}>
-          {t.pdf.printAction}
+        <Button
+          size="sm"
+          aria-label={t.pdf.printAction}
+          className="dc-protocol-print"
+          isDisabled={blocked || busy}
+          onPress={() => window.print()}
+        >
+          <Icon name="printer" />
+          <span>{t.pdf.printAction}</span>
         </Button>
         <Button size="sm" isDisabled={busy} onPress={() => void finish(false)}>
           {p.saveAndClose}
@@ -327,60 +338,6 @@ function Protocol({ sessionId }: { sessionId: string }) {
         )}
       </div>
       <ConflictBanner record={session} beforeMutate={beforeMutate} />
-      {!focusMode && (
-        <section
-          className="dc-protocol-payment"
-          data-payment-status={data.paymentStatus}
-          aria-label={f.fields.status}
-        >
-          <div className="dc-protocol-payment-group">
-            <span className="dc-label">{f.fields.status}</span>
-            <div className="dc-payment-status-pills" role="group" aria-label={f.fields.status}>
-              {PAYMENT_STATUSES.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  className="dc-payment-pill"
-                  data-status={opt.value}
-                  aria-pressed={data.paymentStatus === opt.value}
-                  disabled={busy}
-                  onClick={() => handlePaymentStatusChange(opt.value)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          {data.paymentStatus === 'platita' && (
-            <SelectField
-              label={f.fields.method}
-              value={(data.paymentMethod ?? '') as PaymentMethod}
-              onChange={(value) => savePayment({ paymentMethod: value })}
-              options={PAYMENT_METHODS}
-              placeholder={data.paymentMethod === null ? f.methods.unspecified : undefined}
-              disabled={busy}
-              className="dc-protocol-payment-method"
-            />
-          )}
-          <div className="dc-field dc-protocol-payment-amount">
-            <label htmlFor={amountInputId} className="dc-label">
-              {f.fields.amount}
-            </label>
-            <input
-              id={amountInputId}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={100000}
-              step={1}
-              className="dc-input dc-field-mono"
-              disabled={busy || data.paymentStatus === 'pro_bono'}
-              value={data.paymentStatus === 'pro_bono' ? 0 : data.paymentAmount}
-              onChange={(event) => handlePaymentAmountChange(event.target.value)}
-            />
-          </div>
-        </section>
-      )}
       <article className="dc-accpi-sheet" data-print-blocked={blocked}>
         <header className="dc-accpi-header">
           {logoUrl ? (
@@ -463,6 +420,60 @@ function Protocol({ sessionId }: { sessionId: string }) {
           </footer>
         )}
       </article>
+      {!focusMode && (
+        <section
+          className="dc-protocol-payment"
+          data-payment-status={data.paymentStatus}
+          aria-label={f.fields.status}
+        >
+          <div className="dc-protocol-payment-group">
+            <span className="dc-label">{f.fields.status}</span>
+            <div className="dc-payment-status-pills" role="group" aria-label={f.fields.status}>
+              {PAYMENT_STATUSES.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className="dc-payment-pill"
+                  data-status={opt.value}
+                  aria-pressed={data.paymentStatus === opt.value}
+                  disabled={busy}
+                  onClick={() => handlePaymentStatusChange(opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {data.paymentStatus === 'platita' && (
+            <SelectField
+              label={f.fields.method}
+              value={(data.paymentMethod ?? '') as PaymentMethod}
+              onChange={(value) => savePayment({ paymentMethod: value })}
+              options={PAYMENT_METHODS}
+              placeholder={data.paymentMethod === null ? f.methods.unspecified : undefined}
+              disabled={busy}
+              className="dc-protocol-payment-method"
+            />
+          )}
+          <div className="dc-field dc-protocol-payment-amount">
+            <label htmlFor={amountInputId} className="dc-label">
+              {f.fields.amount}
+            </label>
+            <input
+              id={amountInputId}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={100000}
+              step={1}
+              className="dc-input dc-field-mono"
+              disabled={busy || data.paymentStatus === 'pro_bono'}
+              value={data.paymentStatus === 'pro_bono' ? 0 : data.paymentAmount}
+              onChange={(event) => handlePaymentAmountChange(event.target.value)}
+            />
+          </div>
+        </section>
+      )}
       {historyOpen && <RevisionsSheet data={data} onClose={() => setHistoryOpen(false)} />}
     </WorkspaceShell>
   );

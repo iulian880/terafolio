@@ -73,14 +73,14 @@
   --font-mono: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Light palette */
-  --color-rail: #1b342d;
+  --color-rail: #173c34;
   --color-pin: #1b342d;
   --color-rail-hover: #24443b;
   --color-rail-text: #eef3ef;
   --color-rail-muted: #a3bdb4;
   --color-rail-accent: #d4a15e;
 
-  --color-bg: #f7f6f2;
+  --color-bg: #f8f7f3;
   --color-surface: #ffffff;
   --color-surface-alt: #f1eee6;
   --color-border: #ddd6c7;
@@ -93,9 +93,9 @@
   --color-brass: #9a6b2f;
   --color-brass-soft: #f5ebd9;
 
-  --color-primary: #1f7a5a;
+  --color-primary: #17684f;
   --color-primary-hover: #186449;
-  --color-primary-soft: #e6f3ee;
+  --color-primary-soft: #e0efe7;
   --color-primary-contrast: #ffffff;
 
   --color-danger: #c0392b;
@@ -119,9 +119,9 @@
   --shadow-lg: 0 16px 36px rgba(26, 29, 27, 0.18);
 
   /* Radii & shell dimensions */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --rail-width: 228px;
   --rail-width-collapsed: 68px;
 
@@ -169,8 +169,8 @@
   --color-brass: #d4a15e;
   --color-brass-soft: #352b1d;
 
-  --color-primary: #34a87e;
-  --color-primary-hover: #47b990;
+  --color-primary: #50be94;
+  --color-primary-hover: #69cfa9;
   --color-primary-soft: #1b342b;
   --color-primary-contrast: #10211b;
 
@@ -218,8 +218,8 @@
     --color-brass: #d4a15e;
     --color-brass-soft: #352b1d;
 
-    --color-primary: #34a87e;
-    --color-primary-hover: #47b990;
+    --color-primary: #50be94;
+    --color-primary-hover: #69cfa9;
     --color-primary-soft: #1b342b;
     --color-primary-contrast: #10211b;
 

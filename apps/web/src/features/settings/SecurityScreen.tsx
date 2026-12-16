@@ -13,6 +13,7 @@ import { Reconfigure2faSheet } from './Reconfigure2faSheet';
 import { RegenerateBackupCodesSheet } from './RegenerateBackupCodesSheet';
 import { RegenerateRecoveryCodeSheet } from './RegenerateRecoveryCodeSheet';
 import { SessionsPanel } from './SessionsPanel';
+import { SecurityStatus } from './SettingsStatus';
 
 type SheetContentProps = {
   onDone: () => void;
@@ -75,7 +76,11 @@ export function SecurityScreen() {
     setSheetLocked(false);
     setSelected(undefined);
     toast(t.access.ready, { tone: 'success' });
-    if (selected?.Content === ChangePasswordSheet || selected?.Content === DeviceResetSheet)
+    if (
+      selected?.Content === ChangePasswordSheet ||
+      selected?.Content === DeviceResetSheet ||
+      selected?.Content === Reconfigure2faSheet
+    )
       void action.run(refreshMe);
   }
   async function open(option: Option) {
@@ -94,25 +99,52 @@ export function SecurityScreen() {
           : t.settings.inactive;
     return undefined;
   };
+  const rows = (more: boolean) =>
+    options
+      .filter(
+        ({ Content }) =>
+          (Content === DeviceResetSheet ||
+            Content === RegenerateRecoveryCodeSheet ||
+            Content === RegenerateBackupCodesSheet) === more &&
+          (Content !== RegenerateBackupCodesSheet || me?.totpEnabled),
+      )
+      .map((option) =>
+        option.Content === Reconfigure2faSheet && me?.totpEnabled === false
+          ? {
+              ...option,
+              label: 'Activează autentificarea în doi pași',
+              hint: 'Protejează contul cu o aplicație de autentificare.',
+            }
+          : option.Content === ChangePinSheet && pin === false
+            ? { ...option, label: 'Activează PIN-ul', hint: 'Deblochează seiful și fără internet.' }
+            : option,
+      )
+      .map((option) => (
+        <Row
+          key={option.label}
+          option={option}
+          state={state(option)}
+          disabled={action.busy || (option.Content === ChangePinSheet && pin === undefined)}
+          onOpen={() => void action.run(() => open(option))}
+        />
+      ));
   return (
     <section className="stack">
-      <ul className="ledger">
-        {options.map((option) => (
-          <Row
-            key={option.label}
-            option={option}
-            state={state(option)}
-            disabled={action.busy}
-            onOpen={() => void action.run(() => open(option))}
-          />
-        ))}
-      </ul>
-      <p className="muted">{t.security.totalLoss}</p>
-      <p className="muted dc-server-link">
-        <Link to="/setari/server">{t.serverView.title}</Link>
-      </p>
+      <ul className="ledger">{rows(false)}</ul>
       <SessionsPanel />
-      <AuditLogPanel />
+      <details className="dc-advanced">
+        <summary>Recuperare și coduri de rezervă</summary>
+        <ul className="ledger">{rows(true)}</ul>
+        <p className="muted">{t.security.totalLoss}</p>
+      </details>
+      <details className="dc-advanced">
+        <summary>Jurnal și detalii de securitate</summary>
+        <SecurityStatus key={selected?.label} />
+        <p className="muted dc-server-link">
+          <Link to="/setari/server">{t.serverView.title}</Link>
+        </p>
+        <AuditLogPanel />
+      </details>
       {action.error && <Banner tone="danger">{action.error}</Banner>}
       <div className="actions ledger-exit">
         <Button variant="danger" isDisabled={action.busy} onPress={() => void action.run(logout)}>
@@ -128,7 +160,11 @@ export function SecurityScreen() {
             if (!isOpen && !sheetLocked) setSelected(undefined);
           }}
         >
-          <selected.Content onDone={done} onLockChange={setSheetLocked} />
+          {selected.Content === ChangePinSheet ? (
+            <ChangePinSheet onDone={done} initial={pin === false} />
+          ) : (
+            <selected.Content onDone={done} onLockChange={setSheetLocked} />
+          )}
         </Sheet>
       )}
     </section>

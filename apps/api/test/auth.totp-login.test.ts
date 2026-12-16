@@ -45,7 +45,9 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     const account = fakeAccount('onboard2fa@example.com');
 
     // Register without verifying email: 2fa/setup must be forbidden
-    expect((await t.post('/api/auth/register', account)).status).toBe(201);
+    const registration = await t.post('/api/auth/register', { ...account, rememberDevice: '90' });
+    expect(registration.status).toBe(201);
+    expect(registration.headers.get('set-cookie')).not.toContain('Max-Age');
     const beforeVerify = await t.post('/api/auth/2fa/setup');
     expect(beforeVerify.status).toBe(403);
     expect(ApiErrorSchema.parse(await beforeVerify.json())).toEqual({ error: 'forbidden' });
@@ -88,6 +90,7 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     // Valid confirm upgrades session and returns 10 Crockford backup codes
     const confirmRes = await t.post('/api/auth/2fa/confirm', { totp: validToken });
     expect(confirmRes.status).toBe(200);
+    expect(confirmRes.headers.get('set-cookie')).toContain('Max-Age=7776000');
     const confirmed = TotpConfirmResponse.parse(await confirmRes.json());
     expect(confirmed.backupCodes).toHaveLength(10);
     expect(new Set(confirmed.backupCodes).size).toBe(10);
@@ -108,6 +111,87 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     // Audit event '2fa_configurat' was recorded
     const events = await withUser(t.db, account.userId, (tx) => tx.select().from(auditEvents));
     expect(events.some((e) => e.type === '2fa_configurat')).toBe(true);
+  });
+
+  it.each(['30', '90', 'always'] as const)(
+    'remember device %s expires or renews on return',
+    async (rememberDevice) => {
+      const t = await makeApp();
+      const { body, totpSecret } = await onboardFull(t, 'return@example.com');
+      t.clock.advance(30_000);
+      const client = t.withJar();
+      const credentials = {
+        email: body.email,
+        authKey: body.authKey,
+        totp: totpToken(totpSecret, t.clock.now()),
+      };
+      expect(
+        (await client.post('/api/auth/login', { ...credentials, rememberDevice: 'never-expire' }))
+          .status,
+      ).toBe(400);
+      const res = await client.post('/api/auth/login', { ...credentials, rememberDevice });
+      expect(res.status).toBe(200);
+      const days = rememberDevice === 'always' ? 365 : Number(rememberDevice);
+      const ttl = 'Max-Age=' + days * 86400;
+      expect(res.headers.get('set-cookie')).toContain(ttl);
+      t.clock.advance((days - 1) * 86400000);
+      const me = await client.get('/api/auth/me');
+      expect(me.status).toBe(200);
+      t.clock.advance(86400000);
+      if (rememberDevice === 'always') {
+        expect(me.headers.get('set-cookie')).toContain(ttl);
+        expect((await client.get('/api/auth/me')).status).toBe(200);
+        expect((await client.post('/api/auth/logout')).headers.get('set-cookie')).toContain(
+          'Max-Age=0',
+        );
+      } else {
+        expect(me.headers.get('set-cookie')).toBeNull();
+      }
+      expect((await client.get('/api/auth/me')).status).toBe(401);
+    },
+  );
+
+  it('allows password-only access after email proof and revokes it on first enrollment', async () => {
+    const t = await makeApp();
+    const body = fakeAccount('optional@example.com');
+    await t.post('/api/auth/register', body);
+    const shortcut = '/api/auth/unlock/device';
+    expect((await t.post(shortcut, {})).status).toBe(403);
+    const code = t.mailer.sent.find((m) => m.tag === 'verify')?.text.match(/(\d{8})/)?.[1];
+    expect((await t.post('/api/auth/verify-email', { code, skipTotp: true })).status).toBe(200);
+    expect(await (await t.get('/api/auth/me')).json()).toMatchObject({
+      stage: 'full',
+      totpEnabled: false,
+      emailVerified: true,
+    });
+    const other = t.withJar();
+    const creds = { email: body.email, authKey: body.authKey };
+    expect(await (await other.post('/api/auth/login', creds)).json()).toMatchObject({
+      stage: 'full',
+      wrappedDekPassword: body.wrappedDekPassword,
+    });
+    const device = await t.post(shortcut, {});
+    expect(device.headers.get('cache-control')).toContain('no-store');
+    const binding = await device.json();
+    expect(binding).toMatchObject({
+      userId: body.userId,
+      salt: expect.stringMatching(/^[\w-]{43}$/),
+    });
+    expect(await (await t.post(shortcut, {})).json()).toEqual(binding);
+    expect(await (await other.post(shortcut, {})).json()).not.toEqual(binding);
+    expect((await t.post('/api/auth/2fa/setup', {})).status).toBe(401);
+    const res = await t.post('/api/auth/2fa/setup', { authKey: body.authKey });
+    const setup = TotpSetupResponse.parse(await res.json());
+    expect(
+      (await t.post('/api/auth/2fa/confirm', { totp: totpToken(setup.secret, t.clock.now()) }))
+        .status,
+    ).toBe(200);
+    expect((await other.get('/api/auth/me')).status).toBe(401);
+    expect((await other.post(shortcut, {})).status).toBe(401);
+    expect((await t.withJar().post('/api/auth/login', { ...creds, skipTotp: true })).status).toBe(
+      401,
+    );
+    expect((await t.get('/api/auth/me')).status).toBe(200);
   });
 
   it('login without TOTP is totp_required; with TOTP returns wrapped DEK', async () => {
@@ -139,6 +223,7 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
       { 'user-agent': 'Firefox/135 TestDevice' },
     );
     expect(step2.status).toBe(200);
+    expect(step2.headers.get('set-cookie')).not.toContain('Max-Age');
     const loginData = LoginResponse.parse(await step2.json());
     expect(loginData).toEqual({
       userId: body.userId,

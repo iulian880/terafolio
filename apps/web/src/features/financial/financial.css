@@ -26,10 +26,6 @@
   color: var(--color-ink);
 }
 
-.dc-financial-title-block p {
-  margin: 0.25rem 0 0;
-}
-
 .dc-financial-export-actions {
   display: flex;
   flex-wrap: wrap;

@@ -71,6 +71,20 @@
       "when": 1797346897640,
       "tag": "0009_terms_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797456500459,
+      "tag": "0010_remember_device",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797459027774,
+      "tag": "0011_optional_totp",
+      "breakpoints": true
     }
   ]
 }

@@ -53,6 +53,7 @@ export function NewClientSheet(props: NewClientSheetProps) {
 
 function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientSheetProps) {
   const [code, setCode] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [status, setStatus] = useState<ClientStatus>('activ');
   const [age, setAge] = useState('');
   const [startDate, setStartDate] = useState(() => todayIsoDate());
@@ -139,6 +140,7 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
       const id = await createClientRecord({
         ...CLIENT_DEFAULTS,
         code: normalizedCode,
+        displayName: displayName.trim(),
         status,
         age: parsedAge,
         startDate: trimmedStartDate,
@@ -201,8 +203,16 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
       }
     >
       <form className="dc-new-client-form" onSubmit={handleSubmit} noValidate>
-        <p className="muted dc-new-client-intro">{t.library.newClientDescription}</p>
         {submitError ? <Banner tone="danger">{submitError}</Banner> : null}
+        <TextField
+          label={t.dossier.fields.displayName}
+          value={displayName}
+          onChange={setDisplayName}
+          autoComplete="off"
+          maxLength={100}
+          isDisabled={submitting}
+          placeholder={t.common.optional}
+        />
 
         <div className="field-pair">
           <TextField
@@ -279,23 +289,28 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
           />
         </div>
 
-        <AutoGrowTextarea
-          label={t.dossier.fields.reason}
-          value={reason}
-          onChange={setReason}
-          rows={2}
-          maxLength={2000}
-          disabled={submitting}
-        />
+        <details className="dc-advanced">
+          <summary>Motivul prezentării și observații</summary>
+          <div className="stack">
+            <AutoGrowTextarea
+              label={t.dossier.fields.reason}
+              value={reason}
+              onChange={setReason}
+              rows={2}
+              maxLength={2000}
+              disabled={submitting}
+            />
 
-        <AutoGrowTextarea
-          label={t.dossier.fields.notes}
-          value={notes}
-          onChange={setNotes}
-          rows={2}
-          maxLength={20000}
-          disabled={submitting}
-        />
+            <AutoGrowTextarea
+              label={t.dossier.fields.notes}
+              value={notes}
+              onChange={setNotes}
+              rows={2}
+              maxLength={20000}
+              disabled={submitting}
+            />
+          </div>
+        </details>
       </form>
     </Sheet>
   );

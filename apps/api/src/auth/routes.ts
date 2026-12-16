@@ -1,4 +1,7 @@
+import { HttpError } from '../errors.js';
 import { Hono } from 'hono';
+import { createHmac } from 'node:crypto';
+import { getCookie } from 'hono/cookie';
 import type { AppDeps } from '../app.js';
 import { registerSessionRoutes } from '../account/routes.js';
 import { handleRegenerateBackupCodes } from './backup-codes.js';
@@ -10,7 +13,7 @@ import { handlePrelogin } from './prelogin.js';
 import { handleRecoveryComplete, handleRecoveryRequest, handleRecoveryStart } from './recovery.js';
 import { handleRegister } from './register.js';
 import { handleAcceptTerms } from './terms.js';
-import { type AppEnv, requireSession } from './session.js';
+import { type AppEnv, requireSession, SESSION_COOKIE, getSession } from './session.js';
 import { handleTotpConfirm, handleTotpSetup } from './totp.js';
 import { handleTotpLostCancel, handleTotpLostConfirm, handleTotpLostRequest } from './totp-lost.js';
 import { handleUnlock } from './unlock.js';
@@ -39,6 +42,18 @@ export function createAuthRoutes(deps: AppDeps): Hono<AppEnv> {
   router.post('/2fa/lost/cancel', requireSession(deps, 'full'), handleTotpLostCancel(deps));
   router.post('/login', handleLogin(deps));
   router.post('/unlock', requireSession(deps, 'full'), handleUnlock(deps));
+  // Only for the opt-in device shortcut. This is neither the cookie nor its database hash.
+  // It is useless without the browser's independent, non-exportable local key.
+  router.post('/unlock/device', requireSession(deps, 'full'), (c) => {
+    const userId = getSession(c).userId;
+    const cookie = getCookie(c, SESSION_COOKIE);
+    if (!cookie) throw new HttpError(401, 'unauthorized');
+    const salt = createHmac('sha256', cookie)
+      .update('dc/v1/device-unlock/' + userId)
+      .digest('base64url');
+    c.header('Cache-Control', 'no-store');
+    return c.json({ userId, salt });
+  });
   router.post('/password/change', requireSession(deps, 'full'), handlePasswordChange(deps));
   router.post('/recovery/request', handleRecoveryRequest(deps));
   router.post('/recovery/start', handleRecoveryStart(deps));

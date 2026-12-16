@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { pulse } from '../../ui/haptics';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -174,7 +175,7 @@ function Dossier({ clientId }: { clientId: string }) {
           </button>
         </div>
         <h2 ref={heading} tabIndex={-1}>
-          Dosar <span className="dc-dossier-number">{label}</span>
+          {data.displayName?.trim() || 'Dosar'} <span className="dc-dossier-number">{label}</span>
         </h2>
         <div className="dc-dossier-row">
           <span className="dc-status-pill" data-status={data.status}>
@@ -198,14 +199,21 @@ function Dossier({ clientId }: { clientId: string }) {
           <Button
             aria-pressed={data.supervision}
             aria-label={data.supervision ? t.supervision.unmarkDossier : t.supervision.markDossier}
+            className="dc-dossier-secondary"
             onPress={() => save({ supervision: !data.supervision })}
           >
             <Icon name="flag" className="dc-icon-sm" />
-            {data.supervision ? t.supervision.unmarkDossier : t.supervision.dossierBadge}
+            <span>
+              {data.supervision ? t.supervision.unmarkDossier : t.supervision.dossierBadge}
+            </span>
           </Button>
-          <Button onPress={() => setSummaryOpen(true)}>
+          <Button
+            onPress={() => setSummaryOpen(true)}
+            className="dc-dossier-secondary"
+            aria-label={t.supervision.pdfAction}
+          >
             <Icon name="fileText" className="dc-icon-sm" />
-            {t.supervision.pdfAction}
+            <span>{t.supervision.pdfAction}</span>
           </Button>
           <button
             type="button"
@@ -235,7 +243,10 @@ function Dossier({ clientId }: { clientId: string }) {
             aria-controls={prefix + 'panel' + name}
             aria-selected={active === index}
             tabIndex={active === index ? 0 : -1}
-            onClick={() => setActive(index)}
+            onClick={() => {
+              if (index !== active) pulse();
+              setActive(index);
+            }}
             onKeyDown={(event) => {
               if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
               event.preventDefault();

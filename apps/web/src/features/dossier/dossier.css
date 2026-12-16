@@ -85,6 +85,27 @@
 .dc-dossier-actions .dc-btn-danger {
   margin-inline-start: auto;
 }
+@container (max-width: 34rem) {
+  .dc-dossier-header {
+    gap: 0.4rem;
+  }
+  .dc-dossier-actions {
+    gap: 0.25rem;
+  }
+  .dc-dossier-actions .dc-btn {
+    padding-inline: 0.5rem;
+  }
+  .dc-dossier-actions .dc-btn.dc-dossier-secondary {
+    width: 44px;
+    padding: 0;
+  }
+  .dc-dossier-secondary span {
+    display: none;
+  }
+  .dc-dossier-header .dc-dossier-number {
+    font-size: 1rem;
+  }
+}
 .dc-dossier .dc-btn,
 .dc-dossier .dc-input,
 .dc-dossier .dc-select {
@@ -96,16 +117,18 @@
   min-width: 0;
 }
 .dc-dossier-fields {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.75rem;
 }
 .dc-tabs-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.25rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-border);
+  padding: 0.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
 }
-@container (min-width: 27rem) {
+@container (min-width: 20rem) {
   .dc-tabs-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -131,8 +154,11 @@
   background: var(--color-surface-alt);
 }
 .dc-tabs-list button[aria-selected='true'] {
-  border-color: var(--color-brass);
-  background: var(--color-brass-soft);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 -2px var(--color-primary);
 }
 .dc-dossier-empty {
   display: grid;

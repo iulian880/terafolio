@@ -21,6 +21,7 @@ export type IconName =
   | 'pinFilled'
   | 'plus'
   | 'grid'
+  | 'tune'
   | 'list'
   | 'trash'
   | 'fileText'
@@ -56,6 +57,14 @@ export function Icon({ name, className }: IconProps) {
   const cls = className ? `dc-icon ${className}` : 'dc-icon';
 
   switch (name) {
+    case 'tune':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+          <circle cx="8.5" cy="7" r="2.5" />
+          <circle cx="15.5" cy="17" r="2.5" />
+        </svg>
+      );
     case 'settings':
       return (
         <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
