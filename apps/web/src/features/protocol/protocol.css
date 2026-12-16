@@ -109,13 +109,17 @@
   border-color: var(--color-border-strong);
   color: var(--color-ink);
 }
-.dc-protocol-payment-method {
-  min-width: 9rem;
-  flex: 0 1 11rem;
-}
+.dc-protocol-payment-method,
 .dc-protocol-payment-amount {
-  min-width: 7.5rem;
-  flex: 0 1 9.5rem;
+  flex: 1 1 9rem;
+}
+@media screen and (max-width: 42rem) {
+  .dc-protocol-payment {
+    column-gap: 0.75rem;
+  }
+  .dc-protocol-payment-group {
+    flex-basis: 100%;
+  }
 }
 .dc-protocol-payment-amount .dc-input {
   font-variant-numeric: tabular-nums;

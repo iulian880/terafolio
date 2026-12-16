@@ -334,12 +334,8 @@
   gap: 1.15rem;
 }
 .preferences .dc-session-defaults {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   gap: 0.75rem;
-}
-.dc-session-defaults .dc-field {
-  min-width: 0;
 }
 .preferences .choices {
   gap: 0.4rem;
@@ -575,10 +571,12 @@
   margin: 0.6rem auto 0;
 }
 
-/* Numbers in mono tabular figures */
+/* Leave room for the native picker and a four-digit year in narrow columns. */
 .dc-field-mono .dc-input {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+.dc-field-mono .dc-input:not([type='date'], [type='time']) {
+  font-family: var(--font-mono);
 }
 
 /* Settings: master-detail on desktop (approved mockup, screen 7) */
