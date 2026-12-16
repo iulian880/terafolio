@@ -36,7 +36,7 @@ export const HKDF_INFO = {
 
 export const KEY_VERSION = 1;
 
-export type WrapKind = 'password' | 'recovery' | 'pin';
+export type WrapKind = 'password' | 'recovery' | 'pin' | 'device';
 
 export function aadWrap(userId: string, kind: WrapKind, keyVersion: number = KEY_VERSION): string {
   return `dc/v1|${userId}|wrap|${kind}|${keyVersion}`;

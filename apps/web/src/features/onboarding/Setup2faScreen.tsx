@@ -7,7 +7,7 @@ import { advance, markPending } from '../auth/auth-state';
 import { Entry, Form, useAction, explain, type Factor } from '../forms';
 import { BackupCodesScreen } from './BackupCodesScreen';
 
-export async function setupTotp(factor?: Factor) {
+export async function setupTotp(factor?: Factor | { authKey: string }) {
   const setup = await api.post('/auth/2fa/setup', factor ?? {}, TotpSetupResponse);
   const QRCode = await import('qrcode');
   return {
@@ -74,7 +74,7 @@ export function ResumeBackup() {
   const [codes, setCodes] = useState<string[]>();
   const action = useAction();
   return (
-    <Entry step={4} title={t.access.backups}>
+    <Entry step={4} total={6} title={t.access.backups}>
       {codes ? (
         <BackupCodesScreen codes={codes} onDone={finishBackup} />
       ) : (
@@ -107,12 +107,17 @@ export function Setup2faScreen() {
   }, [setSetup]);
   if (codes)
     return (
-      <Entry title={t.access.backups} step={4}>
+      <Entry title={t.access.backups} step={4} total={6}>
         <BackupCodesScreen codes={codes} onDone={finishBackup} />
       </Entry>
     );
   return (
-    <Entry title={t.onboarding.totpStepTitle} step={3} hint={t.onboarding.totpStepDescription}>
+    <Entry
+      title={t.onboarding.totpStepTitle}
+      step={3}
+      total={6}
+      hint={t.onboarding.totpStepDescription}
+    >
       {error ? (
         <>
           <Banner tone="danger">{error}</Banner>

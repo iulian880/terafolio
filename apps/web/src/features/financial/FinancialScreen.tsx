@@ -140,7 +140,6 @@ export function FinancialScreen({ embedded = false }: { embedded?: boolean }) {
       <header className="dc-financial-header">
         <div className="dc-financial-title-block">
           <Heading>{f.title}</Heading>
-          <p className="muted">{f.subtitle}</p>
         </div>
         <div className="dc-financial-export-actions">
           <Button variant="primary" size="sm" onPress={handleExportMonth}>

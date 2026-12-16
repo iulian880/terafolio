@@ -8,7 +8,7 @@ colors:
   forest-bookcloth-dark: '#142621'
   rail-text: '#eef3ef'
   rail-muted: '#a3bdb4'
-  alabaster-canvas: '#f7f6f2'
+  alabaster-canvas: '#f8f7f3'
   paper: '#ffffff'
   paper-alt: '#f1eee6'
   linen-border: '#ddd6c7'
@@ -18,9 +18,9 @@ colors:
   ink-muted: '#5d5b54'
   burnished-brass: '#9a6b2f'
   brass-soft: '#f5ebd9'
-  pine: '#1f7a5a'
+  pine: '#17684f'
   pine-hover: '#186449'
-  pine-soft: '#e6f3ee'
+  pine-soft: '#e0efe7'
   pine-contrast: '#ffffff'
   danger: '#c0392b'
   danger-hover: '#a12f23'
@@ -36,7 +36,7 @@ colors:
   chalk-ink: '#eeebe3'
   chalk-ink-muted: '#aba498'
   lamplit-brass: '#d4a15e'
-  pine-dark: '#34a87e'
+  pine-dark: '#50be94'
   pine-contrast-dark: '#10211b'
   status-activ: '#2e9e4f'
   status-pauza: '#3b82f6'
@@ -287,7 +287,7 @@ A warm, low-chroma library palette: forest cloth, linen paper and brass hardware
 
 ### Primary
 
-- **Therapeutic Pine** (#1f7a5a light, #34a87e dark): primary buttons, the keypad OK key, checked choice chips, the save badge's "synced" tone and positive status values (`Activă`, `Setat`). Hover deepens to #186449 in light mode and lifts to #47b990 in dark. Text on pine is white in light mode and #10211b in dark.
+- **Therapeutic Pine** (#17684f light, #50be94 dark): primary buttons, the keypad OK key, checked choice chips, the save badge's "synced" tone and positive status values (`Activă`, `Setat`). Hover deepens to #186449 in light mode and lifts to #69cfa9 in dark. Text on pine is white in light mode and #10211b in dark.
 
 ### Secondary
 
@@ -299,7 +299,7 @@ A warm, low-chroma library palette: forest cloth, linen paper and brass hardware
 
 ### Neutral
 
-- **Alabaster Canvas** (#f7f6f2) / **Anthracite Canvas** (#1c1b18): the page background.
+- **Alabaster Canvas** (#f8f7f3) / **Anthracite Canvas** (#1c1b18): the page background.
 - **Paper** (#ffffff) / **Anthracite Paper** (#25231f): cards, dialogs, inputs and rows. **Paper Alt** (#f1eee6 / #2e2b26) is used for row hover, keypad keys, dialog footers and disabled fields.
 - **Linen Border** (#ddd6c7 / #3a362f) for hairlines between rows. **Linen Border Strong** (#c8beaa / #4d473d) for card and dialog edges. **Control Border** (#887d6a) for the edges of inputs, choice chips and secondary buttons (3:1 against paper).
 - **Ink** (#1a1d1b / #eeebe3) for text. **Ink Muted** (#5d5b54 / #aba498) for descriptions, captions and placeholders.
@@ -369,7 +369,7 @@ On the landing, `.lp-sheet` takes shadow md and the pulled `.lp-page` floats wit
 
 ## Shapes
 
-Gently rounded, like bound board corners: 6px (`sm`) for buttons, inputs, code cells, nav links and chips. 10px (`md`) for banners, toasts, row containers, keypad keys and the PIN field. 14px (`lg`) for cards, dialogs and the top corners of sheets. 999px pills are used only for the save badge, the sheet handle and the scrollbar thumb. Circles are reserved for PIN dots and status dots.
+Gently rounded, like bound board corners: 8px (`sm`) for buttons, inputs, code cells, nav links and chips. 12px (`md`) for banners, toasts, row containers, keypad keys and the PIN field. 16px (`lg`) for cards, dialogs and the top corners of sheets. 999px pills are used only for the save badge, the sheet handle and the scrollbar thumb. Circles are reserved for PIN dots and status dots.
 
 Borders are 1px throughout. The only heavier lines are the brass trim (2px on the rail edge and mobile header, 3px on the lock-card crown) and the 1.5px PIN-dot ring. Icons are inline SVG line icons (1.75 stroke, round caps and joins) at 1, 1.125 and 1.375rem.
 
@@ -412,7 +412,7 @@ Quiet bookbinder's hardware: solid where it acts, paper where it waits.
 
 ### Signature: Lock card and PIN keypad
 
-The vault door. A paper `.lock-card` with a 3px brass crown, md shadow and 14px radius holds a centered PIN pad. The real `<input type="password">` stays in the form for labels, physical keyboards and assistive tech, and is drawn as a row of 0.8rem dots (at least six, up to 12). Empty dots have a 1.5px strong-linen ring; filled dots take `--color-pin`. Focus rings the whole dot field in brass. Below it sits a 3 × 4 `.keypad` grid of 3rem paper-alt keys in Source Code Pro (hover brass-soft, press 1px down, 120ms ease-out). The bottom row is "Șterge" (sans text key), 0 and a pine OK key. An sr-only live region announces the digit count.
+Users who explicitly choose access without a PIN get a single “Deschide seiful” button in a valid online session. Anyone with access to that browser can use it. Enabling a PIN removes this shortcut. With a PIN, a paper `.lock-card` with a 3px brass crown, md shadow and 14px radius holds a centered PIN pad. The real `<input type="password">` stays in the form for labels, physical keyboards and assistive tech, and is drawn as a row of 0.8rem dots (at least six, up to 12). Empty dots have a 1.5px strong-linen ring; filled dots take `--color-pin`. Focus rings the whole dot field in brass. Below it sits a 3 × 4 `.keypad` grid of 3rem paper-alt keys in Source Code Pro (hover brass-soft, press 1px down, 120ms ease-out). The bottom row is "Șterge" (sans text key), 0 and a pine OK key. An sr-only live region announces the digit count.
 
 ### Signature: Save badge and security status
 
@@ -429,7 +429,9 @@ Custom dialogs only. Desktop dialogs are paper, 14px radius, lg shadow and 30rem
 
 ### Library binders and list
 
-The library opens at full width. Warm manila folders rest on continuous oak shelves, with a folded tab, paper edges and a blue ribbon for pinned dossiers. Each link shows the client code in bold sans, the dossier number and a written status beside a dot. Keep clinical text off the cover. The selected folder has a pale blue outline. The local SVGs are decorative. Columns follow the width of the library pane, from four on wide screens to two on phones, with one at very small widths. List mode preserves the sort order and exposes the pin button. At 1024px and up, selecting a folder opens a second scrolling pane. Returning restores focus to that folder.
+The library opens at full width. Manila folders rest on pale oak shelves. A blue ribbon marks pinned dossiers. Each link shows the code, the optional patient name and a written status beside a dot. Keep clinical text off the cover. The selected folder has a two-tone pine and ivory outline. The local SVGs are decorative. Columns follow the width of the library pane, from two on small phones and three on regular phones to six on wide screens. List mode preserves the sort order and shows upcoming appointments. At 1024px and up, selecting a folder opens a second scrolling pane. Returning restores focus to that folder.
+
+Keep status and supervision one tap away. The sort sheet combines appointment availability, marked folders and unfinished sessions. The encrypted profile stores the selected sort and the personal order. A 400ms hold lifts a folder. Drag to a slot or release and tap the destination. Space selects a folder, Alt + Left or Right moves it, and Escape cancels. Filtering preserves hidden slots. Reduced motion suppresses animated movement and vibration.
 
 ### Dossier tabs
 

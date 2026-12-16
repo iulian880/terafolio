@@ -49,7 +49,9 @@ export function searchCommandItems(query: string, ctx: Context): CommandItem[] {
     items.push({
       group: 'dossiers',
       id,
-      label: formatClientLabel(data.number, data.code),
+      label: [formatClientLabel(data.number, data.code), data.displayName?.trim()]
+        .filter(Boolean)
+        .join(' · '),
       detail: data.reason,
     });
   }

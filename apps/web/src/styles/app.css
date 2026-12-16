@@ -594,6 +594,41 @@ html:has(.dc-modal-overlay) {
 .dc-dialog-body {
   padding: 1.25rem;
 }
+.dc-sheet-modal:has(.dc-dialog-footer) {
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  padding-bottom: 0;
+}
+.dc-sheet-modal .dc-dialog-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+  flex-wrap: wrap;
+}
+.dc-sheet-modal .dc-dialog-header {
+  padding-block: 0.75rem;
+}
+.dc-sheet-modal .dc-dialog-body:has(.dc-new-client-form) {
+  padding-block: 1rem 0.5rem;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .dc-modal-overlay-sheet .dc-sheet-modal {
+    animation: dc-sheet-open 0.25s cubic-bezier(0.16, 0.78, 0.28, 1);
+  }
+  .dc-modal-overlay .dc-modal {
+    animation: dc-arrive 0.18s ease-out;
+  }
+}
+@keyframes dc-sheet-open {
+  from {
+    transform: translateY(12%);
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
 
 .dc-dialog-footer {
   display: flex;
@@ -940,8 +975,8 @@ body:has(.dc-modal-overlay) .dc-toast-success:not([data-action]) {
 }
 
 .dc-rail-link[aria-current='page'] {
-  background-color: rgba(212, 161, 94, 0.2);
-  border-color: rgba(212, 161, 94, 0.52);
+  background-color: var(--color-rail-hover);
+  box-shadow: inset 3px 0 var(--color-rail-accent);
   color: var(--color-rail-text);
 }
 
@@ -997,8 +1032,8 @@ body:has(.dc-modal-overlay) .dc-toast-success:not([data-action]) {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding: 0.35rem 1rem;
+  padding-top: max(0.35rem, env(safe-area-inset-top));
   background-color: var(--color-rail);
   color: var(--color-rail-text);
   border-bottom: 2px solid var(--color-brass);
@@ -1026,7 +1061,7 @@ body:has(.dc-modal-overlay) .dc-toast-success:not([data-action]) {
 }
 
 .dc-main-mobile {
-  padding: 1rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
+  padding: 0.65rem 1rem calc(5rem + env(safe-area-inset-bottom));
 }
 @media (max-width: 1023px) {
   .dc-input,
@@ -1039,19 +1074,34 @@ body:has(.dc-modal-overlay) .dc-toast-success:not([data-action]) {
     scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
   body:has(.dc-bottom-nav) .dc-toast-region {
-    bottom: calc(5rem + env(safe-area-inset-bottom));
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  .dc-toast-success:not([data-action]) {
+    padding: 0.125rem 0.25rem 0.125rem 0.75rem;
+    box-shadow: var(--shadow-sm);
   }
   .dc-shell-banner {
     padding: 0.5rem 1rem 0;
   }
   .dc-backup-reminder {
     align-items: center;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.5rem;
-    padding: 0.5rem 0.75rem;
+    gap: 0.25rem;
+    padding: 0.125rem 0.25rem 0.125rem 0.625rem;
+  }
+  .dc-backup-reminder .dc-banner-content {
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+  .dc-backup-reminder .dc-banner-icon {
+    display: none;
+  }
+  .dc-backup-reminder .dc-btn {
+    white-space: nowrap;
+    padding-inline: 0.5rem;
   }
   .dc-backup-reminder .actions {
-    gap: 0.25rem;
+    flex-wrap: nowrap;
+    gap: 0;
   }
 }
 
@@ -1075,10 +1125,9 @@ body:has(.dc-modal-overlay) .dc-toast-success:not([data-action]) {
   align-items: center;
   justify-content: space-around;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+  padding: 0.25rem 0.75rem calc(0.25rem + env(safe-area-inset-bottom));
   background-color: var(--color-surface);
   border-top: 1px solid var(--color-border-strong);
-  box-shadow: var(--shadow-md);
 }
 
 .dc-bottom-link {
@@ -1099,9 +1148,16 @@ body:has(.dc-modal-overlay) .dc-toast-success:not([data-action]) {
 }
 
 .dc-bottom-link[aria-current='page'] {
-  background-color: var(--color-brass-soft);
-  border-color: var(--color-brass);
-  color: var(--color-ink);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-radius: var(--radius-md);
+}
+.dc-bottom-nav {
+  box-shadow: 0 -4px 18px #241d1008;
+}
+.dc-bottom-link svg {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 @media (max-width: 400px) {
   .dc-bottom-nav {
@@ -1138,18 +1194,19 @@ body:has(.dc-modal-overlay) .dc-toast-success:not([data-action]) {
 }
 
 .dc-page-card {
-  padding: 1.5rem;
+  padding: clamp(1rem, 2.25vw, 1.5rem);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-border);
   background-color: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    0 2px 6px #37291305,
+    0 8px 26px -18px #3729131c;
 }
 
 .dc-page-title {
   margin: 0 0 0.375rem;
-  font-family: var(--font-serif);
-  font-size: 1.5rem;
-  font-weight: 700;
+  font: 600 clamp(1.4rem, 2.2vw, 1.75rem)/1.25 var(--font-serif);
+  letter-spacing: -0.02em;
   color: var(--color-ink);
 }
 
@@ -1261,4 +1318,93 @@ body:has(.dc-modal-overlay) .dc-toast-success:not([data-action]) {
 
 .dc-legal-links a:hover {
   color: var(--color-primary);
+}
+
+.dc-open-vault {
+  display: flex;
+  align-items: center;
+  min-height: 100svh;
+  background: var(--color-bg);
+  padding: 1.5rem;
+}
+.dc-open-vault section {
+  width: min(100%, 19rem);
+  text-align: center;
+}
+.dc-open-vault img {
+  margin-inline: auto;
+}
+.dc-open-vault .stack {
+  align-items: stretch;
+}
+.dc-open-vault h1 {
+  font: 600 1.65rem/1.3 var(--font-serif);
+  margin: 1rem 0 1.75rem;
+}
+.dc-open-vault .dc-btn {
+  border-radius: var(--radius-md);
+}
+.dc-advanced {
+  border-top: 1px solid var(--color-border);
+}
+.dc-advanced summary {
+  cursor: pointer;
+  padding: 0.85rem 0;
+  font-weight: 600;
+  min-height: 44px;
+}
+.dc-advanced summary::marker {
+  color: var(--color-primary);
+}
+@keyframes dc-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dc-settle {
+  from {
+    transform: translateY(2px) scale(0.93);
+  }
+  to {
+    transform: none;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .entry-form,
+  .dc-open-vault section,
+  .dc-library-detail,
+  .dc-shelf,
+  .dc-client-table-wrap,
+  .dc-advanced[open] > :not(summary),
+  .dc-dossier [role='tabpanel'],
+  .dc-main > .dc-page-card {
+    animation: dc-arrive 0.24s cubic-bezier(0.16, 0.76, 0.32, 1);
+  }
+  .dc-bottom-link[aria-current='page'] svg,
+  .dc-rail-link[aria-current='page'] svg {
+    animation: dc-settle 0.22s ease-out;
+  }
+  .dc-btn,
+  .dc-tab-link,
+  .dc-tabs-list button,
+  .dc-bottom-link,
+  .dc-library-master button,
+  .dc-client-row {
+    transition:
+      background-color 0.17s ease,
+      color 0.17s ease,
+      border-color 0.17s ease,
+      box-shadow 0.17s ease,
+      scale 0.14s ease;
+  }
+  .dc-btn:active:not(:disabled),
+  .dc-library-master button:active,
+  .dc-bottom-link:active {
+    scale: 0.97;
+  }
 }

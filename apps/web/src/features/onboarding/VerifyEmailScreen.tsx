@@ -8,6 +8,7 @@ import { Entry, Form, EmailCode, useAction, useCountdown } from '../forms';
 export function VerifyEmailScreen() {
   const me = useSession((s) => s.me);
   const [code, setCode] = useState('');
+  const [enableTotp, setEnableTotp] = useState(false);
   const action = useAction(),
     timer = useCountdown();
   const [started] = useState(() => Date.now());
@@ -21,11 +22,28 @@ export function VerifyEmailScreen() {
         action={action}
         disabled={code.length !== 8}
         submit={async () => {
-          await api.post('/auth/verify-email', { code }, z.object({ ok: z.literal(true) }));
+          await api.post(
+            '/auth/verify-email',
+            { code, skipTotp: !enableTotp },
+            z.object({ ok: z.literal(true) }),
+          );
           await advance();
         }}
       >
         <EmailCode value={code} onChange={setCode} />
+        <div>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={enableTotp}
+              onChange={(e) => setEnableTotp(e.target.checked)}
+            />
+            Activează autentificarea în doi pași
+          </label>
+          <p className="muted">
+            Recomandată pentru datele pacienților. O poți activa și din Setări → Securitate.
+          </p>
+        </div>
         <Button
           isDisabled={timer.seconds > 0 || action.busy}
           variant="ghost"

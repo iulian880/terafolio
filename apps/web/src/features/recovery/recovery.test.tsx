@@ -133,8 +133,9 @@ async function newPassword(label: string) {
   field(t.auth.confirmPasswordLabel, 'test-password-123');
   await press(label);
 }
-async function settings() {
+async function settings(initialPin?: string) {
   await vault.unlock({ userId: me.userId, dekRaw: raw });
+  if (initialPin) await setPin(initialPin);
   useSession.setState({ me });
   render(
     <MemoryRouter>
@@ -277,8 +278,7 @@ it('changes password with the current authentication key and a proof', async () 
   expect(body.dekProof).toBe(b64u.encode(await dek.dekProof(raw)));
 });
 it('verifies the old PIN locally before replacing it without locking the vault', async () => {
-  await settings();
-  await setPin('9999');
+  await settings('9999');
   await unlockWithPin('9999', Date.now(), me.userId, true);
   await press(row(t.settings.changePin));
   field('PIN curent', '1111');

@@ -1,8 +1,141 @@
-import { formatDossierNumber, type ClientStatus } from '@dc/shared';
-import type { ClientRecord, SessionRecord } from '../../local/entities';
+import {
+  addDaysIso,
+  expandAppointmentOccurrences,
+  formatDossierNumber,
+  type ClientStatus,
+  type ShelfSort,
+} from '@dc/shared';
+import type { ClientRecord, SessionRecord, AppointmentRecord } from '../../local/entities';
 
 export type LibraryViewMode = 'raft' | 'lista';
 export type LibraryStatusFilter = 'toate' | ClientStatus;
+export const sortLabels: Record<ShelfSort, string> = {
+  standard: 'Marcate primele, apoi după status',
+  manual: 'Ordinea mea',
+  name: 'Nume (A–Z)',
+  code: 'Cod (A–Z)',
+  newest: 'Cele mai noi dosare',
+  next: 'Următoarea programare (90 de zile)',
+  session: 'Ultima ședință',
+  count: 'Cele mai multe ședințe',
+};
+export const scheduleLabels = {
+  all: 'Toate',
+  today: 'Programare azi',
+  soon: 'Următoarele 7 zile',
+  none: 'Fără programare în următoarele 90 de zile',
+};
+export type Filters = { schedule: keyof typeof scheduleLabels; drafts: boolean; pinned: boolean };
+export const clearFilters: Filters = { schedule: 'all', drafts: false, pinned: false };
+const collator = new Intl.Collator('ro', { numeric: true, sensitivity: 'base' });
+export function appointmentCaption(when: string | undefined, today: string) {
+  if (!when) return '';
+  return (
+    (when.startsWith(today) ? 'Azi' : when.slice(8, 10) + '.' + when.slice(5, 7)) +
+    ' · ' +
+    when.slice(11, 16)
+  );
+}
+
+export function practiceIndex(
+  appointments: readonly AppointmentRecord[],
+  sessions: readonly SessionRecord[],
+  today: string,
+  at = '00:00',
+) {
+  const next = new Map<string, string>(),
+    last = new Map<string, string>(),
+    drafts = new Set<string>(),
+    todayIds = new Set<string>();
+  const horizon = addDaysIso(today, 89);
+  for (const a of appointments) {
+    if (a.deletedHlc !== null) continue;
+    for (const o of expandAppointmentOccurrences(a.id, a.data, today, horizon)) {
+      if (o.status === 'anulata') continue;
+      if (o.effectiveDate === today) todayIds.add(o.clientId);
+      if (o.status !== 'programata' && o.status !== 'confirmata') continue;
+      if (o.endDate === today && o.endTime <= at) continue;
+      const when = o.effectiveDate + ' ' + o.startTime;
+      if (when < (next.get(o.clientId) ?? '~')) next.set(o.clientId, when);
+    }
+  }
+  for (const s of sessions) {
+    if (s.deletedHlc !== null) continue;
+    const { clientId, date, status } = s.data;
+    if (status === 'in_lucru') drafts.add(clientId);
+    if (date > (last.get(clientId) ?? '')) last.set(clientId, date);
+  }
+  return {
+    next,
+    last,
+    drafts,
+    todayIds,
+    weekEnd: addDaysIso(today, 6),
+    counts: countSessionsByClient(sessions),
+  };
+}
+type Index = ReturnType<typeof practiceIndex>;
+export function orderClients(
+  clients: ClientRecord[],
+  sort: ShelfSort,
+  order: readonly string[] | undefined,
+  index: Index,
+) {
+  if (sort === 'standard') return clients;
+  const ranks = new Map(order?.map((id, i) => [id, i]));
+  return clients.sort((a, b) => {
+    switch (sort) {
+      case 'manual':
+        return (ranks.get(a.id) ?? ranks.size) - (ranks.get(b.id) ?? ranks.size);
+      case 'name':
+        return collator.compare(
+          a.data.displayName?.trim() || a.data.code,
+          b.data.displayName?.trim() || b.data.code,
+        );
+      case 'code':
+        return collator.compare(a.data.code, b.data.code);
+      case 'newest':
+        return b.createdAt - a.createdAt || b.data.number - a.data.number;
+      case 'next':
+        return (index.next.get(a.id) ?? '9999').localeCompare(index.next.get(b.id) ?? '9999');
+      case 'session':
+        return (index.last.get(b.id) ?? '').localeCompare(index.last.get(a.id) ?? '');
+      case 'count':
+        return (index.counts.get(b.id) ?? 0) - (index.counts.get(a.id) ?? 0);
+    }
+  });
+}
+export function matchesFilters(c: ClientRecord, f: Filters, index: Index) {
+  if ((f.drafts && !index.drafts.has(c.id)) || (f.pinned && !c.data.pinned)) return false;
+  const next = index.next.get(c.id);
+  switch (f.schedule) {
+    case 'all':
+      return true;
+    case 'today':
+      return index.todayIds.has(c.id);
+    case 'soon':
+      return !!next && next.slice(0, 10) <= index.weekEnd;
+    case 'none':
+      return !next;
+  }
+}
+/** Leave hidden dossiers in place, even when reordering a filtered subset. */
+export function moveVisible(
+  all: readonly string[],
+  visible: readonly string[],
+  source: string,
+  target: string,
+) {
+  const from = visible.indexOf(source),
+    to = visible.indexOf(target);
+  if (from < 0 || to < 0 || from === to) return;
+  const moved = [...visible],
+    subset = new Set(visible);
+  moved.splice(from, 1);
+  moved.splice(to, 0, source);
+  let i = 0;
+  return all.map((id) => (subset.has(id) ? (moved[i++] ?? id) : id));
+}
 
 export const LIBRARY_VIEW_STORAGE_KEY = 'dc.library.view';
 export const DESKTOP_AUTO_LIST_THRESHOLD = 40;
@@ -74,6 +207,7 @@ export function filterAndSortClients(
 
     return (
       normalizeSearch(client.data.code).includes(normalizedQuery) ||
+      normalizeSearch(client.data.displayName ?? '').includes(normalizedQuery) ||
       normalizeSearch(client.data.reason).includes(normalizedQuery) ||
       normalizeSearch(client.data.notes).includes(normalizedQuery) ||
       dossierFormatted.includes(normalizedQuery) ||

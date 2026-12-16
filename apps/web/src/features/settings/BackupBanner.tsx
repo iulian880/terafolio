@@ -6,7 +6,7 @@ import { localDb } from '../../local/db';
 import { useEntities } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
 import { t } from '../../text/ro';
-import { Banner, Button } from '../../ui';
+import { Banner, Button, Icon } from '../../ui';
 
 const b = t.backup;
 const SNOOZE_KEY = 'backupBannerSnoozedUntil';
@@ -57,6 +57,7 @@ export function BackupBanner() {
           </Link>
           <Button
             variant="ghost"
+            aria-label={b.bannerSnooze}
             size="sm"
             onPress={() => {
               setState({ kind: 'hidden' });
@@ -66,7 +67,7 @@ export function BackupBanner() {
               });
             }}
           >
-            {b.bannerSnooze}
+            <Icon name="x" className="dc-icon-sm" />
           </Button>
         </div>
       }

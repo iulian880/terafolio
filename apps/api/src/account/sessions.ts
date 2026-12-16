@@ -39,6 +39,8 @@ export function handleListSessions(deps: AppDeps) {
     const rows = await deps.db
       .select({
         id: sessions.id,
+        rememberDevice: sessions.rememberDevice,
+        stage: sessions.stage,
         createdAt: sessions.createdAt,
         lastSeenAt: sessions.lastSeenAt,
         ipTrunc: sessions.ipTrunc,
@@ -56,6 +58,9 @@ export function handleListSessions(deps: AppDeps) {
         ipTrunc: row.ipTrunc,
         userAgent: row.userAgent.slice(0, 256),
         current: row.id.equals(session.id),
+        ...(row.stage === 'full' && row.rememberDevice
+          ? { rememberDevice: row.rememberDevice }
+          : {}),
       })),
     };
     return c.json(body, 200);

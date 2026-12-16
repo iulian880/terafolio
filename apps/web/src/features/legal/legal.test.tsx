@@ -84,7 +84,7 @@ describe('legal documents', () => {
   });
 
   it('shows the version date in Romanian', () => {
-    expect(legalVersionLabel()).toBe('15 decembrie 2026');
+    expect(legalVersionLabel()).toBe('17 decembrie 2026');
   });
 
   it('lists the clauses that need express acceptance in the section the consent box names', () => {

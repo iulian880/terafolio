@@ -7,6 +7,17 @@ export type AutoLockMin = z.infer<typeof AutoLockMinSchema>;
 
 export const THEME_MODES = ['system', 'light', 'dark'] as const;
 export const ThemeSchema = z.enum(THEME_MODES);
+export const ShelfSortSchema = z.enum([
+  'standard',
+  'manual',
+  'name',
+  'code',
+  'newest',
+  'session',
+  'next',
+  'count',
+]);
+export type ShelfSort = z.infer<typeof ShelfSortSchema>;
 export type Theme = z.infer<typeof ThemeSchema>;
 
 export const ProfileDataSchema = z.object({
@@ -14,6 +25,8 @@ export const ProfileDataSchema = z.object({
   practiceName: z.string().max(120),
   autoLockMin: AutoLockMinSchema,
   theme: ThemeSchema,
+  shelfOrder: z.array(z.string().uuid()).optional(),
+  shelfSort: ShelfSortSchema.optional(),
   defaultDurationMin: z.number().int().min(10).max(240),
   defaultFee: z.number().int().min(0).max(100000),
   logoBlobId: z.string().uuid().nullable().optional(),

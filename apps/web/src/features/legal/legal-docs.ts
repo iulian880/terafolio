@@ -79,7 +79,7 @@ const terms: LegalDoc = {
       blocks: [
         'Pentru datele clienților pe care le introduci în aplicație, tu ești operator în sensul Regulamentului (UE) 2016/679 („GDPR”), iar noi suntem persoana împuternicită care le găzduiește criptat. Relația dintre noi pentru aceste date este descrisă în Acordul de prelucrare a datelor, care face parte din acești termeni.',
         'Tu răspunzi de existența unui temei legal pentru prelucrarea datelor clienților, inclusiv a celor privind sănătatea, de informarea lor, de respectarea secretului profesional și a normelor profesiei tale și de răspunsul la cererile lor (acces, rectificare, ștergere și celelalte drepturi). Aplicația te ajută prin exporturi și ștergere, dar nu te scutește de aceste obligații.',
-        'Aplicația folosește coduri în locul numelor clienților. Îți recomandăm să nu scrii nume sau alte date de identificare acolo unde nu sunt necesare.',
+        'Fiecare dosar are un cod. Numele clientului este opțional și apare în biblioteca deblocată dacă alegi să îl completezi. Îți recomandăm să nu scrii nume sau alte date de identificare acolo unde nu sunt necesare.',
       ],
     },
     {
@@ -112,7 +112,7 @@ const terms: LegalDoc = {
       id: 'disponibilitate',
       title: 'Disponibilitatea și schimbările aplicației',
       blocks: [
-        'Facem eforturi rezonabile ca aplicația să fie disponibilă, dar nu garantăm funcționarea ei neîntreruptă. Serverul poate fi indisponibil pentru întreținere sau actualizări, din cauza unor defecțiuni, a unor întreruperi ale curentului ori ale internetului sau din alte cauze care nu țin de noi. După prima autentificare, aplicația merge și fără internet, iar modificările se sincronizează când revine conexiunea.',
+        'Facem eforturi rezonabile ca aplicația să fie disponibilă, dar nu garantăm funcționarea ei neîntreruptă. Serverul poate fi indisponibil pentru întreținere sau actualizări, din cauza unor defecțiuni, a unor întreruperi ale curentului ori ale internetului sau din alte cauze care nu țin de noi. Poți lucra și fără internet dacă seiful este deja deschis sau dacă l-ai configurat cu PIN pe acel dispozitiv. Modificările se sincronizează la reconectare.',
         'Putem modifica, adăuga sau elimina funcții. Dacă eliminăm o funcție de care depind datele tale, te anunțăm din timp și îți lăsăm posibilitatea să le exporți.',
       ],
     },
@@ -241,11 +241,11 @@ const privacy: LegalDoc = {
         { sub: 'Contul' },
         'Adresa de email, data creării contului, data confirmării emailului și data ultimei autentificări, precum și versiunea documentelor legale pe care le-ai acceptat și momentul acceptării. Le folosim ca să îți creăm și să îți administrăm contul și ca să putem dovedi acceptarea termenilor (art. 6 alin. (1) lit. b) și f) din GDPR). Le păstrăm cât timp ai cont. Conturile cu emailul neconfirmat se șterg automat după 7 zile.',
         { sub: 'Date de autentificare și chei criptate' },
-        'Amprenta cheii tale de autentificare (nu parola), cheia datelor împachetată (criptată) cu parola și cu codul de recuperare, sarea și parametrii de derivare a cheilor, o amprentă care confirmă cheia, secretul 2FA criptat și amprentele codurilor de rezervă. Fără ele nu te-ai putea autentifica și nu ți-ai putea debloca datele (art. 6 alin. (1) lit. b) din GDPR). Le păstrăm cât timp ai cont.',
+        'Amprenta cheii tale de autentificare (nu parola), cheia datelor împachetată (criptată) cu parola și cu codul de recuperare, sarea și parametrii de derivare a cheilor, o amprentă care confirmă cheia, opțiunea de autentificare și, dacă ai activat 2FA, secretul 2FA criptat și amprentele codurilor de rezervă. Le folosim pentru autentificare și deblocarea datelor (art. 6 alin. (1) lit. b) din GDPR). Le păstrăm cât timp ai cont.',
         { sub: 'Conținutul criptat' },
         'Înregistrările și documentele tale, criptate pe dispozitiv, împreună cu mărimea lor, momentul modificării și valoarea contoarelor de dosare și de protocoale. Nu știm ce conțin. Le păstrăm cât timp ai cont, ca să le sincronizăm între dispozitivele tale (art. 6 alin. (1) lit. b) din GDPR).',
         { sub: 'Sesiuni și evenimente de securitate' },
-        'Pentru fiecare sesiune și pentru evenimentele de securitate (autentificări, schimbarea parolei, a 2FA sau a codurilor, închiderea sesiunilor) păstrăm adresa IP trunchiată, fără ultima parte, și tipul de browser și de sistem de operare. Le folosim ca să îți arătăm dispozitivele conectate și istoricul de securitate și ca să prevenim accesul neautorizat (art. 6 alin. (1) lit. b) și f) din GDPR). Sesiunile se șterg când expiră, după 30 de zile de inactivitate sau după cel mult 90 de zile, ori la o zi după ce le închizi. Evenimentele de securitate se șterg după 90 de zile.',
+        'Pentru fiecare sesiune și pentru evenimentele de securitate (autentificări, schimbarea parolei, a 2FA sau a codurilor, închiderea sesiunilor) păstrăm adresa IP trunchiată, fără ultima parte, și tipul de browser și de sistem de operare. Le folosim ca să îți arătăm dispozitivele conectate și istoricul de securitate și ca să prevenim accesul neautorizat (art. 6 alin. (1) lit. b) și f) din GDPR). În mod obișnuit, sesiunile expiră după 30 de zile de inactivitate sau după cel mult 90 de zile. Dacă alegi să ținem minte dispozitivul, păstrăm opțiunea pentru acea sesiune. Sesiunea expiră după 30 sau 90 de zile de la autentificare, în funcție de alegere. Pentru „Mereu”, termenul este de 365 de zile și se reînnoiește când redeschizi aplicația online. Sesiunile se șterg la expirare sau la o zi după ce le închizi. Evenimentele de securitate se șterg după 90 de zile.',
         'Ca să limităm încercările repetate, de exemplu de ghicire a parolei, păstrăm temporar contoare legate de IP-ul trunchiat sau de o amprentă a adresei de email. Se șterg automat în cel mult două zile.',
         { sub: 'Emailuri despre cont' },
         'Îți trimitem doar emailuri legate de cont: codul de confirmare, kitul de recuperare (o singură dată, la înregistrare), coduri pentru recuperarea contului sau resetarea unui dispozitiv, anunțuri de securitate (parolă schimbată, conectare de pe un dispozitiv nou, resetarea 2FA) și anunțuri despre serviciu și despre documentele legale. Le trimitem prin Brevo (art. 6 alin. (1) lit. b) și f) din GDPR). Codul de recuperare din kit trece prin server doar cât durează trimiterea emailului și nu îl păstrăm, iar codurile de unică folosință expiră și se șterg automat.',
@@ -256,7 +256,7 @@ const privacy: LegalDoc = {
         { sub: 'Copii de siguranță ale bazei de date' },
         'Facem copii de siguranță ale bazei de date, ca să putem reface serviciul după un incident (art. 6 alin. (1) lit. f) din GDPR). Copiile conțin datele de mai sus în aceeași formă ca pe server: conținutul dosarelor rămâne criptat, iar emailul și datele tehnice nu. Se păstrează 30 de zile, apoi se șterg.',
         { sub: 'După ștergerea contului' },
-        'Datele contului se șterg imediat de pe server. Păstrăm doar amprentele sesiunilor șterse, fără email sau alt identificator, timp de 90 de zile, ca celelalte dispozitive ale tale să afle că trebuie să își golească datele. Din copiile de siguranță, datele dispar în cel mult 30 de zile.',
+        'Datele contului se șterg imediat de pe server. Păstrăm doar amprentele sesiunilor șterse, fără email sau alt identificator, timp de 90 de zile sau până la expirarea sesiunii „Mereu” dacă aceasta este mai lungă (cel mult 365 de zile), ca celelalte dispozitive ale tale să afle că trebuie să își golească datele. Din copiile de siguranță, datele dispar în cel mult 30 de zile.',
         { sub: 'Vizitatori' },
         'Dacă doar vizitezi site-ul, fără cont, prelucrăm numai datele din jurnalele tehnice de mai sus.',
       ],
@@ -265,8 +265,8 @@ const privacy: LegalDoc = {
       id: 'dispozitiv',
       title: 'Ce păstrează aplicația pe dispozitivul tău',
       blocks: [
-        'Ca să funcționeze și fără internet, aplicația păstrează în browser o copie criptată a datelor tale și, dacă setezi un PIN, cheia datelor protejată cu PIN-ul. La ieșirea din cont, aceste date se șterg de pe dispozitiv; rămâne doar o mențiune că pe dispozitiv a existat un cont, ca data viitoare să îți arătăm direct autentificarea.',
-        'Folosim un singur cookie, strict necesar, pentru sesiunea de autentificare. Nu folosim cookie-uri de analiză sau de publicitate și nu încărcăm scripturi, fonturi sau alte resurse de la terți.',
+        'Ca să funcționeze și fără internet, aplicația păstrează în browser o copie criptată a datelor tale și, dacă setezi un PIN, cheia datelor protejată cu PIN-ul. Dacă alegi accesul fără PIN, în browser rămân o cheie locală și o copie criptată a cheii datelor, legată de sesiunea ta. Cât timp ai o sesiune validă și conexiune la internet, oricine are acces la acest browser poate deschide seiful printr-o apăsare. Folosește această opțiune doar pe un dispozitiv personal protejat. La ieșirea din cont, aceste date se șterg de pe dispozitiv; rămâne doar o mențiune că pe dispozitiv a existat un cont, ca data viitoare să îți arătăm direct autentificarea.',
+        'Folosim un singur cookie, strict necesar, pentru sesiunea de autentificare. Acesta este temporar, cu excepția cazului în care bifezi „Ține minte acest dispozitiv”. Atunci rămâne în browser pe durata aleasă mai sus, până la deconectare sau până când îl ștergi. Nu folosim cookie-uri de analiză sau de publicitate și nu încărcăm scripturi, fonturi sau alte resurse de la terți.',
       ],
     },
     {
@@ -317,7 +317,7 @@ const privacy: LegalDoc = {
       id: 'securitate',
       title: 'Cum protejăm datele',
       blocks: [
-        'Conținutul dosarelor se criptează pe dispozitivul tău cu AES-256-GCM, cu o cheie protejată de parola ta prin Argon2id. Legătura cu serverul este criptată prin TLS. Contul cere autentificare în doi pași. Adresele IP se păstrează trunchiate, iar jurnalele nu conțin parole, coduri sau conținutul dosarelor.',
+        'Conținutul dosarelor se criptează pe dispozitivul tău cu AES-256-GCM, cu o cheie protejată de parola ta prin Argon2id. Legătura cu serverul este criptată prin TLS. La înregistrare poți activa autentificarea în doi pași. O recomandăm înainte să introduci date despre pacienți. O poți activa și ulterior din setări. Adresele IP se păstrează trunchiate, iar jurnalele nu conțin parole, coduri sau conținutul dosarelor.',
         'Nicio măsură nu elimină complet riscurile. Siguranța datelor depinde și de tine: o parolă puternică, dispozitive actualizate și blocate, backupuri păstrate în siguranță.',
       ],
     },
@@ -393,7 +393,7 @@ const dpa: LegalDoc = {
       title: 'Tipurile de date și categoriile de persoane vizate',
       blocks: [
         'Persoane vizate: clienții Operatorului și, după caz, aparținătorii lor sau alte persoane menționate în dosare.',
-        'Tipuri de date, așa cum le introduce Operatorul: codul și numărul dosarului, date de identificare și de contact, dacă Operatorul alege să le introducă, programări, plăți, protocoale și notițe de ședință, scale clinice și documente încărcate. Ele pot include date privind sănătatea, care sunt categorii speciale de date (art. 9 din GDPR).',
+        'Tipuri de date, așa cum le introduce Operatorul: codul și numărul dosarului, numele clientului și alte date de identificare și de contact, dacă Operatorul alege să le introducă, programări, plăți, protocoale și notițe de ședință, scale clinice și documente încărcate. Ele pot include date privind sănătatea, care sunt categorii speciale de date (art. 9 din GDPR).',
         'Toate aceste date ajung la Persoana împuternicită doar criptate. Ea vede doar metadatele tehnice, fără conținut.',
       ],
     },
@@ -505,7 +505,7 @@ const dpa: LegalDoc = {
         {
           list: [
             'Criptare de la un capăt la altul: conținutul se criptează pe dispozitivul Operatorului cu AES-256-GCM; cheia datelor este protejată de parolă prin Argon2id (cu cel puțin 64 MiB de memorie) și, separat, de codul de recuperare. Persoana împuternicită nu are cheile.',
-            'Autentificare în doi pași obligatorie, coduri de rezervă păstrate doar ca amprente, sesiuni care expiră (după 30 de zile de inactivitate, cel mult 90 de zile) și închiderea sesiunilor de pe alte dispozitive.',
+            'Autentificare în doi pași opțională la înregistrare, coduri de rezervă păstrate doar ca amprente, sesiuni cu expirare (implicit după 30 de zile de inactivitate, cel mult 90 de zile, sau, la cerere, după 30 ori 90 de zile fixe sau 365 de zile cu reînnoire la acces) și închiderea sesiunilor de pe alte dispozitive.',
             'Conexiuni criptate prin TLS, cookie de sesiune protejat (Secure, HttpOnly) și reguli stricte de securitate a conținutului în browser.',
             'Limitarea încercărilor de autentificare și izolarea datelor fiecărui cont în baza de date.',
             'Minimizarea datelor: adrese IP trunchiate, jurnale fără parole, coduri, adrese de email sau conținut, rotite automat, și ștergerea automată a datelor expirate.',

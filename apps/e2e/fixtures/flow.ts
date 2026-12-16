@@ -37,15 +37,24 @@ export async function acceptLegal(page: Page) {
   await page.getByRole('checkbox', { name: /^Am citit și accept/ }).check();
   await page.getByRole('checkbox', { name: /^Accept în mod expres/ }).check();
 }
-export async function onboard(page: Page, email = emailAddress()) {
+export async function onboard(
+  page: Page,
+  email = emailAddress(),
+  remember?: '30' | '90' | 'always',
+) {
   const password = randomUUID();
   await page.goto('/inregistrare');
   await field(page, 'Adresă de email').fill(email);
   await field(page, 'Parolă nouă').fill(password);
   await field(page, 'Confirmă parola').fill(password);
+  if (remember) {
+    await field(page, 'Ține minte acest dispozitiv').check();
+    await page.getByRole('combobox', { name: 'Durată' }).selectOption(remember);
+  }
   await acceptLegal(page);
   await submit(page);
   await expect(page).toHaveURL(/verificare$/);
+  await field(page, 'Activează autentificarea în doi pași').check();
   await digits(page, codeFrom((await readMail('verify', email)).text, 8));
   await submit(page);
   const totpSecret = await page.getByTestId('totp-secret').innerText();

@@ -169,7 +169,14 @@ export function handleRegister(deps: AppDeps) {
       throw err;
     }
 
-    const token = await createSession(deps.db, body.userId, 'onboarding', meta, now);
+    const token = await createSession(
+      deps.db,
+      body.userId,
+      'onboarding',
+      meta,
+      now,
+      body.rememberDevice,
+    );
 
     const code = await issueCode(deps.db, deps.config.serverHmacSecret, body.userId, 'verify', now);
     const rendered = tplVerify(code);

@@ -277,6 +277,7 @@ export function handleRecoveryComplete(deps: AppDeps) {
         disabledAt: users.disabledAt,
         totpEnabledAt: users.totpEnabledAt,
         dekProofHash: users.dekProofHash,
+        passwordOnly: users.passwordOnly,
       })
       .from(users)
       .where(sql`lower(${users.email}) = ${email}`)
@@ -292,11 +293,23 @@ export function handleRecoveryComplete(deps: AppDeps) {
       throw new HttpError(400, 'invalid_code');
     }
 
-    const nextStage: SessionStage = user.totpEnabledAt === null ? 'onboarding' : 'full';
+    const nextStage: SessionStage =
+      user.totpEnabledAt === null && !user.passwordOnly ? 'onboarding' : 'full';
     const newKdfSaltBytes = Buffer.from(b64u.decode(body.newKdfSalt));
     const newRecoverySaltBytes = Buffer.from(b64u.decode(body.newRecoverySalt));
 
     const outcome = await deps.db.transaction<CompleteTxOutcome>(async (tx) => {
+      const [current] = await tx
+        .select({ passwordOnly: users.passwordOnly, totp: users.totpEnabledAt })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .for('update');
+      if (
+        !current ||
+        current.passwordOnly !== user.passwordOnly ||
+        current.totp?.getTime() !== user.totpEnabledAt?.getTime()
+      )
+        throw new HttpError(400, 'invalid_code');
       // Validează codul email înainte de `dekProof` (evită enumerarea conturilor),
       // dar verifică `dekProof` prin `beforeConsume` ÎNAINTE de consumarea codului.
       const codeResult = await checkCodeTx(
@@ -309,7 +322,7 @@ export function handleRecoveryComplete(deps: AppDeps) {
         {
           consume: true,
           requestId: body.requestId,
-          requireVerified: user.totpEnabledAt !== null,
+          requireVerified: nextStage === 'full',
           beforeConsume: () => verifyDekProofHash(user.dekProofHash, body.dekProof),
         },
       );

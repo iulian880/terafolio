@@ -6,6 +6,12 @@
 
 La actualizarea unei instalări existente, migrațiile se aplică automat: în producție, serviciul `migrate` din `docker-compose.prod.yml` rulează înainte de pornirea API-ului. Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului.
 
+## Biblioteca de dosare
+
+- În **Raft**, ține apăsat un dosar aproximativ o jumătate de secundă. Trage-l pe poziția dorită sau ridică degetul și atinge destinația. Cu tastatura, folosește Alt + ← sau →. Poți și să selectezi un dosar cu Spațiu, să navighezi la destinație cu Tab și să confirmi cu Enter. Escape anulează mutarea.
+- **Sortare și filtre** permite combinarea programărilor cu statusul, marcajele, supervizarea și ședințele în lucru. Lista afișează următoarea programare din intervalul de 90 de zile. Pentru a reveni la aranjamentul personal după o altă sortare, selectează **Ordinea mea**.
+- Ordinea și criteriul de sortare se sincronizează în profilul criptat. O mutare sub un filtru păstrează pozițiile dosarelor ascunse. Numele pacientului este opțional și intră în conținutul criptat al dosarului.
+
 ## Cerințe
 
 - Node.js **26** (vezi `.nvmrc`)
@@ -124,9 +130,12 @@ patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu
 
 ## Securitate pe scurt
 
-- Fiecare cont are o cheie de date aleatorie (DEK), folosită pentru criptarea locală cu AES-GCM-256. DEK-ul e împachetat cu o cheie derivată din parolă (Argon2id + HKDF), cu codul de recuperare și, pe fiecare dispozitiv, cu PIN-ul.
+- Fiecare cont are o cheie de date aleatorie (DEK), folosită pentru criptarea locală cu AES-GCM-256. DEK-ul e împachetat cu o cheie derivată din parolă (Argon2id + HKDF), cu codul de recuperare și, pe dispozitivele unde îl activezi, cu PIN-ul.
 - Serverul primește doar o cheie de autentificare derivată, DEK-ul împachetat și o dovadă a DEK-ului. Nu primește parola și nici DEK-ul.
-- 2FA (TOTP) este obligatoriu și vine cu 10 coduri de rezervă. Emailurile conțin coduri, nu linkuri.
+- 2FA (TOTP) este opțional la înregistrare și vine cu 10 coduri de rezervă. Emailurile conțin coduri, nu linkuri.
+- „Ține minte acest dispozitiv” este opțional la înregistrare și la autentificare. După autentificare, sesiunea din browser poate dura 30 sau 90 de zile fixe. „Mereu” reînnoiește perioada de 365 de zile la redeschiderea online. Ștergerea cookie-urilor, revocarea sesiunii sau deconectarea cer o nouă autentificare.
+- Blocarea seifului rămâne activă pe dispozitivele memorate. La revenire introduci PIN-ul local sau, dacă ai ales să îl omiți, apeși „Deschide seiful” cu o sesiune validă și o conexiune la internet. Pe acest dispozitiv oricine are acces la browser poate folosi butonul. În acest mod, DEK-ul local este protejat cu AES-GCM folosind HKDF cu o cheie locală neexportabilă și un salt specific sesiunii, returnat doar la cerere după validarea cookie-ului. Poți verifica și revoca celelalte sesiuni din Setări → Securitate. Dacă deconectarea eșuează din lipsă de conexiune, seiful se blochează și trebuie să repeți deconectarea online.
+- Numele pacientului este opțional și se criptează în dosar. Este vizibil pe raft după deblocare. Exporturile de calendar, contabilitate și supervizare omit câmpul de nume. Verifică separat orice nume introdus în text liber.
 - CSP strict fără excepții, cookie `__Host-` și RLS pe tabelele cu date.
 - Documentele și logoul sunt criptate pe dispozitiv cu AAD legat de cont și de identificatorul fișierului. Serverul stochează doar text cifrat, iar copia offline din IndexedDB rămâne și ea cifrată.
 

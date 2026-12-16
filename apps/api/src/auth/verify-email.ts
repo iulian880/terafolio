@@ -1,5 +1,5 @@
 import { VerifyEmailBody } from '@dc/shared';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';
 import { users } from '../db/schema.js';
@@ -7,7 +7,14 @@ import { HttpError } from '../errors.js';
 import { tplVerify } from '../mail/templates.js';
 import { rateLimit } from '../security/rate-limit.js';
 import { checkCode, issueCode } from './email-codes.js';
-import { type AppEnv, getSession, parseJsonBody } from './session.js';
+import {
+  type AppEnv,
+  getSession,
+  parseJsonBody,
+  upgradeSession,
+  rememberAfterSetup,
+  revokeSessions,
+} from './session.js';
 
 const VERIFY_EMAIL_LIMIT = 10;
 const VERIFY_EMAIL_WINDOW_SEC = 15 * 60;
@@ -52,13 +59,25 @@ export function handleVerifyEmail(deps: AppDeps) {
       throw new HttpError(400, 'too_many_attempts');
     }
 
-    await deps.db
-      .update(users)
-      .set({
-        emailVerifiedAt: now,
-        updatedAt: now,
-      })
-      .where(eq(users.id, session.userId));
+    await deps.db.transaction(async (tx) => {
+      const [verified] = await tx
+        .update(users)
+        .set({ emailVerifiedAt: now, updatedAt: now, passwordOnly: body.skipTotp === true })
+        .where(
+          and(
+            eq(users.id, session.userId),
+            isNull(users.emailVerifiedAt),
+            isNull(users.totpEnabledAt),
+          ),
+        )
+        .returning({ id: users.id });
+      if (body.skipTotp) {
+        if (!verified) throw new HttpError(403, 'forbidden');
+        await revokeSessions(tx, session.userId, session.id, now);
+        await upgradeSession(tx, session, now);
+      }
+    });
+    if (body.skipTotp) rememberAfterSetup(c, session);
 
     return c.json({ ok: true }, 200);
   };

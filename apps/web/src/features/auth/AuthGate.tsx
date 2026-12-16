@@ -36,7 +36,7 @@ function isWorkspacePath(pathname: string): boolean {
   );
 }
 export function AuthGate() {
-  const { route, epoch } = useSession();
+  const { route, epoch, signingOut } = useSession();
   const { pathname, search, key } = useLocation();
   const cachedAutoLockMin = useRef<number | null>(null);
   useEffect(() => {
@@ -106,7 +106,7 @@ export function AuthGate() {
       window.removeEventListener('online', online);
     };
   }, [route, epoch, pathname]);
-  if (!route)
+  if (!route || signingOut)
     return (
       <main className="dc-auth-page">
         <Spinner label={t.app.loading} />
@@ -125,7 +125,9 @@ export function AuthGate() {
   // remembered address opens the sign-in page directly ("default" = first load, no in-app history).
   // Arriving from the landing's "Am deja cont" link carries its own key, also across a reload.
   const freshLoginLoad =
-    targetRoute === '/bun-venit' && pathname === '/autentificare' && key === 'default';
+    (targetRoute === '/bun-venit' || targetRoute.startsWith('/deblocare')) &&
+    pathname === '/autentificare' &&
+    key === 'default';
   // The legal documents stay readable in every state, signed in or not.
   const allowed =
     isLegalPath(pathname) ||

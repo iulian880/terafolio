@@ -37,6 +37,15 @@ afterEach(async () => {
   forgetHadAccount();
 });
 const full = { stage: 'full', userId: 'u1' } as const;
+it('offers one-tap unlock only in an online session for the shortcut owner', () => {
+  const local = { userId: 'u1', hasPin: false, shortcut: true };
+  expect(decideRoute({ online: true, me: full, local })).toBe('/deblocare');
+  expect(decideRoute({ online: false, me: 'offline', local })).toBe('/offline-prima-autentificare');
+  expect(decideRoute({ online: true, me: 'unauthorized', local })).toBe('/autentificare');
+  expect(decideRoute({ online: true, me: { ...full, userId: 'u2' }, local })).toBe(
+    '/deblocare?mod=parola',
+  );
+});
 it.each([
   ['unauthorized', true, 'u1', '/autentificare'],
   ['unauthorized', false, undefined, '/bun-venit'],
@@ -100,7 +109,14 @@ it('logout wipes IndexedDB records, meta and device tables', async () => {
 
   vi.spyOn(api, 'post').mockResolvedValue(undefined);
   markHadAccount();
+  useSession.setState({ route: '/biblioteca' });
+  const credentialsAtSignIn: Promise<number>[] = [];
+  const unsubscribe = useSession.subscribe((state) => {
+    if (state.route === '/autentificare') credentialsAtSignIn.push(localDb.device.count());
+  });
   await logout();
+  unsubscribe();
+  expect(await Promise.all(credentialsAtSignIn)).toEqual([0]);
 
   expect(vault.isUnlocked()).toBe(false);
   expect(useSession.getState().route).toBe('/autentificare');
@@ -109,15 +125,16 @@ it('logout wipes IndexedDB records, meta and device tables', async () => {
   expect(await localDb.meta.count()).toBe(0);
   expect(await localDb.device.count()).toBe(0);
 
-  // Also tolerates NetworkError on /auth/logout when there are no dirty records
+  // Without a server response we cannot clear a persistent HttpOnly cookie.
+  // Lock the vault immediately and allow the user to retry once online.
   await vault.unlock({ userId: keys.userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
   await setPin('1234');
   vi.spyOn(api, 'post').mockRejectedValueOnce(new NetworkError());
   await logout();
   expect(vault.isUnlocked()).toBe(false);
+  expect(useSession.getState().route).toBe('/deblocare');
   expect(await localDb.records.count()).toBe(0);
-  expect(await localDb.meta.count()).toBe(0);
-  expect(await localDb.device.count()).toBe(0);
+  expect(await localDb.device.count()).toBe(1);
 });
 
 it('never persists plaintext email in localDb.meta after unlock', async () => {

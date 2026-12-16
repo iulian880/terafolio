@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   LEGAL_VERSION,
+  type RememberDevice,
   MeResponse,
   LoginResponse,
   PreloginResponse,
@@ -22,6 +23,7 @@ import { vault } from '../../local/vault';
 import { localDb, wipeLocal } from '../../local/db';
 import { forgetHadAccount, hadAccountHere, markHadAccount } from '../../local/had-account';
 import { hasPin } from '../../local/pin';
+import { skipPin } from '../../local/shortcut';
 import { saveQueue, useSaveStatus } from '../../local/save-queue';
 import { loadAll } from '../../local/entities';
 import { createSyncEngine, type SyncEngine } from '../../sync/engine';
@@ -29,7 +31,7 @@ import { nextOnboardingStep } from '../onboarding/onboarding-flow';
 import { FormError, type Factor } from '../forms';
 import { t } from '../../text/ro';
 import { broadcastLock } from '../../lock/broadcast';
-import { clearToasts } from '../../ui';
+import { clearToasts, toast } from '../../ui';
 import { TERMS_UPDATE_ROUTE } from '../legal/legal-meta';
 
 type Input = {
@@ -40,6 +42,7 @@ type Input = {
     /** This device has had an account (survives logout, cleared on account deletion). */
     hadAccount?: boolean;
     hasPin: boolean;
+    shortcut?: boolean;
     unlocked?: boolean;
     backupPending?: boolean;
     kitPending?: boolean;
@@ -63,11 +66,16 @@ export function decideRoute({ me, local }: Input) {
       return '/inregistrare/kit-recuperare';
     }
     if ('emailVerified' in me) {
-      return nextOnboardingStep(me, local.hasPin && local.userId === me.userId) ?? '/biblioteca';
+      return (
+        nextOnboardingStep(me, !!(local.hasPin || local.shortcut) && local.userId === me.userId) ??
+        '/biblioteca'
+      );
     }
     return '/biblioteca';
   }
-  return local.hasPin && local.userId === me.userId ? '/deblocare' : '/deblocare?mod=parola';
+  return (local.hasPin || local.shortcut) && local.userId === me.userId
+    ? '/deblocare'
+    : '/deblocare?mod=parola';
 }
 async function withReplicaLock<T>(fn: () => Promise<T>): Promise<T> {
   if (globalThis.navigator?.locks) {
@@ -75,7 +83,13 @@ async function withReplicaLock<T>(fn: () => Promise<T>): Promise<T> {
   }
   return fn();
 }
-type Session = { route: string; me: MeResponse | null; epoch: number; engine?: SyncEngine };
+type Session = {
+  route: string;
+  me: MeResponse | null;
+  epoch: number;
+  engine?: SyncEngine;
+  signingOut?: boolean;
+};
 export const useSession = create<Session>(() => ({ route: '', me: null, epoch: 0 }));
 const set = useSession.setState;
 bindAccount(() => vault.userId ?? useSession.getState().me?.userId ?? null);
@@ -133,6 +147,7 @@ export async function boot() {
       userId,
       hadAccount: Boolean(userId) || hadAccountHere(),
       hasPin: !!pin && pin.userId === userId,
+      shortcut: !!userId && !!(await localDb.shortcut.get(userId)),
       unlocked: vault.isUnlocked(),
       backupPending,
       kitPending,
@@ -174,7 +189,7 @@ export async function enter() {
   const epoch = vault.epoch;
   const userId = vault.userId;
   if (!vault.isUnlocked() || !userId) return;
-  // Every unlock path (password or PIN) ends here, so the device remembers it had an account.
+  // Every unlock path ends here, so the device remembers it had an account.
   markHadAccount();
   if (await localDb.meta.get(checkpoint('backup', userId))) {
     set({ route: '/inregistrare/coduri' });
@@ -224,7 +239,14 @@ export async function advance(replacePin = false) {
     set({ route: '/inregistrare/kit-recuperare' });
     return;
   }
-  const next = nextOnboardingStep(me, !replacePin && (await hasPin(me.userId)));
+  const skipped =
+    me.stage === 'full' &&
+    vault.isUnlocked() &&
+    !!(await localDb.shortcut.get(me.userId)) &&
+    !(await hasPin(me.userId));
+  // A fresh login (including recovery) has a different session contribution.
+  if (skipped) await skipPin(true);
+  const next = nextOnboardingStep(me, skipped || (!replacePin && (await hasPin(me.userId))));
   if (next) {
     if (
       (next === '/inregistrare/kit-recuperare' || next === '/inregistrare/pin') &&
@@ -238,13 +260,18 @@ export async function advance(replacePin = false) {
     await enter();
   }
 }
-export async function signIn(email: string, password: string, factor?: Factor) {
+export async function signIn(
+  email: string,
+  password: string,
+  factor?: Factor,
+  rememberDevice?: RememberDevice,
+) {
   const pre = await api.post('/auth/prelogin', { email }, PreloginResponse);
   const { authKey, kek } = await passwordKeys(password, b64u.decode(pre.kdfSalt), pre.kdfParams);
   try {
     const result = await api.post(
       '/auth/login',
-      { email, authKey: b64u.encode(authKey), ...factor },
+      { email, authKey: b64u.encode(authKey), ...factor, rememberDevice },
       LoginResponse,
     );
     set({ me: null });
@@ -294,23 +321,38 @@ export async function logout() {
     if (vault.epoch !== epoch || !vault.isUnlocked()) throw new FormError(t.errors.unauthorized);
     await submit('/auth/logout');
   } catch (e) {
-    if (!(e instanceof NetworkError) && !(e instanceof ApiError && e.status === 401)) throw e;
+    if (e instanceof NetworkError) {
+      if (vault.epoch !== epoch) return;
+      await lock();
+      toast(
+        'Seiful este blocat. Pentru a închide sesiunea, reconectează-te la internet și repetă deconectarea.',
+        { tone: 'warning' },
+      );
+      return;
+    }
+    if (!(e instanceof ApiError && e.status === 401)) throw e;
   }
   if (vault.epoch !== epoch) return;
-  await lock();
-  set({ route: '/autentificare', me: null });
-  await withReplicaLock(() =>
-    localDb.transaction('rw', localDb.tables, async () => {
-      const [owner, device] = await localDb.meta.bulkGet(['userId', 'deviceId']);
-      if (owner?.value !== userId || device?.value !== deviceId) return;
-      if (
-        useSaveStatus.getState().state === 'error' ||
-        (await localDb.records.where('dirty').equals(1).count())
-      )
-        throw new FormError(t.access.dirty);
-      await wipeLocal();
-    }),
-  );
+  // Navigating away from sign-in can abort a pending IndexedDB transaction. Keep
+  // the gate closed until the old replica and its unlock credentials are gone.
+  set({ signingOut: true });
+  try {
+    await lock();
+    await withReplicaLock(() =>
+      localDb.transaction('rw', localDb.tables, async () => {
+        const [owner, device] = await localDb.meta.bulkGet(['userId', 'deviceId']);
+        if (owner?.value !== userId || device?.value !== deviceId) return;
+        if (
+          useSaveStatus.getState().state === 'error' ||
+          (await localDb.records.where('dirty').equals(1).count())
+        )
+          throw new FormError(t.access.dirty);
+        await wipeLocal();
+      }),
+    );
+  } finally {
+    set({ route: '/autentificare', me: null, signingOut: false });
+  }
 }
 /**
  * The server account no longer exists: lock, then wipe this device unconditionally (unsynced

@@ -106,6 +106,25 @@ test('capture populated shelf and verify navigation at narrow widths', async ({ 
   const back = page.getByRole('link', { name: 'Înapoi la bibliotecă' });
   for (const code of 'ABCDEFGHIJKLMNOP') {
     await createClient(page, code);
+    const name = [
+      'Ana Pop',
+      'Mihai Radu',
+      'Ștefania Dumitrescu',
+      'Maria Stan',
+      'Andrei Ionescu',
+      'Ioana Mureșan',
+      'Daniel Marin',
+      'Elena Popa',
+      'Vlad Ene',
+      'Daria Petrescu',
+      'Irina Pavel',
+      'Rareș Matei',
+      'Paul Luca',
+      'Ana-Maria Constantinescu',
+      'Alex Nistor',
+      '',
+    ][code.charCodeAt(0) - 65];
+    if (name) await field(page, 'Nume pacient').fill(name);
     if (code === 'A') await button(page, 'Amână').click();
     if ('CEHL'.includes(code)) await field(page, 'Status').selectOption('pauza');
     await back.click();
@@ -121,6 +140,9 @@ test('capture populated shelf and verify navigation at narrow widths', async ({ 
   await expect(folders).toHaveCount(16);
   await expect(folders.first()).toHaveAttribute('data-pinned', 'true');
   await shot('library');
+  await button(page, 'Sortare și filtre').click();
+  await shot('sort');
+  await button(page, 'Aplică').click();
   const size = page.viewportSize();
   if (!info.project.use.isMobile && size) {
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -130,7 +152,7 @@ test('capture populated shelf and verify navigation at narrow widths', async ({ 
   }
   await folders.last().click();
   await expect(back).toBeVisible();
-  await expect(page.getByRole('heading', { name: /Dosar #/ })).toBeFocused();
+  await expect(page.getByRole('heading', { name: /Rareș Matei #012 · L/ })).toBeFocused();
   if (!info.project.use.isMobile) await expect(folders.last()).toBeInViewport();
   await shot('selected');
   await back.click();
@@ -165,6 +187,7 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
   await submit(page);
   await expect(page).toHaveURL(/verificare$/);
   await shot('verify-email');
+  await field(page, 'Activează autentificarea în doi pași').check();
   await digits(page, codeFrom((await readMail('verify', email)).text, 8));
   await submit(page);
   const secret = await page.getByTestId('totp-secret').innerText();
@@ -220,12 +243,18 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
   await shot('unlock-password');
   await field(page, 'Parolă').fill(password);
   await button(page, 'Deblochează').click();
-  // Unlocking with the password means the PIN was forgotten: a new one is chosen (design §5).
-  await pin(page);
+  await button(page, 'Continuă fără PIN').click();
+  await button(page, 'Blochează acum').click();
+  await expect(button(page, 'Deschide seiful')).toBeVisible();
+  await shot('unlock-device');
+  await button(page, 'Deschide seiful').click();
 
   await profile(page);
   await logout(page);
   await shot('login');
+  await field(page, 'Ține minte acest dispozitiv').check();
+  await page.getByRole('combobox', { name: 'Durată' }).selectOption('always');
+  await shot('remember-device');
   await login(page, email, password);
   await expect(page.getByRole('heading', { name: 'Confirmă autentificarea' })).toBeVisible();
   await shot('login-totp');
@@ -528,6 +557,7 @@ test('capture every Phase 5 surface', async ({ page }, info) => {
   await settings(/^Securitate/);
   await expect(page.getByRole('list', { name: 'Sesiuni active' })).toBeVisible();
   await shot('security-sessions');
+  await page.getByText('Jurnal și detalii de securitate').click();
   const journal = page.getByRole('region', { name: 'Jurnal de securitate' });
   await journal.scrollIntoViewIfNeeded();
   await expect(journal.getByRole('listitem').first()).toBeVisible();

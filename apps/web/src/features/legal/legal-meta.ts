@@ -42,7 +42,7 @@ const VERSION_DATE = new Intl.DateTimeFormat('ro-RO', {
   timeZone: 'UTC',
 });
 
-/** „15 decembrie 2026” for the version in force. */
+/** „17 decembrie 2026” for the version in force. */
 export function legalVersionLabel(version: string = LEGAL_VERSION): string {
   return VERSION_DATE.format(new Date(`${version}T00:00:00Z`));
 }

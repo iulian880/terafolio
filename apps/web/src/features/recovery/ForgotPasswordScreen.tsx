@@ -62,7 +62,11 @@ function VerifyRecovery({
       recovery = parseRecoveryCode(display);
       const start =
         verified?.start ??
-        (await api.post('/auth/recovery/start', { email, code, ...factor }, RecoveryStartResponse));
+        (await api.post(
+          '/auth/recovery/start',
+          { email, code, ...('totp' in factor && !factor.totp ? {} : factor) },
+          RecoveryStartResponse,
+        ));
       if (!verified) setVerified({ code, start });
       const kek = await recoveryKek(recovery, b64u.decode(start.recoverySalt));
       const raw = await unwrapDek(kek, start.wrappedDekRecovery, aadWrap(start.userId, 'recovery'));
@@ -81,7 +85,11 @@ function VerifyRecovery({
     <Form
       action={action}
       submit={verify}
-      disabled={!verified && (code.length !== 8 || ('totp' in factor && factor.totp.length !== 6))}
+      disabled={
+        !verified &&
+        (code.length !== 8 ||
+          ('totp' in factor && factor.totp.length > 0 && factor.totp.length !== 6))
+      }
     >
       {!verified && (
         <>
@@ -96,7 +104,14 @@ function VerifyRecovery({
         value={display}
         onChange={setDisplay}
       />
-      {!verified && <FactorField value={factor} onChange={setFactor} />}
+      {!verified && (
+        <>
+          <p className="muted">
+            Completează codul de mai jos doar dacă ai activat autentificarea în doi pași.
+          </p>
+          <FactorField value={factor} onChange={setFactor} />
+        </>
+      )}
     </Form>
   );
 }

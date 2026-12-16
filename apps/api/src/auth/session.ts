@@ -1,4 +1,5 @@
 import { getConnInfo } from '@hono/node-server/conninfo';
+import type { RememberDevice } from '@dc/shared';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
@@ -14,6 +15,16 @@ export const SESSION_COOKIE = '__Host-dc_session';
 
 export const SESSION_IDLE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const SESSION_ABSOLUTE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+const DAY_MS = 86_400_000;
+const rememberedDays = { '30': 30, '90': 90, always: 365 } as const;
+
+function deadlines(now: Date, remember?: RememberDevice | null) {
+  const duration = remember ? rememberedDays[remember] * DAY_MS : undefined;
+  return {
+    idleExpiresAt: new Date(now.getTime() + (duration ?? SESSION_IDLE_TTL_MS)),
+    absoluteExpiresAt: new Date(now.getTime() + (duration ?? SESSION_ABSOLUTE_TTL_MS)),
+  };
+}
 
 export type SessionStage = 'onboarding' | 'full';
 
@@ -21,6 +32,7 @@ export type SessionInfo = {
   id: Buffer;
   userId: string;
   stage: SessionStage;
+  rememberDevice: RememberDevice | null;
 };
 
 export type AppEnv = {
@@ -115,11 +127,10 @@ export async function createSession(
   stage: SessionStage,
   meta: SessionMeta,
   now: Date,
+  rememberDevice?: RememberDevice,
 ): Promise<string> {
   const token = randomToken(32);
   const id = sha256(token);
-  const idleExpiresAt = new Date(now.getTime() + SESSION_IDLE_TTL_MS);
-  const absoluteExpiresAt = new Date(now.getTime() + SESSION_ABSOLUTE_TTL_MS);
 
   await db.insert(sessions).values({
     id,
@@ -127,8 +138,8 @@ export async function createSession(
     stage,
     createdAt: now,
     lastSeenAt: now,
-    idleExpiresAt,
-    absoluteExpiresAt,
+    rememberDevice: rememberDevice ?? null,
+    ...deadlines(now, stage === 'full' ? rememberDevice : null),
     ipTrunc: ipTrunc(meta.ip),
     userAgent: meta.ua.slice(0, 256),
   });
@@ -136,10 +147,15 @@ export async function createSession(
   return token;
 }
 
-export function setSessionCookie(c: Context, token: string): void {
-  c.header('Set-Cookie', `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/`, {
-    append: true,
-  });
+export function setSessionCookie(c: Context, token: string, remember?: RememberDevice): void {
+  const expiry = remember ? `; Max-Age=${rememberedDays[remember] * 86400}` : '';
+  c.header(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/${expiry}`,
+    {
+      append: true,
+    },
+  );
 }
 
 export function clearSessionCookie(c: Context): void {
@@ -166,6 +182,7 @@ export function requireSession(
         id: sessions.id,
         userId: sessions.userId,
         stage: sessions.stage,
+        rememberDevice: sessions.rememberDevice,
         revokedAt: sessions.revokedAt,
         idleExpiresAt: sessions.idleExpiresAt,
         absoluteExpiresAt: sessions.absoluteExpiresAt,
@@ -209,11 +226,18 @@ export function requireSession(
     }
 
     const nextIdleMs = Math.min(nowMs + SESSION_IDLE_TTL_MS, row.absoluteExpiresAt.getTime());
+    const remember = row.stage === 'full' ? row.rememberDevice : null;
+    // Refresh on return to the app only. A background sync must not keep a device signed in.
+    const renew = remember === 'always' && c.req.path === '/api/auth/me';
     await deps.db
       .update(sessions)
       .set({
         lastSeenAt: now,
-        idleExpiresAt: new Date(nextIdleMs),
+        ...(renew
+          ? deadlines(now, 'always')
+          : remember
+            ? {}
+            : { idleExpiresAt: new Date(nextIdleMs) }),
       })
       .where(eq(sessions.id, row.id));
 
@@ -221,9 +245,11 @@ export function requireSession(
       id: row.id,
       userId: row.userId,
       stage: row.stage,
+      rememberDevice: row.rememberDevice,
     });
 
     await next();
+    if (renew && c.res.ok) setSessionCookie(c, token, 'always');
   };
 }
 
@@ -247,6 +273,19 @@ export async function revokeSessionById(db: Db, id: Buffer, now: Date): Promise<
     .where(and(eq(sessions.id, id), isNull(sessions.revokedAt)));
 }
 
-export async function upgradeSession(db: Db | Tx, sessionId: Buffer): Promise<void> {
-  await db.update(sessions).set({ stage: 'full' }).where(eq(sessions.id, sessionId));
+export async function upgradeSession(
+  db: Db | Tx,
+  session: Pick<SessionInfo, 'id' | 'rememberDevice'>,
+  now: Date,
+): Promise<void> {
+  await db
+    .update(sessions)
+    .set({ stage: 'full', ...deadlines(now, session.rememberDevice) })
+    .where(eq(sessions.id, session.id));
+}
+
+export function rememberAfterSetup(c: Context<AppEnv>, session: SessionInfo): void {
+  const token = getCookie(c, SESSION_COOKIE);
+  if (session.stage === 'onboarding' && session.rememberDevice && token)
+    setSessionCookie(c, token, session.rememberDevice);
 }

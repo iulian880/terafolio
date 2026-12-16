@@ -73,6 +73,7 @@ export function SessionsPanel() {
                   <strong>{device}</strong>
                   <small>
                     {s.lastSeen(fmtDateTime(session.lastSeenAt))} · {s.ip(session.ipTrunc)}
+                    {session.rememberDevice && ' · ' + s.remembered[session.rememberDevice]}
                   </small>
                 </span>
                 {session.current ? (

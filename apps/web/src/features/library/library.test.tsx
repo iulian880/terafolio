@@ -23,6 +23,11 @@ import { clearToasts, ToastRegion } from '../../ui';
 import { LibraryScreen } from './LibraryScreen';
 import {
   countSessionsByClient,
+  moveVisible,
+  orderClients,
+  practiceIndex,
+  matchesFilters,
+  clearFilters,
   filterAndSortClients,
   LIBRARY_VIEW_STORAGE_KEY,
   normalizeSearch,
@@ -249,7 +254,7 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     const user = userEvent.setup();
     renderLibrary();
 
-    expect(screen.getByText('0 dosare • 0 cu programare azi')).toBeVisible();
+    expect(screen.getByText('0 dosare')).toBeVisible();
     expect(document.querySelector('[style]')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: t.library.newClient }));
@@ -266,7 +271,9 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     const codeInput = within(dialog).getByLabelText(t.dossier.fields.code) as HTMLInputElement;
     await user.type(codeInput, 'am');
     expect(codeInput.value).toBe('AM');
+    await user.type(within(dialog).getByLabelText(t.dossier.fields.displayName), 'Ștefania Pop');
 
+    await user.click(within(dialog).getByText('Motivul prezentării și observații'));
     const reasonInput = within(dialog).getByLabelText(t.dossier.fields.reason);
     await user.type(reasonInput, 'Anxietate socială');
 
@@ -304,9 +311,11 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     expect(created?.data.fee).toBe(275);
     expect(created?.data.reason).toBe('Anxietate socială');
 
-    // Appears in shelf with #001 and uppercase code AM, header updated to 1 dosar
-    expect(screen.getByText('1 dosar • 0 cu programare azi')).toBeVisible();
-    expect(screen.getByText('Dosar #001')).toBeVisible();
+    // The number remains searchable, but only the name and code appear on the folder.
+    expect(screen.getByText('1 dosar')).toBeVisible();
+    expect(screen.queryByText('Dosar #001')).toBeNull();
+    expect(screen.getByText('Ștefania Pop')).toBeVisible();
+    expect(filterAndSortClients(created ? [created] : [], 'stefania', 'toate')).toHaveLength(1);
     expect(screen.getByText('AM')).toBeVisible();
     expect(screen.getByTestId('location-probe')).toHaveTextContent(`/biblioteca/${created?.id}`);
     expect(document.querySelector('[style]')).toBeNull();
@@ -540,19 +549,19 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
   it('formats header count with Romanian pluralization (1 dosar, 2 dosare, 20 de dosare)', () => {
     seedClient({ number: 1, code: 'C1' });
     const first = renderLibrary();
-    expect(screen.getByText('1 dosar • 0 cu programare azi')).toBeVisible();
+    expect(screen.getByText('1 dosar')).toBeVisible();
     first.unmount();
 
     seedClient({ number: 2, code: 'C2' });
     const second = renderLibrary();
-    expect(screen.getByText('2 dosare • 0 cu programare azi')).toBeVisible();
+    expect(screen.getByText('2 dosare')).toBeVisible();
     second.unmount();
 
     for (let i = 3; i <= 20; i += 1) {
       seedClient({ number: i, code: `D${i}` });
     }
     renderLibrary();
-    expect(screen.getByText('20 de dosare • 0 cu programare azi')).toBeVisible();
+    expect(screen.getByText('20 de dosare')).toBeVisible();
   });
 
   it('displays Provizoriu badge for offline provisional dossiers in both Mod Raft and Mod Listă', async () => {
@@ -594,7 +603,35 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     expect(document.querySelector('[style]')).toBeNull();
   });
 
-  it('displays real today appointments client count ignoring cancelled and other-day appointments', () => {
+  it('combines appointment, draft and pin filters and preserves hidden slots in a manual sort', () => {
+    const a = seedClient({ code: 'AC', pinned: true, displayName: 'Ana' });
+    const b = seedClient({ code: 'BC', displayName: 'Bianca' });
+    const today = numbering.todayIsoDate();
+    const index = practiceIndex(
+      [
+        seedAppointment(a.id, { date: today }),
+        seedAppointment(b.id, { date: today, startTime: '07:00' }),
+        seedAppointment(b.id, { date: today, status: 'anulata' }),
+      ],
+      [seedSession(a.id, { status: 'in_lucru' })],
+      today,
+      '09:00',
+    );
+    expect(index.todayIds.has(b.id)).toBe(true);
+    expect(matchesFilters(a, { schedule: 'soon', pinned: true, drafts: true }, index)).toBe(true);
+    expect(matchesFilters(b, { ...clearFilters, schedule: 'none' }, index)).toBe(true);
+    for (const by of ['name', 'code', 'count', 'next', 'session'] as const)
+      expect(orderClients([b, a], by, undefined, index)[0]).toBe(a);
+    expect(orderClients([a, b], 'manual', [b.id, a.id], index)[0]).toBe(b);
+    expect(moveVisible(['a', 'x', 'b', 'c'], ['a', 'b', 'c'], 'c', 'a')).toEqual([
+      'c',
+      'x',
+      'a',
+      'b',
+    ]);
+    expect(moveVisible(['a', 'b'], ['b'], 'a', 'b')).toBeUndefined();
+  });
+  it('counts unique clients with a non-cancelled appointment today', () => {
     const c1 = seedClient({ number: 1, code: 'A1' });
     const c2 = seedClient({ number: 2, code: 'B2' });
     const today = numbering.todayIsoDate();

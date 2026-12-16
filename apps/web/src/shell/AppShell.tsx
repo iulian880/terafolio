@@ -3,6 +3,7 @@ import { Button as AriaButton } from 'react-aria-components';
 import { NavLink } from 'react-router';
 import { t } from '../text/ro';
 import { Icon } from '../ui/Icons';
+import { pulse } from '../ui/haptics';
 import { NAV_ITEMS } from './nav';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -186,7 +187,7 @@ export function AppShell({
           className="dc-bottom-nav"
         >
           {NAV_ITEMS.map((item) => (
-            <NavLink key={item.id} to={item.to} className="dc-bottom-link">
+            <NavLink key={item.id} to={item.to} className="dc-bottom-link" onClick={() => pulse()}>
               <Icon name={item.icon} />
               <span>{item.label}</span>
             </NavLink>

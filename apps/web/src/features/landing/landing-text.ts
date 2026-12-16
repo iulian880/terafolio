@@ -58,7 +58,7 @@ export const LANDING = {
       lead: 'Criptat pe dispozitivul tău.',
       rest: 'Serverul nu poate citi dosarele.',
     },
-    { lead: 'Fără nume de clienți.', rest: 'Fiecare dosar are un cod și un număr.' },
+    { lead: 'Numele este opțional.', rest: 'Fiecare dosar are un cod și un număr.' },
   ],
   author: 'Construit de Iulian Petcu, dezvoltator, pentru psihoterapeuții din România.',
   shelfTitle: 'Trage un dosar de pe raft',
@@ -67,7 +67,7 @@ export const LANDING = {
   features: {
     title: 'Mai puțin timp pe hârtii, mai mult pentru clienți',
     intro:
-      'Tot ce ține de cabinet, pe telefon și pe calculator, sincronizat. După prima autentificare merge și fără internet.',
+      'Tot ce ține de cabinet, sincronizat pe telefon și pe calculator. Cu un PIN local poți deschide dosarele și fără internet.',
     contentsLabel: 'Cuprinsul dosarelor',
     contents: [
       {
@@ -104,16 +104,16 @@ export const LANDING = {
         body: 'Le păstrează doar criptate. Știe doar emailul contului și câteva date tehnice, pe care aplicația ți le arată.',
       },
       {
-        title: 'Fără nume de clienți',
-        body: 'Dosarele au un cod și un număr, nu numele clientului.',
+        title: 'Poți lucra doar cu un cod',
+        body: 'Dacă adaugi un nume, acesta se criptează împreună cu restul dosarului.',
       },
       {
         title: 'Autentificare în doi pași',
-        body: 'Pe lângă parolă, contul cere un cod din aplicația de autentificare (2FA), obligatoriu.',
+        body: 'Poți adăuga un cod din aplicația de autentificare la crearea contului sau mai târziu, din setări.',
       },
       {
         title: 'Merge și fără internet',
-        body: 'După prima autentificare, deblochezi aplicația cu un PIN, chiar și offline.',
+        body: 'Setează un PIN pe dispozitiv ca să poți debloca dosarele și fără internet.',
       },
       {
         title: 'Backup criptat',
@@ -127,7 +127,7 @@ export const LANDING = {
   },
   closing: {
     title: 'Deschide-ți primul dosar',
-    body: 'Contul se face în câteva minute: email, parolă, autentificare în doi pași și un PIN pentru acest dispozitiv.',
+    body: 'Confirmă adresa de email și salvează kitul de recuperare. Autentificarea în doi pași și PIN-ul sunt opționale.',
   },
   footer: 'Terafolio · versiune beta',
 } as const;

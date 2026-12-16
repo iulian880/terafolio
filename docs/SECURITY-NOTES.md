@@ -1,5 +1,11 @@
 # Note de securitate — Revizia Etapei 1
 
+> **Actualizare din 17 decembrie 2026.** Revizia de mai jos descrie versiunea inițială. Acum, după verificarea emailului, titularul unui cont nou poate omite 2FA. Conturile cu 2FA activ rămân protejate. La activarea ulterioară se cere parola, apoi un cod TOTP, iar celelalte sesiuni se revocă.
+>
+> Fiecare browser poate folosi un PIN local sau, prin alegere explicită, butonul „Deschide seiful”. Fără PIN, blocarea elimină datele decriptate din interfață, dar oricine are acces la profilul de browser cu sesiune activă poate redeschide seiful online. Acest mod este nepotrivit pentru dispozitive partajate.
+>
+> În modul fără PIN, IndexedDB păstrează o cheie HKDF neexportabilă și o copie a DEK-ului criptată cu AES-GCM. La fiecare deschidere, ruta `POST /api/auth/unlock/device` validează sesiunea completă și furnizează o contribuție derivată prin HMAC din cookie-ul sesiunii și identificatorul utilizatorului. Clientul folosește valoarea ca sare HKDF și nu o persistă. O sesiune diferită produce altă valoare. Activarea PIN-ului șterge scurtătura, iar deconectarea reușită șterge replica locală. Deblocarea offline necesită un PIN configurat anterior.
+
 Acest document rezumă revizia de securitate efectuată la finalul Etapei 1 (fundație: criptografie zero-knowledge, autentificare cu 2FA obligatoriu, recuperare, sincronizare criptată și PWA offline), remedierile aplicate în **Val A** (backend, contracte partajate și infrastructură) și **Val B** (frontend, criptografie client, stocare locală și PWA), deciziile asumate de design, precum și lista constatărilor **Minore** planificate pentru întărire în **Etapa 5 (producție)**.
 
 ---

@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientData, ExpandedOccurrence, SessionData } from '@dc/shared';
 import type { ClientRecord, SessionRecord } from '../local/entities';
-import {
-  buildCalendarIcs,
-  defaultIcsRange,
-  foldIcsLine,
-  icsFilename,
-} from './ics-export';
+import { buildCalendarIcs, defaultIcsRange, foldIcsLine, icsFilename } from './ics-export';
 import {
   buildFinancialCsv,
   computeMonthlySummary,
@@ -28,6 +23,7 @@ function makeClient(
       number: 1,
       numberProvisional: false,
       code: 'AM',
+      displayName: 'Ștefania Marin',
       status: 'activ',
       pinned: false,
       age: 32,
@@ -51,9 +47,7 @@ function makeClient(
   };
 }
 
-function makeOccurrence(
-  overrides: Partial<ExpandedOccurrence> = {},
-): ExpandedOccurrence {
+function makeOccurrence(overrides: Partial<ExpandedOccurrence> = {}): ExpandedOccurrence {
   return {
     appointmentId: '11111111-1111-7111-8111-111111111111',
     clientId: 'c1',
@@ -288,6 +282,7 @@ describe('ics-export', () => {
     expect(ics).not.toContain('DESCRIPTION:');
     expect(ics).not.toMatch(/\bAM\b/);
     expect(ics).not.toContain('ZX');
+    expect(ics).not.toContain('Marin');
     expect(ics).not.toContain('CONFIDENTIAL');
     const summaryLines = ics.split('\r\n').filter((line) => line.startsWith('SUMMARY:'));
     expect(summaryLines).toEqual([
@@ -298,9 +293,7 @@ describe('ics-export', () => {
   });
 
   it('formats icsFilename deterministically', () => {
-    expect(icsFilename('2026-03-01', '2026-06-01')).toBe(
-      'programari-2026-03-01_2026-06-01.ics',
-    );
+    expect(icsFilename('2026-03-01', '2026-06-01')).toBe('programari-2026-03-01_2026-06-01.ics');
   });
 });
 
@@ -434,14 +427,7 @@ describe('financial', () => {
       transfer: { amount: 200, count: 1 },
       unspecified: { amount: 150, count: 1 },
     });
-    expect(summary.rows.map((r) => r.sessionId)).toEqual([
-      's1',
-      's3',
-      's2',
-      's4',
-      's5',
-      's6',
-    ]);
+    expect(summary.rows.map((r) => r.sessionId)).toEqual(['s1', 's3', 's2', 's4', 's5', 's6']);
   });
 
   it('builds anonymized CSV with UTF-8 BOM, ; separator, CRLF, filtering, and zero client-code/clinical leak', () => {
@@ -509,6 +495,7 @@ describe('financial', () => {
 
     // Absolute privacy: zero client code, zero clinical text, zero therapist name
     expect(monthCsv).not.toContain('AM');
+    expect(monthCsv).not.toContain('Marin');
     expect(monthCsv).not.toContain('ZX');
     expect(monthCsv).not.toContain('CONFIDENTIAL');
 

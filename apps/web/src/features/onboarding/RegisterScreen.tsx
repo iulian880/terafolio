@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
-import { b64u, LEGAL_VERSION } from '@dc/shared';
+import { b64u, LEGAL_VERSION, type RememberDevice } from '@dc/shared';
+import { RememberDeviceField } from '../auth/RememberDeviceField';
 import { api } from '../../api/client';
 import { createAccountKeys } from '../../crypto/account';
 import { t } from '../../text/ro';
@@ -14,6 +15,7 @@ export function RegisterScreen() {
   const [terms, setTerms] = useState(false),
     [express, setExpress] = useState(false);
   const action = useAction();
+  const [rememberDevice, setRememberDevice] = useState<RememberDevice>();
   async function register() {
     const address = email.trim().toLowerCase();
     const keys = await createAccountKeys(password);
@@ -29,6 +31,7 @@ export function RegisterScreen() {
           kdfParams: keys.kdfParams,
           wrappedDekPassword: keys.wrappedDekPassword,
           termsVersion: LEGAL_VERSION,
+          rememberDevice,
         },
         z.object({ stage: z.literal('onboarding') }),
       );
@@ -52,6 +55,7 @@ export function RegisterScreen() {
       >
         <Email value={email} onChange={setEmail} />
         <NewPassword value={password} onChange={setPassword} />
+        <RememberDeviceField value={rememberDevice} onChange={setRememberDevice} />
         <LegalConsent terms={terms} express={express} onTerms={setTerms} onExpress={setExpress} />
       </Form>
       <div className="entry-links">

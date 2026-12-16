@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { RememberDevice } from '@dc/shared';
+import { RememberDeviceField } from './RememberDeviceField';
 import { Link } from 'react-router';
 import { PasswordField, Button } from '../../ui';
 import { ApiError } from '../../api/client';
@@ -10,16 +12,18 @@ export function LoginScreen() {
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState('');
   const [factor, setFactor] = useState<Factor>();
+  const [remember, setRemember] = useState<RememberDevice>();
   const action = useAction();
   useOnIdle(() => {
     setEmail('');
     setPassword('');
+    setRemember(undefined);
     setFactor(undefined);
     action.setError('');
   });
   async function login() {
     try {
-      await signIn(email.trim().toLowerCase(), password, factor);
+      await signIn(email.trim().toLowerCase(), password, factor, remember);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'totp_required') {
         setFactor({ totp: '' });
@@ -52,6 +56,7 @@ export function LoginScreen() {
               value={password}
               onChange={setPassword}
             />
+            <RememberDeviceField value={remember} onChange={setRemember} />
             <Link to="/recuperare">{t.access.forgot}</Link>
           </>
         )}

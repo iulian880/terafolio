@@ -1,4 +1,4 @@
-import type { Envelope, KdfParams } from '@dc/shared';
+import type { Envelope, KdfParams, RememberDevice } from '@dc/shared';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -38,6 +38,8 @@ export const users = pgTable('users', {
   totpSecretEnc: bytea('totp_secret_enc'),
   totpPendingEnc: bytea('totp_pending_enc'),
   totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+  // Only an explicit choice during the first email verification permits password-only login.
+  passwordOnly: boolean('password_only').notNull().default(false),
   totpLastCounter: bigint('totp_last_counter', { mode: 'number' }),
   lastSeq: bigint('last_seq', { mode: 'number' }).notNull().default(0),
   storageBytes: bigint('storage_bytes', { mode: 'number' }).notNull().default(0),
@@ -66,6 +68,7 @@ export const sessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     stage: text('stage').$type<'onboarding' | 'full'>().notNull(),
+    rememberDevice: text('remember_device').$type<RememberDevice>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
     idleExpiresAt: timestamp('idle_expires_at', { withTimezone: true }).notNull(),

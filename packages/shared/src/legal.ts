@@ -5,7 +5,7 @@ import { z } from 'zod';
  * și acordul de prelucrare a datelor. Se schimbă la fiecare modificare a lor; conturile care au
  * acceptat o versiune mai veche sunt rugate să o accepte pe cea nouă înainte să continue.
  */
-export const LEGAL_VERSION = '2026-12-15';
+export const LEGAL_VERSION = '2026-12-17';
 
 export const LegalVersionSchema = z.string().min(1).max(32);
 

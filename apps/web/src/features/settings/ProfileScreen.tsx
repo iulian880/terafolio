@@ -83,6 +83,8 @@ export function ProfileScreen() {
           value={p.practiceName}
           onChange={(practiceName) => update({ practiceName })}
         />
+      </div>
+      <div className="field-pair dc-session-defaults">
         <NumberField
           label={s.defaultDurationLabel}
           value={p.defaultDurationMin}
@@ -111,7 +113,6 @@ export function ProfileScreen() {
                 onChange={() => update({ autoLockMin: m })}
               />
               {s.autoLockMinutes(m)}
-              {m === 2 && ' (' + t.preferences.default + ')'}
             </label>
           ))}
         </div>
