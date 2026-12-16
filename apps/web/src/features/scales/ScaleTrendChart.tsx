@@ -72,8 +72,9 @@ const CHART_CONFIG: Record<ScaleKind, ScaleChartConfig> = {
 const VIEW_W = 640;
 const VIEW_H = 240;
 const PAD_LEFT = 42;
-const PAD_RIGHT = 20;
-const PAD_TOP = 18;
+// Include the transparent hit area and focus ring even at the last or highest point.
+const PAD_RIGHT = 30;
+const PAD_TOP = 30;
 const PAD_BOTTOM = 36;
 const PLOT_W = VIEW_W - PAD_LEFT - PAD_RIGHT;
 const PLOT_H = VIEW_H - PAD_TOP - PAD_BOTTOM;

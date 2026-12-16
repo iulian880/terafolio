@@ -3,12 +3,11 @@ import {
   CLIENT_DEFAULTS,
   CLIENT_FREQUENCIES,
   CLIENT_STATUSES,
-  formatClientLabel,
   IsoDateSchema,
   type ClientFrequency,
   type ClientStatus,
 } from '@dc/shared';
-import { isClientCodeTaken, selectClient, selectProfile, useEntities } from '../../local/entities';
+import { isClientCodeTaken, selectProfile, useEntities } from '../../local/entities';
 import { createClientRecord, DuplicateClientCodeError, todayIsoDate } from '../../local/numbering';
 import { t } from '../../text/ro';
 import {
@@ -149,14 +148,7 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
         notes: notes.trim(),
       });
 
-      const created = selectClient(useEntities.getState(), id);
-      const label = created
-        ? created.data.numberProvisional
-          ? created.data.code
-          : formatClientLabel(created.data.number, created.data.code)
-        : normalizedCode;
-
-      toast(t.library.createdToast(label), { tone: 'success' });
+      toast(t.library.createdToast, { tone: 'success' });
       submittingRef.current = false;
       if (mountedRef.current) {
         setSubmitting(false);

@@ -160,7 +160,6 @@
   }
 }
 
-
 /* Calendar screen & views (Atelier Pânză de Carte & Alamă) */
 
 .dc-calendar {
@@ -746,7 +745,7 @@
 
 @media (min-width: 1024px) {
   .dc-month-layout {
-    grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 24rem);
+    grid-template-columns: minmax(0, 1fr) min(43%, 24rem);
     gap: 1.25rem;
   }
 }
@@ -778,6 +777,17 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.25rem;
+}
+/* Seven touch targets need 308px before gutters. Use the page margins on small phones. */
+@media (max-width: 390px) {
+  .dc-month-calendar {
+    margin-inline: clamp(-12px, (100vw - 342px) / 2, 0px);
+    padding-inline: 0;
+  }
+  .dc-month-weekdays,
+  .dc-month-grid {
+    column-gap: 0;
+  }
 }
 
 .dc-month-cell {

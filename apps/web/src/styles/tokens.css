@@ -125,7 +125,7 @@
   --rail-width: 228px;
   --rail-width-collapsed: 68px;
 
-  /* Fixed client status & pin colors */
+  /* Status colors stay fixed. The pin uses a lighter blue on dark surfaces. */
   --status-activ: #2e9e4f;
   --status-pauza: #3b82f6;
   --status-incheiat: #8a8a8a;
@@ -152,6 +152,7 @@
 
   --color-rail: #142621;
   --color-pin: #d4a15e;
+  --color-dossier-pin: #85b4ff;
   --color-rail-hover: #1d352e;
   --color-rail-text: #eef3ef;
   --color-rail-muted: #98b2a8;
@@ -200,6 +201,7 @@
 
     --color-rail: #142621;
     --color-pin: #d4a15e;
+    --color-dossier-pin: #85b4ff;
     --color-rail-hover: #1d352e;
     --color-rail-text: #eef3ef;
     --color-rail-muted: #98b2a8;

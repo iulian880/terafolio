@@ -297,7 +297,7 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
 
     const createdClients = selectClients(useEntities.getState());
     expect(createdClients).toHaveLength(1);
-    expect(screen.getByText(t.library.createdToast('#001 · AM'))).toBeVisible();
+    expect(screen.getByText(t.library.createdToast)).toBeVisible();
     const created = createdClients[0];
     expect(created?.data.code).toBe('AM');
     expect(created?.data.number).toBe(1);
@@ -450,11 +450,13 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     // Search by code
     await user.type(search, 'am');
     expect(screen.getByText('AM')).toBeVisible();
+    expect(screen.getByTestId('binder-shelf')).not.toHaveTextContent('Anxietate');
     expect(screen.queryByText('BR')).toBeNull();
     expect(screen.queryByText('IN')).toBeNull();
 
     // Clear search button
     await user.click(screen.getByRole('button', { name: t.library.clearSearch }));
+    expect(search).toHaveFocus();
     expect(screen.getByText('BR')).toBeVisible();
 
     // Search without diacritics matching diacritic text ("panica" -> "panică", "incheiata" -> "încheiată")
@@ -489,6 +491,7 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     await user.type(search, 'inexistent-xyz');
     expect(screen.getByText(t.library.emptyFilteredTitle)).toBeVisible();
     await user.click(screen.getByRole('button', { name: t.library.resetFilters }));
+    expect(search).toHaveFocus();
     expect(screen.getByText('AM')).toBeVisible();
     expect(screen.getByText('BR')).toBeVisible();
     expect(screen.getByText('IN')).toBeVisible();
@@ -565,13 +568,13 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     expect(document.querySelector('[style]')).toBeNull();
   });
 
-  it('renders desktop split-view with calm prompt or Outlet, and mobile single-pane Outlet on :clientId', () => {
+  it('uses the full library until a selection, then splits only on desktop', () => {
     const client = seedClient({ number: 1, code: 'SP' });
 
-    // Desktop without selection -> calm prompt
+    // Keep the entire shelf available before opening a file.
     mockMatchMedia(true);
     const desktopEmpty = renderLibrary(['/biblioteca']);
-    expect(screen.getByText(t.library.selectDossierPrompt)).toBeVisible();
+    expect(screen.queryByRole('complementary', { name: t.dossier.title })).toBeNull();
     expect(screen.getByText('SP')).toBeVisible();
     desktopEmpty.unmount();
 
@@ -579,6 +582,7 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     const desktopSplit = renderLibrary([`/biblioteca/${client.id}`]);
     expect(screen.getByText('SP')).toBeVisible();
     expect(screen.getByTestId('dossier-outlet')).toBeVisible();
+    expect(screen.getByRole('complementary', { name: t.dossier.title })).toBeVisible();
     expect(screen.getByRole('link', { name: /SP/i })).toHaveAttribute('aria-current', 'page');
     desktopSplit.unmount();
 

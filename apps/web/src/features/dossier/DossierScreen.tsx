@@ -57,6 +57,7 @@ function Dossier({ clientId }: { clientId: string }) {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const mounted = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const prefix = useId();
   const epoch = vault.epoch;
   const today = todayIsoDate();
@@ -73,6 +74,7 @@ function Dossier({ clientId }: { clientId: string }) {
   }, [appointments, today]);
   useLayoutEffect(() => {
     mounted.current = true;
+    heading.current?.focus({ preventScroll: true });
     return () => {
       mounted.current = false;
     };
@@ -80,6 +82,7 @@ function Dossier({ clientId }: { clientId: string }) {
   const current = () => mounted.current && vault.isUnlocked() && vault.epoch === epoch;
   const back = (
     <Link className="dc-dossier-back" to="/biblioteca">
+      <Icon name="chevronLeft" className="dc-icon-sm" />
       {d.backToLibrary}
     </Link>
   );
@@ -133,7 +136,7 @@ function Dossier({ clientId }: { clientId: string }) {
               },
             );
           } else {
-            toast(d.deletedToast(label), { tone: 'success' });
+            toast(d.deletedToast, { tone: 'success' });
           }
           void navigate('/biblioteca', { replace: true });
         }
@@ -156,9 +159,21 @@ function Dossier({ clientId }: { clientId: string }) {
   );
   return (
     <section className="dc-page-card dc-dossier">
-      {back}
       <header className="dc-dossier-header">
-        <h2>
+        <div className="dc-dossier-row dc-dossier-nav">
+          {back}
+          <button
+            type="button"
+            className="dc-btn dc-btn-secondary dc-btn-md dc-dossier-icon"
+            aria-pressed={data.pinned}
+            onClick={() => save({ pinned: !data.pinned })}
+            title={data.pinned ? 'Demarchează' : 'Marchează'}
+          >
+            <Icon name={data.pinned ? 'pinFilled' : 'pin'} className="dc-icon-sm" />
+            <span className="sr-only">{data.pinned ? 'Demarchează' : 'Marchează'}</span>
+          </button>
+        </div>
+        <h2 ref={heading} tabIndex={-1}>
           Dosar <span className="dc-dossier-number">{label}</span>
         </h2>
         <div className="dc-dossier-row">
@@ -178,23 +193,30 @@ function Dossier({ clientId }: { clientId: string }) {
             {t.protocol.provisionalClientBlocked}
           </p>
         )}
-        <div className="dc-dossier-row">
+        <div className="dc-dossier-row dc-dossier-actions">
           {newSession}
-          <Button aria-pressed={data.pinned} onPress={() => save({ pinned: !data.pinned })}>
-            <Icon name={data.pinned ? 'pinFilled' : 'pin'} className="dc-icon-sm" />
-            {data.pinned ? 'Demarchează' : 'Marchează'}
-          </Button>
           <Button
             aria-pressed={data.supervision}
+            aria-label={data.supervision ? t.supervision.unmarkDossier : t.supervision.markDossier}
             onPress={() => save({ supervision: !data.supervision })}
           >
             <Icon name="flag" className="dc-icon-sm" />
-            {data.supervision ? t.supervision.unmarkDossier : t.supervision.markDossier}
+            {data.supervision ? t.supervision.unmarkDossier : t.supervision.dossierBadge}
           </Button>
-          <Button onPress={() => setSummaryOpen(true)}>{t.supervision.pdfAction}</Button>
-          <Button variant="danger" isDisabled={busy} onPress={() => setConfirming(true)}>
-            {d.deleteDossier}
+          <Button onPress={() => setSummaryOpen(true)}>
+            <Icon name="fileText" className="dc-icon-sm" />
+            {t.supervision.pdfAction}
           </Button>
+          <button
+            type="button"
+            className="dc-btn dc-btn-danger dc-btn-md dc-dossier-icon"
+            disabled={busy}
+            title={d.deleteDossier}
+            onClick={() => setConfirming(true)}
+          >
+            <Icon name="trash" className="dc-icon-sm" />
+            <span className="sr-only">{d.deleteDossier}</span>
+          </button>
         </div>
         {phq9Risk && (
           <Banner tone="danger" title={t.scales.phq9Item9AlertTitle}>

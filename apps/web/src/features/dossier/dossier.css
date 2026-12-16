@@ -10,6 +10,7 @@
   overflow-wrap: anywhere;
 }
 .dc-dossier.dc-page-card {
+  container-type: inline-size;
   padding: clamp(0.75rem, 2vw, 1.5rem);
 }
 .dc-dossier-header {
@@ -40,11 +41,9 @@
   align-items: center;
   min-height: 44px;
   justify-self: start;
-}
-@media (min-width: 1024px) {
-  .dc-dossier > .dc-dossier-back {
-    display: none;
-  }
+  gap: 0.35rem;
+  color: var(--color-ink-muted);
+  text-underline-offset: 0.25em;
 }
 .dc-dossier-row {
   display: flex;
@@ -63,6 +62,28 @@
 }
 .dc-dossier [aria-pressed='true'] svg {
   color: var(--color-dossier-pin);
+}
+.dc-dossier-actions {
+  gap: 0.5rem;
+}
+.dc-dossier-nav {
+  justify-content: space-between;
+}
+.dc-dossier-actions .dc-btn {
+  padding-inline: 0.75rem;
+  white-space: normal;
+}
+.dc-dossier-header .dc-dossier-icon {
+  width: 44px;
+  flex: none;
+  padding: 0;
+}
+.dc-dossier-header .dc-btn[aria-pressed='true'] {
+  background: var(--color-surface-alt);
+  border-color: var(--color-dossier-pin);
+}
+.dc-dossier-actions .dc-btn-danger {
+  margin-inline-start: auto;
 }
 .dc-dossier .dc-btn,
 .dc-dossier .dc-input,
@@ -84,14 +105,14 @@
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--color-border);
 }
-@media (min-width: 560px) {
+@container (min-width: 27rem) {
   .dc-tabs-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 960px) {
+@container (min-width: 54rem) {
   .dc-tabs-list {
-    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 .dc-tabs-list button {

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 90 200" width="90" height="200">
+  <defs>
+    <linearGradient id="spine"><stop stop-color="#100a05" stop-opacity=".48"/><stop offset=".22" stop-color="#fff" stop-opacity=".24"/><stop offset=".72" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#170c08" stop-opacity=".53"/></linearGradient>
+    <g id="volume"><rect width="25" height="186" rx="3"/><rect width="25" height="186" rx="3" fill="url(#spine)"/><path d="M3 25h19M3 29h19M3 165h19" stroke="#ffda94" opacity=".6"/></g>
+  </defs>
+  <use xlink:href="#volume" fill="#bb873f" transform="translate(16 19) rotate(5) scale(.92 .96)"/>
+  <use xlink:href="#volume" fill="#364f5a" transform="translate(39 1) scale(1.13 1.07)"/>
+  <use xlink:href="#volume" fill="#614842" transform="translate(67 10) scale(.91 1.02)"/>
+</svg>

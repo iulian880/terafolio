@@ -429,11 +429,11 @@ Custom dialogs only. Desktop dialogs are paper, 14px radius, lg shadow and 30rem
 
 ### Library binders and list
 
-Each linked binder sits on a brass shelf. Its raised tab and written status share the fixed status palette. A blue ribbon identifies pinned dossiers. The label pairs a large mono code with its smaller dossier number. List mode keeps the same ordering and exposes the pin button. At 1024px and up the library and dossier scroll independently.
+The library opens at full width. Warm manila folders rest on continuous oak shelves, with a folded tab, paper edges and a blue ribbon for pinned dossiers. Each link shows the client code in bold sans, the dossier number and a written status beside a dot. Keep clinical text off the cover. The selected folder has a pale blue outline. The local SVGs are decorative. Columns follow the width of the library pane, from four on wide screens to two on phones, with one at very small widths. List mode preserves the sort order and exposes the pin button. At 1024px and up, selecting a folder opens a second scrolling pane. Returning restores focus to that folder.
 
 ### Dossier tabs
 
-Four tabs (`Date generale`, `Ședințe`, `Programări`, `Plan terapeutic`) lay out in a 2×2 grid on narrow screens and four equal columns from 560px up, keeping a 44px minimum height. A brass outline and tint mark the active panel. The header groups save status with the session count. New session is the forward action. `Ședințe` displays each protocol's payment pill (`Plătită`, `Neplătită`, `Pro bono`); `Programări` lists upcoming and past occurrences with one-tap protocol navigation. The delete dialog offers a pre-deletion financial `.csv` export before code confirmation.
+Six tabs (`Date generale`, `Ședințe`, `Plan terapeutic`, `Programări`, `Scale & Evoluție`, `Documente`) use two columns on narrow screens and adapt to the available space in the detail pane. Each tab is at least 44px high. A brass outline and tint mark the active panel. The header groups save status with the session count. New session is the forward action. `Ședințe` displays each protocol's payment pill (`Plătită`, `Neplătită`, `Pro bono`). `Programări` lists upcoming and past occurrences with one-tap protocol navigation. The delete dialog offers a pre-deletion financial `.csv` export before code confirmation.
 
 ### Calendar (Agendă, Săptămână, Lună)
 

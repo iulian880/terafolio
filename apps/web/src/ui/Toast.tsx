@@ -79,6 +79,14 @@ export function toast(message: string, opts?: ToastOptions): string {
     tone: opts?.tone ?? 'info',
     action: opts?.action,
   };
+  // Keep the latest passive confirmation without hiding warnings or undo actions.
+  if (item.tone === 'success' && !item.action) {
+    for (const previous of toasts) {
+      if (previous.tone === 'success' && !previous.action) {
+        dismissToast(previous.id);
+      }
+    }
+  }
   toasts = [...toasts, item];
   emit();
 
@@ -106,7 +114,11 @@ export function ToastRegion() {
   return (
     <div className="dc-toast-region" role="status" aria-live="polite" aria-atomic="false">
       {items.map((item) => (
-        <div key={item.id} className={`dc-toast dc-toast-${item.tone}`}>
+        <div
+          key={item.id}
+          data-action={item.action ? 'true' : undefined}
+          className={`dc-toast dc-toast-${item.tone}`}
+        >
           <div className="dc-toast-main">
             <Icon name={TONE_ICON[item.tone]} className="dc-icon-sm dc-toast-icon" />
             <span>{item.message}</span>

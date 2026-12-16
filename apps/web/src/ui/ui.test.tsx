@@ -276,6 +276,18 @@ describe('Toast', () => {
     clearToasts();
   });
 
+  it('replaces passive confirmations but retains warnings and undo actions', () => {
+    toast('Creat', { tone: 'success' });
+    toast('Salvat', { tone: 'success', action: { label: 'Anulează', onClick: () => {} } });
+    toast('Atenție', { tone: 'warning' });
+    toast('Salvat', { tone: 'success' });
+    render(<ToastRegion />);
+    expect(screen.queryByText('Creat')).toBeNull();
+    expect(screen.getAllByText('Salvat')).toHaveLength(2);
+    expect(screen.getByText('Anulează')).toBeVisible();
+    expect(screen.getByText('Atenție')).toBeVisible();
+  });
+
   it('toast renders in aria-live region', async () => {
     render(<ToastRegion />);
 
