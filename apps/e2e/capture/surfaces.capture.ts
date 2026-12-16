@@ -23,6 +23,7 @@ import {
 } from '../fixtures/flow';
 import { codeFrom, readMail, recoveryCodeFrom } from '../fixtures/mail';
 import { totpFresh } from '../fixtures/totp';
+import { measureFields } from './field-layout';
 
 function reviewer(page: Page, info: TestInfo, phase = '') {
   const dir = '../web/.impeccable/review/' + phase + info.project.name + '/';
@@ -61,6 +62,7 @@ function reviewer(page: Page, info: TestInfo, phase = '') {
     );
     audit.push({
       state: name,
+      ...(await p.evaluate(measureFields)),
       overflow,
       violations: axe.violations.map((v) => ({
         id: v.id,
@@ -94,7 +96,7 @@ function reviewer(page: Page, info: TestInfo, phase = '') {
     for (const state of audit) {
       expect
         .soft(state, String(state.state))
-        .toMatchObject({ overflow: false, violations: [], smallTargets: [] });
+        .toMatchObject({ overflow: false, violations: [], smallTargets: [], fieldIssues: [] });
     }
   };
   return { shot, finish, dir };
@@ -214,6 +216,12 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
   await field(page, 'Denumire cabinet').fill('Cabinet Pânza');
   await page.waitForTimeout(1200);
   await shot('profile');
+  const duration = field(page, 'Durată (minute)');
+  const currentDuration = await duration.inputValue();
+  await duration.fill('5');
+  await expect(duration).toHaveAttribute('aria-invalid', 'true');
+  await shot('profile-duration-error');
+  await duration.fill(currentDuration);
   await page.getByRole('link', { name: /^Securitate/ }).click();
   await shot('security');
   await page.getByRole('button', { name: /^Schimbă PIN-ul/ }).click();

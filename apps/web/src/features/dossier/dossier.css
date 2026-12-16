@@ -106,15 +106,10 @@
     font-size: 1rem;
   }
 }
-.dc-dossier .dc-btn,
-.dc-dossier .dc-input,
-.dc-dossier .dc-select {
+.dc-dossier .dc-btn {
   min-height: 44px;
   min-width: 0;
   max-width: 100%;
-}
-.dc-dossier .dc-field {
-  min-width: 0;
 }
 .dc-dossier-fields {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));

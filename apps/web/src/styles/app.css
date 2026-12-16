@@ -259,7 +259,30 @@
 .dc-field {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 0.375rem;
+}
+
+.dc-input-wrap,
+.dc-select-wrap,
+.dc-autogrow {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dc-input,
+.dc-select,
+input:is([type='date'], [type='time']) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  height: max(44px, 2.75rem);
+}
+
+/* Keep the native picker without iOS imposing its own control dimensions. */
+input:is([type='date'], [type='time']) {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .dc-label {
@@ -276,7 +299,6 @@
 
 .dc-input {
   width: 100%;
-  min-height: 44px;
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-control-border);
@@ -428,7 +450,6 @@
 .dc-select {
   appearance: none;
   width: 100%;
-  min-height: 2.75rem;
   padding: 0.5rem 2.5rem 0.5rem 0.75rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-control-border);
