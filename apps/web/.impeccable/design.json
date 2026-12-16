@@ -609,17 +609,17 @@
       "name": "Library Binder",
       "kind": "card",
       "refersTo": "binder",
-      "description": "Raised status tab, explicit status and a mono label on a brass ledge. Pinning in list mode adds a ribbon.",
-      "html": "<a class=\"ds-binder\" href=\"#\"><strong>MN21</strong>Dosar #001<br>Activ</a>",
-      "css": ".ds-binder{display:grid;gap:.5rem;padding:1rem;max-width:10rem;background:#f1eee6;color:#1a1d1b;border:1px solid #887d6a;border-radius:10px 10px 3px 3px;border-bottom:3px solid #9a6b2f;text-decoration:none}.ds-binder:before{content:\"\";width:44%;height:7px;margin-top:-23px;background:#2e9e4f}.ds-binder strong{font:600 1.85rem \"Source Code Pro\",monospace;text-align:center;background:#fff}"
+      "description": "Manila folders on oak shelves with a bold client code and explicit status. A blue ribbon marks pinned dossiers.",
+      "html": "<a class=\"ds-binder\" href=\"#\"><strong>MN21</strong>Dosar #001<span>Activ</span></a>",
+      "css": ".ds-binder{display:grid;gap:.35rem;text-align:center;padding:1rem;max-width:10rem;background:linear-gradient(160deg,#ffe2aa,#ffce7e,#f8bc60);color:#362311;border-radius:10px 10px 5px 5px;box-shadow:0 6px #b77135;text-decoration:none}.ds-binder:before{content:\"\";width:44%;height:12px;margin-top:-28px;background:#ffce7e;border-radius:6px 12px 0 0}.ds-binder strong{font:700 2rem sans-serif}.ds-binder span:before{content:\"\";display:inline-block;width:.7em;height:.7em;margin-right:.4em;border-radius:50%;background:#2e9e4f}"
     },
     {
       "name": "Dossier Tabs",
       "kind": "nav",
       "refersTo": "tabs-list",
-      "description": "Four tabs (2x2 on narrow mobile, 4 columns at 560px+) with a brass selection. Includes payment badges in Ședințe and occurrences in Programări.",
-      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Dosar\"><button role=\"tab\" aria-selected=\"true\">Date generale</button><button role=\"tab\" aria-selected=\"false\">Ședințe</button><button role=\"tab\" aria-selected=\"false\">Programări</button><button role=\"tab\" aria-selected=\"false\">Plan terapeutic</button></div>",
-      "css": ".ds-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem}.ds-tabs button{min-height:44px;background:transparent;color:inherit;border:1px solid transparent;border-radius:6px}.ds-tabs [aria-selected=true]{background:#f5ebd9;color:#1a1d1b;border-color:#9a6b2f}"
+      "description": "Six tabs in a responsive grid with a brass selection. Includes payment badges in Ședințe and occurrences in Programări.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Dosar\"><button role=\"tab\" aria-selected=\"true\">Date generale</button><button role=\"tab\" aria-selected=\"false\">Ședințe</button><button role=\"tab\" aria-selected=\"false\">Plan terapeutic</button><button role=\"tab\" aria-selected=\"false\">Programări</button><button role=\"tab\" aria-selected=\"false\">Scale &amp; Evoluție</button><button role=\"tab\" aria-selected=\"false\">Documente</button></div>",
+      "css": ".ds-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:.25rem}.ds-tabs button{min-height:44px;background:transparent;color:inherit;border:1px solid transparent;border-radius:6px}.ds-tabs [aria-selected=true]{background:#f5ebd9;color:#1a1d1b;border-color:#9a6b2f}"
     },
     {
       "name": "ACCPI Sheet",

@@ -69,6 +69,13 @@
   background: var(--color-surface);
   min-width: 0;
 }
+@media (max-width: 380px) {
+  /* Keep the plot at least 275px wide on a 320px phone. */
+  .dc-dossier .dc-chart-card {
+    margin-inline: -0.75rem;
+    padding-inline: 0.25rem;
+  }
+}
 
 .dc-chart-header {
   display: flex;

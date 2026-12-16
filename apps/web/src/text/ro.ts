@@ -542,7 +542,7 @@ export const t = {
     emptyFilteredTitle: 'Niciun dosar nu corespunde căutării',
     emptyFilteredDescription: 'Modifică termenul de căutare sau filtrele de status.',
     resetFilters: 'Resetează filtrele',
-    selectDossierPrompt: 'Selectează un dosar pentru a-i vedea detaliile.',
+    resultCount: (count: number) => fmtCount(count, 'dosar găsit', 'dosare găsite'),
     columns: {
       number: '#',
       code: 'Cod',
@@ -560,7 +560,7 @@ export const t = {
     feeRangeError: 'Introdu un tarif între 0 și 100000 RON.',
     startDateInvalidError: 'Introdu o dată calendaristică validă.',
     createError: 'Nu am putut crea dosarul. Încearcă din nou.',
-    createdToast: (label: string) => `Dosarul ${label} a fost creat.`,
+    createdToast: 'Dosarul a fost creat.',
   },
   dossier: {
     title: 'Dosar client',
@@ -598,7 +598,7 @@ export const t = {
     deleteCodeLabel: (code: string) => `Tastează codul ${code} pentru a confirma`,
     deleteCodePlaceholder: 'Introdu codul dosarului',
     deleteConfirm: 'Șterge definitiv',
-    deletedToast: (label: string) => `Dosarul ${label} a fost șters.`,
+    deletedToast: 'Dosarul a fost șters.',
     fields: {
       code: 'Cod client',
       codeHint: '1–4 caractere (inițiale sau cod anonimizat, ex. AM)',

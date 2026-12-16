@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="150" height="495" viewBox="0 0 150 495" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="ceramic">
+      <stop stop-color="#796241"/><stop offset=".2" stop-color="#bdad8e"/><stop offset=".62" stop-color="#f6e8cb"/><stop offset=".91" stop-color="#d8c8a9"/><stop offset="1" stop-color="#ae936d"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2=".95" y2=".6">
+      <stop stop-color="#35400e"/><stop offset=".44" stop-color="#7c8829"/><stop offset=".5" stop-color="#b3b945"/><stop offset=".54" stop-color="#65711d"/><stop offset="1" stop-color="#314109"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".23" cy=".45" r=".7">
+      <stop stop-color="#f9ec83" stop-opacity=".54"/><stop offset="1" stop-color="#d1dc51" stop-opacity="0"/>
+    </radialGradient>
+    <g id="l">
+      <path id="shape" d="M0 0C11-10 29-5 24 12C20 29 4 35 1 54C-2 39-23 32-24 13C-25-3-11-10 0 0Z" fill="url(#leaf)"/>
+      <path d="M0 0C11-10 29-5 24 12C20 29 4 35 1 54C-2 39-23 32-24 13C-25-3-11-10 0 0Z" fill="url(#light)"/>
+      <path d="M0 2Q-4 19 1 50M-1 19Q4 10 16 6M-1 26Q-11 20-17 10M0 32Q8 23 14 21" fill="none" stroke="#d7dc73" stroke-opacity=".46"/>
+    </g>
+  </defs>
+  <ellipse cx="57" cy="214" rx="50" ry="5" fill="#341d0d" opacity=".55"/>
+  <path d="M17 133h83l-9 73q-1 13-65 6z" fill="url(#ceramic)"/>
+  <path d="M12 127q44-4 92 0v15q-45 5-92 0Z" fill="url(#ceramic)"/>
+  <path d="M17 143q40 5 82 0" fill="none" stroke="#644d30" stroke-width="3" opacity=".45"/>
+  <g stroke="#51531a" stroke-width="3" fill="none">
+    <path d="M51 130Q39 51 84 19M74 130Q78 70 115 56M53 128Q45 73 12 49M58 127C10 115 5 141 21 199S-16 247 22 305S15 400 43 452"/>
+    <path d="M37 117C18 173 83 180 58 253S57 301 62 352"/>
+  </g>
+  <use xlink:href="#l" transform="translate(71 40) rotate(-144) scale(1.05)"/>
+  <use xlink:href="#l" transform="translate(62 50) rotate(137) scale(1.15)"/>
+  <use xlink:href="#l" transform="translate(87 57) rotate(-91) scale(1.04)"/>
+  <use xlink:href="#l" transform="translate(40 79) rotate(99) scale(1.1)"/>
+  <use xlink:href="#l" transform="translate(59 73) rotate(-45) scale(1.25)"/>
+  <use xlink:href="#l" transform="translate(90 104) rotate(-62) scale(.93)"/>
+  <use xlink:href="#l" transform="translate(48 88) rotate(31) scale(1.04)"/>
+  <use xlink:href="#l" transform="translate(39 125) rotate(-52) scale(1.03)"/>
+  <use xlink:href="#l" transform="translate(15 153) rotate(-31) scale(.83)"/>
+  <use xlink:href="#l" transform="translate(51 173) rotate(-34) scale(.67)"/>
+  <use xlink:href="#l" transform="translate(21 194) rotate(-8) scale(.66)"/>
+  <use xlink:href="#l" transform="translate(64 215) rotate(28) scale(.6)"/>
+  <use xlink:href="#l" transform="translate(15 236) rotate(-29) scale(.78)"/>
+  <use xlink:href="#l" transform="translate(55 256) rotate(-43) scale(.65)"/>
+  <use xlink:href="#l" transform="translate(12 282) rotate(-4) scale(.6)"/>
+  <use xlink:href="#l" transform="translate(57 301) rotate(-26) scale(.58)"/>
+  <use xlink:href="#l" transform="translate(29 325) rotate(25) scale(.64)"/>
+  <use xlink:href="#l" transform="translate(62 347) rotate(15) scale(.52)"/>
+  <use xlink:href="#l" transform="translate(38 371) rotate(-39) scale(.57)"/>
+  <use xlink:href="#l" transform="translate(34 409) rotate(29) scale(.5)"/>
+  <use xlink:href="#l" transform="translate(42 445) rotate(-26) scale(.58)"/>
+</svg>

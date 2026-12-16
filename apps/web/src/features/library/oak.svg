@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="240" viewBox="0 0 1040 240" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="oak" x2="0" y2="1">
+      <stop stop-color="#593118"/><stop offset=".13" stop-color="#90542b"/>
+      <stop offset=".5" stop-color="#a86634"/><stop offset=".8" stop-color="#ac6a35"/>
+      <stop offset=".91" stop-color="#794019"/><stop offset="1" stop-color="#542e16"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop stop-color="#321907" stop-opacity=".68"/><stop offset=".07" stop-color="#442512" stop-opacity=".18"/>
+      <stop offset=".35" stop-color="#ffce87" stop-opacity=".06"/><stop offset=".74" stop-color="#ffbb74" stop-opacity=".16"/>
+      <stop offset=".97" stop-color="#663411" stop-opacity=".24"/><stop offset="1" stop-color="#381907" stop-opacity=".62"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#ffcf88"/><stop offset=".12" stop-color="#f6b967"/>
+      <stop offset=".22" stop-color="#d99349"/><stop offset=".31" stop-color="#ecac5e"/>
+      <stop offset=".92" stop-color="#cf843d"/><stop offset="1" stop-color="#77401a"/>
+    </linearGradient>
+    <filter id="fibres" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".32 .018" numOctaves="3" stitchTiles="stitch" seed="12"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <filter id="grain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".02 .5" numOctaves="3" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="url(#oak)" d="M0 0h1040v240H0z"/>
+  <path filter="url(#fibres)" opacity=".21" d="M0 0h1040v221H0z"/>
+  <path fill="url(#shade)" d="M0 0h1040v240H0z"/>
+  <path fill="#f3b568" opacity=".22" d="M0 0l16 16v188L0 220zm1040 0-16 16v188l16 16z"/>
+  <path fill="url(#edge)" d="M0 218h1040v22H0z"/>
+  <path filter="url(#grain)" opacity=".38" d="M0 220h1040v20H0z"/>
+  <path stroke="#ffe0a2" d="M0 219h1040"/>
+</svg>

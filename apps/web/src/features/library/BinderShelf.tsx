@@ -2,6 +2,8 @@ import { Link } from 'react-router';
 import { formatDossierNumber } from '@dc/shared';
 import type { ClientRecord } from '../../local/entities';
 import { fmtCount, t } from '../../text/ro';
+import { Icon } from '../../ui';
+import './shelf.css';
 
 export interface BinderShelfProps {
   clients: readonly ClientRecord[];
@@ -18,7 +20,7 @@ export function BinderShelf({ clients, sessionCounts, selectedClientId }: Binder
           const isSelected = selectedClientId === client.id;
           const isClosed = client.data.status === 'incheiat';
           const statusLabel = t.library.status[client.data.status];
-          const reason = client.data.reason.trim();
+          const sessions = fmtCount(count, 'ședință', 'ședințe');
           const binderClass = isClosed ? 'dc-binder dc-binder-closed' : 'dc-binder';
 
           return (
@@ -26,6 +28,7 @@ export function BinderShelf({ clients, sessionCounts, selectedClientId }: Binder
               <Link
                 to={`/biblioteca/${client.id}`}
                 className={binderClass}
+                title={sessions}
                 data-status={client.data.status}
                 data-pinned={String(client.data.pinned)}
                 aria-current={isSelected ? 'page' : undefined}
@@ -58,15 +61,14 @@ export function BinderShelf({ clients, sessionCounts, selectedClientId }: Binder
                     <span className="dc-status-dot" aria-hidden="true" />
                     <span>{statusLabel}</span>
                   </span>
-                  <span className="dc-binder-sessions">
-                    {fmtCount(count, 'ședință', 'ședințe')}
-                  </span>
+                  <span className="sr-only">{sessions}</span>
                   {client.data.supervision ? (
-                    <span className="dc-supervision-badge">{t.supervision.dossierBadge}</span>
+                    <span className="dc-binder-flag" title={t.supervision.dossierBadge}>
+                      <Icon name="flag" className="dc-icon-sm" />
+                      <span className="sr-only">{t.supervision.dossierBadge}</span>
+                    </span>
                   ) : null}
                 </div>
-
-                {reason ? <p className="dc-binder-reason">{reason}</p> : null}
               </Link>
             </li>
           );

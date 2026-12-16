@@ -85,11 +85,70 @@ function reviewer(page: Page, info: TestInfo, phase = '') {
     await p.screenshot({ path: dir + String(++n).padStart(2, '0') + '-' + name + '.png' });
     if (!phase && size && height > size.height) await p.setViewportSize(size);
   };
-  return { shot, audit, dir };
+  const finish = () => {
+    if (!process.env.DC_AUDIT) return;
+    writeFileSync(
+      dir + '../audit-' + phase + info.project.name + '.json',
+      JSON.stringify(audit, null, 1),
+    );
+    for (const state of audit) {
+      expect
+        .soft(state, String(state.state))
+        .toMatchObject({ overflow: false, violations: [], smallTargets: [] });
+    }
+  };
+  return { shot, finish, dir };
 }
 
+test('capture populated shelf and verify navigation at narrow widths', async ({ page }, info) => {
+  const { shot, dir, finish } = reviewer(page, info, 'shelf-');
+  await onboard(page);
+  const back = page.getByRole('link', { name: 'Înapoi la bibliotecă' });
+  for (const code of 'ABCDEFGHIJKLMNOP') {
+    await createClient(page, code);
+    if (code === 'A') await button(page, 'Amână').click();
+    if ('CEHL'.includes(code)) await field(page, 'Status').selectOption('pauza');
+    await back.click();
+  }
+  await button(page, 'Mod Listă').click();
+  await button(page, 'Marchează dosarul B').click();
+  await synced(page);
+  await button(page, 'Mod Raft').click();
+  await expect(page.locator('.dc-toast')).toHaveCount(0, { timeout: 10000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const shelf = page.getByTestId('binder-shelf');
+  const folders = shelf.getByRole('link');
+  await expect(folders).toHaveCount(16);
+  await expect(folders.first()).toHaveAttribute('data-pinned', 'true');
+  await shot('library');
+  const size = page.viewportSize();
+  if (!info.project.use.isMobile && size) {
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: size.width, height });
+    await page.screenshot({ path: dir + 'full.png' });
+    await page.setViewportSize(size);
+  }
+  await folders.last().click();
+  await expect(back).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Dosar #/ })).toBeFocused();
+  if (!info.project.use.isMobile) await expect(folders.last()).toBeInViewport();
+  await shot('selected');
+  await back.click();
+  await expect(folders.last()).toBeFocused();
+  await expect(folders.last()).toBeInViewport();
+  for (const width of info.project.use.isMobile ? [320, 768] : [1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shot('width-' + width);
+    await folders.first().click();
+    await shot('selected-' + width);
+    await back.click();
+  }
+  finish();
+});
+
 test('capture every Phase 1 surface', async ({ page, context }, info) => {
-  const { shot, audit, dir } = reviewer(page, info);
+  const { shot, finish } = reviewer(page, info);
   const email = emailAddress();
   const password = 'parola-de-test-' + Date.now();
 
@@ -202,12 +261,11 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
   await expect(page.getByText(/A fost cerută dezactivarea 2FA/)).toBeVisible();
   await shot('profile-pending-2fa-reset-banner');
   void recoveryCodeFrom;
-  if (process.env.DC_AUDIT)
-    writeFileSync(dir + '../audit-' + info.project.name + '.json', JSON.stringify(audit, null, 1));
+  finish();
 });
 
 test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, info) => {
-  const { shot, audit, dir } = reviewer(page, info, 'phase2-');
+  const { shot, finish } = reviewer(page, info, 'phase2-');
   const account = await onboard(page);
   const back = page.getByRole('link', { name: 'Bibliotecă', exact: true });
   await expect(back).toBeVisible();
@@ -299,22 +357,11 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
   } finally {
     await device.close();
   }
-  if (process.env.DC_AUDIT) {
-    writeFileSync(
-      dir + '../audit-phase2-' + info.project.name + '.json',
-      JSON.stringify(audit, null, 1),
-    );
-    for (const state of audit) {
-      expect.soft(state.violations, String(state.state)).toEqual([]);
-      expect.soft(state.overflow, String(state.state)).toBe(false);
-      if (info.project.use.isMobile)
-        expect.soft(state.smallTargets, String(state.state)).toEqual([]);
-    }
-  }
+  finish();
 });
 
 test('capture every Phase 3 surface', async ({ page }, info) => {
-  const { shot, audit, dir } = reviewer(page, info, 'phase3-');
+  const { shot, finish } = reviewer(page, info, 'phase3-');
   await onboard(page);
 
   await button(page, '+ Client nou').click();
@@ -387,18 +434,7 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await expect(page.locator('[data-kpi="unpaid"]')).toContainText('250 RON');
   await shot('financial');
 
-  if (process.env.DC_AUDIT) {
-    writeFileSync(
-      dir + '../audit-phase3-' + info.project.name + '.json',
-      JSON.stringify(audit, null, 1),
-    );
-    for (const state of audit) {
-      expect.soft(state.violations, String(state.state)).toEqual([]);
-      expect.soft(state.overflow, String(state.state)).toBe(false);
-      if (info.project.use.isMobile)
-        expect.soft(state.smallTargets, String(state.state)).toEqual([]);
-    }
-  }
+  finish();
 });
 
 const PNG_LOGO = Buffer.from(
@@ -407,7 +443,7 @@ const PNG_LOGO = Buffer.from(
 );
 
 test('capture every Phase 4 surface', async ({ page }, info) => {
-  const { shot, audit, dir } = reviewer(page, info, 'phase4-');
+  const { shot, finish } = reviewer(page, info, 'phase4-');
   await onboard(page);
   await button(page, '+ Client nou').click();
   await field(page, 'Cod client').fill('SC4');
@@ -474,22 +510,11 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
   await expect(page.locator('.dc-kpi').first()).toBeVisible();
   await shot('reports-dashboard');
 
-  if (process.env.DC_AUDIT) {
-    writeFileSync(
-      dir + '../audit-phase4-' + info.project.name + '.json',
-      JSON.stringify(audit, null, 1),
-    );
-    for (const state of audit) {
-      expect.soft(state.violations, String(state.state)).toEqual([]);
-      expect.soft(state.overflow, String(state.state)).toBe(false);
-      if (info.project.use.isMobile)
-        expect.soft(state.smallTargets, String(state.state)).toEqual([]);
-    }
-  }
+  finish();
 });
 
 test('capture every Phase 5 surface', async ({ page }, info) => {
-  const { shot, audit, dir } = reviewer(page, info, 'phase5-');
+  const { shot, finish } = reviewer(page, info, 'phase5-');
   const account = await onboard(page);
   await createClient(page, 'BK5');
   await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
@@ -522,22 +547,11 @@ test('capture every Phase 5 surface', async ({ page }, info) => {
   await expect(page.getByRole('heading', { name: 'Ce nu vede niciodată' })).toBeVisible();
   await shot('server-view');
 
-  if (process.env.DC_AUDIT) {
-    writeFileSync(
-      dir + '../audit-phase5-' + info.project.name + '.json',
-      JSON.stringify(audit, null, 1),
-    );
-    for (const state of audit) {
-      expect.soft(state.violations, String(state.state)).toEqual([]);
-      expect.soft(state.overflow, String(state.state)).toBe(false);
-      if (info.project.use.isMobile)
-        expect.soft(state.smallTargets, String(state.state)).toEqual([]);
-    }
-  }
+  finish();
 });
 
 test('capture the legal documents', async ({ page }, info) => {
-  const { shot, audit, dir } = reviewer(page, info, 'legal-');
+  const { shot, finish, dir } = reviewer(page, info, 'legal-');
   const full = (name: string) =>
     page.screenshot({ path: dir + 'full-' + name + '.png', fullPage: true });
   for (const [path, title] of [
@@ -578,20 +592,11 @@ test('capture the legal documents', async ({ page }, info) => {
   await button(page, 'Accept și continui').click();
   await expect(page).toHaveURL(/biblioteca$/);
 
-  if (process.env.DC_AUDIT) {
-    writeFileSync(
-      dir + '../audit-legal-' + info.project.name + '.json',
-      JSON.stringify(audit, null, 1),
-    );
-    for (const state of audit) {
-      expect.soft(state.violations, String(state.state)).toEqual([]);
-      expect.soft(state.overflow, String(state.state)).toBe(false);
-    }
-  }
+  finish();
 });
 
 test('capture the landing surface', async ({ page }, info) => {
-  const { shot, audit, dir } = reviewer(page, info, 'landing-');
+  const { shot, finish } = reviewer(page, info, 'landing-');
   await page.goto('/');
   await expect(page).toHaveURL(/bun-venit$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -613,16 +618,5 @@ test('capture the landing surface', async ({ page }, info) => {
     if (size) await page.setViewportSize(size);
   }
 
-  if (process.env.DC_AUDIT) {
-    writeFileSync(
-      dir + '../audit-landing-' + info.project.name + '.json',
-      JSON.stringify(audit, null, 1),
-    );
-    for (const state of audit) {
-      expect.soft(state.violations, String(state.state)).toEqual([]);
-      expect.soft(state.overflow, String(state.state)).toBe(false);
-      if (info.project.use.isMobile || state.state === 'landing-320')
-        expect.soft(state.smallTargets, String(state.state)).toEqual([]);
-    }
-  }
+  finish();
 });

@@ -246,7 +246,7 @@
 .dc-financial-link {
   display: inline-flex;
   align-items: center;
-  min-height: 2rem;
+  min-height: 44px;
   color: var(--color-ink);
   font-weight: 600;
   text-decoration: underline;

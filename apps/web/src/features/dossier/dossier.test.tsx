@@ -240,7 +240,7 @@ it('warns when a session tombstone fails even if the client write succeeds', asy
   expect(await screen.findByRole('heading', { name: 'Bibliotecă' })).toBeVisible();
   expect(saveQueue.has(sessionId)).toBe(true);
   expect(saveQueue.has(id)).toBe(false);
-  expect(screen.queryByText(t.dossier.deletedToast('#001 · AM'))).toBeNull();
+  expect(screen.queryByText(t.dossier.deletedToast)).toBeNull();
   expect(screen.getByText(/Ștergerea este în așteptare/)).toBeVisible();
   await act(async () => saveQueue.flush());
   expect((await localDb.records.get(sessionId))?.deleted).toBeTruthy();

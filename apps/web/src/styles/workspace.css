@@ -79,10 +79,17 @@
 }
 .entry-links {
   border-top: 1px solid var(--color-border);
-  padding-top: 1.25rem;
-  margin-top: 1.6rem;
+  padding-top: 0.65rem;
+  margin-top: 1rem;
+  gap: 0.15rem;
   justify-content: center;
   flex-direction: column;
+}
+.entry-links > a,
+.entry .stack > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .entry a,
 .dc-dialog-body a {
@@ -130,6 +137,22 @@
   min-width: 0;
   width: 0;
   flex: 1;
+}
+@media (max-width: 428px) {
+  .stack .dc-code-grid:has(:nth-child(8)) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(44px, 3.5rem));
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .stack .dc-code-grid:has(:nth-child(8)) .dc-code-cell {
+    width: 100%;
+  }
+}
+@media (max-width: 330px) {
+  .stack .dc-code-grid:not(:has(:nth-child(8))) {
+    gap: 2px;
+  }
 }
 .codes,
 .secret {
@@ -395,6 +418,8 @@
 .pin-field {
   position: relative;
   display: flex;
+  min-height: 44px;
+  align-items: center;
   justify-content: center;
   min-width: 13rem;
   padding: 0.7rem 1rem;
@@ -720,31 +745,6 @@
   .settings-topbar {
     flex-direction: column;
     gap: 0.6rem;
-  }
-}
-
-/* Keep the 44px target on narrow screens and touch devices. */
-@media (pointer: coarse), (max-width: 48rem) {
-  .dc-skip-link,
-  .dc-btn,
-  .dc-input {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .dc-password-toggle,
-  .dc-rail-icon-btn,
-  .dc-dialog-header .dc-btn {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-  }
-
-  .dc-password-toggle {
-    right: 0.125rem;
-  }
-
-  .dc-input-with-action {
-    min-height: 2.75rem;
-    padding-right: 3.25rem;
   }
 }
 

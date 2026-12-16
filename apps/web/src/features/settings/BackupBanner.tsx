@@ -48,6 +48,7 @@ export function BackupBanner() {
   if (state.kind === 'hidden') return null;
   return (
     <Banner
+      className="dc-backup-reminder"
       tone="warning"
       action={
         <div className="actions">
