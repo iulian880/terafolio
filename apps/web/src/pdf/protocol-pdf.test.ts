@@ -8,6 +8,11 @@ import { t } from '../text/ro';
 import { registerPdfFonts } from './fonts';
 import { buildProtocolPdf } from './protocol-pdf';
 
+vi.mock('./accpi/antet.jpg?inline', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const bytes = await readFile('src/pdf/accpi/antet.jpg');
+  return { default: 'data:image/jpeg;base64,' + bytes.toString('base64') };
+});
 vi.mock('../lib/download', () => ({ downloadBlob: vi.fn() }));
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -59,6 +64,7 @@ it('embeds local fonts and paginates long Romanian answers with revision footers
   let footerCount = 0;
   // Inspect rendered PDF operators. Only the three footer cells use 9 pt.
   for (const match of bytes.toString('latin1').matchAll(/stream\n([\s\S]*?)\nendstream/g)) {
+    if (match[1]?.startsWith('\xff\xd8')) continue;
     const commands = inflateSync(Buffer.from(match[1] ?? '', 'latin1')).toString('latin1');
     if (!commands.includes('BT\n')) continue;
     expect(commands.match(/ 9 Tf\n/g)).toHaveLength(3);
@@ -152,5 +158,5 @@ it('draws the practice logo as an embedded image, falling back to the ACCPI embl
       await (await buildProtocolPdf({ session, practiceName: 'Cabinet', logo })).arrayBuffer(),
     );
   expect(await render({ bytes: png, mime: 'image/png' })).toMatch(/\/Subtype \/Image/);
-  expect(await render()).not.toMatch(/\/Subtype \/Image/);
+  expect(await render()).toMatch(/\/DCTDecode/);
 });

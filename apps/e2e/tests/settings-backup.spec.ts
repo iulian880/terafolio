@@ -40,7 +40,7 @@ test('an encrypted backup restores a deleted dossier with its protocol and docum
   });
   await expect(page.getByRole('tab', { name: 'Documente (1)' })).toBeVisible();
   await button(page, '+ Ședință nouă').click();
-  await expect(protocolNumber(page)).toHaveText('0001');
+  await expect(protocolNumber(page)).toHaveValue('0001');
   await q1(page).fill(NOTE);
   await synced(page);
 

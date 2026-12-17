@@ -48,7 +48,7 @@ test('Ctrl+K finds dossiers, protocols and appointments and clears clinical cont
   await expect(field(page, 'Motivul prezentării')).toHaveValue(reason);
 
   await command('0001', /Protocol 0001/);
-  await expect(protocolNumber(page)).toHaveText('0001');
+  await expect(protocolNumber(page)).toHaveValue('0001');
   await expect(q1(page)).toHaveValue(observation);
 
   // Ctrl+K finds the appointment by time and navigates to /calendar via location.state with zero query params in URL

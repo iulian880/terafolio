@@ -99,7 +99,7 @@ it('filters by label, reason, protocol, preview and action, then navigates with 
   expect(screen.getAllByRole('option')).toHaveLength(3);
   await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(await screen.findByText('0014')).toBeVisible();
+  expect(await screen.findByDisplayValue('0014')).toBeVisible();
 });
 it('restores focus on Escape, resets the query and closes on lock', async () => {
   const user = open();
@@ -132,7 +132,7 @@ it('keeps the shortcut in Focus and dismisses only the palette on Escape', async
 it('creates a session for the active dossier', async () => {
   const user = open('/biblioteca/' + clientId);
   await user.keyboard(shortcut + 'sedinta{Enter}');
-  expect(await screen.findByText('0015')).toBeVisible();
+  expect(await screen.findByDisplayValue('0015')).toBeVisible();
 });
 it('opens the existing client form by click and hides context actions in the library', async () => {
   const user = open();

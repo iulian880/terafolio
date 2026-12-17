@@ -1,5 +1,7 @@
-import { formatProtocolNumber, type SessionData, type ClientData } from '@dc/shared';
-import { Document, Image, Page, Text, View, pdf, Svg, Circle, Path } from '@react-pdf/renderer';
+import { type SessionData, type ClientData } from '@dc/shared';
+import { Document, Image, Page, Text, View, pdf } from '@react-pdf/renderer';
+import header from './accpi/antet.jpg?inline';
+import { formLabels } from '../features/protocol/accpi';
 import { registerPdfFonts } from './fonts';
 import { fmtDate, t } from '../text/ro';
 
@@ -38,12 +40,14 @@ export async function buildProtocolPdf({
   if (session.protocolProvisional || client?.numberProvisional) throw Error('provisional');
   registerPdfFonts();
   const p = t.protocol;
+  const labels = formLabels(session);
   const meta = [
     [p.meta.date, fmtDate(session.date)],
     [p.meta.therapist, session.therapistName],
-    [p.meta.clientId, session.clientLabel],
-    [p.meta.sessionNo, String(session.sessionNo)],
+    [p.meta.clientId, labels.formClientId],
+    [p.meta.sessionNo, labels.sessionLabel],
   ] as const;
+  const wideCells = meta.some(([, value]) => value.length > 26 || /\S{14}/u.test(value));
   return pdf(
     <Document title={p.title} language="ro">
       <Page
@@ -57,43 +61,60 @@ export async function buildProtocolPdf({
           color: '#182d42',
         }}
       >
-        <View
-          wrap={false}
-          style={{ flexDirection: 'row', alignItems: 'center', color: navy, textAlign: 'center' }}
-        >
-          {logo ? (
-            <View style={{ alignItems: 'center', width: 60 }}>
-              <Image
-                src={logoDataUri(logo)}
-                style={{ width: 54, height: 42, objectFit: 'contain' }}
-              />
+        <View wrap={false}>
+          <Image
+            src={logo ? logoDataUri(logo) : header}
+            style={{
+              width: logo ? 80 : 438,
+              height: logo ? 54 : 86,
+              objectFit: 'contain',
+              alignSelf: 'center',
+            }}
+          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', color: navy, marginTop: 4 }}>
+            <Text style={{ flex: 1, fontSize: 16, fontWeight: 700 }}>{p.title}</Text>
+            <View
+              style={{
+                border: '0.75pt solid #a9bfcc',
+                backgroundColor: '#f3f6f7',
+                color: wine,
+                padding: 5,
+                minWidth: 112,
+                maxWidth: 170,
+                textAlign: 'center',
+              }}
+            >
+              <Text style={{ fontWeight: 700, fontSize: 10 }}>{p.numberBoxLabel}</Text>
+              <Text style={{ fontFamily: 'Source Code Pro', fontSize: 12 }}>
+                {labels.protocolLabel}
+              </Text>
             </View>
-          ) : (
-            <View style={{ alignItems: 'center', width: 60 }}>
-              <Svg width={54} height={36} viewBox="0 0 64 42">
-                <Circle cx={23} cy={21} r={15} stroke={navy} strokeWidth={1.5} />
-                <Circle cx={41} cy={21} r={15} stroke={navy} strokeWidth={1.5} />
-                <Path d="M32 9v32" stroke={navy} strokeWidth={1.5} />
-              </Svg>
-              <Text style={{ fontWeight: 700 }}>ACCPI</Text>
-            </View>
-          )}
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 17, fontWeight: 700 }}>{p.title}</Text>
-            <Text style={{ transform: 'skewX(-12deg)' }}>{p.subtitle(session.durationMin)}</Text>
           </View>
-          <View style={{ border: '1.5pt solid ' + wine, color: wine, padding: 7 }}>
-            <Text style={{ fontWeight: 700 }}>{p.numberBoxLabel}</Text>
-            <Text style={{ fontFamily: 'Source Code Pro', fontSize: 14 }}>
-              {formatProtocolNumber(session.protocolNo)}
-            </Text>
-          </View>
+          <Text
+            style={{
+              transform: 'skewX(-10deg)',
+              textAlign: 'center',
+              fontSize: 10,
+              color: navy,
+              marginTop: 4,
+            }}
+          >
+            {p.documentSubtitle(session.durationMin)}
+          </Text>
         </View>
-        <View wrap={false} style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 16 }}>
+        <View wrap={false} style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
           {meta.map(([label, value]) => (
-            <View key={label} style={{ width: '50%', padding: 7, border: '0.5pt solid #c3ced8' }}>
+            <View
+              key={label}
+              style={{
+                width: wideCells ? '50%' : '25%',
+                padding: 6,
+                backgroundColor: '#f7f9fa',
+                border: '0.5pt solid #c3ced8',
+              }}
+            >
               <Text style={{ color: navy, fontSize: 10, fontWeight: 700 }}>{label}</Text>
-              <Text>{value}</Text>
+              <Text>{value.replace(/\S{24}(?=\S)/gu, '$&\n')}</Text>
             </View>
           ))}
         </View>
@@ -105,12 +126,18 @@ export async function buildProtocolPdf({
               backgroundColor,
               borderLeftColor,
               borderLeftWidth: 3,
-              marginTop: 12,
-              padding: 10,
+              marginTop: 9,
+              padding: 8,
             }}
           >
             <Text minPresenceAhead={30} style={{ fontWeight: 700, color: navy, marginBottom: 4 }}>
               {p.questions[field]}
+            </Text>
+            <Text
+              minPresenceAhead={18}
+              style={{ fontSize: 9.5, color: '#435365', marginBottom: 5 }}
+            >
+              {p.guidance[field]}
             </Text>
             <Text style={{ lineHeight: 1.35 }} orphans={2} widows={2}>
               {session[field] || ' '}

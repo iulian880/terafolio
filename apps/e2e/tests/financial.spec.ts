@@ -39,10 +39,10 @@ test('financial KPIs, payment without clinical revision, focus mode, UTF-8 BOM C
 
   // Create 2 sessions (0001 finalized with private clinical text, 0002 saved in progress)
   await button(page, '+ Ședință nouă').click();
-  await expect(protocolNumber(page)).toHaveText('0001');
+  await expect(protocolNumber(page)).toHaveValue('0001');
   await q1(page).fill('Text clinic privat FN42');
   await button(page, 'Finalizează și deschide ședința următoare').click();
-  await expect(protocolNumber(page)).toHaveText('0002');
+  await expect(protocolNumber(page)).toHaveValue('0002');
   await q1(page).fill('Observații ședința 2');
   await button(page, 'Salvează și închide').click();
   await expect(page.getByRole('tab', { name: 'Ședințe (2)' })).toBeVisible();

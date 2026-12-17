@@ -80,7 +80,7 @@ test('encrypted dossier documents with offline pin, and an encrypted practice lo
 
   // Practice logo: encrypted, pinned, shown on the protocol instead of the ACCPI emblem.
   await button(page, '+ Ședință nouă').click();
-  await expect(protocolNumber(page)).toHaveText('0001');
+  await expect(protocolNumber(page)).toHaveValue('0001');
   await expect(page.locator('.dc-accpi-logo')).toHaveCount(0);
   await page.getByRole('link', { name: 'Setări', exact: true }).click();
   await page

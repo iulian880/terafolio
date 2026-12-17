@@ -61,10 +61,10 @@ test('clinical scales with item 9 signal, supervision marks, library filter and 
   await button(page, 'Creează dosarul').click();
   await expect(page.getByRole('heading', { name: /Dosar .*SP/ })).toBeVisible();
   await button(page, '+ Ședință nouă').click();
-  await expect(protocolNumber(page)).toHaveText('0001');
+  await expect(protocolNumber(page)).toHaveValue('0001');
   await q1(page).fill('Text clinic pentru supervizare');
   await button(page, 'Finalizează și deschide ședința următoare').click();
-  await expect(protocolNumber(page)).toHaveText('0002');
+  await expect(protocolNumber(page)).toHaveValue('0002');
   await button(page, 'Salvează și închide').click();
 
   await openProtocol(page, '0001');

@@ -7,6 +7,7 @@ export interface AutoGrowTextareaProps {
   id?: string;
   placeholder?: string;
   description?: string;
+  descriptionFirst?: boolean;
   errorMessage?: string;
   rows?: number;
   ruled?: boolean;
@@ -26,6 +27,7 @@ export function AutoGrowTextarea({
   id,
   placeholder,
   description,
+  descriptionFirst = false,
   errorMessage,
   rows = 3,
   ruled = false,
@@ -43,6 +45,11 @@ export function AutoGrowTextarea({
   const errId = errorMessage ? `${inputId}-err` : undefined;
   const describedBy = [descId, errId].filter(Boolean).join(' ') || undefined;
 
+  const hint = description ? (
+    <p id={descId} className="dc-field-description">
+      {description}
+    </p>
+  ) : null;
   const containerClass = className ? `dc-field ${className}` : 'dc-field';
   const wrapClass = ruled ? 'dc-autogrow dc-autogrow-ruled' : 'dc-autogrow';
 
@@ -53,6 +60,7 @@ export function AutoGrowTextarea({
           {label}
         </label>
       ) : null}
+      {descriptionFirst && hint}
       <div className={wrapClass}>
         <div className="dc-autogrow-mirror" aria-hidden="true">
           {`${value}\n`}
@@ -77,11 +85,7 @@ export function AutoGrowTextarea({
           aria-describedby={describedBy}
         />
       </div>
-      {description ? (
-        <p id={descId} className="dc-field-description">
-          {description}
-        </p>
-      ) : null}
+      {!descriptionFirst && hint}
       {errorMessage ? (
         <p id={errId} role="alert" className="dc-field-error">
           {errorMessage}
