@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { NavLink } from 'react-router';
 import { t } from '../text/ro';
@@ -23,6 +23,57 @@ function writeSidebarCollapsed(collapsed: boolean): void {
   } catch {
     // Ignore storage quota or private browsing errors.
   }
+}
+
+function subscribeKeyboard(update: () => void) {
+  const viewport = window.visualViewport;
+  if (!viewport) return () => {};
+  // Sample after WebKit has applied the viewport change and any focus transfer.
+  let frame = 0;
+  const schedule = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(update);
+  };
+  viewport.addEventListener('resize', schedule);
+  window.addEventListener('resize', schedule);
+  document.addEventListener('focusin', schedule);
+  document.addEventListener('focusout', schedule);
+  return () => {
+    cancelAnimationFrame(frame);
+    viewport.removeEventListener('resize', schedule);
+    window.removeEventListener('resize', schedule);
+    document.removeEventListener('focusin', schedule);
+    document.removeEventListener('focusout', schedule);
+  };
+}
+
+function keyboardCoversPage() {
+  const viewport = window.visualViewport;
+  const field = document.activeElement;
+  if (!viewport || !(field instanceof HTMLElement)) return false;
+  if (!field.matches('textarea, input') && !field.isContentEditable) return false;
+  // Compensate for pinch zoom and ignore small changes from browser toolbars.
+  const layoutHeight = Math.max(document.documentElement.clientHeight, window.innerHeight);
+  return layoutHeight - viewport.height * viewport.scale > 120;
+}
+
+function MobileNavigation() {
+  const typing = useSyncExternalStore(subscribeKeyboard, keyboardCoversPage, () => false);
+  if (typing) return null;
+  return (
+    <nav
+      data-testid="mobile-bottom-nav"
+      aria-label={t.nav.mobileNavLabel}
+      className="dc-bottom-nav"
+    >
+      {NAV_ITEMS.map((item) => (
+        <NavLink key={item.id} to={item.to} className="dc-bottom-link" onClick={() => pulse()}>
+          <Icon name={item.icon} />
+          <span>{item.label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
 }
 
 export interface AppShellProps {
@@ -180,20 +231,7 @@ export function AppShell({
         </main>
       </div>
 
-      {!focusMode && !isDesktop ? (
-        <nav
-          data-testid="mobile-bottom-nav"
-          aria-label={t.nav.mobileNavLabel}
-          className="dc-bottom-nav"
-        >
-          {NAV_ITEMS.map((item) => (
-            <NavLink key={item.id} to={item.to} className="dc-bottom-link" onClick={() => pulse()}>
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-      ) : null}
+      {!focusMode && !isDesktop ? <MobileNavigation /> : null}
     </div>
   );
 }
