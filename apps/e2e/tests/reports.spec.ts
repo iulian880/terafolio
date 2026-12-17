@@ -19,7 +19,7 @@ test('reports dashboard shows real KPIs, keyboard-explorable SVG charts and swit
   await expect(page.locator('.dc-dossier-appt-card')).toHaveCount(1);
 
   await button(page, '+ Ședință nouă').click();
-  await expect(protocolNumber(page)).toHaveText('0001');
+  await expect(protocolNumber(page)).toHaveValue('0001');
   await q1(page).fill('Ședință raport');
   await button(page, 'Plătită').click();
   await field(page, 'Metodă plată').selectOption('card');

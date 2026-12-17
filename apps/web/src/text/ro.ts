@@ -639,6 +639,18 @@ export const t = {
     subtitle: (min: number) => `Ședință standard ${min} min`,
     placeholderSubtitle: 'Redactează și arhivează protocolul ședinței terapeutice.',
     numberBoxLabel: 'PROTOCOL Nr.',
+    numberLabel: 'Număr protocol',
+    headerHint:
+      'Modificările din antet se aplică doar acestui protocol. Numerotarea dosarului și a ședințelor rămâne neschimbată.',
+    guidance: {
+      q1: 'Primul contact cu clientul – notează pe scurt starea în care clientul se prezintă la începutul ședinței.',
+      q2: '(Diagnosticul de ședință) – formulează succint tema sau nucleul care reiese din ședință.',
+      q3: 'Notează pe scurt tema/focusul ședinței și ceea ce ai urmărit în lucrul cu clientul.',
+      q4: 'Notează intervențiile utilizate în ședință.',
+      q5: 'Notează concluziile ședinței și direcția pe care o ai în vedere pentru continuarea procesului.',
+    },
+    documentSubtitle: (min: number) =>
+      `Protocolul documentează o ședință standard de psihoterapie de ${min} ${min % 100 >= 20 || min % 100 === 0 ? 'de ' : ''}minute.`,
     backToDossier: 'Înapoi la dosar',
     notFound: 'Protocolul solicitat nu a fost găsit.',
     focusEnter: 'Mod Focus',
@@ -946,6 +958,9 @@ export const t = {
   },
   pdf: {
     exportAction: 'Export PDF A4',
+    editableAction: 'PDF editabil',
+    overflow:
+      'În PDF-ul editabil, derulează în câmpurile lungi. Pentru tipărirea întregului text, folosește „Export PDF A4”.',
     exporting: 'Se generează PDF…',
     printAction: 'Printare',
     shareTitle: (protocolNo: string) => `Protocol ${protocolNo}`,

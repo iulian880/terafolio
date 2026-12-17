@@ -40,12 +40,26 @@
     content: attr(data-value);
   }
   .dc-accpi-sheet .dc-accpi-header {
-    flex-direction: row;
     break-inside: avoid;
   }
   .dc-accpi-sheet .dc-accpi-meta {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     break-inside: avoid;
+  }
+  .dc-accpi-sheet .dc-accpi-meta label,
+  .dc-accpi-sheet .dc-accpi-number {
+    font-size: 10pt;
+  }
+  .dc-accpi-sheet .dc-accpi-banner {
+    max-width: 150mm;
+  }
+  .dc-accpi-sheet .dc-accpi-box {
+    margin-top: 8pt;
+    padding: 7pt;
+  }
+  .dc-accpi-sheet .dc-accpi-box .dc-field-description {
+    font-size: 9pt;
+    break-after: avoid;
   }
   .dc-accpi-sheet .dc-accpi-box,
   .dc-accpi-sheet .dc-autogrow,

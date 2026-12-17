@@ -26,11 +26,12 @@ import { ConflictBanner } from '../conflicts/ConflictBanner';
 import { usePracticeLogoUrl } from '../settings/PracticeLogoField';
 import { SaveBadge } from '../settings/SettingsStatus';
 import { RevisionsSheet } from './RevisionsSheet';
+import { accpiAnswers, formLabels } from './accpi';
+import accpiHeader from '../../pdf/accpi/antet.jpg';
 import './protocol.css';
 
 const p = t.protocol;
 const f = t.financial;
-const questions = Object.keys(p.questions) as (keyof typeof p.questions)[];
 const PAYMENT_STATUSES: readonly { value: PaymentStatus; label: string }[] = [
   { value: 'platita', label: f.status.platita },
   { value: 'neplatita', label: f.status.neplatita },
@@ -41,8 +42,9 @@ const PAYMENT_METHODS: readonly { value: PaymentMethod; label: string }[] = [
   { value: 'card', label: f.methods.card },
   { value: 'transfer', label: f.methods.transfer },
 ];
-function capture({ date, q1, q2, q3, q4, q5 }: SessionData) {
-  return { date, q1, q2, q3, q4, q5 };
+function capture(data: SessionData) {
+  const { date, q1, q2, q3, q4, q5 } = data;
+  return { date, q1, q2, q3, q4, q5, ...formLabels(data) };
 }
 function nowMs() {
   return Date.now();
@@ -58,7 +60,9 @@ function Protocol({ sessionId }: { sessionId: string }) {
   const [focusMode, setFocusMode] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<'print' | 'editable' | null>(null);
+  const [editing, setEditing] = useState<keyof ReturnType<typeof formLabels> | null>(null);
+  const hintId = useId();
   const logoUrl = usePracticeLogoUrl();
   const canExport = session && canExportProtocol(session.data, client?.data);
   const blocked = !canExport?.ok;
@@ -118,10 +122,11 @@ function Protocol({ sessionId }: { sessionId: string }) {
       </WorkspaceShell>
     );
   const { data } = session;
+  const labels = formLabels(data);
   const dossier = '/biblioteca/' + data.clientId;
-  async function exportPdf() {
+  async function exportPdf(mode: 'print' | 'editable') {
     if (blocked || !current() || pending.current || exporting) return;
-    setExporting(true);
+    setExporting(mode);
     const available = () => {
       const state = useEntities.getState();
       const live = selectSession(state, sessionId);
@@ -132,28 +137,42 @@ function Protocol({ sessionId }: { sessionId: string }) {
       );
     };
     try {
-      const [{ buildProtocolPdf }, logo] = await Promise.all([
-        import('../../pdf/protocol-pdf'),
-        loadPracticeLogo(),
-      ]);
+      let blob: Blob;
+      let overflow = false;
+      if (mode === 'editable') {
+        const { buildEditableProtocol } = await import('../../pdf/interactive-protocol');
+        if (!available()) return;
+        ({ blob, overflow } = await buildEditableProtocol(data, client?.data));
+      } else {
+        const [{ buildProtocolPdf }, logo] = await Promise.all([
+          import('../../pdf/protocol-pdf'),
+          loadPracticeLogo(),
+        ]);
+        if (!available()) return;
+        blob = await buildProtocolPdf({
+          session: data,
+          client: client?.data,
+          practiceName: selectProfile(useEntities.getState()).practiceName,
+          logo,
+        });
+      }
       if (!available()) return;
-      const blob = await buildProtocolPdf({
-        session: data,
-        client: client?.data,
-        practiceName: selectProfile(useEntities.getState()).practiceName,
-        logo,
-      });
-      if (!available()) return;
+      const filename = protocolPdfFilename(
+        data.protocolNo,
+        client?.data.code ?? '',
+        data.sessionNo,
+      );
       await shareOrDownloadPdf(
         blob,
-        protocolPdfFilename(data.protocolNo, client?.data.code ?? '', data.sessionNo),
+        mode === 'editable' ? filename.replace(/\.pdf$/, '-editabil.pdf') : filename,
         t.pdf.shareTitle(formatProtocolNumber(data.protocolNo)),
         available,
       );
+      if (overflow && available()) toast(t.pdf.overflow, { durationMs: 9000 });
     } catch {
       if (current()) toast(t.pdf.exportError, { tone: 'danger' });
     } finally {
-      if (current()) setExporting(false);
+      if (current()) setExporting(null);
     }
   }
 
@@ -185,10 +204,35 @@ function Protocol({ sessionId }: { sessionId: string }) {
     if (field !== 'therapistName' && !beforeMutate()) return;
     store.put('session', sessionId, {
       [field]: value,
+      ...(field === 'date' || field === 'therapistName' || field in labels
+        ? { headerEdited: true }
+        : {}),
       ...(live.data.status === 'finalizata' && field !== 'therapistName'
         ? { editedAfterFinalizeAt: nowMs() }
         : {}),
     });
+  }
+  function labelInput(field: keyof typeof labels, label: string) {
+    return (
+      <>
+        <span className="dc-print-only" aria-hidden="true" data-value={labels[field]} />
+        <input
+          aria-label={label}
+          aria-describedby={hintId}
+          autoComplete="off"
+          spellCheck={false}
+          disabled={busy}
+          value={editing === field ? (data[field] ?? labels[field]) : labels[field]}
+          maxLength={field === 'formClientId' ? 32 : 18}
+          onFocus={(event) => {
+            setEditing(field);
+            event.currentTarget.select();
+          }}
+          onBlur={() => setEditing(null)}
+          onChange={(event) => save(field, event.target.value)}
+        />
+      </>
+    );
   }
   function savePayment(
     patch: Partial<Pick<SessionData, 'paymentStatus' | 'paymentMethod' | 'paymentAmount'>>,
@@ -275,60 +319,77 @@ function Protocol({ sessionId }: { sessionId: string }) {
   return (
     <WorkspaceShell focusMode={focusMode} onToggleFocus={() => setFocusMode((value) => !value)}>
       <div className="dc-protocol-toolbar">
-        <Link to={dossier}>{p.backToDossier}</Link>
-        <SaveBadge />
-        <Button size="sm" onPress={() => setFocusMode(!focusMode)}>
-          <Icon name={focusMode ? 'minimize' : 'maximize'} />
-          {focusMode ? p.focusExit : p.focusEnter}
-        </Button>
-        {!focusMode && (
+        <div className="dc-protocol-context">
+          <Link to={dossier}>{p.backToDossier}</Link>
+          <SaveBadge />
+          <Button size="sm" onPress={() => setFocusMode(!focusMode)}>
+            <Icon name={focusMode ? 'minimize' : 'maximize'} />
+            {focusMode ? p.focusExit : p.focusEnter}
+          </Button>
+          {!focusMode && (
+            <Button
+              size="sm"
+              className="dc-protocol-supervision"
+              aria-label={
+                data.supervision ? t.supervision.unmarkSession : t.supervision.markSession
+              }
+              aria-pressed={data.supervision}
+              isDisabled={busy}
+              onPress={() => toggleSupervision()}
+            >
+              <Icon name="flag" />
+              <span>{t.supervision.dossierBadge}</span>
+            </Button>
+          )}
+          {data.revisions.length > 0 && (
+            <Button size="sm" onPress={() => setHistoryOpen(true)}>
+              {t.revisions.button(data.revisions.length)}
+            </Button>
+          )}
+        </div>
+        <div className="dc-protocol-files">
           <Button
             size="sm"
-            className="dc-protocol-supervision"
-            aria-label={data.supervision ? t.supervision.unmarkSession : t.supervision.markSession}
-            aria-pressed={data.supervision}
-            isDisabled={busy}
-            onPress={() => toggleSupervision()}
+            isDisabled={blocked || busy || !!exporting}
+            aria-label={exporting === 'print' ? t.pdf.exporting : t.pdf.exportAction}
+            className="dc-protocol-export"
+            onPress={() => void exportPdf('print')}
           >
-            <Icon name="flag" />
-            <span>{t.supervision.dossierBadge}</span>
+            <Icon name="fileText" />
+            <span>{exporting === 'print' ? t.pdf.exporting : t.pdf.exportAction}</span>
           </Button>
-        )}
-        {data.revisions.length > 0 && (
-          <Button size="sm" onPress={() => setHistoryOpen(true)}>
-            {t.revisions.button(data.revisions.length)}
+          <Button
+            size="sm"
+            className="dc-protocol-editable"
+            isDisabled={blocked || busy || !!exporting}
+            onPress={() => void exportPdf('editable')}
+          >
+            <Icon name="edit" />
+            {exporting === 'editable' ? t.pdf.exporting : t.pdf.editableAction}
           </Button>
-        )}
-        <Button
-          size="sm"
-          isDisabled={blocked || busy || exporting}
-          aria-label={exporting ? t.pdf.exporting : t.pdf.exportAction}
-          className="dc-protocol-export"
-          onPress={() => void exportPdf()}
-        >
-          <Icon name="fileText" />
-          <span>{exporting ? t.pdf.exporting : t.pdf.exportAction}</span>
-        </Button>
-        <Button
-          size="sm"
-          aria-label={t.pdf.printAction}
-          className="dc-protocol-print"
-          isDisabled={blocked || busy}
-          onPress={() => window.print()}
-        >
-          <Icon name="printer" />
-          <span>{t.pdf.printAction}</span>
-        </Button>
-        <Button size="sm" isDisabled={busy} onPress={() => void finish(false)}>
-          {p.saveAndClose}
-        </Button>
-        {(data.status === 'in_lucru' || retryNext) && (
-          <Button size="sm" variant="primary" isDisabled={busy} onPress={() => void finish(true)}>
-            {data.status === 'in_lucru'
-              ? p.finalizeAndNext
-              : 'Reîncearcă deschiderea ședinței următoare'}
+          <Button
+            size="sm"
+            aria-label={t.pdf.printAction}
+            className="dc-protocol-print"
+            isDisabled={blocked || busy}
+            onPress={() => window.print()}
+          >
+            <Icon name="printer" />
+            <span>{t.pdf.printAction}</span>
           </Button>
-        )}
+        </div>
+        <div className="dc-protocol-finish">
+          <Button size="sm" isDisabled={busy} onPress={() => void finish(false)}>
+            {p.saveAndClose}
+          </Button>
+          {(data.status === 'in_lucru' || retryNext) && (
+            <Button size="sm" variant="primary" isDisabled={busy} onPress={() => void finish(true)}>
+              {data.status === 'in_lucru'
+                ? p.finalizeAndNext
+                : 'Reîncearcă deschiderea ședinței următoare'}
+            </Button>
+          )}
+        </div>
         {canExport && !canExport.ok && (
           <p>
             {canExport.reason === 'protocol_provisional'
@@ -343,29 +404,23 @@ function Protocol({ sessionId }: { sessionId: string }) {
           {logoUrl ? (
             <img className="dc-accpi-logo" src={logoUrl} alt={t.profile.logoTitle} />
           ) : (
-            <svg width="64" height="56" viewBox="0 0 64 56" aria-hidden="true">
-              <g stroke="currentColor" fill="none" strokeWidth="1.5">
-                <circle cx="23" cy="21" r="15" />
-                <circle cx="41" cy="21" r="15" />
-                <path d="M32 9v32" />
-              </g>
-              <text x="32" y="53" fontSize="12" textAnchor="middle" fill="currentColor">
-                ACCPI
-              </text>
-            </svg>
+            <img
+              className="dc-accpi-banner"
+              src={accpiHeader}
+              alt="ACCPI"
+              width="1600"
+              height="313"
+            />
           )}
-          <div>
-            <h1>{p.title}</h1>
-            <em>{p.subtitle(data.durationMin)}</em>
-          </div>
-          <div className="dc-accpi-number">
+          <h1>{p.title}</h1>
+          <label className="dc-accpi-number">
             <span>{p.numberBoxLabel}</span>
-            <strong>
-              {data.protocolProvisional
-                ? t.library.provisional
-                : formatProtocolNumber(data.protocolNo)}
-            </strong>
-          </div>
+            {labelInput('protocolLabel', p.numberLabel)}
+          </label>
+          <em>{p.documentSubtitle(data.durationMin)}</em>
+          <span id={hintId} className="sr-only">
+            {p.headerHint}
+          </span>
         </header>
         {data.editedAfterFinalizeAt !== null && (
           <p className="dc-accpi-edited">
@@ -388,24 +443,29 @@ function Protocol({ sessionId }: { sessionId: string }) {
             <span className="dc-print-only" aria-hidden="true" data-value={data.therapistName} />
             <input
               disabled={busy}
+              autoComplete="off"
+              spellCheck={false}
               value={data.therapistName}
               maxLength={120}
               onChange={(event) => save('therapistName', event.target.value)}
             />
           </label>
-          <div>
+          <label>
             {p.meta.clientId}
-            <strong>{data.clientLabel}</strong>
-          </div>
-          <div>
+            {labelInput('formClientId', p.meta.clientId)}
+          </label>
+          <label>
             {p.meta.sessionNo}
-            <strong>{data.sessionNo}</strong>
-          </div>
+            {labelInput('sessionLabel', p.meta.sessionNo)}
+          </label>
         </div>
-        {questions.map((field, i) => (
+        {accpiAnswers.map(({ field, rows }, i) => (
           <AutoGrowTextarea
             key={field}
             label={p.questions[field]}
+            description={p.guidance[field]}
+            descriptionFirst
+            rows={rows}
             className={'dc-accpi-box dc-accpi-box-' + (i + 1)}
             value={data[field]}
             onChange={(value) => save(field, value)}

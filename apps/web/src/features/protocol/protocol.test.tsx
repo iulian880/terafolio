@@ -68,15 +68,16 @@ it('shows the ACCPI form and persists every answer encrypted', async () => {
   expect(screen.getByRole('heading', { name: 'PROTOCOL DE ȘEDINȚĂ TERAPEUTICĂ' })).toBeVisible();
   for (const text of [
     'PROTOCOL Nr.',
-    '0001',
-    'Ședință standard 50 min',
+    p.documentSubtitle(50),
     'Data',
     'Psihoterapeut',
     'ID client',
-    '#001 · AM',
     'Ședința nr.',
   ])
     expect(screen.getByText(text)).toBeVisible();
+  expect(screen.getByLabelText(p.numberLabel)).toHaveValue('0001');
+  expect(screen.getByLabelText(p.meta.clientId)).toHaveValue('#001 · AM');
+  expect(screen.getByLabelText(p.meta.sessionNo)).toHaveValue('1');
   expect(document.querySelectorAll('.dc-accpi-meta > *')).toHaveLength(4);
   for (const [key, label] of Object.entries(p.questions)) {
     expect(screen.getByLabelText(label).closest('.dc-autogrow-ruled')).toBeTruthy();
@@ -90,10 +91,31 @@ it('shows the ACCPI form and persists every answer encrypted', async () => {
   if (!row?.env) throw Error('Missing encrypted protocol');
   expect(await vault.decrypt(id, row.env)).toMatchObject({ data });
 });
+it('retains a header-only draft without changing its allocated numbers or client', async () => {
+  const user = open();
+  edit(p.numberLabel, 'A-042');
+  edit(p.meta.clientId, 'Cod extern');
+  edit(p.meta.sessionNo, '07');
+  await user.click(screen.getByText(p.saveAndClose));
+  expect(await screen.findByText('Dosar')).toBeVisible();
+  const row = await localDb.records.get(id);
+  if (!row?.env) throw Error('Missing encrypted protocol');
+  expect(await vault.decrypt(id, row.env)).toMatchObject({
+    data: {
+      protocolLabel: 'A-042',
+      formClientId: 'Cod extern',
+      sessionLabel: '07',
+      protocolNo: 1,
+      sessionNo: 1,
+      clientId,
+      headerEdited: true,
+    },
+  });
+});
 it('finalizes once and opens the next numbered session', async () => {
   const user = open();
   await user.dblClick(screen.getByText(p.finalizeAndNext));
-  expect(await screen.findByText('0002')).toBeVisible();
+  expect(await screen.findByDisplayValue('0002')).toBeVisible();
   expect(session()?.data.status).toBe('finalizata');
   expect(selectSessionsForClient(useEntities.getState(), clientId).map((s) => s.data)).toEqual(
     expect.arrayContaining([expect.objectContaining({ sessionNo: 2, protocolNo: 2 })]),
@@ -130,11 +152,13 @@ it('records the opening snapshot once, shows read-only changes and isolates Esca
   const user = open();
   await user.click(screen.getByText(p.focusEnter));
   edit('Data', '2026-04-04');
+  edit(p.numberLabel, 'A-042');
   edit(p.questions.q1, 'nou');
   edit(p.questions.q2, 'text');
   expect(session()?.data.revisions).toEqual([
     expect.objectContaining({
       date: '2026-03-01',
+      protocolLabel: '0001',
       q1: 'vechi',
       q2: '',
       q3: '',
@@ -161,6 +185,7 @@ it('prevents provisional exports', () => {
   open();
   expect(screen.getByRole('button', { name: t.pdf.printAction })).toBeDisabled();
   expect(screen.getByRole('button', { name: t.pdf.exportAction })).toBeDisabled();
+  expect(screen.getByRole('button', { name: t.pdf.editableAction })).toBeDisabled();
   expect(screen.getByText(p.provisionalExportBlocked)).toBeVisible();
 });
 it('reuses an empty protocol after autosave and an acknowledged deletion', async () => {
@@ -252,7 +277,7 @@ it.each(['flush', 'allocation'])(
     await user.click(retry);
     expect(api.post).not.toHaveBeenCalled();
     await user.dblClick(await screen.findByText('Reîncearcă deschiderea ședinței următoare'));
-    expect(await screen.findByText('0002')).toBeVisible();
+    expect(await screen.findByDisplayValue('0002')).toBeVisible();
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(selectSessionsForClient(useEntities.getState(), clientId)).toHaveLength(2);
     expect(session()?.data.finalizedAt).toEqual(finalizedAt);
@@ -265,6 +290,7 @@ it('prevents provisional dossier exports including keyboard printing', () => {
   open();
   expect(screen.getByRole('button', { name: t.pdf.printAction })).toBeDisabled();
   expect(screen.getByRole('button', { name: t.pdf.exportAction })).toBeDisabled();
+  expect(screen.getByRole('button', { name: t.pdf.editableAction })).toBeDisabled();
   expect(screen.getByText(p.provisionalClientBlocked)).toBeVisible();
   expect(document.querySelector('.dc-accpi-sheet')).toHaveAttribute('data-print-blocked', 'true');
   expect(fireEvent.keyDown(window, { key: 'p', ctrlKey: true })).toBe(false);

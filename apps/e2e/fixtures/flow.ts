@@ -118,10 +118,10 @@ export async function createClient(page: Page, code: string) {
   await expect(page.getByRole('heading', { name: new RegExp('Dosar .*' + code) })).toBeVisible();
 }
 export const q1 = (page: Page) => field(page, '1. Cum este clientul astăzi?');
-export const protocolNumber = (page: Page) => page.locator('.dc-accpi-number strong');
+export const protocolNumber = (page: Page) => page.getByLabel('Număr protocol', { exact: true });
 
 export async function openProtocol(page: Page, number: string) {
   await page.getByRole('tab', { name: /Ședințe/ }).click();
   await page.getByRole('link', { name: new RegExp('Protocol ' + number) }).click();
-  await expect(protocolNumber(page)).toHaveText(number);
+  await expect(protocolNumber(page)).toHaveValue(number);
 }

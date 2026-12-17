@@ -13,10 +13,18 @@ export const PAYMENT_METHODS = ['cash', 'card', 'transfer'] as const;
 export const PaymentMethodSchema = z.enum(PAYMENT_METHODS);
 export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
 
+// Labels on the paper form never change the allocated numbers or the dossier link.
+const formLabels = {
+  protocolLabel: z.string().max(18).optional(),
+  formClientId: z.string().max(32).optional(),
+  sessionLabel: z.string().max(18).optional(),
+};
+
 export const SessionRevisionSchema = z.object({
   id: z.string().uuid(),
   savedAt: z.number().int().min(0),
   deviceId: z.string().min(1).max(128),
+  ...formLabels,
   date: IsoDateSchema,
   q1: z.string().max(20000),
   q2: z.string().max(20000),
@@ -36,6 +44,8 @@ export const SessionDataSchema = z.object({
   durationMin: z.number().int().min(10).max(240),
   therapistName: z.string().max(120),
   clientLabel: z.string().max(32),
+  ...formLabels,
+  headerEdited: z.boolean().optional(),
   q1: z.string().max(20000),
   q2: z.string().max(20000),
   q3: z.string().max(20000),
@@ -58,9 +68,10 @@ export function formatProtocolNumber(n: number): string {
 }
 
 export function isSessionEmpty(
-  s: Pick<SessionData, 'q1' | 'q2' | 'q3' | 'q4' | 'q5'>,
+  s: Pick<SessionData, 'q1' | 'q2' | 'q3' | 'q4' | 'q5' | 'headerEdited'>,
 ): boolean {
   return (
+    !s.headerEdited &&
     s.q1.trim() === '' &&
     s.q2.trim() === '' &&
     s.q3.trim() === '' &&
@@ -91,12 +102,11 @@ export function sessionPreview(
   return '';
 }
 
-export function protocolPdfFilename(
-  protocolNo: number,
-  code: string,
-  sessionNo: number,
-): string {
-  const cleaned = code.trim().toUpperCase().replace(/[^A-Za-z0-9]/g, '');
+export function protocolPdfFilename(protocolNo: number, code: string, sessionNo: number): string {
+  const cleaned = code
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Za-z0-9]/g, '');
   const safeCode = cleaned.length > 0 ? cleaned : 'CLIENT';
   return `Protocol-${formatProtocolNumber(protocolNo)}-${safeCode}-sed${sessionNo}.pdf`;
 }

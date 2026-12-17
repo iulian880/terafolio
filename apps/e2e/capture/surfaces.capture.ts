@@ -344,7 +344,7 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
   await shot('focus');
   await page.keyboard.press('Escape');
   await button(page, 'Finalizează și deschide ședința următoare').click();
-  await expect(page.locator('.dc-accpi-number strong')).toHaveText('0002');
+  await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0002');
   await button(page, 'Salvează și închide').click();
   await expect(page.getByRole('tab', { name: 'Ședințe (1)' })).toBeVisible();
   await page.getByRole('tab', { name: 'Ședințe (1)' }).click();
@@ -444,7 +444,7 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
 
   await todaySection.locator('.dc-appt-card').first().click();
   await button(page, 'Marchează efectuată și deschide protocolul').click();
-  await expect(page.locator('.dc-accpi-number strong')).toHaveText('0001');
+  await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0001');
   await q1(page).fill('Clientul descrie o săptămână echilibrată.');
   await button(page, 'Plătită').click();
   await field(page, 'Metodă plată').selectOption('card');
@@ -455,7 +455,7 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await shot('protocol-payment');
 
   await button(page, 'Finalizează și deschide ședința următoare').click();
-  await expect(page.locator('.dc-accpi-number strong')).toHaveText('0002');
+  await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0002');
   await q1(page).fill('Observații pentru ședința curentă.');
   await button(page, 'Salvează și închide').click();
   await expect(page.getByRole('tab', { name: /Programări/ })).toBeVisible();
@@ -493,7 +493,7 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
   await button(page, 'Plătită').click();
   await button(page, 'Marchează ședința pentru supervizare').click();
   await button(page, 'Finalizează și deschide ședința următoare').click();
-  await expect(page.locator('.dc-accpi-number strong')).toHaveText('0002');
+  await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0002');
   await button(page, 'Salvează și închide').click();
 
   await page.getByRole('tab', { name: /Scale & Evoluție/ }).click();

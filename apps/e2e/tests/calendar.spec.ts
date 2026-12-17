@@ -86,14 +86,14 @@ test('recurring calendar, library today counter, view persistence, single overri
   // 3e. Mark completed & open protocol -> creates 0001 with appointment date, reopening does not create 0002
   await todaySection.locator('.dc-appt-card').first().click();
   await button(page, 'Marchează efectuată și deschide protocolul').click();
-  await expect(protocolNumber(page)).toHaveText('0001');
+  await expect(protocolNumber(page)).toHaveValue('0001');
   const firstProtocolUrl = page.url();
   await expect(page.locator('.dc-accpi-meta input[type="date"]')).toHaveValue(bucharestTodayIso());
 
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
   await expect(todaySection).toContainText('Efectuată');
   await todaySection.getByRole('button', { name: 'Deschide protocolul' }).click();
-  await expect(protocolNumber(page)).toHaveText('0001');
+  await expect(protocolNumber(page)).toHaveValue('0001');
   expect(page.url()).toBe(firstProtocolUrl);
 
   // 3f. Export .ics: privacy warning banner + real downloaded .ics content check
