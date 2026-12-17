@@ -43,7 +43,9 @@ test('two devices merge field edits and the last writer wins on the same field',
     // Different fields edited concurrently, one device offline: both edits survive.
     await a.context().setOffline(true);
     await field(a, 'Denumire cabinet').fill('Cabinet Aurora');
+    await a.getByRole('radio', { name: 'Piersică' }).check();
     await field(b, 'Nume psihoterapeut').fill('Ioana Pop');
+    await b.getByRole('radio', { name: 'Studio' }).check();
     await synced(b);
     await a.context().setOffline(false);
     await settled(a);
@@ -52,6 +54,12 @@ test('two devices merge field edits and the last writer wins on the same field',
         timeout: 15000,
       });
       await expect(field(page, 'Nume psihoterapeut')).toHaveValue('Ioana Pop', {
+        timeout: 15000,
+      });
+      await expect(page.locator('html')).toHaveAttribute('data-palette', 'peach', {
+        timeout: 15000,
+      });
+      await expect(page.locator('html')).toHaveAttribute('data-design', 'studio', {
         timeout: 15000,
       });
     }
