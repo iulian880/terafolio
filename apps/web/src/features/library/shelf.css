@@ -367,3 +367,283 @@
     transform: none;
   }
 }
+
+/* Atelier keeps the oak shelf. Its covers follow the chosen stationery. */
+[data-palette]:not([data-palette='forest']) .dc-shelf {
+  --ink: var(--palette-night);
+  --paper: var(--palette-paper);
+}
+[data-palette]:not([data-palette='forest']) .dc-binder {
+  --front: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--palette-paper) 54%, white),
+    var(--palette-paper) 58%,
+    var(--palette-mid)
+  );
+  --paper: var(--palette-paper);
+}
+[data-palette]:not([data-palette='forest']) .dc-binder-tab {
+  background: linear-gradient(var(--palette-paper), var(--palette-mid));
+}
+[data-palette]:not([data-palette='forest']) .dc-binder-closed {
+  --front: linear-gradient(160deg, #f1e9e3, #cbc5c0);
+}
+
+/* Both alternative libraries use the same accessible, reorderable grid. */
+:is([data-design='petals'], [data-design='studio']) .dc-shelf:not([data-preview]),
+.dc-shelf:is([data-preview='petals'], [data-preview='studio']) {
+  color-scheme: inherit;
+  --frame: 0px;
+  --margin: 0%;
+  --gap: 0.6rem;
+  --ink: var(--color-ink);
+  --paper: var(--color-primary-soft);
+  border: none;
+  background: none;
+  box-shadow: none;
+
+  &::before,
+  &::after {
+    display: none;
+  }
+  & .dc-shelf-slot {
+    align-items: center;
+    padding: 0;
+  }
+  & .dc-binder {
+    --paper: var(--color-primary-soft);
+    height: calc(100% - var(--gap));
+    min-height: min(100%, 5rem);
+    text-shadow: none;
+    box-shadow: none;
+    color: var(--ink);
+  }
+  & .dc-binder-code {
+    text-shadow: none;
+  }
+  & .dc-binder-ribbon {
+    top: -1px;
+    right: 9%;
+    width: clamp(10px, 12%, 17px);
+    height: clamp(17px, 22%, 26px);
+    background: var(--color-dossier-pin);
+  }
+  & .dc-binder-flag {
+    left: 6%;
+    top: 6%;
+  }
+  &
+    .dc-binder:is(
+      [aria-current='page'],
+      [data-held='true'],
+      [data-over='true'],
+      :focus-visible
+    )::after {
+    inset: -2px;
+    border-radius: inherit;
+    border: 2px solid var(--color-focus);
+    box-shadow: none;
+  }
+  & .dc-binder:focus-visible {
+    outline: none;
+  }
+  & .dc-binder .dc-badge-provisional {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 0.75rem;
+    padding: 0 0.25rem;
+  }
+  & .dc-sample-folder {
+    height: 74%;
+    align-self: center;
+    margin: 0;
+  }
+}
+
+/* Petale — soft pressed-paper covers with a sprig in the corner. */
+:is([data-design='petals'] .dc-shelf:not([data-preview]), .dc-shelf[data-preview='petals']) {
+  & .dc-binder {
+    border: 1px solid color-mix(in srgb, var(--palette-mid) 60%, var(--color-surface));
+    border-radius: 12px clamp(24px, 28cqi, 42px) 12px 12px;
+    background: linear-gradient(155deg, var(--color-surface), var(--paper) 88%);
+    box-shadow:
+      inset 0 0 0 3px color-mix(in srgb, var(--color-surface) 60%, transparent),
+      0 3px 6px -4px color-mix(in srgb, var(--palette-rail) 38%, transparent);
+  }
+  & .dc-shelf-slot:nth-child(3n + 2) .dc-binder {
+    --paper: color-mix(in srgb, var(--palette-mid) 28%, var(--color-surface));
+  }
+  & .dc-shelf-slot:nth-child(3n) .dc-binder {
+    --paper: var(--color-surface-alt);
+  }
+  & .dc-binder::before {
+    inset: auto 0 0 auto;
+    width: 36%;
+    height: 70%;
+    border-radius: inherit;
+    box-shadow: none;
+    transform: none;
+    mask: url('./sprig.svg') right bottom / contain no-repeat;
+    background: var(--color-primary);
+  }
+  & .dc-binder-tab {
+    display: none;
+  }
+  & .dc-binder-code {
+    font: 600 clamp(1.05rem, 18cqi, 1.65rem)/1.16 var(--font-editorial);
+    color: var(--color-primary);
+    letter-spacing: -0.025em;
+  }
+  & .dc-binder-ribbon {
+    right: auto;
+    left: 11%;
+  }
+  & .dc-binder:has(.dc-binder-ribbon) .dc-binder-flag {
+    left: auto;
+    right: 10%;
+    top: 12%;
+  }
+}
+
+/* Studio — index cards with a folded corner and a ruled footer. */
+:is([data-design='studio'] .dc-shelf:not([data-preview]), .dc-shelf[data-preview='studio']) {
+  --row: clamp(111px, 18cqi, 136px);
+  & .dc-binder {
+    align-items: stretch;
+    justify-content: space-between;
+    padding: 0.5rem 0.55rem;
+    gap: 0.25rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 4px;
+    background: var(--color-surface);
+    text-align: left;
+  }
+  & .dc-binder::before {
+    inset: 0 0 auto auto;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 0 3px 0 3px;
+    box-shadow: none;
+    transform: none;
+    background: linear-gradient(
+      45deg,
+      var(--color-primary-soft) 49%,
+      var(--color-border-strong) 51%,
+      var(--color-bg) 54%
+    );
+  }
+  & .dc-binder-tab {
+    display: none;
+  }
+  & .dc-binder-plate {
+    width: 100%;
+    justify-items: start;
+    gap: 0.3rem;
+  }
+  & .dc-binder-name {
+    text-wrap: pretty;
+  }
+  & .dc-binder-code {
+    color: var(--color-primary);
+    font: 600 clamp(1rem, 17cqi, 1.3rem)/1.1 var(--font-mono);
+    letter-spacing: -0.03em;
+  }
+  & .dc-binder-meta {
+    border-top: 1px solid var(--color-border);
+    padding-top: 0.3rem;
+  }
+  & .dc-binder-flag {
+    left: auto;
+    right: 9%;
+    top: 6%;
+  }
+  & .dc-binder:has(.dc-binder-flag) .dc-binder-ribbon {
+    right: 25%;
+  }
+  & .dc-binder:is(:has(.dc-binder-ribbon), :has(.dc-binder-flag))::before {
+    display: none;
+  }
+  & .dc-sample-folder {
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+:is([data-design='petals'], [data-design='studio']) .dc-shelf:not([data-preview]) {
+  & .dc-binder-closed {
+    background: var(--color-surface-alt);
+    border-color: var(--color-border-strong);
+  }
+  & .dc-binder-closed .dc-binder-code {
+    color: var(--color-ink-muted);
+  }
+  & .dc-binder[data-over='true'] {
+    background: var(--color-primary-soft);
+  }
+}
+@container (max-width: 24rem) {
+  :is([data-design='studio'], [data-design='petals']) .dc-shelf {
+    --gap: 0.45rem;
+  }
+  [data-design='studio'] .dc-shelf .dc-binder {
+    padding-inline: 0.4rem;
+  }
+}
+@media (forced-colors: active) {
+  .dc-shelf .dc-binder:focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+}
+
+/* Scaled covers in Settings follow the active palette and the sample's design. */
+.dc-appearance .dc-shelf.dc-style-sample {
+  --row: 76px;
+  height: var(--row);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  container-type: inline-size;
+  background-size: auto var(--row);
+}
+.dc-appearance .dc-style-sample::before,
+.dc-appearance .dc-style-sample::after {
+  display: none;
+}
+.dc-appearance .dc-shelf.dc-style-sample:not([data-preview='atelier']) {
+  --ink: var(--color-ink);
+  background: var(--color-bg);
+}
+.dc-appearance .dc-shelf.dc-style-sample[data-preview] .dc-binder {
+  height: 69%;
+  min-height: 0;
+  width: min(67%, 4.2rem);
+  gap: 0.35rem;
+  padding: 0.4rem;
+  justify-content: center;
+  border-radius: 4px;
+}
+.dc-appearance .dc-shelf.dc-style-sample[data-preview] .dc-binder-code {
+  font-size: 0.95rem;
+}
+.dc-appearance .dc-style-sample[data-preview='atelier'] .dc-binder {
+  align-self: end;
+  margin-bottom: 7px;
+}
+.dc-appearance .dc-shelf.dc-style-sample[data-preview='petals'] .dc-binder {
+  border-radius: 7px 20px 7px 7px;
+}
+
+.dc-sample-line {
+  height: 2px;
+  width: 53%;
+  color: var(--ink);
+  opacity: 0.52;
+  border-radius: 1px;
+  background: currentColor;
+}
+.dc-style-sample[data-preview='studio'] .dc-sample-line {
+  width: 87%;
+  box-shadow: 0 5px currentColor;
+}

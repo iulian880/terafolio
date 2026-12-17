@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { PROFILE_ID, AUTO_LOCK_MINUTES, THEME_MODES, type ProfileData } from '@dc/shared';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { PROFILE_ID, AUTO_LOCK_MINUTES, type ProfileData } from '@dc/shared';
 import { useEntities, selectProfile } from '../../local/entities';
 import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
@@ -9,8 +9,8 @@ import { t } from '../../text/ro';
 import { useMediaQuery } from '../../shell/useMediaQuery';
 import { useSaveStatus } from '../../local/save-queue';
 import { PracticeLogoField } from './PracticeLogoField';
+import { AppearanceSettings } from './AppearanceSettings';
 const s = t.settings;
-const themes = { system: s.themeSystem, light: s.themeLight, dark: s.themeDark };
 function update(patch: Partial<ProfileData>) {
   useEntities.getState().put('profile', PROFILE_ID, patch);
 }
@@ -49,9 +49,11 @@ function NumberField({
 }
 export function usePreferences() {
   const theme = useEntities((state) => selectProfile(state).theme);
+  const palette = useEntities((state) => selectProfile(state).palette);
+  const design = useEntities((state) => selectProfile(state).design);
   const minutes = useEntities((state) => selectProfile(state).autoLockMin);
   const dark = useMediaQuery('(prefers-color-scheme: dark)');
-  useEffect(() => applyTheme(theme), [theme, dark]);
+  useLayoutEffect(() => applyTheme(theme, palette, design, dark), [theme, palette, design, dark]);
   useEffect(() => {
     const user = vault.userId;
     if (!user) return;
@@ -65,7 +67,6 @@ export function usePreferences() {
 }
 export function ProfileScreen() {
   const p = useEntities(selectProfile);
-  usePreferences();
   return (
     <section className="preferences">
       <div className="field-pair">
@@ -100,6 +101,7 @@ export function ProfileScreen() {
           change={(defaultFee) => update({ defaultFee })}
         />
       </div>
+      <AppearanceSettings profile={p} update={update} />
       <PracticeLogoField />
       <fieldset>
         <legend>{s.autoLockLabel}</legend>
@@ -113,22 +115,6 @@ export function ProfileScreen() {
                 onChange={() => update({ autoLockMin: m })}
               />
               {s.autoLockMinutes(m)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>{s.themeLabel}</legend>
-        <div className="choices">
-          {THEME_MODES.map((theme) => (
-            <label key={theme}>
-              <input
-                type="radio"
-                name="theme"
-                checked={p.theme === theme}
-                onChange={() => update({ theme })}
-              />
-              {themes[theme]}
             </label>
           ))}
         </div>

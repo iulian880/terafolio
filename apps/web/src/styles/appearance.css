@@ -1,0 +1,180 @@
+/* The picker and the workspace use the same print, cover and paper colors. */
+[data-palette='forest'],
+[data-swatch='forest'] {
+  --palette-rail: #173c34;
+  --palette-night: #142621;
+  --palette-ink: #17684f;
+  --palette-bright: #50be94;
+  --palette-mid: #a7d6ba;
+  --palette-paper: #daecdd;
+}
+[data-palette='rose'],
+[data-swatch='rose'] {
+  --palette-rail: #53243a;
+  --palette-night: #331c2a;
+  --palette-ink: #9d2857;
+  --palette-bright: #ff96b7;
+  --palette-mid: #ef94ad;
+  --palette-paper: #ffdce4;
+}
+[data-palette='lavender'],
+[data-swatch='lavender'] {
+  --palette-rail: #392c57;
+  --palette-night: #241d35;
+  --palette-ink: #6943a0;
+  --palette-bright: #c7a6ff;
+  --palette-mid: #b59cde;
+  --palette-paper: #e9dfff;
+}
+[data-palette='peach'],
+[data-swatch='peach'] {
+  --palette-rail: #582d26;
+  --palette-night: #351e18;
+  --palette-ink: #a14325;
+  --palette-bright: #ffab85;
+  --palette-mid: #f3ab86;
+  --palette-paper: #ffdfca;
+}
+[data-palette='sage'],
+[data-swatch='sage'] {
+  --palette-rail: #2e412b;
+  --palette-night: #1a2c20;
+  --palette-ink: #45662e;
+  --palette-bright: #afcf8d;
+  --palette-mid: #9cbd83;
+  --palette-paper: #deeccf;
+}
+[data-palette='ocean'],
+[data-swatch='ocean'] {
+  --palette-rail: #133c56;
+  --palette-night: #122b40;
+  --palette-ink: #10648b;
+  --palette-bright: #79cef4;
+  --palette-mid: #82bddf;
+  --palette-paper: #d4edf9;
+}
+[data-palette='plum'],
+[data-swatch='plum'] {
+  --palette-rail: #49203f;
+  --palette-night: #32192e;
+  --palette-ink: #863669;
+  --palette-bright: #e796d0;
+  --palette-mid: #cb86b4;
+  --palette-paper: #f3d9ee;
+}
+[data-palette='graphite'],
+[data-swatch='graphite'] {
+  --palette-rail: #2d3542;
+  --palette-night: #20242d;
+  --palette-ink: #425368;
+  --palette-bright: #b4cbe4;
+  --palette-mid: #9dacc1;
+  --palette-paper: #dce3ed;
+}
+
+/* Forest keeps the original bookcloth and brass tokens, including on legacy profiles. */
+:root[data-palette]:not([data-palette='forest']) {
+  --color-rail: var(--palette-rail);
+  --color-rail-text: #fff;
+  --color-rail-muted: color-mix(in srgb, var(--palette-paper) 86%, white);
+  --color-rail-hover: color-mix(in srgb, var(--color-rail) 86%, var(--palette-paper));
+  --color-rail-accent: var(--palette-mid);
+  --color-bg: color-mix(in srgb, var(--palette-paper) 32%, #fdfcfb);
+  --color-surface: #fff;
+  --color-surface-alt: color-mix(in srgb, var(--palette-paper) 54%, #faf9fa);
+  --color-border: color-mix(in srgb, var(--palette-mid) 38%, #e7e5e3);
+  --color-border-strong: color-mix(in srgb, var(--palette-mid) 54%, #ccc9c9);
+  --color-control-border: color-mix(in srgb, var(--palette-ink) 45%, #878184);
+  --color-ink: color-mix(in srgb, var(--palette-rail) 42%, #171518);
+  --color-ink-muted: color-mix(in srgb, var(--palette-rail) 32%, #66626a);
+  --color-primary: var(--palette-ink);
+  --color-primary-hover: color-mix(in srgb, var(--palette-ink) 76%, var(--palette-night));
+  --color-primary-soft: color-mix(in srgb, var(--palette-paper) 68%, white);
+  --color-primary-contrast: #fff;
+  --color-brass: var(--color-primary);
+  --color-brass-soft: var(--color-primary-soft);
+  --color-focus: var(--color-primary);
+  --color-pin: var(--color-primary);
+  --color-selection-ink: var(--color-ink);
+  --color-selection-bg: var(--palette-paper);
+  --color-overlay: color-mix(in srgb, var(--palette-night) 50%, transparent);
+}
+
+:root[data-theme='dark'][data-palette]:not([data-palette='forest']) {
+  --color-rail: var(--palette-night);
+  --color-bg: color-mix(in srgb, var(--palette-night) 33%, #181718);
+  --color-surface: color-mix(in srgb, var(--palette-rail) 25%, #222023);
+  --color-surface-alt: color-mix(in srgb, var(--palette-rail) 35%, #322f33);
+  --color-border: color-mix(in srgb, var(--palette-mid) 17%, var(--color-surface));
+  --color-border-strong: color-mix(in srgb, var(--palette-mid) 32%, var(--color-surface));
+  --color-control-border: color-mix(in srgb, var(--palette-mid) 70%, #847e85);
+  --color-ink: color-mix(in srgb, var(--palette-paper) 25%, #fcf8f6);
+  --color-ink-muted: color-mix(in srgb, var(--palette-paper) 42%, #a7a1a7);
+  --color-primary: var(--palette-bright);
+  --color-primary-hover: color-mix(in srgb, var(--palette-bright) 72%, white);
+  --color-primary-soft: color-mix(in srgb, var(--palette-mid) 16%, var(--palette-night));
+  --color-primary-contrast: var(--palette-night);
+  --color-selection-bg: color-mix(in srgb, var(--palette-mid) 32%, var(--palette-night));
+  --color-overlay: rgba(15, 13, 16, 0.72);
+}
+
+/* Silhouettes, typography and navigation vary independently of color. */
+:root[data-design='petals'] {
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
+}
+[data-design='petals'] :is(.dc-btn, .dc-rail-link, .dc-bottom-link, .dc-cal-day-add) {
+  border-radius: 999px;
+}
+[data-design='petals'] :is(.dc-rail, .dc-mobile-header) {
+  border-color: var(--color-rail-accent);
+  background-image: url('../features/library/sprig.svg');
+  background-size: 122px auto;
+  background-repeat: no-repeat;
+  background-position: right -28px bottom -18px;
+}
+[data-design='petals'] .dc-mobile-header {
+  background-size: 76px auto;
+  background-position: 45% 48%;
+}
+[data-design='petals'] .dc-rail-link[aria-current='page'] {
+  box-shadow: none;
+  background: var(--palette-paper);
+  color: var(--palette-rail);
+}
+[data-design='petals'] .dc-bottom-link[aria-current='page'] {
+  border-radius: 50% 50% var(--radius-md) var(--radius-md) / var(--radius-md);
+}
+[data-design='petals'] :is(.dc-agenda-day-header, .dc-tabs-nav) {
+  background-color: var(--color-primary-soft);
+}
+:root[data-design='studio'] {
+  --font-serif: var(--font-sans);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-sm: none;
+}
+[data-design='studio'] :is(.dc-page-card, .dc-btn, .dc-agenda-day, .dc-bottom-nav) {
+  box-shadow: none;
+}
+[data-design='studio'] :is(.dc-rail, .dc-mobile-header) {
+  border-width: 0;
+}
+[data-design='studio'] .dc-bottom-link[aria-current='page'] {
+  font-weight: 700;
+  border-color: var(--color-primary);
+  border-radius: var(--radius-sm);
+}
+[data-design='studio'] :is(.dc-main, .dc-sheet) :is(h1, h2, h3):not(.dc-accpi-sheet *) {
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+[data-design='studio'] .dc-agenda-day-header {
+  padding-block: 0.25rem;
+  background-color: var(--color-surface-alt);
+}
+[data-design='studio'] .dc-appt-card {
+  padding-block: 0.55rem;
+}

@@ -427,6 +427,12 @@ Security actions are a ledger, not a button pile. A borderless list inside one 1
 
 Custom dialogs only. Desktop dialogs are paper, 14px radius, lg shadow and 30rem wide (24 / 40rem variants), with a header (Literata title, hairline) and a paper-alt footer. On mobile the same content opens as a bottom sheet: full width, at most 85dvh, 14px top corners, safe-area bottom padding, and a 2.6 × 0.3rem pill drag handle in strong linen.
 
+### Workspace appearance
+
+Setări → Profil → Aspect combines three independent radio groups. The first follows the system or selects light or dark. Each palette has a name, three ink and paper samples, and a check for selection. The design samples use the same cover styles as the library and fictional initials. “Aspect inițial” restores Pădure and Atelier while preserving the choice of light or dark.
+
+Pădure with Atelier retains the original bookcloth and brass identity. Trandafir, Lavandă, Piersică, Salvie, Ocean, Prună and Grafit map the same action, paper, ink and focus roles to their own colors. Petale introduces a pressed sprig, rounded stationery and serif initials. Studio uses sans-serif headings, compact ruled index cards and flat controls. Dossier status colors, ACCPI paper and exported documents keep their original definitions in every combination.
+
 ### Library binders and list
 
 The library opens at full width. Manila folders rest on pale oak shelves. A blue ribbon marks pinned dossiers. Each link shows the code, the optional patient name and a written status beside a dot. Keep clinical text off the cover. The selected folder has a two-tone pine and ivory outline. The local SVGs are decorative. Columns follow the width of the library pane, from two on small phones and three on regular phones to six on wide screens. List mode preserves the sort order and shows upcoming appointments. At 1024px and up, selecting a folder opens a second scrolling pane. Returning restores focus to that folder.
