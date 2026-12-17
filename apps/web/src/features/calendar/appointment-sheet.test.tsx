@@ -206,10 +206,7 @@ describe('AppointmentSheet & IcsExportDialog', () => {
     );
 
     const dialog = screen.getByRole('dialog');
-    await user.selectOptions(
-      within(dialog).getByLabelText(t.calendar.recurrenceLabel),
-      'weekly',
-    );
+    await user.selectOptions(within(dialog).getByLabelText(t.calendar.recurrenceLabel), 'weekly');
     await user.selectOptions(within(dialog).getByLabelText(t.calendar.seriesEndLabel), 'count');
     const countInput = within(dialog).getByLabelText(t.calendar.seriesCountLabel);
     await user.clear(countInput);
@@ -238,7 +235,12 @@ describe('AppointmentSheet & IcsExportDialog', () => {
       series: { freq: 'weekly', until: null, count: 4 },
     });
 
-    const occurrences = expandAppointmentOccurrences(appt.id, appt.data, '2026-05-01', '2026-05-31');
+    const occurrences = expandAppointmentOccurrences(
+      appt.id,
+      appt.data,
+      '2026-05-01',
+      '2026-05-31',
+    );
     const secondOcc = must(occurrences[1], 'second occurrence'); // 2026-05-11
     expect(secondOcc.originalDate).toBe('2026-05-11');
 
@@ -252,8 +254,12 @@ describe('AppointmentSheet & IcsExportDialog', () => {
 
     const dialog = screen.getByRole('dialog');
     const scopeGroup = within(dialog).getByRole('radiogroup', { name: t.calendar.editScopeLabel });
-    const singleRadio = within(scopeGroup).getByRole('radio', { name: t.calendar.editScope.single });
-    const seriesRadio = within(scopeGroup).getByRole('radio', { name: t.calendar.editScope.series });
+    const singleRadio = within(scopeGroup).getByRole('radio', {
+      name: t.calendar.editScope.single,
+    });
+    const seriesRadio = within(scopeGroup).getByRole('radio', {
+      name: t.calendar.editScope.series,
+    });
     expect(singleRadio).toHaveAttribute('aria-checked', 'true');
     expect(seriesRadio).toHaveAttribute('aria-checked', 'false');
 
@@ -291,7 +297,9 @@ describe('AppointmentSheet & IcsExportDialog', () => {
 
     const dialog2 = screen.getByRole('dialog');
     // Initially in occurrence scope, note is the override note
-    expect(within(dialog2).getByLabelText(t.calendar.fields.note)).toHaveValue('Mutată după-amiază');
+    expect(within(dialog2).getByLabelText(t.calendar.fields.note)).toHaveValue(
+      'Mutată după-amiază',
+    );
 
     // Switch to whole series -> fields switch to series base values
     await user.click(within(dialog2).getByRole('radio', { name: t.calendar.editScope.series }));
@@ -353,12 +361,7 @@ describe('AppointmentSheet & IcsExportDialog', () => {
 
     // Reopen sheet -> shows "Deschide protocolul" and navigates without duplicating session
     const updatedOcc = must(
-      expandAppointmentOccurrences(
-        updatedAppt.id,
-        updatedAppt.data,
-        '2026-05-01',
-        '2026-05-31',
-      )[0],
+      expandAppointmentOccurrences(updatedAppt.id, updatedAppt.data, '2026-05-01', '2026-05-31')[0],
       'updated occurrence',
     );
     renderWithRouter(
@@ -402,6 +405,46 @@ describe('AppointmentSheet & IcsExportDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
     expect(screen.getByRole('dialog')).toBeVisible();
   });
+
+  it.each(['single', 'series'] as const)(
+    'deletes only the selected %s scope after confirmation',
+    async (scope) => {
+      const client = seedClient({ displayName: '  Ana Șerban  ' });
+      const appt = seedAppointment(client.id, {
+        date: '2026-05-04',
+        series: { freq: 'weekly', until: null, count: 3 },
+      });
+      const dates = (data: AppointmentData) =>
+        expandAppointmentOccurrences(appt.id, data, '2026-05-01', '2026-05-31');
+      const occ = must(dates(appt.data)[1], 'second occurrence');
+      const user = userEvent.setup();
+      renderWithRouter(<AppointmentSheet isOpen onOpenChange={vi.fn()} occurrence={occ} />);
+      const sheet = within(screen.getByRole('dialog'));
+      expect(sheet.getByLabelText(t.calendar.fields.client)).toHaveDisplayValue(
+        'Ana Șerban · #001 · AM',
+      );
+      expect(sheet.queryByRole('button', { name: t.calendar.deleteScopeSeries })).toBeNull();
+      if (scope === 'series')
+        await user.click(sheet.getByRole('radio', { name: t.calendar.editScope.series }));
+      await user.click(
+        sheet.getByRole('button', {
+          name: scope === 'single' ? t.calendar.deleteScopeSingle : t.calendar.deleteScopeSeries,
+        }),
+      );
+      expect(sheet.getByRole('alert')).toHaveTextContent(
+        scope === 'single' ? t.calendar.confirmDeleteOccurrence : t.calendar.confirmDeleteSeries,
+      );
+      expect(selectAppointment(useEntities.getState(), appt.id)?.data.overrides).toEqual({});
+      await user.click(sheet.getByRole('button', { name: t.common.confirm }));
+      const row = selectAppointment(useEntities.getState(), appt.id);
+      if (scope === 'series') expect(row).toBeUndefined();
+      else
+        expect(dates(must(row, 'remaining series').data).map((o) => o.originalDate)).toEqual([
+          '2026-05-04',
+          '2026-05-18',
+        ]);
+    },
+  );
 
   it('cancels an occurrence with custom confirmation and never calls window.confirm', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm');
@@ -482,7 +525,7 @@ describe('AppointmentSheet & IcsExportDialog', () => {
   });
 
   it('IcsExportDialog displays privacy warning, live count, validates range, and downloads anonymized .ics', async () => {
-    const c1 = seedClient({ number: 1, code: 'XY' });
+    const c1 = seedClient({ number: 1, code: 'XY', displayName: 'Ana Șerban' });
     const c2 = seedClient({ number: 2, code: 'ZZ' });
     // Eligible appointment
     seedAppointment(c1.id, {
@@ -543,6 +586,7 @@ describe('AppointmentSheet & IcsExportDialog', () => {
     const icsText = await readBlobText(blob);
     expect(icsText).toContain('SUMMARY:Ședință #001');
     expect(icsText).not.toContain('XY');
+    expect(icsText).not.toContain('Șerban');
     expect(icsText).not.toContain('Secret clinic');
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -559,7 +603,9 @@ describe('AppointmentSheet & IcsExportDialog', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText(fmtCount(0, 'programare', 'programări'))).toBeVisible();
-    expect(within(dialog).getByRole('button', { name: t.calendar.exportIcsConfirm })).toBeDisabled();
+    expect(
+      within(dialog).getByRole('button', { name: t.calendar.exportIcsConfirm }),
+    ).toBeDisabled();
   });
 
   it('renders zero inline style attributes in DOM for AppointmentSheet and IcsExportDialog', () => {

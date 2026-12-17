@@ -56,11 +56,7 @@ export function writeCalendarViewMode(mode: CalendarViewMode): void {
 }
 
 export function parseIsoDateParts(isoDate: string): [number, number, number] {
-  return [
-    Number(isoDate.slice(0, 4)),
-    Number(isoDate.slice(5, 7)),
-    Number(isoDate.slice(8, 10)),
-  ];
+  return [Number(isoDate.slice(0, 4)), Number(isoDate.slice(5, 7)), Number(isoDate.slice(8, 10))];
 }
 
 /** 0 = Luni .. 6 = Duminică */
@@ -74,7 +70,7 @@ export function shiftMonthIso(isoDate: string, deltaMonths: number): string {
   const [y, m, d] = parseIsoDateParts(isoDate);
   const targetZeroMonth = y * 12 + (m - 1) + deltaMonths;
   const targetYear = Math.floor(targetZeroMonth / 12);
-  const targetMonth = (targetZeroMonth % 12 + 12) % 12 + 1;
+  const targetMonth = (((targetZeroMonth % 12) + 12) % 12) + 1;
   const maxDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
   const clampedDay = Math.min(d, maxDay);
   return `${pad4(targetYear)}-${pad2(targetMonth)}-${pad2(clampedDay)}`;
@@ -161,4 +157,9 @@ export function formatClientDisplay(client: ClientRecord | undefined): string {
     return `${client.data.code} (${t.library.provisional})`;
   }
   return formatClientLabel(client.data.number, client.data.code);
+}
+
+/** Only for in-app appointment labels. Exports keep their anonymous identifiers. */
+export function formatAppointmentClient(client: ClientRecord): string {
+  return [client.data.displayName?.trim(), formatClientDisplay(client)].filter(Boolean).join(' · ');
 }

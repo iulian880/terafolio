@@ -20,6 +20,11 @@ export function mergeAppointmentOverrides(
     } else if (!entryA && entryB) {
       out[key] = { ...entryB };
     } else if (entryA && entryB) {
+      // Offline changes to a removed date must not recreate it on reconnect.
+      if (entryA.deleted !== entryB.deleted) {
+        out[key] = { ...(entryA.deleted ? entryA : entryB) };
+        continue;
+      }
       const bWins =
         entryB.hlc > entryA.hlc ||
         (entryB.hlc === entryA.hlc && JSON.stringify(entryB) > JSON.stringify(entryA));
@@ -71,7 +76,10 @@ export function merge3<T extends object, K extends EntityKind = EntityKind>(
   for (const entry of [...local.conflicts, ...remote.conflicts]) {
     const key = conflictKey(entry);
     // If a conflict existed in base and was removed on either side, it was explicitly resolved.
-    if (baseConflictKeys.has(key) && (!localConflictKeys.has(key) || !remoteConflictKeys.has(key))) {
+    if (
+      baseConflictKeys.has(key) &&
+      (!localConflictKeys.has(key) || !remoteConflictKeys.has(key))
+    ) {
       continue;
     }
     remember(entry);

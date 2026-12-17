@@ -804,7 +804,7 @@ export const t = {
       series: 'Toată seria',
     },
     deleteScopeTitle: 'Ștergere programare recurentă',
-    deleteScopeSingle: 'Șterge doar această ocurență',
+    deleteScopeSingle: 'Șterge doar această programare',
     deleteScopeSeries: 'Șterge toată seria',
     fields: {
       client: 'Client',
@@ -834,6 +834,9 @@ export const t = {
     confirmCancelOccurrence: 'Ești sigur că vrei să anulezi doar această ocurență?',
     confirmCancelSeries: 'Ești sigur că vrei să anulezi întreaga serie de programări?',
     confirmDeleteAppointment: 'Ești sigur că vrei să ștergi definitiv această programare?',
+    confirmDeleteOccurrence:
+      'Ștergi doar această programare? Celelalte date din serie rămân în calendar.',
+    keepProtocol: 'Protocolul asociat rămâne în dosar.',
     confirmDeleteSeries: 'Ești sigur că vrei să ștergi definitiv întreaga serie de programări?',
     selectClientPlaceholder: 'Selectează un client…',
     goToLibrary: 'Mergi la Bibliotecă',
@@ -857,6 +860,8 @@ export const t = {
       created: 'Programarea a fost adăugată.',
       updated: 'Programarea a fost actualizată.',
       deleted: 'Programarea a fost ștearsă.',
+      seriesDeleted: 'Seria de programări a fost ștearsă.',
+      changed: 'Programarea s-a modificat între timp. Verifică din nou calendarul.',
       statusUpdated: 'Statusul programării a fost actualizat.',
     },
     weekdays: ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică'],

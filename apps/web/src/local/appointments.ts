@@ -1,5 +1,6 @@
 import {
   DEFAULT_APPOINTMENT_TZ,
+  expandAppointmentOccurrences,
   uuid7,
   type AppointmentData,
   type AppointmentOverride,
@@ -86,7 +87,7 @@ export function updateAppointmentSeries(id: string, patch: AppointmentSeriesPatc
 export function updateAppointmentOccurrence(
   id: string,
   originalDate: string,
-  patch: Omit<AppointmentOverride, 'hlc'>,
+  patch: Omit<AppointmentOverride, 'hlc' | 'deleted'>,
 ): void {
   if (!vault.isUnlocked()) throw Error('locked');
   const state = useEntities.getState();
@@ -108,6 +109,7 @@ export function updateAppointmentOccurrence(
   }
 
   const prevOverride = prev.data.overrides[originalDate];
+  if (prevOverride?.deleted) return;
   const nextOverride: AppointmentOverride = {
     ...prevOverride,
     ...patch,
@@ -147,6 +149,33 @@ export function deleteAppointmentRecord(id: string): void {
   useEntities.getState().remove('appointment', id);
 }
 
+/** A single-date action must never remove a series, even if it changed while the dialog was open. */
+export function deleteAppointmentOccurrence(occ: ExpandedOccurrence): boolean {
+  if (!vault.isUnlocked()) return false;
+  const state = useEntities.getState();
+  const row = selectAppointment(state, occ.appointmentId);
+  if (!row || row.data.clientId !== occ.clientId || (row.data.series !== null) !== occ.isRecurring)
+    return false;
+  const day = expandAppointmentOccurrences(row.id, row.data, occ.effectiveDate, occ.effectiveDate);
+  if (
+    !day.some((item) => item.originalDate === occ.originalDate && item.startTime === occ.startTime)
+  )
+    return false;
+  if (row.data.series === null) {
+    deleteAppointmentRecord(row.id);
+  } else {
+    // The series is expanded lazily. Replace any previous override with a tombstone
+    // keyed by the original date, including when this occurrence was rescheduled.
+    state.put('appointment', row.id, {
+      overrides: {
+        ...row.data.overrides,
+        [occ.originalDate]: { deleted: true, hlc: vault.hlc.tick() },
+      },
+    });
+  }
+  return true;
+}
+
 export async function markAttendanceAndOpenProtocol(
   occ: Pick<
     ExpandedOccurrence,
@@ -168,6 +197,7 @@ export async function markAttendanceAndOpenProtocol(
   }
 
   const isRecurring = appt.data.series !== null;
+  if (isRecurring && appt.data.overrides[occ.originalDate]?.deleted) throw Error('deleted');
   const storedSessionId = isRecurring
     ? (appt.data.overrides[occ.originalDate]?.sessionId ?? null)
     : appt.data.sessionId;

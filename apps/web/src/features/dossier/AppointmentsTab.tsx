@@ -13,6 +13,7 @@ import { todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
 import { Button, Icon, toast } from '../../ui';
+import { SwipeAppointment } from '../calendar/SwipeAppointment';
 import { AppointmentSheet } from '../calendar/AppointmentSheet';
 
 function displayDate(iso: string) {
@@ -120,51 +121,49 @@ export function AppointmentsTab({ clientId }: { clientId: string }) {
     const key = `${occ.appointmentId}:${occ.originalDate}`;
     return (
       <li key={key} className="dc-dossier-appt-item">
-        <button
-          type="button"
-          className="dc-dossier-appt-card"
-          onClick={() => openEdit(occ)}
-        >
-          <span className="dc-dossier-appt-top">
-            <span className="dc-dossier-appt-when">
-              <time className="dc-dossier-number" dateTime={occ.effectiveDate}>
-                {displayDate(occ.effectiveDate)}
-              </time>
-              {isToday ? <span className="dc-today-badge">{t.calendar.todayBadge}</span> : null}
-              <span className="dc-dossier-appt-time">
-                {occ.startTime}–{occ.endTime}
-              </span>
-              {occ.isRecurring ? (
-                <span
-                  className="dc-appt-repeat"
-                  aria-label={t.calendar.recurringBadge}
-                  title={t.calendar.recurringBadge}
-                >
-                  <Icon name="repeat" className="dc-icon-sm" />
+        <SwipeAppointment occurrence={occ}>
+          <button type="button" className="dc-dossier-appt-card" onClick={() => openEdit(occ)}>
+            <span className="dc-dossier-appt-top">
+              <span className="dc-dossier-appt-when">
+                <time className="dc-dossier-number" dateTime={occ.effectiveDate}>
+                  {displayDate(occ.effectiveDate)}
+                </time>
+                {isToday ? <span className="dc-today-badge">{t.calendar.todayBadge}</span> : null}
+                <span className="dc-dossier-appt-time">
+                  {occ.startTime}–{occ.endTime}
                 </span>
-              ) : null}
+                {occ.isRecurring ? (
+                  <span
+                    className="dc-appt-repeat"
+                    aria-label={t.calendar.recurringBadge}
+                    title={t.calendar.recurringBadge}
+                  >
+                    <Icon name="repeat" className="dc-icon-sm" />
+                  </span>
+                ) : null}
+              </span>
+              <span className="dc-appt-status" data-appt-status={occ.status}>
+                {t.calendar.status[occ.status]}
+              </span>
             </span>
-            <span className="dc-appt-status" data-appt-status={occ.status}>
-              {t.calendar.status[occ.status]}
-            </span>
-          </span>
-          {occ.note.trim() ? (
-            <span className="dc-dossier-appt-note muted">{occ.note.trim()}</span>
-          ) : null}
-        </button>
+            {occ.note.trim() ? (
+              <span className="dc-dossier-appt-note muted">{occ.note.trim()}</span>
+            ) : null}
+          </button>
 
-        {occ.status === 'efectuata' ? (
-          <div className="dc-dossier-appt-actions">
-            <button
-              type="button"
-              className="dc-dossier-appt-protocol-btn"
-              onClick={() => void handleOpenProtocol(occ)}
-            >
-              <Icon name="fileText" className="dc-icon-sm" />
-              <span>{t.calendar.actions.openProtocol}</span>
-            </button>
-          </div>
-        ) : null}
+          {occ.status === 'efectuata' ? (
+            <div className="dc-dossier-appt-actions">
+              <button
+                type="button"
+                className="dc-dossier-appt-protocol-btn"
+                onClick={() => void handleOpenProtocol(occ)}
+              >
+                <Icon name="fileText" className="dc-icon-sm" />
+                <span>{t.calendar.actions.openProtocol}</span>
+              </button>
+            </div>
+          ) : null}
+        </SwipeAppointment>
       </li>
     );
   };
