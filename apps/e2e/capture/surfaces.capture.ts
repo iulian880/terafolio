@@ -658,3 +658,53 @@ test('capture the landing surface', async ({ page }, info) => {
 
   finish();
 });
+
+test('capture palette and style previews with the matching library', async ({ page }, info) => {
+  const { shot, finish } = reviewer(page, info, 'appearance-');
+  await onboard(page);
+  for (const [code, name] of [
+    ['AM', 'Ana Matei'],
+    ['BD', 'Bianca Dinu'],
+    ['CC', 'Carmen Constantin'],
+    ['DM', 'Daniel Marin'],
+    ['EV', 'Elena Vasile'],
+    ['IM12', 'Ioana Mureșan'],
+  ] as const) {
+    await createClient(page, code);
+    await field(page, 'Nume pacient').fill(name);
+    if (code === 'AM') await button(page, 'Amână').click();
+    if (code === 'CC') await field(page, 'Status').selectOption('pauza');
+    await page.getByRole('link', { name: 'Înapoi la bibliotecă' }).click();
+  }
+  await button(page, 'Mod Listă').click();
+  await button(page, 'Marchează dosarul BD').click();
+  await button(page, 'Mod Raft').click();
+  await synced(page);
+  await expect(page.locator('.dc-toast')).toHaveCount(0, { timeout: 10000 });
+  for (const [palette, style] of [
+    ['Trandafir', 'Petale'],
+    ['Lavandă', 'Atelier'],
+    ['Ocean', 'Studio'],
+  ] as const) {
+    await profile(page);
+    await page.getByRole('radio', { name: palette, exact: true }).check();
+    await page.getByRole('radio', { name: style, exact: true }).check();
+    await page.locator('.dc-appearance').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot('profile-' + style);
+    await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
+    await expect(page.getByTestId('binder-shelf').getByRole('link')).toHaveCount(6);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shot('library-' + style);
+  }
+  await page.getByRole('link', { name: 'Calendar', exact: true }).click();
+  await button(page, '+ Programare').first().click();
+  await field(page, 'Client').selectOption({ label: 'Ana Matei · #001 · AM' });
+  await button(page, 'Salvează').click();
+  await expect(page.locator('.dc-appt-client').first()).toContainText('Ana Matei');
+  await shot('calendar-studio');
+  await page.locator('.dc-appt-card').first().click();
+  await button(page, 'Marchează efectuată și deschide protocolul').click();
+  await expect(page.locator('.dc-accpi-box-1')).toHaveCSS('background-color', 'rgb(232, 245, 242)');
+  await shot('protocol-studio');
+  finish();
+});

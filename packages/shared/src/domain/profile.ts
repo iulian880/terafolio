@@ -7,6 +7,21 @@ export type AutoLockMin = z.infer<typeof AutoLockMinSchema>;
 
 export const THEME_MODES = ['system', 'light', 'dark'] as const;
 export const ThemeSchema = z.enum(THEME_MODES);
+export const PALETTES = [
+  'forest',
+  'rose',
+  'lavender',
+  'peach',
+  'sage',
+  'ocean',
+  'plum',
+  'graphite',
+] as const;
+export const DESIGNS = ['atelier', 'petals', 'studio'] as const;
+export type Palette = (typeof PALETTES)[number];
+export type Design = (typeof DESIGNS)[number];
+export const DEFAULT_PALETTE = 'forest' satisfies Palette;
+export const DEFAULT_DESIGN = 'atelier' satisfies Design;
 export const ShelfSortSchema = z.enum([
   'standard',
   'manual',
@@ -25,6 +40,9 @@ export const ProfileDataSchema = z.object({
   practiceName: z.string().max(120),
   autoLockMin: AutoLockMinSchema,
   theme: ThemeSchema,
+  // Keep old profiles and backups valid, and sync each choice independently.
+  palette: z.enum(PALETTES).optional(),
+  design: z.enum(DESIGNS).optional(),
   shelfOrder: z.array(z.string().uuid()).optional(),
   shelfSort: ShelfSortSchema.optional(),
   defaultDurationMin: z.number().int().min(10).max(240),

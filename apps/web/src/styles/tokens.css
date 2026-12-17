@@ -69,7 +69,8 @@
 
   /* Typography */
   --font-sans: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-serif: 'Literata', Georgia, Cambria, serif;
+  --font-editorial: 'Literata', Georgia, Cambria, serif;
+  --font-serif: var(--font-editorial);
   --font-mono: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Light palette */

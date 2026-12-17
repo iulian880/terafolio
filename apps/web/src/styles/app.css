@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import './appearance.css';
 @import './print.css';
 
 @theme {

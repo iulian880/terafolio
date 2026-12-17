@@ -199,7 +199,10 @@ describe('Logo cabinet', () => {
     expect((await localDb.blobs.get(profile.logoBlobId ?? ''))?.pinned).toBe(1);
     expect(server.blobs.size).toBe(1);
 
-    await user.click(screen.getByRole('button', { name: t.profile.logoRemove }));
+    // The preview can appear while the encrypted profile is still being flushed.
+    const removeLogo = screen.getByRole('button', { name: t.profile.logoRemove });
+    await waitFor(() => expect(removeLogo).toBeEnabled());
+    await user.click(removeLogo);
     expect(await screen.findByText(t.profile.logoRemovedToast)).toBeVisible();
     expect(screen.queryByRole('img', { name: t.profile.logoPreviewAlt })).toBeNull();
     expect(selectProfile(useEntities.getState()).logoBlobId ?? null).toBeNull();
