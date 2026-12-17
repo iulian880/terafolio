@@ -1,9 +1,9 @@
 import { monthGridIso, type ExpandedOccurrence } from '@dc/shared';
+import { AppointmentCard } from './AppointmentCard';
 import type { ClientRecord } from '../../local/entities';
 import { fmtCount, t } from '../../text/ro';
-import { Button, Icon } from '../../ui';
+import { Button } from '../../ui';
 import {
-  formatClientDisplay,
   formatRomanianDayHeading,
   groupOccurrencesByDate,
   parseIsoDateParts,
@@ -100,11 +100,7 @@ export function MonthView({
               <span className="dc-today-badge">{t.calendar.todayBadge}</span>
             ) : null}
           </h2>
-          <Button
-            variant="secondary"
-            size="sm"
-            onPress={() => onNewAppointment(selectedDate)}
-          >
+          <Button variant="secondary" size="sm" onPress={() => onNewAppointment(selectedDate)}>
             {t.calendar.newAppointment}
           </Button>
         </header>
@@ -113,56 +109,15 @@ export function MonthView({
           <p className="muted dc-month-detail-empty">{t.calendar.emptyDay}</p>
         ) : (
           <ul className="dc-agenda-items">
-            {selectedOccurrences.map((occ) => {
-              const client = clientsById.get(occ.clientId);
-              const key = `${occ.appointmentId}:${occ.originalDate}`;
-              return (
-                <li key={key} className="dc-agenda-item">
-                  <button
-                    type="button"
-                    className="dc-appt-card"
-                    onClick={() => onSelectOccurrence(occ)}
-                  >
-                    <span className="dc-appt-time">
-                      {occ.startTime}–{occ.endTime}
-                    </span>
-                    <span className="dc-appt-main">
-                      <span className="dc-appt-client-row">
-                        <span className="dc-appt-client">{formatClientDisplay(client)}</span>
-                        {occ.isRecurring ? (
-                          <span
-                            className="dc-appt-repeat"
-                            aria-label={t.calendar.recurringBadge}
-                            title={t.calendar.recurringBadge}
-                          >
-                            <Icon name="repeat" className="dc-icon-sm" />
-                          </span>
-                        ) : null}
-                      </span>
-                      {occ.note.trim() ? (
-                        <span className="dc-appt-note">{occ.note.trim()}</span>
-                      ) : null}
-                    </span>
-                    <span className="dc-appt-status" data-appt-status={occ.status}>
-                      {t.calendar.status[occ.status]}
-                    </span>
-                  </button>
-
-                  {occ.status === 'efectuata' ? (
-                    <div className="dc-appt-quick-protocol">
-                      <button
-                        type="button"
-                        className="dc-appt-protocol-btn"
-                        onClick={() => onOpenProtocol(occ)}
-                      >
-                        <Icon name="fileText" className="dc-icon-sm" />
-                        <span>{t.calendar.actions.openProtocol}</span>
-                      </button>
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
+            {selectedOccurrences.map((occ) => (
+              <AppointmentCard
+                key={occ.appointmentId + ':' + occ.originalDate}
+                occurrence={occ}
+                client={clientsById.get(occ.clientId)}
+                onSelectOccurrence={onSelectOccurrence}
+                onOpenProtocol={onOpenProtocol}
+              />
+            ))}
           </ul>
         )}
       </aside>

@@ -349,13 +349,107 @@
 }
 
 .dc-appt-client {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.125rem 0.6rem;
+  overflow-wrap: anywhere;
   font: 600 0.9375rem/1.35 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--color-ink);
 }
 
+.dc-appt-client strong {
+  font: 600 1.0625rem/1.25 var(--font-sans);
+}
+.dc-appt-client strong + span {
+  color: var(--color-ink-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.dc-appt-swipe {
+  --delete-width: 5.5rem;
+  container-type: inline-size;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.dc-appt-swipe::-webkit-scrollbar {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dc-appt-swipe {
+    scroll-behavior: smooth;
+  }
+}
+/* The origin must stay fixed in scroll coordinates even when the card sticks. */
+.dc-appt-swipe::before {
+  content: '';
+  flex: none;
+  scroll-snap-align: start;
+}
+.dc-appt-face {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+/* Keep the time and name visible as the action slides in from the right. */
+@container (min-width: 15rem) {
+  .dc-appt-face {
+    position: sticky;
+    left: 0;
+    transition: padding-inline-end 160ms ease-out;
+  }
+  .dc-appt-swipe[data-revealed] .dc-appt-face {
+    padding-inline-end: var(--delete-width);
+  }
+}
+@container (max-width: 21rem) {
+  .dc-appt-swipe[data-revealed] .dc-appt-card .dc-appt-status {
+    display: none;
+  }
+  .dc-appt-swipe[data-revealed] .dc-appt-client strong + span {
+    display: none;
+  }
+}
+.dc-appt-delete {
+  z-index: 1;
+  flex: 0 0 min(var(--delete-width), 100%);
+  min-height: 44px;
+  scroll-snap-align: end;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 0;
+  padding: 0.25rem;
+  color: var(--color-danger-contrast);
+  background: var(--color-danger);
+  font: 600 0.875rem/1.2 var(--font-sans);
+  cursor: pointer;
+}
+.dc-appt-delete:focus-visible,
+.dc-week-appt-btn:focus-visible {
+  outline-offset: -3px;
+}
+.dc-appt-delete-details {
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
 .dc-appt-repeat {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   color: var(--color-ink-muted);
 }
@@ -716,7 +810,6 @@
 
 .dc-week-appt-btn:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 .dc-week-appt-top {
@@ -727,10 +820,18 @@
   gap: 0.25rem;
 }
 
-.dc-week-appt-client {
-  font: 600 0.84rem/1.25 var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink);
+.dc-week-items .dc-appt-client {
+  font-size: 0.84rem;
+}
+.dc-week-items .dc-appt-client strong {
+  font-size: 0.9375rem;
+}
+.dc-week-items .dc-appt-swipe {
+  border-radius: var(--radius-sm);
+}
+.dc-week-items .dc-appt-status {
+  max-width: 100%;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 

@@ -34,6 +34,7 @@ import {
 import {
   cancelAppointment,
   createAppointmentRecord,
+  deleteAppointmentOccurrence,
   deleteAppointmentRecord,
   markAttendanceAndOpenProtocol,
   updateAppointmentOccurrence,
@@ -111,6 +112,55 @@ describe('appointments — encrypted store, selectors, CRDT overrides merge, pro
     await vault.lock();
     await wipeLocal();
     await Promise.all(dbs.splice(0).map((db) => db.delete()));
+  });
+
+  it('removes just a moved date, even after reload and a concurrent edit on another device', async () => {
+    const clientId = await createClientRecord(makeClientInput(), server);
+    const id = createAppointmentRecord({
+      clientId,
+      date: '2026-04-06',
+      startTime: '10:00',
+      series: { freq: 'weekly', until: null, count: 3 },
+    });
+    const data = () => must(selectAppointment(useEntities.getState(), id)).data;
+    const day = '2026-04-13';
+    const moved = '2026-04-15';
+    const beforeMove = must(expandAppointmentOccurrences(id, data(), day, day)[0]);
+    updateAppointmentOccurrence(id, day, { date: moved, note: 'Notă punctuală' });
+    expect(deleteAppointmentOccurrence(beforeMove)).toBe(false);
+    const occ = must(expandAppointmentOccurrences(id, data(), moved, moved)[0]);
+    const sessionId = await markAttendanceAndOpenProtocol(occ, {}, server);
+    expect(deleteAppointmentOccurrence(occ)).toBe(true);
+    expect(deleteAppointmentOccurrence(occ)).toBe(false);
+    await saveQueue.flush();
+    useEntities.getState().reset();
+    await loadAll();
+    expect(selectSession(useEntities.getState(), sessionId)).toBeDefined();
+    expect(data().overrides[day]).toEqual({ deleted: true, hlc: expect.any(String) });
+    expect(expandAppointmentOccurrences(id, data(), moved, moved)).toEqual([]);
+    expect(
+      expandAppointmentOccurrences(id, data(), '2026-04-01', '2026-05-01').map(
+        (o) => o.originalDate,
+      ),
+    ).toEqual(['2026-04-06', '2026-04-20']);
+    const other = { [day]: { startTime: '13:00', hlc: vault.hlc.tick() } };
+    expect(mergeAppointmentOverrides(data().overrides, other)).toEqual(data().overrides);
+    expect(mergeAppointmentOverrides(other, data().overrides)).toEqual(data().overrides);
+    expect(selectTodayAppointmentClientCount(useEntities.getState(), moved)).toBe(0);
+  });
+
+  it('never promotes a stale single-date delete to a series delete', async () => {
+    const clientId = await createClientRecord(makeClientInput(), server);
+    const date = '2026-04-06';
+    const id = createAppointmentRecord({ clientId, date, startTime: '10:00' });
+    const row = () => selectAppointment(useEntities.getState(), id);
+    const single = must(expandAppointmentOccurrences(id, must(row()).data, date, date)[0]);
+    updateAppointmentSeries(id, { series: { freq: 'biweekly', until: null, count: 2 } });
+    expect(deleteAppointmentOccurrence(single)).toBe(false);
+    expect(row()).toBeDefined();
+    updateAppointmentSeries(id, { series: null });
+    expect(deleteAppointmentOccurrence(single)).toBe(true);
+    expect(row()).toBeUndefined();
   });
 
   it('encrypts appointments with zero plaintext in IndexedDB and reloads cleanly', async () => {
@@ -340,8 +390,20 @@ describe('appointments — encrypted store, selectors, CRDT overrides merge, pro
     const hlcB = createHlc('dev-b', () => 1);
     const storeA = createStore(() => ({ records: new Map<string, Payload>() }));
     const storeB = createStore(() => ({ records: new Map<string, Payload>() }));
-    const engineA = new SyncEngine({ api: server, localDb: dbA, vault, entities: storeA, hlc: hlcA });
-    const engineB = new SyncEngine({ api: server, localDb: dbB, vault, entities: storeB, hlc: hlcB });
+    const engineA = new SyncEngine({
+      api: server,
+      localDb: dbA,
+      vault,
+      entities: storeA,
+      hlc: hlcA,
+    });
+    const engineB = new SyncEngine({
+      api: server,
+      localDb: dbB,
+      vault,
+      entities: storeB,
+      hlc: hlcB,
+    });
     engines.push(engineA, engineB);
 
     const writeRow = async (db: LocalDb, store: typeof storeA, payload: AppointmentRecord) => {

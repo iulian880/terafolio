@@ -1,9 +1,10 @@
 import { addDaysIso, weekBoundsIso, type ExpandedOccurrence } from '@dc/shared';
+import { AppointmentClient } from './AppointmentCard';
+import { SwipeAppointment } from './SwipeAppointment';
 import type { ClientRecord } from '../../local/entities';
 import { t } from '../../text/ro';
 import { Icon } from '../../ui';
 import {
-  formatClientDisplay,
   formatRomanianDayHeading,
   groupOccurrencesByDate,
   parseIsoDateParts,
@@ -40,11 +41,7 @@ export function WeekView({
         const weekdayShort = t.calendar.weekdaysShort[idx] ?? '';
 
         return (
-          <section
-            key={dayIso}
-            className="dc-week-day"
-            data-today={isToday ? 'true' : undefined}
-          >
+          <section key={dayIso} className="dc-week-day" data-today={isToday ? 'true' : undefined}>
             <header className="dc-week-day-header">
               <div className="dc-week-day-heading">
                 <span className="dc-week-day-name" aria-label={weekdayFull}>
@@ -72,30 +69,30 @@ export function WeekView({
                   const key = `${occ.appointmentId}:${occ.originalDate}`;
                   return (
                     <li key={key}>
-                      <button
-                        type="button"
-                        className="dc-week-appt-btn"
-                        onClick={() => onSelectOccurrence(occ)}
-                      >
-                        <span className="dc-week-appt-top">
-                          <span className="dc-appt-time">{occ.startTime}</span>
-                          {occ.isRecurring ? (
-                            <span
-                              className="dc-appt-repeat"
-                              aria-label={t.calendar.recurringBadge}
-                              title={t.calendar.recurringBadge}
-                            >
-                              <Icon name="repeat" className="dc-icon-sm" />
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="dc-week-appt-client">
-                          {formatClientDisplay(client)}
-                        </span>
-                        <span className="dc-appt-status" data-appt-status={occ.status}>
-                          {t.calendar.status[occ.status]}
-                        </span>
-                      </button>
+                      <SwipeAppointment occurrence={occ}>
+                        <button
+                          type="button"
+                          className="dc-week-appt-btn"
+                          onClick={() => onSelectOccurrence(occ)}
+                        >
+                          <span className="dc-week-appt-top">
+                            <span className="dc-appt-time">{occ.startTime}</span>
+                            {occ.isRecurring ? (
+                              <span
+                                className="dc-appt-repeat"
+                                aria-label={t.calendar.recurringBadge}
+                                title={t.calendar.recurringBadge}
+                              >
+                                <Icon name="repeat" className="dc-icon-sm" />
+                              </span>
+                            ) : null}
+                          </span>
+                          <AppointmentClient client={client} />
+                          <span className="dc-appt-status" data-appt-status={occ.status}>
+                            {t.calendar.status[occ.status]}
+                          </span>
+                        </button>
+                      </SwipeAppointment>
                     </li>
                   );
                 })}

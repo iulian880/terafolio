@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   APPOINTMENT_STATUSES,
-  formatClientLabel,
   IsoDateSchema,
   LocalTimeSchema,
   type AppointmentSeries,
@@ -13,6 +12,7 @@ import {
 import {
   cancelAppointment,
   createAppointmentRecord,
+  deleteAppointmentOccurrence,
   deleteAppointmentRecord,
   markAttendanceAndOpenProtocol,
   updateAppointmentOccurrence,
@@ -39,6 +39,7 @@ import {
   type SelectOption,
 } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
+import { formatAppointmentClient } from './calendar-utils';
 import './calendar.css';
 
 export interface AppointmentSheetProps {
@@ -132,9 +133,7 @@ function AppointmentSheetContent({
     () =>
       eligibleClients.map((c) => ({
         value: c.id,
-        label: c.data.numberProvisional
-          ? `${c.data.code} (${t.library.provisional})`
-          : formatClientLabel(c.data.number, c.data.code),
+        label: formatAppointmentClient(c),
       })),
     [eligibleClients],
   );
@@ -152,7 +151,9 @@ function AppointmentSheetContent({
   const [date, setDate] = useState<string>(() => {
     if (isEdit && occurrence) {
       if (isRecurring && appointment) {
-        return appointment.data.overrides[occurrence.originalDate]?.date ?? occurrence.effectiveDate;
+        return (
+          appointment.data.overrides[occurrence.originalDate]?.date ?? occurrence.effectiveDate
+        );
       }
       return appointment?.data.date ?? occurrence.effectiveDate;
     }
@@ -475,12 +476,23 @@ function AppointmentSheetContent({
       return;
     }
 
-    deleteAppointmentRecord(appointment.id);
-    toast(t.calendar.toasts.deleted, { tone: 'success' });
+    if (isRecurring && scope === 'series') {
+      deleteAppointmentRecord(appointment.id);
+      toast(t.calendar.toasts.seriesDeleted, { tone: 'success' });
+    } else if (deleteAppointmentOccurrence(occurrence)) {
+      toast(t.calendar.toasts.deleted, { tone: 'success' });
+    } else {
+      toast(t.calendar.toasts.changed, { tone: 'warning' });
+    }
     onOpenChange(false);
   };
 
-  if (isEdit && !appointment) {
+  if (
+    isEdit &&
+    (!appointment ||
+      isRecurring !== occurrence.isRecurring ||
+      (isRecurring && appointment.data.overrides[occurrence.originalDate]?.deleted))
+  ) {
     return (
       <Sheet
         isOpen={isOpen}
@@ -518,9 +530,11 @@ function AppointmentSheetContent({
         : scope === 'occurrence'
           ? t.calendar.confirmCancelOccurrence
           : t.calendar.confirmCancelSeries
-      : isRecurring
-        ? t.calendar.confirmDeleteSeries
-        : t.calendar.confirmDeleteAppointment;
+      : !isRecurring
+        ? t.calendar.confirmDeleteAppointment
+        : scope === 'occurrence'
+          ? t.calendar.confirmDeleteOccurrence
+          : t.calendar.confirmDeleteSeries;
 
   return (
     <Sheet
@@ -533,11 +547,7 @@ function AppointmentSheetContent({
           <Button variant="secondary" isDisabled={busy} onPress={() => handleOpenChange(false)}>
             {t.common.cancel}
           </Button>
-          <Button
-            variant="primary"
-            isDisabled={noClientsAvailable || busy}
-            onPress={handleSave}
-          >
+          <Button variant="primary" isDisabled={noClientsAvailable || busy} onPress={handleSave}>
             {t.common.save}
           </Button>
         </>
@@ -799,7 +809,11 @@ function AppointmentSheetContent({
                     isDisabled={busy}
                     onPress={() => setPendingConfirm('delete')}
                   >
-                    {isRecurring ? t.calendar.deleteScopeSeries : t.calendar.actions.delete}
+                    {!isRecurring
+                      ? t.calendar.actions.delete
+                      : scope === 'occurrence'
+                        ? t.calendar.deleteScopeSingle
+                        : t.calendar.deleteScopeSeries}
                   </Button>
                 </div>
               )}

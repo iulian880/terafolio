@@ -1,10 +1,6 @@
-import {
-  addDaysIso,
-  expandAppointmentOccurrences,
-  formatClientLabel,
-  type ClientStatus,
-} from '@dc/shared';
+import { addDaysIso, expandAppointmentOccurrences, type ClientStatus } from '@dc/shared';
 import type { AppointmentRecord, ClientRecord, SessionRecord } from '../local/entities';
+import { formatAppointmentClient } from '../features/calendar/calendar-utils';
 import { currentYearMonth, shiftYearMonth } from './financial';
 
 export const REPORT_MONTHS = 12;
@@ -109,7 +105,7 @@ export function computePracticeReport(
       upcoming.push({
         appointmentId: appt.id,
         clientId: client.id,
-        clientLabel: formatClientLabel(client.data.number, client.data.code),
+        clientLabel: formatAppointmentClient(client),
         date: occ.effectiveDate,
         startTime: occ.startTime,
       });

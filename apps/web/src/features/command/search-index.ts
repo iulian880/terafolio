@@ -1,7 +1,7 @@
 import { addDaysIso, formatClientLabel, formatProtocolNumber, sessionPreview } from '@dc/shared';
 import type { AppointmentRecord, ClientRecord, SessionRecord } from '../../local/entities';
 import { t } from '../../text/ro';
-import { collectOccurrencesInRange } from '../calendar/calendar-utils';
+import { collectOccurrencesInRange, formatAppointmentClient } from '../calendar/calendar-utils';
 import { normalizeSearch } from '../library/library-utils';
 
 const APPOINTMENT_WINDOW_DAYS = 60;
@@ -80,7 +80,7 @@ export function searchCommandItems(query: string, ctx: Context): CommandItem[] {
       if (occ.status === 'anulata') continue;
       const client = clientsById.get(occ.clientId);
       if (!client) continue;
-      const clientLabel = formatClientLabel(client.data.number, client.data.code);
+      const clientLabel = formatAppointmentClient(client);
       const detail = [
         t.calendar.status[occ.status],
         occ.isRecurring ? t.calendar.recurringBadge : '',

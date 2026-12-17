@@ -27,6 +27,7 @@ export const AppointmentSeriesSchema = z.object({
 export type AppointmentSeries = z.infer<typeof AppointmentSeriesSchema>;
 
 export const AppointmentOverrideSchema = z.object({
+  deleted: z.literal(true).optional(),
   status: AppointmentStatusSchema.optional(),
   date: IsoDateSchema.optional(),
   startTime: LocalTimeSchema.optional(),

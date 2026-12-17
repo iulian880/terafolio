@@ -176,9 +176,7 @@ export function zonedDateTimeToUtc(
   const offAfter = getTzOffsetMs(targetWallMs + MS_PER_DAY, tz);
 
   const distinctOffsets = Array.from(new Set([offBefore, offAt, offAfter]));
-  const candidates = distinctOffsets
-    .map((offset) => targetWallMs - offset)
-    .sort((a, b) => a - b);
+  const candidates = distinctOffsets.map((offset) => targetWallMs - offset).sort((a, b) => a - b);
 
   for (const cand of candidates) {
     if (getZonedWallMs(cand, tz) === targetWallMs) {
@@ -258,6 +256,7 @@ export function expandAppointmentOccurrences(
         break;
       }
       seenOriginalDates.add(originalDate);
+      if (data.overrides[originalDate]?.deleted) continue;
       const occ = buildOccurrence(appointmentId, data, originalDate);
       if (isInRange(occ.effectiveDate, rangeStart, rangeEnd)) {
         results.push(occ);
@@ -266,7 +265,7 @@ export function expandAppointmentOccurrences(
   }
 
   for (const originalDate of Object.keys(data.overrides)) {
-    if (seenOriginalDates.has(originalDate)) {
+    if (seenOriginalDates.has(originalDate) || data.overrides[originalDate]?.deleted) {
       continue;
     }
     if (!IsoDateSchema.safeParse(originalDate).success) {
