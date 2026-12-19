@@ -1,150 +1,56 @@
 # Terafolio
 
-**Terafolio** (până la 2026-12-15, „Dosare clienți”) este o aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
+A Romanian-language web app for psychotherapists to manage client records, session notes and appointments. It encrypts clinical content on the device and synchronizes records across devices.
 
-> **Toate cele 5 etape sunt livrate.** Dosarele ACCPI, ședințele, scalele clinice, documentele și logoul criptate, calendarul, evidența financiară, rapoartele, setările, backup-ul criptat cu parolă, sesiunile active, jurnalul de securitate, ștergerea contului și instalarea de producție cu Docker și Caddy.
+[Documentație în română](README.ro.md) · [Production checklist](docs/SECURITY-CHECKLIST.md) · [Security notes](docs/SECURITY-NOTES.md)
 
-La actualizarea unei instalări existente, migrațiile se aplică automat: în producție, serviciul `migrate` din `docker-compose.prod.yml` rulează înainte de pornirea API-ului. Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului.
+## Workflows
 
-## Biblioteca de dosare
+- Organize client files and filter them by appointment, supervision status or unfinished sessions.
+- Record sessions using ACCPI forms and track PHQ-9 and GAD-7 assessments.
+- Schedule appointments, export calendar entries and prepare reports.
+- Work offline and download a password-encrypted backup from **Setări → Backup**.
 
-- În **Raft**, ține apăsat un dosar aproximativ o jumătate de secundă. Trage-l pe poziția dorită sau ridică degetul și atinge destinația. Cu tastatura, folosește Alt + ← sau →. Poți și să selectezi un dosar cu Spațiu, să navighezi la destinație cu Tab și să confirmi cu Enter. Escape anulează mutarea.
-- **Sortare și filtre** permite combinarea programărilor cu statusul, marcajele, supervizarea și ședințele în lucru. Lista afișează următoarea programare din intervalul de 90 de zile. Pentru a reveni la aranjamentul personal după o altă sortare, selectează **Ordinea mea**.
-- Ordinea și criteriul de sortare se sincronizează în profilul criptat. O mutare sub un filtru păstrează pozițiile dosarelor ascunse. Numele pacientului este opțional și intră în conținutul criptat al dosarului.
+## Local development
 
-## Cerințe
-
-- Node.js **26** (vezi `.nvmrc`)
-- pnpm **12**: `npm install --global pnpm@12.29.0`
-- Opțional: Docker Desktop, pentru `docker compose`
-
-Pentru dezvoltarea locală nu ai nevoie de Docker: `pnpm dev` pornește un PostgreSQL local, prin `embedded-postgres`.
-
-## Pornire rapidă (fără Docker)
+Use Node.js 26 and pnpm 12.29.0. The development server starts its own PostgreSQL instance.
 
 ```sh
+git clone https://github.com/iulian880/terafolio.git
+cd terafolio
+npm install --global pnpm@12.29.0
 pnpm install
 pnpm dev
 ```
 
-- Aplicația: <http://localhost:5173>. API-ul: <http://localhost:8787/api/healthz>.
-- La prima rulare se generează `.env.development` cu secrete aleatorii. Fișierul nu se publică.
-- Datele PostgreSQL stau în `.data/pg` (port 54320).
-- Emailurile (codurile de verificare și kitul de recuperare) se scriu în `.data/mail/`. Consola afișează calea fiecărui email salvat.
+Open [the app](http://localhost:5173) and register a test account. Read the verification code in the email file saved under `.data/mail/`. The terminal prints the filename. Check the [API health endpoint](http://localhost:8787/api/healthz) if the app cannot connect.
 
-## Docker Compose
+The first run generates secrets in `.env.development`. PostgreSQL stores data in `.data/pg` and listens on port 54320. Keep these files private and use synthetic data for development.
 
-```sh
-cp .env.example .env
-# completează POSTGRES_PASSWORD, DC_APP_PASSWORD, APP_ENCRYPTION_KEY, SERVER_HMAC_SECRET,
-# fiecare generată separat cu:
-node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
-docker compose up --build
-```
+## Architecture
 
-- Aplicația și API-ul: <http://localhost:8787>
-- Mailpit, care afișează emailurile trimise: <http://localhost:8025>
-- Rolul `dc_app`, supus RLS, se creează o singură dată, la inițializarea volumului `pgdata`, prin `docker/postgres-init/01-roles.sh`. Dacă schimbi ulterior `DC_APP_PASSWORD`, actualizează rolul manual (`ALTER ROLE dc_app PASSWORD '…'`) sau recreează volumul.
-- Porturile sunt legate doar la `127.0.0.1`. Acest compose e pentru dezvoltare și verificare locală. Pentru producție, vezi secțiunea următoare.
-- Verificare rapidă: `node scripts/smoke-docker.mjs http://localhost:8787` afișează `OK`.
-- E2E pe containere: `DC_E2E_BASE_URL=http://localhost:8787 DC_E2E_MAILPIT=http://localhost:8025 DC_E2E_PG_CONTAINER=dosare-clienti-postgres-1 pnpm -F @dc/e2e test` (ultima variabilă golește limitele de rată între teste prin `docker exec`).
+| Layer | Implementation |
+| --- | --- |
+| [Web app](apps/web) | React, TypeScript, Vite PWA and Dexie for local storage |
+| [API](apps/api) | Hono, Drizzle and PostgreSQL with row-level security |
+| [Shared contracts](packages/shared) | Zod schemas for API requests and encrypted records |
+| [End-to-end tests](apps/e2e) | Playwright with mobile and desktop Chromium profiles |
 
-Imaginea se construiește din `apps/api/Dockerfile`. Rulează ca utilizatorul neprivilegiat `node` și servește API-ul și aplicația web construită de pe același port.
+## Verification
 
-## Producție (VPS în UE)
-
-`docker-compose.prod.yml` pornește PostgreSQL, migrarea, API-ul și Caddy. Caddy se ocupă de HTTPS automat (Let's Encrypt) și de HSTS. Numai Caddy publică porturi (80 și 443). Toate containerele rulează cu sistemul de fișiere doar citibil, fără capabilități Linux și fără escaladare de privilegii, iar imaginile sunt fixate prin digest.
-
-1. **Server:** un VPS într-un centru de date din UE, cu Docker Engine și pluginul Compose. Firewall-ul permite doar 22 (SSH, de preferat doar cu cheie), 80 și 443.
-2. **DNS:** înregistrări A (și AAAA, dacă ai IPv6) pentru domeniu, către IP-ul VPS-ului.
-3. **Cod și configurare:**
-   ```sh
-   git clone <depozit> /opt/dosare && cd /opt/dosare
-   cp deploy/.env.prod.example .env
-   # completează DC_DOMAIN, ACME_EMAIL, cele patru secrete (generate separat), SMTP_URL, MAIL_FROM
-   chmod 600 .env
-   ```
-4. **Pornire:**
-   ```sh
-   docker compose -f docker-compose.prod.yml up -d --build
-   node scripts/smoke-docker.mjs https://dosare.exemplu.ro   # așteptat: OK
-   ```
-5. **Verificări:** parcurge [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md) (HTTPS, antete, containere, email SPF/DKIM/DMARC, backup, monitorizare).
-
-**Actualizare:**
+Stop the development server before running the end-to-end suite. The test API also uses port 8787.
 
 ```sh
-cd /opt/dosare && git pull
-docker compose -f docker-compose.prod.yml up -d --build --pull always
-node scripts/smoke-docker.mjs https://dosare.exemplu.ro
+pnpm verify
+pnpm build
+pnpm -F @dc/e2e exec playwright install chromium
+pnpm -F @dc/e2e test
 ```
 
-Serviciul `migrate` aplică migrațiile noi înainte ca API-ul să pornească. Dacă o migrare eșuează, API-ul nu pornește și versiunea veche rămâne oprită. Fă un backup înainte de fiecare actualizare.
+## Deployment
 
-**Backup și restaurare:** baza de date conține numai date criptate de client și metadatele descrise în aplicație la „Ce vede serverul”. Backup-ul zilnic se criptează cu `age`, cu retenție de 30 de zile. Restaurarea se testează lunar. Comenzile exacte sunt în [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md), secțiunile 5 și 6. Independent de asta, fiecare utilizator își poate descărca din aplicație un backup propriu, criptat cu parolă (Setări → Backup).
+The [Romanian guide](README.ro.md) covers local Docker Compose, production with Caddy and hosting with Tailscale Funnel. Review the [production checklist](docs/SECURITY-CHECKLIST.md) before using real records. Configure database backups separately and test a restore.
 
-## Producție pe calculatorul personal (Tailscale Funnel)
+## License
 
-Varianta fără VPS și fără domeniu: serverul rulează în Docker Desktop pe Windows, iar Tailscale Funnel îi dă o adresă publică stabilă, `https://<calculator>.<rețea>.ts.net`, cu certificat automat și fără porturi deschise în router.
-
-- **Configurația:** `docker-compose.funnel.yml` (peste `docker-compose.prod.yml`) și `deploy/funnel/Caddyfile`.
-  - Caddy ascultă doar pe `127.0.0.1:8080`.
-  - Primește IP-ul real al vizitatorului prin protocolul PROXY v2.
-  - Fișierele de configurare intră în imagini, deci nu depind de partajarea discului în Docker Desktop.
-- **Secretele și backup-urile** stau în `dosare-clienti-server/` (exclus din git): `.env`, generat ca `deploy/.env.prod.example`, cu `DC_DOMAIN=<calculator>.<rețea>.ts.net`.
-- **Pornire:**
-  ```sh
-  docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml \
-    --env-file dosare-clienti-server/.env -p dosare-clienti up -d --build
-  tailscale funnel --bg --proxy-protocol=2 --tls-terminated-tcp=443 tcp://127.0.0.1:8080
-  ```
-  Funnel cere o singură dată activarea în consola Tailscale (HTTPS + Funnel). Cu `--bg`, setarea rămâne și după repornire.
-- **Oprire:** `docker compose ... -p dosare-clienti down` (fără `-v`, care ar șterge baza de date). Funnel se oprește cu `tailscale funnel --tls-terminated-tcp=443 off`.
-- **Calculatorul trebuie să fie pornit și treaz** pentru sincronizare. Când e oprit, aplicația merge offline pe celelalte dispozitive și se sincronizează la repornire.
-
-## Teste și verificări
-
-```sh
-pnpm verify        # teste unitare (shared, web, api), typecheck, lint, diacritice
-pnpm build         # build web + api
-pnpm -F @dc/e2e exec playwright install chromium   # o singură dată
-pnpm -F @dc/e2e test                               # E2E pe build-ul de producție (mobil și desktop)
-```
-
-Testele E2E pornesc un PostgreSQL temporar (port 54330) și API-ul pe portul 8787. Verifică CSP-ul strict pe fiecare pagină: orice încălcare face testul să pice.
-
-## Structura
-
-```
-apps/
-  api/      Hono + Drizzle + PostgreSQL (RLS): autentificare, sincronizare, emailuri, joburi
-  web/      Vite + React + TypeScript: PWA, seif criptat (Dexie), motor de sincronizare, interfață
-  e2e/      Playwright: fluxurile complete pe build-ul de producție
-packages/
-  shared/   contracte API (zod), plicuri criptate, constante criptografice
-docker/     inițializarea PostgreSQL pentru Compose
-deploy/     Caddyfile și modelul de .env pentru producție
-scripts/    pnpm dev, garda de diacritice, verificarea glifelor din fonturi, smoke test Docker
-patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu CSP)
-```
-
-## Securitate pe scurt
-
-- Fiecare cont are o cheie de date aleatorie (DEK), folosită pentru criptarea locală cu AES-GCM-256. DEK-ul e împachetat cu o cheie derivată din parolă (Argon2id + HKDF), cu codul de recuperare și, pe dispozitivele unde îl activezi, cu PIN-ul.
-- Serverul primește doar o cheie de autentificare derivată, DEK-ul împachetat și o dovadă a DEK-ului. Nu primește parola și nici DEK-ul.
-- 2FA (TOTP) este opțional la înregistrare și vine cu 10 coduri de rezervă. Emailurile conțin coduri, nu linkuri.
-- „Ține minte acest dispozitiv” este opțional la înregistrare și la autentificare. După autentificare, sesiunea din browser poate dura 30 sau 90 de zile fixe. „Mereu” reînnoiește perioada de 365 de zile la redeschiderea online. Ștergerea cookie-urilor, revocarea sesiunii sau deconectarea cer o nouă autentificare.
-- Blocarea seifului rămâne activă pe dispozitivele memorate. La revenire introduci PIN-ul local sau, dacă ai ales să îl omiți, apeși „Deschide seiful” cu o sesiune validă și o conexiune la internet. Pe acest dispozitiv oricine are acces la browser poate folosi butonul. În acest mod, DEK-ul local este protejat cu AES-GCM folosind HKDF cu o cheie locală neexportabilă și un salt specific sesiunii, returnat doar la cerere după validarea cookie-ului. Poți verifica și revoca celelalte sesiuni din Setări → Securitate. Dacă deconectarea eșuează din lipsă de conexiune, seiful se blochează și trebuie să repeți deconectarea online.
-- Numele pacientului este opțional și se criptează în dosar. Este vizibil pe raft după deblocare. Exporturile de calendar, contabilitate și supervizare omit câmpul de nume. Verifică separat orice nume introdus în text liber.
-- CSP strict fără excepții, cookie `__Host-` și RLS pe tabelele cu date.
-- Documentele și logoul sunt criptate pe dispozitiv cu AAD legat de cont și de identificatorul fișierului. Serverul stochează doar text cifrat, iar copia offline din IndexedDB rămâne și ea cifrată.
-
-## Documentație
-
-- Lista de verificare pentru producție: [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md)
-- Note de securitate pe etape: [`docs/SECURITY-NOTES.md`](docs/SECURITY-NOTES.md)
-- Design: [`docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md`](docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md)
-- Cerințe: [`docs/superpowers/specs/2026-12-13-dosare-clienti-v2-requirements.md`](docs/superpowers/specs/2026-12-13-dosare-clienti-v2-requirements.md)
-- Planul etapei 1: [`docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa1-fundatie.md`](docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa1-fundatie.md)
-- Direcția vizuală: [`PRODUCT.md`](PRODUCT.md), [`docs/design/`](docs/design/)
-- Textele oficiale PHQ-9 și GAD-7: [`docs/reference/scale-phq9-gad7-ro.md`](docs/reference/scale-phq9-gad7-ro.md)
+No project-wide license is included. The bundled fonts have their own [license](apps/web/src/assets/fonts/LICENSE-OFL.txt).

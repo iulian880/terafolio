@@ -24,7 +24,7 @@ Fiecare punct are o comandă de verificare. Rulează lista la prima instalare, a
 ## 3. Containere
 
 - [ ] Sistemul de fișiere e doar citibil: `docker compose -f docker-compose.prod.yml exec api touch /app/x` eșuează cu `Read-only file system`.
-- [ ] Containerele rulează fără capabilități și fără escaladare de privilegii:
+- [ ] Verifică `CapDrop: ALL` și `no-new-privileges` pentru toate serviciile. API-ul și serviciul de migrare nu primesc capabilități suplimentare. PostgreSQL primește `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID` și `SETUID`, iar Caddy primește `NET_BIND_SERVICE`.
       `docker inspect $(docker compose -f docker-compose.prod.yml ps -q) --format '{{.Name}} ro={{.HostConfig.ReadonlyRootfs}} drop={{.HostConfig.CapDrop}} add={{.HostConfig.CapAdd}} sec={{.HostConfig.SecurityOpt}}'`.
 - [ ] API-ul rulează ca utilizatorul `node`: `docker compose -f docker-compose.prod.yml exec api id -u` afișează `1000`.
 - [ ] Baza de date nu e expusă: `docker compose -f docker-compose.prod.yml port postgres 5432` nu afișează nimic.

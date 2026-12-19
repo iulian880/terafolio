@@ -9,7 +9,7 @@
 
 O aplicație web completă, în limba română (cu diacritice corecte: ș/ț cu virgulă, U+0219/U+021B), pentru psihoterapeuți. Fiecare terapeut își ține dosarele clienților, protocoalele de ședință în standardul ACCPI, programările, plățile, scalele clinice și materialele de supervizare.
 
-**De ce v2:** v1 (`D:\projects\webapp-therapy`) era un fișier HTML local pe un singur telefon, fără conturi și fără sincronizare. v2 este un produs: conturi, mai multe dispozitive sincronizate, desktop complet și funcționare offline. Promisiunea de confidențialitate rămâne: **serverul nu poate citi conținutul clinic**.
+**De ce v2:** v1 era un fișier HTML local pe un singur telefon, fără conturi și fără sincronizare. v2 este un produs: conturi, mai multe dispozitive sincronizate, desktop complet și funcționare offline. Promisiunea de confidențialitate rămâne: **serverul nu poate citi conținutul clinic**.
 
 **v2 pornește de la zero.** Nu reutilizează codul, stilul sau datele din v1 și nu are importator din v1.
 
