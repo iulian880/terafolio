@@ -1,0 +1,29 @@
+name: Sync and offline editing
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global pnpm@12.29.0
+      - run: pnpm install --frozen-lockfile
+      - name: Test synchronization and conflict resolution
+        run: |
+          pnpm -F @dc/web exec vitest run src/sync
+          pnpm -F @dc/api exec vitest run test/sync.test.ts
+      - run: pnpm build
+      - run: pnpm -F @dc/e2e exec playwright install --with-deps chromium --only-shell
+      - name: Reconcile offline records and combine edits on two devices
+        run: pnpm -F @dc/e2e test offline-provisional-conflict.spec.ts --timeout=150000
