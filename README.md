@@ -4,6 +4,14 @@ A Romanian-language web app for psychotherapists to manage client records, sessi
 
 [Documentație în română](README.ro.md) · [Production checklist](docs/SECURITY-CHECKLIST.md) · [Security notes](docs/SECURITY-NOTES.md)
 
+## When two devices edit the same note
+
+One device loses its connection. A second device saves a different edit to the same field. On reconnect, the author can compare both versions and choose which text to keep or combine. The [end-to-end test](apps/e2e/tests/offline-provisional-conflict.spec.ts) checks that the result reaches both devices.
+
+![Two browser sessions start with the same note, edit it separately, resolve the conflict and display the same merged text](docs/offline-conflict.gif)
+
+These five frames come from a local Playwright run using synthetic records. [Read the specification](docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa2-biblioteca-dosar-protocol.md) or [check the latest synchronization tests](https://github.com/iulian880/terafolio/actions/workflows/verify.yml).
+
 ## Workflows
 
 - Organize client files and filter them by appointment, supervision status or unfinished sessions.
