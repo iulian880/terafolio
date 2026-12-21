@@ -12,6 +12,40 @@ export const OnlineAccounts = z
   .strict();
 export type OnlineAccounts = z.infer<typeof OnlineAccounts>;
 
+export const REGISTERED_PAGE_SIZE = 10;
+export const RegisteredQuery = z
+  .object({
+    page: z.number().int().min(1).max(100_000_000),
+    query: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(254)
+      .refine((value) => !value.includes('\0')),
+    sort: z.enum(['created', 'active', 'email']),
+  })
+  .strict();
+export type RegisteredQuery = z.infer<typeof RegisteredQuery>;
+
+export const RegisteredAccounts = z
+  .object({
+    page: z.number().int().positive(),
+    total: z.number().int().nonnegative(),
+    accounts: z
+      .array(
+        z
+          .object({
+            email: EmailSchema,
+            createdAt: z.string().datetime(),
+            lastSeenAt: z.string().datetime().nullable(),
+          })
+          .strict(),
+      )
+      .max(REGISTERED_PAGE_SIZE),
+  })
+  .strict();
+export type RegisteredAccounts = z.infer<typeof RegisteredAccounts>;
+
 /** Single source of truth for audit event types (server writes them, client labels them). */
 export const AUDIT_EVENT_TYPES = [
   'login',

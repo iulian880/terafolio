@@ -23,6 +23,12 @@ Pune rezultatul în `ANALYTICS_OWNER` din fișierul local de configurare și rec
 
 Lista folosește conexiunile de sincronizare deja deschise, validate din nou la fiecare citire. Mai multe file cu aceeași sesiune contează o singură dată. Un cont poate rămâne conectat în fundal. Nu sunt incluse conturi neconfirmate, dezactivate, sesiuni expirate sau revocate, vizitatori și conexiuni cu Do Not Track sau Global Privacy Control. Lista nu este salvată și nu conține pagini, durate, numere temporare sau informații clinice. Emailurile nu ajung în statisticile de navigare sau în exporturi.
 
+## Conturi înregistrate
+
+În **Statistici Terafolio**, imediat sub **Conturi online**, administratorul poate căuta după email și ordona toate conturile existente după data creării, ultima activitate sau email. Înregistrările neconfirmate apar până la ștergere. Lista are 10 rânduri pe pagină, se actualizează la un minut cât timp pagina este vizibilă și nu intră în exporturi. Căutarea se trimite în corpul cererii, fără emailuri în URL.
+
+Orele sunt afișate în fusul Europe/Bucharest. Ultima activitate este cea mai recentă cerere autentificată din sesiunile complete, inclusiv sincronizarea în fundal. La eliminarea sesiunilor, operația de întreținere păstrează pe cont o singură dată, cea mai recentă disponibilă. Ștergerea contului o elimină. Dacă nu există o sesiune completă sau dacă datele ei au fost șterse înainte de această versiune, apare „Fără date”. Nu se reconstruiesc date din jurnale sau din prezența pe pagini.
+
 ## Acum online
 
 Panoul se actualizează la 4 secunde cât timp este vizibilă pagina de statistici. Este independent de perioada aleasă și de exporturi. „Tu” este inclus în numărul de conturi dacă raportezi prezența. Un cont deblocat pe mai multe dispozitive apare o singură dată, cu toate tipurile de ecrane vizibile. Numerele de pe rânduri sunt temporare. Filele fără autentificare se numără separat și pot aparține aceleiași persoane.

@@ -1,7 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterEach, expect, it } from 'vitest';
-import { SiteReport, OnlineReport, OnlineAccounts } from '@dc/shared';
+import {
+  SiteReport,
+  OnlineReport,
+  OnlineAccounts,
+  RegisteredAccounts,
+  REGISTERED_PAGE_SIZE,
+} from '@dc/shared';
 import { createTestApp, type TestApp } from './helpers/test-app.js';
 import { insertUser } from './helpers/db.js';
 import { createSession, SESSION_COOKIE } from '../src/auth/session.js';
@@ -124,6 +130,117 @@ it('lists verified connected accounts only for the owner, independent of navigat
     await Promise.all(readers.map((r) => r.cancel()));
   }
 });
+const directory = '/api/admin/registered-accounts';
+const firstPage = { query: '', page: 1, sort: 'created' };
+it('restricts account metadata to the verified owner without refreshing sessions', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt });
+  const viewer = await login(id);
+  const otherId = await insertUser(app.db, { emailVerifiedAt: createdAt });
+  const other = await login(otherId);
+  expect((await app.post(directory, firstPage)).status).toBe(401);
+  expect((await app.post(directory, firstPage, other)).status).toBe(403);
+  expect((await app.post(directory, firstPage, viewer)).status).toBe(403);
+  await app.db.update(users).set({ emailVerifiedAt: createdAt }).where(eq(users.id, id));
+  expect((await app.post(directory, firstPage, await login(id, 'onboarding'))).status).toBe(403);
+  expect((await app.post(directory, firstPage, { ...viewer, 'X-DC-User': otherId })).status).toBe(
+    401,
+  );
+  expect(
+    (await app.post(directory, firstPage, { ...viewer, Origin: 'https://example.test' })).status,
+  ).toBe(403);
+  const before = await app.db.select().from(sessions);
+  app.clock.advance(5000);
+  for (const invalid of [
+    { page: 0 },
+    { sort: 'unknown' },
+    { query: 'a'.repeat(255) },
+    { query: '\0' },
+    { extra: 'detail' },
+  ]) {
+    expect((await app.post(directory, { ...firstPage, ...invalid }, viewer)).status).toBe(400);
+  }
+  const res = await app.post(directory, firstPage, viewer);
+  expect(res.status).toBe(200);
+  expect(res.headers.get('Cache-Control')).toBe('no-store');
+  expect(res.headers.get('X-Robots-Tag')).toContain('noindex');
+  const data = RegisteredAccounts.parse(await res.json());
+  expect(data.accounts).toHaveLength(2);
+  expect(await app.db.select().from(sessions)).toEqual(before);
+  await app.db.update(users).set({ createdAt: new Date() }).where(eq(users.id, id));
+  expect((await app.post(directory, firstPage, viewer)).status).toBe(403);
+});
+
+it('paginates existing registrations once, including unconfirmed accounts, with literal email search', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: createdAt });
+  const viewer = await login(id);
+  const when = app.clock.now();
+  for (let i = 0; i < REGISTERED_PAGE_SIZE; i++) {
+    await insertUser(app.db, { email: 'test' + i + '@example.test', createdAt: when });
+  }
+  const address = 'test_42@example.test';
+  const pending = await insertUser(app.db, { email: address, createdAt: when });
+  await login(pending, 'onboarding');
+  const read = async (input: Partial<typeof firstPage> = {}) =>
+    RegisteredAccounts.parse(
+      await (await app.post(directory, { ...firstPage, ...input }, viewer)).json(),
+    );
+  const a = await read();
+  const b = await read({ page: 2 });
+  expect(a.total).toBe(REGISTERED_PAGE_SIZE + 2);
+  expect(a.accounts).toHaveLength(REGISTERED_PAGE_SIZE);
+  expect(b.page).toBe(2);
+  expect(b.accounts.at(-1)?.email).toBe(email);
+  expect(new Set([...a.accounts, ...b.accounts].map((row) => row.email)).size).toBe(a.total);
+  expect(await read({ query: ' TEST_ ', sort: 'email', page: 2 })).toEqual({
+    page: 1,
+    total: 1,
+    accounts: [{ email: address, createdAt: when.toISOString(), lastSeenAt: null }],
+  });
+  expect((await read({ query: '%' })).total).toBe(0);
+  expect((await read({ sort: 'active' })).accounts[0]?.email).toBe(email);
+  await app.db.delete(users).where(eq(users.id, pending));
+  expect((await read({ query: address })).total).toBe(0);
+});
+
+it('keeps only the latest full session contact after cleanup, even if an older device expires later', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: createdAt });
+  const viewer = await login(id);
+  const peer = 'session@example.test';
+  const userId = await insertUser(app.db, { email: peer, emailVerifiedAt: createdAt, createdAt });
+  const read = async () =>
+    RegisteredAccounts.parse(
+      await (await app.post(directory, { ...firstPage, query: peer }, viewer)).json(),
+    ).accounts[0];
+  await login(userId);
+  app.clock.advance(5000);
+  const activity = app.clock.now();
+  await login(userId);
+  await app.db
+    .update(sessions)
+    .set({ revokedAt: activity })
+    .where(eq(sessions.createdAt, activity));
+  app.clock.advance(5000);
+  await login(userId, 'onboarding');
+  const expected = {
+    email: peer,
+    createdAt: createdAt.toISOString(),
+    lastSeenAt: activity.toISOString(),
+  };
+  expect(await read()).toEqual(expected);
+  app.clock.advance(86_400_001);
+  await runMaintenance(app);
+  expect(await read()).toEqual(expected);
+  await app.db.update(sessions).set({ idleExpiresAt: activity }).where(eq(sessions.userId, userId));
+  await runMaintenance(app);
+  expect(await app.db.select().from(sessions).where(eq(sessions.userId, userId))).toEqual([]);
+  expect(await read()).toEqual(expected);
+  await login(userId);
+  expect((await read())?.lastSeenAt).toBe(app.clock.now().toISOString());
+});
+
 it('counts active accounts once, shows only visible page types, and never prolongs sessions', async () => {
   app = await createTestApp({ analyticsOwner: owner });
   await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: new Date() });

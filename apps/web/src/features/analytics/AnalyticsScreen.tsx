@@ -29,6 +29,7 @@ import {
 import './analytics.css';
 import { Paths } from './Paths';
 import { LivePanel, OnlineAccountsPanel } from './LivePanel';
+import { RegisteredAccountsPanel } from './RegisteredAccountsPanel';
 import { monthly } from './metrics';
 
 const number = new Intl.NumberFormat('ro-RO').format;
@@ -103,6 +104,7 @@ function PrivateAnalytics({ viewer }: { viewer: string }) {
       </div>
       <LivePanel key={reload} />
       <OnlineAccountsPanel key={'accounts-' + reload} viewer={viewer} />
+      <RegisteredAccountsPanel key={'registered-' + reload} />
       {failed && (
         <Banner tone="danger">
           Nu am putut încărca statisticile. Verifică accesul la internet și reîncearcă.

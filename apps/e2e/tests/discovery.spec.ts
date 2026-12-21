@@ -1,5 +1,6 @@
 import { test, expect } from '../fixtures/csp';
 import { onboard, profile } from '../fixtures/flow';
+import { readFile } from 'node:fs/promises';
 
 test('public HTML, robots, social preview and sitemap work without JavaScript', async ({
   request,
@@ -160,6 +161,32 @@ test('the stats link is private and the owner can inspect paths and download a r
   let changed = false;
   const peer = 'Utilizator 2';
   const address = 'psihoterapeut.cu.adresa.foarte.lunga.pentru.telefon@example.test';
+  const pending = 'inscriere.fara.confirmare@example.test';
+  await page.route('**/api/admin/registered-accounts', (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    expect(request.headers()['x-dc-user']).toBeTruthy();
+    const { query, page: current, sort } = request.postDataJSON();
+    const createdAt = '2026-06-02T22:15:00.000Z';
+    const lastSeenAt = '2026-12-20T23:04:00.000Z';
+    const rows = [
+      { email: pending, createdAt, lastSeenAt: null },
+      { email: address, createdAt, lastSeenAt },
+      ...Array.from({ length: 9 }, (_, i) => ({
+        email: 'cabinet' + i + '@example.test',
+        createdAt,
+        lastSeenAt,
+      })),
+    ].filter((r) => r.email.includes(query.toLowerCase()));
+    if (sort === 'active') rows.sort((a, b) => Number(!!b.lastSeenAt) - Number(!!a.lastSeenAt));
+    return route.fulfill({
+      json: {
+        accounts: rows.slice((current - 1) * 10, current * 10),
+        total: rows.length,
+        page: current,
+      },
+    });
+  });
   await page.route('**/api/admin/online-accounts', (route) =>
     route.fulfill({
       json: {
@@ -220,6 +247,16 @@ test('the stats link is private and the owner can inspect paths and download a r
   await expect(accounts.getByRole('listitem')).toHaveCount(2);
   await expect(accounts.getByText(address, { exact: true })).toBeVisible();
   await expect(accounts.getByText(ownerEmail, { exact: true })).toBeVisible();
+  const registered = page.locator('.stats-accounts + .stats-registered');
+  await expect(registered.locator('summary')).toContainText('11 conturi');
+  await expect(registered.getByRole('listitem')).toHaveCount(10);
+  const dates = registered.getByRole('listitem').filter({ hasText: address });
+  await expect(dates.locator('time')).toHaveText(['03.06.2026, 01:15', '21.12.2026, 01:04']);
+  await expect(registered.getByRole('listitem').filter({ hasText: pending })).toContainText(
+    'Fără date',
+  );
+  expect(await registered.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  await expect(registered.locator('.live-user, .live-screen')).toHaveCount(0);
   await expect(accounts.getByText('Tu', { exact: true })).toBeVisible();
   await expect(accounts.locator('time, .live-user, .live-screen')).toHaveCount(0);
   expect(await accounts.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
@@ -262,6 +299,27 @@ test('the stats link is private and the owner can inspect paths and download a r
   await counts.click();
   await expect(live.getByRole('list')).toBeHidden();
   await expect(accounts.getByText(ownerEmail, { exact: true })).toBeVisible();
+  await registered.scrollIntoViewIfNeeded();
+  if (process.env.DC_ANALYTICS_PREVIEW)
+    await registered.screenshot({
+      path: '../../.data/registered-' + testInfo.project.name + '.png',
+    });
+  await registered.getByRole('button', { name: 'Pagina următoare' }).click();
+  await expect(registered.getByText('cabinet8@example.test')).toBeVisible();
+  await expect(registered.getByRole('button', { name: 'Pagina următoare' })).toBeDisabled();
+  await registered.getByRole('combobox').selectOption('active');
+  await expect(registered.getByRole('listitem').first()).toContainText(address);
+  const search = registered.getByRole('searchbox');
+  await search.fill('fara.confirmare');
+  await expect(registered.getByRole('listitem')).toHaveCount(1);
+  await expect(registered.getByText(pending)).toBeVisible();
+  await search.fill('inexistent');
+  await expect(registered.getByText('Niciun cont nu corespunde căutării.')).toBeVisible();
+  await search.clear();
+  await expect(registered.getByRole('listitem')).toHaveCount(10);
+  await registered.locator('summary').click();
+  await expect(registered.getByRole('list')).toBeHidden();
+  await expect(accounts.getByText(ownerEmail, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Trasee' }).click();
   await expect(page.getByRole('heading', { name: 'Ordinea ecranelor' })).toBeVisible();
   await page.locator('.stats-paths select').selectOption('k');
@@ -273,7 +331,9 @@ test('the stats link is private and the owner can inspect paths and download a r
     });
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'CSV trasee' }).click();
-  expect((await downloaded).suggestedFilename()).toContain('7-zile');
+  const csv = await downloaded;
+  expect(csv.suggestedFilename()).toContain('7-zile');
+  expect(await readFile(await csv.path(), 'utf8')).not.toContain('@');
   await page.getByRole('button', { name: 'Toată perioada' }).click();
   await expect(page.getByRole('button', { name: /Din asistenți AI/ })).toContainText('90');
   await expect(page.locator('.stats-paths li').first()).toContainText('63×');

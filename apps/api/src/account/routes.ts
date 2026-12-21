@@ -1,10 +1,12 @@
+import { RegisteredQuery } from '@dc/shared';
 import type { Hono } from 'hono';
 import type { AppDeps } from '../app.js';
-import { type AppEnv, requireSession } from '../auth/session.js';
+import { type AppEnv, parseJsonBody, requireSession } from '../auth/session.js';
 import { handleAuditList } from './audit-list.js';
 import { handleDeleteAccount } from './delete-account.js';
 import { requireSiteOwner } from '../site-owner.js';
 import { listOnlineAccounts } from './online-accounts.js';
+import { listRegisteredAccounts } from './registered-accounts.js';
 import { handleListSessions, handleRevokeOtherSessions, handleRevokeSession } from './sessions.js';
 
 /** Session management lives under /api/auth (body limit + rate limits already apply there). */
@@ -19,6 +21,16 @@ export function registerSessionRoutes(router: Hono<AppEnv>, deps: AppDeps): void
 }
 
 export function registerAccountRoutes(app: Hono<AppEnv>, deps: AppDeps): void {
+  // Send search text in the body to keep email addresses out of URLs and access logs.
+  app.post(
+    '/api/admin/registered-accounts',
+    requireSession(deps, 'full', { passive: true }),
+    requireSiteOwner(deps),
+    async (c) => {
+      const input = await parseJsonBody(c, RegisteredQuery, 2048);
+      return c.json(await listRegisteredAccounts(deps.db, input));
+    },
+  );
   app.get(
     '/api/admin/online-accounts',
     requireSession(deps, 'full', { passive: true }),

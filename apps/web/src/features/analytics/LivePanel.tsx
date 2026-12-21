@@ -69,15 +69,17 @@ function OnlineUser({ row, tick }: { row: OnlineReport['online'][number]; tick: 
   );
 }
 
-function LiveCard({
+export function LiveCard({
   className,
   title,
+  icon,
   summary,
   failed,
   children,
 }: {
   className: string;
   title: string;
+  icon?: ReactNode;
   summary: ReactNode;
   failed: boolean;
   children: ReactNode;
@@ -87,7 +89,7 @@ function LiveCard({
       <summary>
         <div>
           <h2>
-            <span className={summary ? 'live-dot' : 'live-dot paused'} />
+            {icon ?? <span className={summary ? 'live-dot' : 'live-dot paused'} />}
             {title}
           </h2>
           <span aria-live="polite">

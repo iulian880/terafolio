@@ -1,4 +1,4 @@
-import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { localDay } from './analytics.js';
 import type { AppDeps } from './app.js';
 import { audit } from './audit.js';
@@ -8,7 +8,6 @@ import {
   auditEvents,
   emailCodes,
   rateLimits,
-  sessions,
   totpBackupCodes,
   totpResetRequests,
   users,
@@ -72,17 +71,25 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
     .returning({ id: emailCodes.id });
   const deletedExpiredCodes = deletedCodes.length;
 
-  const deletedSessions = await deps.db
-    .delete(sessions)
-    .where(
-      or(
-        lt(sessions.idleExpiresAt, now),
-        lt(sessions.absoluteExpiresAt, now),
-        lt(sessions.revokedAt, oneDayAgo),
-      ),
+  // Keep only the most recent authenticated contact on the account. Purge session data
+  // on the same schedule, atomically, even when an older device expires later.
+  const removed = await deps.db.execute<{ total: number }>(sql`
+    with expired as (
+      delete from sessions
+      where idle_expires_at < ${now.toISOString()}::timestamptz
+         or absolute_expires_at < ${now.toISOString()}::timestamptz
+         or revoked_at < ${oneDayAgo.toISOString()}::timestamptz
+      returning user_id, stage, last_seen_at
+    ), latest as (
+      select user_id, max(last_seen_at) as seen from expired where stage = 'full' group by user_id
+    ), saved as (
+      update users set last_session_at = latest.seen from latest
+      where users.id = latest.user_id
+        and (users.last_session_at is null or users.last_session_at < latest.seen)
     )
-    .returning({ id: sessions.id });
-  const deletedExpiredSessions = deletedSessions.length;
+    select count(*)::int as total from expired
+  `);
+  const deletedExpiredSessions = removed.rows[0]?.total ?? 0;
 
   // Tombstones of deleted accounts expire with the longest possible session lifetime.
   await deps.db.delete(sessionTombstones).where(lt(sessionTombstones.expiresAt, now));

@@ -1,8 +1,13 @@
 import { useState, useEffect } from 'react';
 type Snapshot<T> = { report: T; at: Date };
 
-export function useLiveSnapshot<T>(read: () => Promise<T>) {
-  const [snapshot, setSnapshot] = useState<Snapshot<T> | null | 'error'>(null);
+export function useLiveSnapshot<T>(
+  read: () => Promise<T>,
+  { intervalMs = 4000, delayMs = 0 }: { intervalMs?: number; delayMs?: number } = {},
+) {
+  const [state, setState] = useState<{ source: typeof read; value: Snapshot<T> | 'error' } | null>(
+    null,
+  );
   useEffect(() => {
     let generation = 0;
     let timer: number | undefined;
@@ -15,26 +20,28 @@ export function useLiveSnapshot<T>(read: () => Promise<T>) {
     function refresh() {
       stop();
       if (document.hidden || !navigator.onLine) {
-        setSnapshot(navigator.onLine ? null : 'error');
+        setState(navigator.onLine ? null : { source: read, value: 'error' });
         return;
       }
       const run = generation;
-      deadline = window.setTimeout(() => setSnapshot('error'), 8000);
+      const failed = () => {
+        if (run === generation) setState({ source: read, value: 'error' });
+      };
+      deadline = window.setTimeout(failed, 8000);
       read()
         .then((report) => {
-          if (run === generation) setSnapshot({ report, at: new Date() });
+          if (run === generation) setState({ source: read, value: { report, at: new Date() } });
         })
-        .catch(() => {
-          if (run === generation) setSnapshot('error');
-        })
+        .catch(failed)
         .finally(() => {
           if (run === generation) {
             clearTimeout(deadline);
-            timer = window.setTimeout(refresh, 4000);
+            timer = window.setTimeout(refresh, intervalMs);
           }
         });
     }
-    refresh();
+    if (delayMs) timer = window.setTimeout(refresh, delayMs);
+    else refresh();
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('online', refresh);
     window.addEventListener('offline', refresh);
@@ -44,6 +51,7 @@ export function useLiveSnapshot<T>(read: () => Promise<T>) {
       window.removeEventListener('online', refresh);
       window.removeEventListener('offline', refresh);
     };
-  }, [read]);
-  return snapshot;
+  }, [read, intervalMs, delayMs]);
+  // Never show a previous filter's result under a different search or sort.
+  return state?.source === read ? state.value : null;
 }

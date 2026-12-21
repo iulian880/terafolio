@@ -45,6 +45,8 @@ export const users = pgTable('users', {
   lastSeq: bigint('last_seq', { mode: 'number' }).notNull().default(0),
   storageBytes: bigint('storage_bytes', { mode: 'number' }).notNull().default(0),
   disabledAt: timestamp('disabled_at', { withTimezone: true }),
+  /** Latest authenticated contact from full sessions already removed by maintenance. */
+  lastSessionAt: timestamp('last_session_at', { withTimezone: true }),
   /** Versiunea documentelor legale acceptate în mod expres și momentul acceptării (dovada). */
   termsVersion: text('terms_version'),
   termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),

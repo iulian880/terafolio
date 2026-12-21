@@ -113,6 +113,7 @@ export class SiteCounters {
       path === '/api/analytics' ||
       path === '/api/analytics/live' ||
       path === '/api/admin/online-accounts' ||
+      path === '/api/admin/registered-accounts' ||
       path === '/api/presence' ||
       path === '/api/site-event' ||
       path === '/api/sync/events' ||

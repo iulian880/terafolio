@@ -92,6 +92,13 @@
       "when": 1797842025000,
       "tag": "0012_site_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797847481546,
+      "tag": "0013_last_session",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,8 @@ import {
   SiteReport,
   OnlineReport,
   OnlineAccounts,
+  RegisteredAccounts,
+  type RegisteredQuery,
   type AuditEvent,
   type SessionInfo,
 } from '@dc/shared';
@@ -53,4 +55,7 @@ export function getOnlineReport() {
 }
 export function getOnlineAccounts() {
   return signedIn(() => api.get('/admin/online-accounts', OnlineAccounts));
+}
+export function getRegisteredAccounts(input: RegisteredQuery) {
+  return signedIn(() => api.post('/admin/registered-accounts', input, RegisteredAccounts));
 }
