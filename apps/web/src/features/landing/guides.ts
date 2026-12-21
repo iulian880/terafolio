@@ -29,7 +29,7 @@ export const guides = {
     sections: [
       [
         'Pornește din dosarul clientului',
-        'În Bibliotecă, deschide dosarul și alege „Ședință nouă”. Verifică data și codul clientului. Numărul protocolului ține de toate ședințele cabinetului, iar numărul ședinței se raportează doar la dosarul deschis.',
+        'În Astăzi, alege „Începe ședința” pentru programarea care urmează sau deschide dosarul din Bibliotecă și alege „Ședință nouă”. Verifică data și codul clientului. Numărul protocolului ține de toate ședințele cabinetului, iar numărul ședinței se raportează doar la dosarul deschis.',
       ],
       [
         'Completează cele cinci secțiuni',
@@ -52,7 +52,7 @@ export const guides = {
     sections: [
       [
         'Alege intervalul',
-        'În Calendar, alege „Programare”, apoi clientul, data, ora și durata. Dacă pornești din fila Programări a dosarului, clientul este deja selectat.',
+        'În Calendar, alege „Programare”, apoi clientul, data, ora și durata. Pe un ecran lat, în vederea Săptămână, poți apăsa direct pe ora liberă. Dacă pornești din dosar, din „Mai multe”, apoi Programări, clientul este deja selectat.',
       ],
       [
         'Stabilește ritmul',
@@ -64,7 +64,7 @@ export const guides = {
       ],
       [
         'Exportă calendarul',
-        'Alege „Exportă .ics” și importă fișierul în aplicația de calendar. Titlurile folosesc numărul dosarului, fără numele clientului. Exportul este o copie la momentul descărcării. Modificările ulterioare rămân în Terafolio.',
+        'Alege „Exportă .ics” (pe telefon, din meniul cu trei puncte) și importă fișierul în aplicația de calendar. Titlurile folosesc numărul dosarului, fără numele clientului. Exportul este o copie la momentul descărcării. Modificările ulterioare rămân în Terafolio.',
       ],
     ],
   },
@@ -98,7 +98,7 @@ export const guides = {
     sections: [
       [
         'Stabilește tariful în dosar',
-        'În Date generale, completează tariful obișnuit în lei. Când deschizi o ședință, verifică suma și ajusteaz-o dacă ați convenit un tarif diferit pentru acea întâlnire.',
+        'În dosar, deschide „Mai multe”, apoi Date generale, și completează tariful obișnuit în lei. Când deschizi o ședință, verifică suma și ajusteaz-o dacă ați convenit un tarif diferit pentru acea întâlnire.',
       ],
       [
         'Înregistrează plata',
@@ -136,11 +136,11 @@ export const guides = {
     sections: [
       [
         'Marchează dosarul și ședințele',
-        'În dosar, folosește butonul cu steag pentru a regăsi cazul în filtrul de supervizare din Bibliotecă. Marchează separat ședințele pe care vrei să le discuți și finalizează protocoalele pe care le vei include.',
+        'În dosar, deschide „Mai multe” și alege „Marchează dosarul pentru supervizare” pentru a regăsi cazul în filtrul de supervizare din Bibliotecă. Marchează separat ședințele pe care vrei să le discuți și finalizează protocoalele pe care le vei include.',
       ],
       [
         'Alege ce intră în rezumat',
-        'Deschide „Rezumat de caz PDF”. Alege ședințele marcate sau toate ședințele finalizate. Poți include planul terapeutic și evoluția scalelor. Verifică numărul de protocoale din rezumat.',
+        'Tot din „Mai multe”, deschide „Rezumat de caz PDF”. Alege ședințele marcate sau toate ședințele finalizate. Poți include planul terapeutic și evoluția scalelor. Verifică numărul de protocoale din rezumat.',
       ],
       [
         'Recitește înainte de a trimite',

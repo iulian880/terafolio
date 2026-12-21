@@ -66,6 +66,7 @@ test('concurrent q1 edits preserve both versions and converge after resolution',
     await digits(b, await totpFresh(account.totpSecret));
     await submit(b);
     await pin(b);
+    await b.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
     await button(b, 'Mod Listă').click();
     await b.getByRole('link', { name: 'LX73' }).click();
     await openProtocol(b, '0001');

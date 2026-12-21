@@ -95,7 +95,7 @@ test('today preferences, family members, reusable worksheets and PDF export', as
   await today.click();
   await expect(desk.getByText('Protocoale de finalizat (1)')).toBeVisible();
   await expect(desk).not.toContainText('De încasat luna aceasta');
-  await desk.getByRole('link', { name: /L77/ }).click();
+  await desk.getByRole('link', { name: /L77 · Ședința 1/ }).click();
   await expect(q1(page)).toHaveValue('Exemplu de test');
 });
 

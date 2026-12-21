@@ -89,9 +89,9 @@ test('clinical scales with item 9 signal, supervision marks, library filter and 
   await expect(page.locator('.dc-scale-risk-badge').first()).toBeVisible();
   await applyScale(page, 'GAD-7', [1, 1, 1, 1, 1, 1, 1]);
   await applyScale(page, 'Stres 1–10', [7]);
+  await expect(page.locator('svg.dc-chart-svg')).toBeVisible();
   await more(page);
   await expect(button(page, 'Scale & Evoluție (3)')).toBeVisible();
-  await expect(page.locator('svg.dc-chart-svg')).toBeVisible();
 
   // Dossier supervision mark + library filter.
   await more(page, 'Marchează dosarul pentru supervizare');

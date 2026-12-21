@@ -144,6 +144,7 @@ test('ACCPI finalization, number reuse, focus, revision and multipage Romanian P
   await expect(dialog).toContainText('Inițial');
   await expect(dialog).toContainText('Revizuit');
   await page.keyboard.press('Escape');
+  await openAccpiHeader(page);
   await field(page, 'Psihoterapeut').fill('W'.repeat(120));
   await field(page, 'ID client').fill('W'.repeat(32));
   const download = page.waitForEvent('download', { timeout: 20000 });

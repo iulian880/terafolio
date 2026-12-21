@@ -44,7 +44,7 @@ test('a virtual authenticator can enroll, unlock and revoke the local vault key'
   await expect(button(page, 'Dezactivează cheia de acces')).toBeVisible();
   await button(page, 'Blochează acum').click();
   await button(page, 'Deblochează cu dispozitivul').click();
-  await expect(page.getByTestId('binder-shelf')).toContainText('PRF');
+  await expect(page.locator('.day-recent strong')).toHaveText('PRF');
   await profile(page);
   const disable = 'Dezactivează cheia de acces';
   await button(page, disable).click();

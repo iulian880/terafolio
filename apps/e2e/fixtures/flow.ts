@@ -138,6 +138,8 @@ export async function calendarTool(page: Page, name: string, phoneName = name) {
 /** Phones show the ACCPI header as one row until it is opened. */
 export async function openAccpiHeader(page: Page) {
   const toggle = page.locator('.dc-accpi-toggle');
+  // Attached on every width; visible only where the header can be folded.
+  await toggle.waitFor({ state: 'attached' });
   if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'false')
     await toggle.click();
 }
