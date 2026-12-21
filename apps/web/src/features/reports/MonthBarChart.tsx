@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useChartWidth } from '../../lib/use-chart-width';
 import { longMonthLabel, shortMonthLabel } from '../../lib/reports';
 
 export interface BarSeries {
@@ -17,13 +18,12 @@ export interface MonthBarChartProps {
   emptyText: string;
 }
 
-const VIEW_W = 640;
 const VIEW_H = 240;
-const PAD_LEFT = 52;
-const PAD_RIGHT = 12;
+/** WCAG 2.5.8: every month keeps at least a 24 px wide target. */
+const MIN_SLOT = 24;
+const PAD_RIGHT = 4;
 const PAD_TOP = 16;
 const PAD_BOTTOM = 32;
-const PLOT_W = VIEW_W - PAD_LEFT - PAD_RIGHT;
 const PLOT_H = VIEW_H - PAD_TOP - PAD_BOTTOM;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -47,8 +47,15 @@ export function MonthBarChart({
   emptyText,
 }: MonthBarChartProps) {
   const [active, setActive] = useState(months.length - 1);
+  const [frame, frameWidth] = useChartWidth();
+  const drawing = useRef<SVGSVGElement>(null);
   const totals = months.map((m) => series.reduce((sum, s) => sum + (m.values[s.key] ?? 0), 0));
   const peak = Math.max(0, ...totals);
+  // Where twelve months do not fit, open on the latest one; older months are a swipe away.
+  useLayoutEffect(() => {
+    const scroller = drawing.current?.parentElement;
+    if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+  }, [frameWidth, months.length, peak]);
   const current = months[active] ?? months[months.length - 1];
   const currentTotal = totals[active] ?? 0;
 
@@ -64,7 +71,12 @@ export function MonthBarChart({
 
   const max = niceMax(peak);
   const ticks = [0, max / 4, max / 2, (3 * max) / 4, max];
-  const slot = PLOT_W / months.length;
+  const tickLabels = ticks.map((tick) => (Number.isInteger(tick) ? String(tick) : tick.toFixed(1)));
+  const padLeft = 8 + 6 * Math.max(...tickLabels.map((label) => label.length));
+  const width = Math.max(frameWidth, padLeft + PAD_RIGHT + MIN_SLOT * months.length);
+  const slot = (width - padLeft - PAD_RIGHT) / months.length;
+  // Narrow charts name every other month, counting back from the latest one.
+  const labelEvery = slot < 28 ? 2 : 1;
   const barW = r1(Math.min(30, slot * 0.62));
   const yFor = (v: number) => r1(PAD_TOP + PLOT_H - (v / max) * PLOT_H);
   const describe = (index: number) => {
@@ -84,34 +96,37 @@ export function MonthBarChart({
         <h2 className="dc-chart-title">{title}</h2>
         {subtitle && <span className="dc-chart-subtitle">{subtitle}</span>}
       </div>
-      <div className="dc-chart-svg-wrap">
+      <div className="dc-chart-svg-wrap" ref={frame}>
         <svg
+          ref={drawing}
           className="dc-chart-svg"
-          viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+          width={width}
+          height={VIEW_H}
+          viewBox={`0 0 ${width} ${VIEW_H}`}
           role="group"
           aria-label={title}
         >
-          {ticks.map((tick) => (
+          {ticks.map((tick, index) => (
             <g key={tick}>
               <line
                 className="dc-chart-grid"
-                x1={PAD_LEFT}
+                x1={padLeft}
                 y1={yFor(tick)}
-                x2={VIEW_W - PAD_RIGHT}
+                x2={width - PAD_RIGHT}
                 y2={yFor(tick)}
               />
               <text
                 className="dc-chart-axis-label"
-                x={PAD_LEFT - 8}
+                x={padLeft - 6}
                 y={yFor(tick) + 4}
                 textAnchor="end"
               >
-                {Number.isInteger(tick) ? tick : tick.toFixed(1)}
+                {tickLabels[index]}
               </text>
             </g>
           ))}
           {months.map((month, index) => {
-            const x = r1(PAD_LEFT + slot * index + (slot - barW) / 2);
+            const x = r1(padLeft + slot * index + (slot - barW) / 2);
             let base = 0;
             return (
               <g
@@ -133,7 +148,7 @@ export function MonthBarChart({
               >
                 <rect
                   className="dc-bar-hit"
-                  x={r1(PAD_LEFT + slot * index)}
+                  x={r1(padLeft + slot * index)}
                   y={PAD_TOP}
                   width={r1(slot)}
                   height={PLOT_H}
@@ -155,14 +170,16 @@ export function MonthBarChart({
                     />
                   );
                 })}
-                <text
-                  className="dc-chart-axis-label"
-                  x={r1(x + barW / 2)}
-                  y={VIEW_H - 10}
-                  textAnchor="middle"
-                >
-                  {shortMonthLabel(month.yearMonth)}
-                </text>
+                {(months.length - 1 - index) % labelEvery === 0 && (
+                  <text
+                    className="dc-chart-axis-label"
+                    x={r1(x + barW / 2)}
+                    y={VIEW_H - 10}
+                    textAnchor="middle"
+                  >
+                    {shortMonthLabel(month.yearMonth)}
+                  </text>
+                )}
               </g>
             );
           })}

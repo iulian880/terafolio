@@ -123,10 +123,11 @@ export function GeneralTab({
           className="dc-field-mono"
           label={fields.fee}
           inputMode="numeric"
-          value={invalidFee ?? String(data.fee)}
+          placeholder={t.financial.feeUnset}
+          value={invalidFee ?? (data.fee > 0 ? String(data.fee) : '')}
           onChange={(value) => {
             const fee = Number(value);
-            if (!/^\d+$/.test(value) || !schema.fee.safeParse(fee).success) {
+            if (!/^\d*$/.test(value) || !schema.fee.safeParse(fee).success) {
               setInvalidFee(value);
               return;
             }

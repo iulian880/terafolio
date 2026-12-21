@@ -138,7 +138,8 @@
   background-size: 76px auto;
   background-position: 45% 48%;
 }
-[data-design='petals'] .dc-rail-link[aria-current='page'] {
+/* Two classes on the link keep the paper pill and its dark text together over cabinet.css. */
+[data-design='petals'] .dc-rail .dc-rail-link[aria-current='page'] {
   box-shadow: none;
   background: var(--palette-paper);
   color: var(--palette-rail);

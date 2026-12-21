@@ -42,6 +42,27 @@ test('reports dashboard shows real KPIs, keyboard-explorable SVG charts and swit
   await expect(bar).toHaveAttribute('aria-pressed', 'true');
   await expect(sessions.locator('.dc-chart-tooltip')).toContainText(label);
 
+  // Axis text is measured on screen: a scaled-down SVG must not shrink it below 12 px.
+  const axis = await page
+    .locator('.dc-chart-axis-label')
+    .evaluateAll((labels) =>
+      labels.map(
+        (label) =>
+          parseFloat(getComputedStyle(label).fontSize) *
+          ((label as SVGTextElement).getScreenCTM()?.a ?? 0),
+      ),
+    );
+  expect(axis.length).toBeGreaterThan(0);
+  expect(Math.min(...axis)).toBeGreaterThanOrEqual(11.9);
+
+  // The current month is the one people look for: it must be inside the frame without scrolling.
+  const cut = await sessions.locator('.dc-chart-svg-wrap').evaluate((frame) => {
+    const month = [...frame.querySelectorAll('.dc-bar')].at(-1);
+    if (!month) throw Error('No months');
+    return month.getBoundingClientRect().right - frame.getBoundingClientRect().right;
+  });
+  expect(cut).toBeLessThanOrEqual(1);
+
   const revenue = page.getByRole('region', { name: 'Venituri încasate în ultimele 12 luni' });
   await expect(revenue).toContainText('Total 12 luni: 300 RON');
   await page.keyboard.press('Tab');

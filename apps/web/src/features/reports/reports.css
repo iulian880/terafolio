@@ -244,6 +244,13 @@ span.dc-bar-unspecified {
   overscroll-behavior-x: contain;
 }
 
-.dc-dashboard .dc-chart-svg {
-  min-width: 360px;
+@media (max-width: 480px) {
+  /* Give the plot the width of the page: twelve 24 px months need about 320 px. */
+  .dc-dashboard .dc-chart-card {
+    margin-inline: -0.75rem;
+    padding-inline: 0.35rem;
+  }
+  .dc-dashboard .dc-chart-header {
+    padding-inline: 0.4rem;
+  }
 }

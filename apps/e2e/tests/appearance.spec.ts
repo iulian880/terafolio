@@ -38,6 +38,25 @@ function contrastIssues() {
   return issues;
 }
 
+/** Contrast of the current page's link in the sidebar, over every translucent layer behind it. */
+function currentLinkContrast() {
+  const link = document.querySelector('.dc-rail-link[aria-current="page"]');
+  const rail = document.querySelector('.dc-rail');
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!link || !rail || !ctx) throw Error('Missing sidebar');
+  const paint = (color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const channel = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
+    return 0.2126 * channel(r / 255) + 0.7152 * channel(g / 255) + 0.0722 * channel(b / 255);
+  };
+  paint(getComputedStyle(rail).getPropertyValue('--color-rail').trim());
+  const back = paint(getComputedStyle(link).backgroundColor);
+  const text = paint(getComputedStyle(link).color);
+  return (Math.max(back, text) + 0.05) / (Math.min(back, text) + 0.05);
+}
+
 test('independent colors and designs, system mode, synced appearance after reload', async ({
   page,
   isMobile,
@@ -76,6 +95,10 @@ test('independent colors and designs, system mode, synced appearance after reloa
         await radio(style).check();
         await expect(radio(name)).toBeChecked();
         expect(await root.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        if (!isMobile)
+          await expect
+            .poll(() => page.evaluate(currentLinkContrast), { message: name + ' ' + style })
+            .toBeGreaterThanOrEqual(4.5);
       }
     }
     expect(rails.size).toBe(8);

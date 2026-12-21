@@ -1,5 +1,8 @@
 import type { AuditEventType, ErrorCode } from '@dc/shared';
 
+/** Account, email, recovery kit, PIN. Two-factor setup is an optional part of the email step. */
+export const ONBOARDING_STEPS = 4;
+
 export const t = {
   account: {
     title: 'Șterge contul',
@@ -198,7 +201,8 @@ export const t = {
       'Am trimis un cod de 8 cifre la ' + email + '. Codul este valabil 15 minute.',
     resend: 'Retrimite codul',
     resendIn: (sec: number) => 'Retrimite codul peste ' + sec + ' s',
-    progress: (n: number, total = 4) => 'Pasul ' + n + ' din ' + total,
+    progress: (n: number, optional = false) =>
+      'Pasul ' + n + ' din ' + ONBOARDING_STEPS + (optional ? ' · opțional' : ''),
     generate: 'Se generează cheile…',
     mismatch: 'Parolele nu coincid.',
     minimum: (n: number) => n + ' caractere introduse · minimum 12',
@@ -923,6 +927,7 @@ export const t = {
     filterStatusAll: 'Toate',
     filterMethod: 'Metodă plată',
     filterMethodAll: 'Toate',
+    feeUnset: 'Tarif nesetat',
     kpi: {
       collected: 'Încasat',
       unpaid: 'Restanțe',

@@ -19,6 +19,8 @@ function formatPaymentBadge(data: SessionData): string {
       ? `${base} · ${t.financial.methods[data.paymentMethod]}`
       : base;
   }
+  if (data.paymentAmount === 0)
+    return `${t.financial.status.neplatita} · ${t.financial.feeUnset.toLowerCase()}`;
   return `${t.financial.status.neplatita} · ${data.paymentAmount} ${t.library.currency}`;
 }
 

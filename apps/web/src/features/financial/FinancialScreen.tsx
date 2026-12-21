@@ -322,9 +322,13 @@ export function FinancialScreen({ embedded = false }: { embedded?: boolean }) {
                       </Link>
                     </td>
                     <td className="dc-financial-cell-amount" data-label={f.columns.amount}>
-                      <span className="dc-financial-mono">
-                        {displayAmount} {t.library.currency}
-                      </span>
+                      {row.paymentStatus === 'neplatita' && displayAmount === 0 ? (
+                        <span className="muted">{f.feeUnset}</span>
+                      ) : (
+                        <span className="dc-financial-mono">
+                          {displayAmount} {t.library.currency}
+                        </span>
+                      )}
                     </td>
                     <td className="dc-financial-cell-status" data-label={f.columns.status}>
                       <span className="dc-financial-badge" data-payment-status={row.paymentStatus}>

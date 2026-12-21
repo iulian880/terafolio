@@ -104,9 +104,13 @@
 
 .dc-chart-svg {
   display: block;
-  width: 100%;
-  height: auto;
   overflow: visible;
+}
+@media print {
+  .dc-chart-svg {
+    max-width: 100%;
+    height: auto;
+  }
 }
 
 .dc-chart-grid {
@@ -122,8 +126,8 @@
 
 .dc-chart-axis-label {
   fill: var(--color-ink-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-sans);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 

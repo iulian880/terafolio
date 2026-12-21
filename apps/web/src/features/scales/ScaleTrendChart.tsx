@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { hasPhq9RiskSignal, scaleSeverity, type ScaleKind, type ScaleSeverity } from '@dc/shared';
+import { useChartWidth } from '../../lib/use-chart-width';
 import type { ScaleRecord } from '../../local/entities';
 import { t } from '../../text/ro';
 import { Icon } from '../../ui';
@@ -69,14 +70,12 @@ const CHART_CONFIG: Record<ScaleKind, ScaleChartConfig> = {
   },
 };
 
-const VIEW_W = 640;
 const VIEW_H = 240;
-const PAD_LEFT = 42;
+const PAD_LEFT = 34;
 // Include the transparent hit area and focus ring even at the last or highest point.
 const PAD_RIGHT = 30;
 const PAD_TOP = 30;
 const PAD_BOTTOM = 36;
-const PLOT_W = VIEW_W - PAD_LEFT - PAD_RIGHT;
 const PLOT_H = VIEW_H - PAD_TOP - PAD_BOTTOM;
 
 export interface ScaleTrendChartProps {
@@ -96,6 +95,8 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
   }, [results, scale]);
 
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [frame, width] = useChartWidth();
+  const plotW = width - PAD_LEFT - PAD_RIGHT;
 
   if (points.length === 0) return null;
 
@@ -106,8 +107,8 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
   const yFor = (val: number) => Math.round((PAD_TOP + ((cfg.max - val) / span) * PLOT_H) * 10) / 10;
 
   const xFor = (index: number) => {
-    if (points.length === 1) return Math.round((PAD_LEFT + PLOT_W / 2) * 10) / 10;
-    return Math.round((PAD_LEFT + (index / (points.length - 1)) * PLOT_W) * 10) / 10;
+    if (points.length === 1) return Math.round((PAD_LEFT + plotW / 2) * 10) / 10;
+    return Math.round((PAD_LEFT + (index / (points.length - 1)) * plotW) * 10) / 10;
   };
 
   const coords = points.map((record, index) => {
@@ -122,6 +123,8 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
     coords.length >= 2
       ? coords.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`).join(' ')
       : '';
+
+  const hitRadius = Math.min(22, Math.max(12, plotW / Math.max(1, coords.length - 1) / 2));
 
   // Choose up to 5 evenly spaced x-axis labels so they never crowd on mobile
   const xLabelIndices = new Set<number>();
@@ -154,10 +157,12 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
         </span>
       </div>
 
-      <div className="dc-chart-svg-wrap">
+      <div className="dc-chart-svg-wrap" ref={frame}>
         <svg
           className="dc-chart-svg"
-          viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+          width={width}
+          height={VIEW_H}
+          viewBox={`0 0 ${width} ${VIEW_H}`}
           role="group"
           aria-label={chartLabel}
         >
@@ -170,7 +175,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
                   className={isThreshold ? 'dc-chart-threshold' : 'dc-chart-grid'}
                   x1={PAD_LEFT}
                   y1={y}
-                  x2={VIEW_W - PAD_RIGHT}
+                  x2={width - PAD_RIGHT}
                   y2={y}
                 />
                 <text className="dc-chart-axis-label" x={PAD_LEFT - 8} y={y + 4} textAnchor="end">
@@ -229,8 +234,8 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
                   }
                 }}
               >
-                {/* Transparent hit area: ≥24 px on a 390 px screen (WCAG 2.5.8). */}
-                <circle className="dc-chart-hit" cx={pt.x} cy={pt.y} r={28} />
+                {/* Transparent hit area: at least 24 px wide (WCAG 2.5.8), up to 44 px. */}
+                <circle className="dc-chart-hit" cx={pt.x} cy={pt.y} r={hitRadius} />
                 <circle className={classes} cx={pt.x} cy={pt.y} r={isActive ? 7 : 5.5} />
               </g>
             );

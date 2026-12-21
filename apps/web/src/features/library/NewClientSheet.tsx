@@ -59,7 +59,10 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
   const [status, setStatus] = useState<ClientStatus>('activ');
   const [age, setAge] = useState('');
   const [startDate, setStartDate] = useState(() => todayIsoDate());
-  const [fee, setFee] = useState(() => String(selectProfile(useEntities.getState()).defaultFee));
+  const [fee, setFee] = useState(() => {
+    const { defaultFee } = selectProfile(useEntities.getState());
+    return defaultFee > 0 ? String(defaultFee) : '';
+  });
   const [frequency, setFrequency] = useState<ClientFrequency>('saptamanal');
   const [reason, setReason] = useState('');
   const [notes, setNotes] = useState('');
@@ -116,7 +119,7 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
 
     const trimmedFee = fee.trim();
     let parsedFee = 0;
-    if (!/^\d+$/.test(trimmedFee)) {
+    if (!/^\d*$/.test(trimmedFee)) {
       nextErrors.fee = t.library.feeRangeError;
     } else {
       const num = Number(trimmedFee);
@@ -281,6 +284,7 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
               setFee(value);
               if (errors.fee) setErrors((prev) => ({ ...prev, fee: undefined }));
             }}
+            placeholder={t.common.optional}
             isDisabled={submitting}
             errorMessage={errors.fee}
           />

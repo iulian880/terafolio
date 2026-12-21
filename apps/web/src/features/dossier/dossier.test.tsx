@@ -365,6 +365,21 @@ it('displays payment badges on session cards for paid, unpaid and pro bono sessi
   expect(document.querySelector('[style]')).toBeNull();
 });
 
+it('says the fee is missing instead of showing an unpaid zero', async () => {
+  useEntities.getState().put('client', id, { fee: 0 });
+  const user = open();
+  const fee = screen.getByLabelText(fields.fee);
+  expect(fee).toHaveValue('');
+  edit(fields.fee, '180');
+  expect(selectClient(useEntities.getState(), id)?.data.fee).toBe(180);
+  edit(fields.fee, '');
+  expect(selectClient(useEntities.getState(), id)?.data.fee).toBe(0);
+  expect(screen.queryByText(t.library.feeRangeError)).toBeNull();
+  await createSessionRecord(id);
+  await user.click(await screen.findByRole('tab', { name: 'Ședințe (1)' }));
+  expect(screen.getByText('Neplătită · tarif nesetat')).toBeVisible();
+});
+
 it('shows upcoming and recent appointments, allows creating a client-bound appointment and opening protocol', async () => {
   const today = todayIsoDate();
   const in3Days = addDaysIso(today, 3);
