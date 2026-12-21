@@ -64,6 +64,21 @@ describe('Resurse publice', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('places focus immediately on the chosen example without stealing it from the first edit', async () => {
+    const user = open('demo');
+    const demo = within(screen.getByRole('region', { name: 'Cabinet demonstrativ' }));
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((fn) => frames.push(fn));
+    await user.click(demo.getByRole('button', { name: /Ana M/ }));
+    expect(demo.getByRole('heading', { name: /Protocol ACCPI/ })).toHaveFocus();
+    const note = demo.getByRole('textbox', { name: /Ce am lucrat/ });
+    await user.type(note, 'E');
+    for (const fn of frames.splice(0)) fn(16);
+    await user.keyboard('xemplu');
+    expect(note).toHaveFocus();
+    expect(note).toHaveValue('Exemplu');
+  });
+
   it('keeps fake protocols separate, toggles attendance and resets without sending edits', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);

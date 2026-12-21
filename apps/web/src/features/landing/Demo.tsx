@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '../../ui';
 import { t } from '../../text/ro';
 
@@ -39,6 +39,13 @@ export function Demo() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState<Record<string, boolean>>({});
   const protocolHeading = useRef<HTMLHeadingElement>(null);
+  const focusOnOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (view === 'fileText' && focusOnOpen.current) {
+      focusOnOpen.current = false;
+      protocolHeading.current?.focus({ preventScroll: true });
+    }
+  }, [view]);
   return (
     <section className="lp-demo" aria-label="Cabinet demonstrativ">
       <div className="lp-demo-bar">
@@ -79,11 +86,9 @@ export function Demo() {
                   key={client.code}
                   type="button"
                   onClick={() => {
+                    focusOnOpen.current = true;
                     setPerson(client);
                     setView('fileText');
-                    requestAnimationFrame(() =>
-                      protocolHeading.current?.focus({ preventScroll: true }),
-                    );
                   }}
                 >
                   <strong>{client.code}</strong>
