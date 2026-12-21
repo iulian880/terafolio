@@ -19,11 +19,13 @@ Pune rezultatul în `ANALYTICS_OWNER` din fișierul local de configurare și rec
 
 ## Acum online
 
-Panoul se actualizează la 4 secunde cât timp este vizibilă pagina de statistici. Este independent de perioada aleasă și de exporturi. „Tu” este inclus în numărul de conturi dacă raportezi prezența. Un cont deblocat pe mai multe dispozitive apare o singură dată, cu toate tipurile de ecrane vizibile. Numerele de pe rânduri sunt temporare. Filele fără autentificare se numără separat și pot aparține aceleiași persoane. O pagină vizibilă nu înseamnă neapărat că persoana interacționează cu ea.
+Panoul se actualizează la 4 secunde cât timp este vizibilă pagina de statistici. Este independent de perioada aleasă și de exporturi. „Tu” este inclus în numărul de conturi dacă raportezi prezența. Un cont deblocat pe mai multe dispozitive apare o singură dată, cu toate tipurile de ecrane vizibile. Numerele de pe rânduri sunt temporare. Filele fără autentificare se numără separat și pot aparține aceleiași persoane.
 
-Aplicația semnalează ecranul la navigare, la revenire și la fiecare 15 secunde. Ascunderea filei sau blocarea seifului anunță ieșirea. Dacă semnalul se pierde, intrarea expiră după 40 de secunde. Pot lipsi utilizatorii offline, cei cu Do Not Track sau Global Privacy Control și cei cu versiuni vechi. Categoriile admise exclud adresele și datele din dosare.
+Cronometrul din rând indică durata afișării continue a ecranului curent. Deschide rândul pentru totalurile pe tip de ecran din vizita în curs. La revenirea în Calendar începe un nou interval, iar totalul include intervalele anterioare din aceeași vizită. Două dispozitive în Calendar în același timp contribuie o singură dată. Ecranele diferite pot fi vizibile simultan, deci suma duratelor poate depăși durata vizitei. Un ecran vizibil nu implică interacțiune.
 
-Doar procesul API ține în memorie ultima stare a fiecărei file. Verifică sesiunile existente la citirea panoului, fără să le prelungească. Nici prezența, nici numerele temporare nu se salvează în baza de date. După o repornire lista se reface din semnalele următoare. Implementarea este pentru o singură instanță API, cu cel mult 2.000 de file în memorie, inclusiv marcajele temporare de ieșire. La scalarea pe mai multe instanțe va fi necesară o stare comună cu expirare.
+Aplicația semnalează ecranul la navigare, la revenire și la fiecare 15 secunde. Ascunderea filei sau blocarea seifului anunță ieșirea. La dispariția ultimei file vizibile a unui cont, duratele vizitei sunt eliminate. O filă fără semnal expiră în 40 de secunde, ceea ce poate prelungi estimarea. Pot lipsi utilizatorii offline, cei cu Do Not Track sau Global Privacy Control și cei cu versiuni vechi. Categoriile admise exclud adresele și datele din dosare.
+
+Doar procesul API ține în memorie starea filelor și duratele cumulate pe ecran. Verifică sesiunile existente la citirea panoului fără să le prelungească. Nici prezența, nici numerele temporare sau duratele individuale nu se salvează în baza de date. După o repornire lista se reface din semnalele următoare. Implementarea este pentru o singură instanță API, cu cel mult 2.000 de file în memorie, inclusiv marcajele temporare de ieșire. La scalarea pe mai multe instanțe va fi necesară o stare comună cu expirare.
 
 ## Interpretare
 

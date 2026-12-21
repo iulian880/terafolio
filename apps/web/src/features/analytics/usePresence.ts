@@ -51,8 +51,9 @@ export function usePresence(path: string, signedIn: boolean) {
       hide();
       return;
     }
+    let suspended = false;
     const ping = () => {
-      if (document.visibilityState !== 'visible') {
+      if (suspended || document.visibilityState !== 'visible') {
         hide();
         return;
       }
@@ -60,17 +61,25 @@ export function usePresence(path: string, signedIn: boolean) {
       current.current ??= { tab: crypto.randomUUID(), seq: 0, visible: false };
       publish(current.current, page, signedIn);
     };
+    const suspend = () => {
+      suspended = true;
+      hide();
+    };
+    const resume = () => {
+      suspended = false;
+      ping();
+    };
     ping();
     const timer = window.setInterval(ping, 15_000);
     document.addEventListener('visibilitychange', ping);
-    window.addEventListener('pagehide', hide);
-    window.addEventListener('pageshow', ping);
+    window.addEventListener('pagehide', suspend);
+    window.addEventListener('pageshow', resume);
     window.addEventListener('online', ping);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', ping);
-      window.removeEventListener('pagehide', hide);
-      window.removeEventListener('pageshow', ping);
+      window.removeEventListener('pagehide', suspend);
+      window.removeEventListener('pageshow', resume);
       window.removeEventListener('online', ping);
     };
   }, [page, signedIn]);

@@ -57,11 +57,80 @@ function useLiveReport() {
   return snapshot;
 }
 
+function Duration({ seconds }: { seconds: number }) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor(seconds / 60) % 60;
+  const s = seconds % 60;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return (
+    <time
+      dateTime={'PT' + seconds + 'S'}
+      aria-label={(h ? h + ' h ' : '') + m + ' min ' + s + ' s'}
+    >
+      {h ? pad(h) + ':' : ''}
+      {pad(m)}:{pad(s)}
+    </time>
+  );
+}
+
+function OnlineUser({ row, tick }: { row: OnlineReport['online'][number]; tick: number }) {
+  return (
+    <li>
+      <details className="live-user">
+        <summary>
+          <div className="live-person">
+            <strong>
+              {row.kind === 'self'
+                ? 'Tu'
+                : (row.kind === 'guest' ? 'Vizitator ' : 'Utilizator ') + row.number}
+            </strong>
+          </div>
+          <div className="live-current">
+            {row.durations.map(({ page, currentSeconds }) =>
+              currentSeconds === null ? null : (
+                <span className="live-screen" key={page}>
+                  <span>{livePages[page]}</span>
+                  <Duration seconds={currentSeconds + tick} />
+                </span>
+              ),
+            )}
+          </div>
+          <Icon name="chevronRight" className="dc-icon-sm" />
+        </summary>
+        <div className="live-totals">
+          <strong>Timp total pe pagină în această vizită</strong>
+          <dl>
+            {row.durations.map(({ page, totalSeconds, currentSeconds }) => (
+              <div className="live-screen" key={page}>
+                <dt>{livePages[page]}</dt>
+                <dd>
+                  <Duration seconds={totalSeconds + (currentSeconds === null ? 0 : tick)} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </details>
+    </li>
+  );
+}
+
 export function LivePanel() {
   const snapshot = useLiveReport();
   const rows = snapshot && snapshot !== 'error' ? snapshot.report.online : null;
   const publicTabs = rows?.filter((r) => r.kind === 'guest').length ?? 0;
   const signed = (rows?.length ?? 0) - publicTabs;
+  // A single clock for the list. Reconcile with server timings on every snapshot.
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (!rows?.length) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [rows]);
+  const tick =
+    snapshot && snapshot !== 'error'
+      ? Math.max(0, Math.floor((now - snapshot.at.getTime()) / 1000))
+      : 0;
   return (
     <details className="stats-live" open>
       <summary>
@@ -92,22 +161,15 @@ export function LivePanel() {
           {rows.length ? (
             <ul aria-label="Pagini vizibile acum">
               {rows.map((row) => (
-                <li key={row.number}>
-                  <strong>
-                    {row.kind === 'self'
-                      ? 'Tu'
-                      : (row.kind === 'guest' ? 'Vizitator ' : 'Utilizator ') + row.number}
-                  </strong>
-                  <span>{row.pages.map((key) => livePages[key]).join(' · ')}</span>
-                </li>
+                <OnlineUser key={row.number} row={row} tick={tick} />
               ))}
             </ul>
           ) : (
             <p>Nu sunt pagini vizibile raportate acum.</p>
           )}
           <p>
-            Actualizat la {time.format(snapshot.at)} · La fiecare 4 secunde. Un cont apare o singură
-            dată. Vizitatorii fără cont sunt numărați pe file.
+            Deschide un rând pentru totalurile vizitei. Lista se actualizează la 4 secunde. Ultima
+            actualizare la {time.format(snapshot.at)}.
           </p>
         </>
       )}

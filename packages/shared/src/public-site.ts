@@ -105,13 +105,23 @@ export const PresenceSignal = z
   })
   .strict();
 export type PresenceSignal = z.infer<typeof PresenceSignal>;
+const timedPage = z.object({
+  page: livePage,
+  // Null for a page that is no longer visible. Zero is a newly opened page.
+  currentSeconds: count.nullable(),
+  totalSeconds: count,
+});
 export const OnlineReport = z.object({
   online: z.array(
-    z.object({
-      number: z.number().int().positive(),
-      kind: z.enum(['self', 'account', 'guest']),
-      pages: z.array(livePage).nonempty(),
-    }),
+    z
+      .object({
+        number: z.number().int().positive(),
+        kind: z.enum(['self', 'account', 'guest']),
+        // Keep the list of visible pages for installations running the previous web build.
+        pages: z.array(livePage).min(1),
+        durations: z.array(timedPage).min(1),
+      })
+      .strict(),
   ),
 });
 export type OnlineReport = z.infer<typeof OnlineReport>;

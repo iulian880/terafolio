@@ -64,7 +64,8 @@ it('counts active accounts once, shows only visible page types, and never prolon
   app = await createTestApp({ analyticsOwner: owner });
   await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: new Date() });
   const viewer = await login(id);
-  const otherId = await insertUser(app.db, { emailVerifiedAt: new Date() });
+  const peer = 'second@example.test';
+  const otherId = await insertUser(app.db, { email: peer, emailVerifiedAt: new Date() });
   const a = await login(otherId);
   const b = await login(otherId);
   const initial = await app.db.select().from(sessions);
@@ -74,7 +75,7 @@ it('counts active accounts once, shows only visible page types, and never prolon
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(res.headers.get('X-Robots-Tag')).toContain('noindex');
     const text = await res.text();
-    for (const secret of [email, id, otherId, a.Cookie, b.Cookie])
+    for (const secret of [id, otherId, email, peer, a.Cookie, b.Cookie])
       expect(text).not.toContain(secret);
     return OnlineReport.parse(JSON.parse(text)).online;
   };
@@ -88,6 +89,9 @@ it('counts active accounts once, shows only visible page types, and never prolon
     const res = await app.post('/api/presence', { tab, seq, page }, headers);
     expect(res.status).toBe(204);
   };
+  await post(randomUUID(), 1, 'l', { ...a, DNT: '1' });
+  await post(randomUUID(), 1, 'l', { ...b, 'Sec-GPC': '1' });
+  expect(await read()).toEqual([]);
   await post(tab, 1, 'i', a);
   await post(randomUUID(), 1, 'profile', b);
   await post(randomUUID(), 1, 'analytics', viewer);
@@ -104,6 +108,9 @@ it('counts active accounts once, shows only visible page types, and never prolon
     (await app.post('/api/presence', { tab, seq: 4, page: 'i', name: 'secret' }, a)).status,
   ).toBe(400);
   expect(
+    (await app.post('/api/presence', { tab, seq: 4, page: 'i', email, seconds: 99 }, a)).status,
+  ).toBe(400);
+  expect(
     (
       await app.post(
         '/api/presence',
@@ -115,9 +122,16 @@ it('counts active accounts once, shows only visible page types, and never prolon
   app.clock.advance(5000);
   const rows = await read();
   expect(rows).toMatchObject([
-    { kind: 'account', pages: ['i', 'profile'] },
-    { kind: 'self', pages: ['analytics'] },
-    { kind: 'guest', pages: ['a'] },
+    {
+      kind: 'account',
+      pages: ['i', 'profile'],
+      durations: [
+        { page: 'i', currentSeconds: 5, totalSeconds: 5 },
+        { page: 'profile', currentSeconds: 5 },
+      ],
+    },
+    { kind: 'self', pages: ['analytics'], durations: [{ page: 'analytics', currentSeconds: 5 }] },
+    { kind: 'guest', pages: ['a'], durations: [{ page: 'a', currentSeconds: 5 }] },
   ]);
   expect(JSON.stringify(rows)).not.toContain(tab);
   await post(tab, 3, 'l', a);
@@ -125,7 +139,16 @@ it('counts active accounts once, shows only visible page types, and never prolon
   await post(guest, 3, null);
   await post(guest, 2, 'a');
   expect(await read()).toMatchObject([
-    { number: rows[0]?.number, kind: 'account', pages: ['l', 'profile'] },
+    {
+      number: rows[0]?.number,
+      kind: 'account',
+      pages: ['profile', 'l'],
+      durations: [
+        { page: 'i', currentSeconds: null, totalSeconds: 5 },
+        { page: 'profile', currentSeconds: 5 },
+        { page: 'l', currentSeconds: 0 },
+      ],
+    },
     { kind: 'self' },
   ]);
   expect(await app.db.select().from(sessions)).toEqual(initial);
@@ -136,8 +159,60 @@ it('counts active accounts once, shows only visible page types, and never prolon
   expect(await read()).toMatchObject([{ kind: 'self' }]);
   app.clock.advance(41_000);
   expect(await read()).toEqual([]);
-  await app.get('/api/analytics', viewer);
+  const history = await (await app.get('/api/analytics', viewer)).text();
+  expect(history).not.toContain(peer);
+  expect(history).not.toContain(email);
   expect(await app.db.select().from(siteTotals)).toEqual([]);
+});
+it('counts visible intervals once across devices, accumulates revisits and forgets the visit on exit', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: new Date() });
+  const viewer = await login(id);
+  const otherId = await insertUser(app.db, {
+    email: 'peer@example.test',
+    emailVerifiedAt: new Date(),
+  });
+  const a = await login(otherId);
+  const b = await login(otherId);
+  const tabA = randomUUID(),
+    tabB = randomUUID();
+  const send = async (tab: string, seq: number, page: string | null) => {
+    const headers = page ? (tab === tabA ? a : b) : {};
+    expect((await app.post('/api/presence', { tab, seq, page }, headers)).status).toBe(204);
+  };
+  const snapshot = async () =>
+    OnlineReport.parse(await (await app.get('/api/analytics/live', viewer)).json()).online;
+  await send(tabA, 1, 'l');
+  app.clock.advance(5000);
+  await send(tabB, 1, 'l');
+  app.clock.advance(3000);
+  await send(tabA, 2, 'l');
+  app.clock.advance(2000);
+  await send(tabA, 3, 'i');
+  app.clock.advance(4000);
+  await send(tabB, 2, null);
+  app.clock.advance(3000);
+  await send(tabA, 4, 'l');
+  app.clock.advance(2000);
+  const [active] = await snapshot();
+  expect(active?.durations).toEqual([
+    { page: 'l', currentSeconds: 2, totalSeconds: 16 },
+    { page: 'i', currentSeconds: null, totalSeconds: 7 },
+  ]);
+  await send(tabA, 5, null);
+  expect(await snapshot()).toEqual([]);
+  app.clock.advance(2000);
+  await send(tabA, 6, 'l');
+  expect((await snapshot())[0]?.durations).toEqual([
+    { page: 'l', currentSeconds: 0, totalSeconds: 0 },
+  ]);
+  app.clock.advance(41000);
+  await send(tabB, 3, 'i');
+  expect((await snapshot())[0]?.durations).toEqual([
+    { page: 'i', currentSeconds: 0, totalSeconds: 0 },
+  ]);
+  await app.db.update(users).set({ disabledAt: app.clock.now() }).where(eq(users.id, otherId));
+  expect(await snapshot()).toEqual([]);
 });
 it('only accepts fixed, same-origin public actions, with no free-form data', async () => {
   app = await createTestApp({ analyticsOwner: owner });

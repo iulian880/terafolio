@@ -76,6 +76,12 @@ test('public navigation reports only the current screen and clears it on pagehid
   await expect.poll(() => pages.at(-1)).toBe('d');
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
   await expect.poll(() => pages.at(-1)).toBeNull();
+  const hiddenCount = pages.length;
+  await page.evaluate(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    await fetch('/api/healthz');
+  });
+  expect(pages).toHaveLength(hiddenCount);
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow')));
   await expect.poll(() => pages.at(-1)).toBe('d');
   expect(events.join(',')).not.toContain('private');
@@ -97,8 +103,21 @@ test('privacy controls stop live updates and navigation metrics', async ({ page 
 test('the stats link is private and the owner can inspect paths and download a report', async ({
   page,
 }, testInfo) => {
+  const signedSignals: Array<string | null> = [];
+  page.on('request', (request) => {
+    if (!request.url().endsWith('/api/presence')) return;
+    const body = request.postDataJSON();
+    expect(Object.keys(body).sort()).toEqual(['page', 'seq', 'tab']);
+    signedSignals.push(body.page);
+  });
   await onboard(page);
+  await expect.poll(() => signedSignals.at(-1)).toBe('i');
+  await expect(page.locator('.dc-shell-banner')).toBeEmpty();
   await profile(page);
+  await expect.poll(() => signedSignals.at(-1)).toBe('profile');
+  await expect(page.getByRole('button', { name: 'Oprește raportarea', exact: true })).toHaveCount(
+    0,
+  );
   await expect(page.getByRole('link', { name: 'Statistici Terafolio' })).toHaveCount(0);
   // Simulate only the view. Owner authorization is tested separately against PostgreSQL.
   await page.route('**/api/auth/me', async (route) => {
@@ -136,13 +155,40 @@ test('the stats link is private and the owner can inspect paths and download a r
     }),
   );
   let changed = false;
+  const peer = 'Utilizator 2';
+  const screen = (page: string, currentSeconds: number | null, totalSeconds = currentSeconds) => ({
+    page,
+    currentSeconds,
+    totalSeconds,
+  });
   await page.route('**/api/analytics/live', (route) =>
     route.fulfill({
       json: {
         online: [
-          { kind: 'self', number: 1, pages: ['analytics'] },
-          { kind: 'account', number: 2, pages: changed ? ['k'] : ['i', 'l'] },
-          ...(changed ? [] : [{ kind: 'guest', number: 3, pages: ['protocolGuide'] }]),
+          {
+            kind: 'self',
+            number: 1,
+            pages: ['analytics'],
+            durations: [screen('analytics', 12)],
+          },
+          {
+            kind: 'account',
+            number: 2,
+            pages: changed ? ['k'] : ['i', 'l'],
+            durations: changed
+              ? [screen('k', 3), screen('i', null, 3712), screen('l', null, 65)]
+              : [screen('i', 47, 3710), screen('l', 61)],
+          },
+          ...(changed
+            ? []
+            : [
+                {
+                  kind: 'guest',
+                  number: 3,
+                  pages: ['protocolGuide'],
+                  durations: [screen('protocolGuide', 7)],
+                },
+              ]),
         ],
       },
     }),
@@ -152,21 +198,35 @@ test('the stats link is private and the owner can inspect paths and download a r
   await page.getByRole('link', { name: 'Statistici Terafolio' }).click();
   await expect(page.getByRole('heading', { name: 'Surse de trafic' })).toBeVisible();
   const live = page.locator('.stats-live');
-  await expect(live.locator('summary')).toContainText('2 conturi · 1 filă publică');
+  const counts = live.locator(':scope > summary');
+  await expect(counts).toContainText('2 conturi · 1 filă publică');
   await expect(live.getByRole('listitem')).toHaveCount(3);
-  await expect(live.getByText('Bibliotecă · Calendar')).toBeVisible();
-  await expect(live.getByText('Ghid ACCPI')).toBeVisible();
+  const row = live.getByRole('listitem').filter({ hasText: peer });
+  await expect(row.getByText(peer)).toBeVisible();
+  await expect(live).not.toContainText('@');
+  await expect(row.locator('.live-current')).toContainText('Bibliotecă');
+  await expect(row.locator('.live-current')).toContainText('Calendar');
+  await expect(live.locator('.live-current').getByText('Ghid ACCPI')).toBeVisible();
   await expect(live.getByText('Tu', { exact: true })).toBeVisible();
+  await row.locator('summary').click();
+  await expect(row.locator('dd').first()).toHaveText(/^01:01:5\d$/);
+  expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
   await expect(page.getByRole('button', { name: /Din asistenți AI/ })).toContainText('90');
   await page.getByRole('button', { name: '7 zile' }).click();
   await expect(page.getByRole('button', { name: /Din asistenți AI/ })).toContainText('21');
   if (process.env.DC_ANALYTICS_PREVIEW)
     await page.screenshot({ path: '../../.data/panel-' + testInfo.project.name + '.png' });
   changed = true;
-  await expect(live.getByText('Protocol', { exact: true })).toBeVisible();
-  await expect(live.locator('summary')).toContainText('2 conturi · 0 file publice');
+  await expect(row.locator('.live-current').getByText('Protocol', { exact: true })).toBeVisible();
+  await expect(row.locator('.live-totals')).toBeVisible();
+  await expect(row.locator('dd').last()).toHaveText('01:05');
+  const timer = row.locator('.live-current time');
+  const before = await timer.innerText();
+  await expect(timer).not.toHaveText(before);
+  await expect(row.locator('dd').last()).toHaveText('01:05');
+  await expect(counts).toContainText('2 conturi · 0 file publice');
   await expect(live.getByRole('listitem')).toHaveCount(2);
-  await live.locator('summary').click();
+  await counts.click();
   await expect(live.getByRole('list')).toBeHidden();
   await page.getByRole('button', { name: 'Trasee' }).click();
   await expect(page.getByRole('heading', { name: 'Ordinea ecranelor' })).toBeVisible();
