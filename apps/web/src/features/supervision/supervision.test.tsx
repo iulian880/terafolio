@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shareOrDownloadPdf } from '../../lib/share-or-download';
 import { wipeLocal } from '../../local/db';
 import { selectClient, selectSession, useEntities } from '../../local/entities';
+import { openMore } from '../../test-dossier';
 import { vault } from '../../local/vault';
 import { buildSupervisionPdf } from '../../pdf/supervision-pdf';
 import { t } from '../../text/ro';
@@ -108,8 +109,8 @@ afterEach(async () => {
 
 describe('Pregătire supervizare', () => {
   it('marks a dossier for supervision and filters the library down to it', async () => {
-    const user = renderAt('/biblioteca/' + clientId);
-    await user.click(screen.getByRole('button', { name: s.markDossier }));
+    renderAt('/biblioteca/' + clientId);
+    openMore(s.markDossier);
     expect(selectClient(useEntities.getState(), clientId)?.data.supervision).toBe(true);
     expect(screen.getByRole('button', { name: s.unmarkDossier })).toHaveAttribute(
       'aria-pressed',
@@ -142,7 +143,7 @@ describe('Pregătire supervizare', () => {
   it('exports the case summary with marked protocols first and blocks provisional dossiers', async () => {
     for (let no = 1; no <= 6; no++) addSession(no, { supervision: no === 1 });
     const user = renderAt('/biblioteca/' + clientId);
-    await user.click(screen.getByRole('button', { name: s.pdfAction }));
+    openMore(s.pdfAction);
     const dialog = within(screen.getByRole('dialog'));
     await user.click(dialog.getByRole('radio', { name: '3' }));
     expect(dialog.getByText(s.preview(3, 0))).toBeVisible();
@@ -156,7 +157,7 @@ describe('Pregătire supervizare', () => {
     expect(await screen.findByText(s.pdfSuccess)).toBeVisible();
 
     useEntities.getState().put('client', clientId, { numberProvisional: true });
-    await user.click(screen.getByRole('button', { name: s.pdfAction }));
+    openMore(s.pdfAction);
     const blocked = within(screen.getByRole('dialog'));
     expect(blocked.getByText(s.provisionalBlocked)).toBeVisible();
     expect(blocked.getByRole('button', { name: s.pdfGenerate })).toBeDisabled();

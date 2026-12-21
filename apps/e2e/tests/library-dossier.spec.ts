@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/csp';
-import { button, createClient, field, onboard, submit, synced } from '../fixtures/flow';
+import { button, createClient, field, onboard, submit, synced, more } from '../fixtures/flow';
 
 test('library views, status and pin, persisted dossier and confirmed deletion', async ({
   page,
@@ -9,6 +9,7 @@ test('library views, status and pin, persisted dossier and confirmed deletion', 
   await createClient(page, 'MN21');
   await back.click();
   await createClient(page, 'XZ63');
+  await more(page, 'Date generale');
   await field(page, 'Nume pacient').fill('Ștefania Pop');
   await field(page, 'Status').selectOption('pauza');
   await field(page, 'Observații generale').fill('Reper clinic individual');
@@ -40,13 +41,15 @@ test('library views, status and pin, persisted dossier and confirmed deletion', 
   await page.reload();
   await field(page, 'PIN de deblocare').fill('124678');
   await submit(page);
+  await back.click();
   await expect(button(page, 'Scoate marcajul XZ63')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('table').getByRole('link').first().click();
+  await more(page, 'Date generale');
   await expect(field(page, 'Nume pacient')).toHaveValue('Ștefania Pop');
   await expect(field(page, 'Observații generale')).toHaveValue('Reper clinic individual');
   await plan.click();
   await expect(field(page, 'Obiective')).toHaveValue('Exercițiu de respirație');
-  await button(page, 'Șterge dosarul').click();
+  await more(page, 'Șterge dosarul');
   const confirm = button(page, 'Șterge definitiv');
   await expect(confirm).toBeDisabled();
   const code = field(page, 'Tastează codul XZ63 pentru a confirma');
@@ -96,6 +99,7 @@ test('hold to move a folder, persist the order, then combine sorting and filters
   await page.reload();
   await field(page, 'PIN de deblocare').fill('124678');
   await submit(page);
+  await back.click();
   await expect(codes).toHaveText(['AA', 'ML', 'ZO']);
   await page.locator('.dc-binder').nth(1).press('Alt+ArrowLeft');
   await expect(codes).toHaveText(['ML', 'AA', 'ZO']);

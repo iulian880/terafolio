@@ -10,6 +10,7 @@ import {
   openProtocol,
   protocolNumber,
   q1,
+  more,
 } from '../fixtures/flow';
 
 async function applyScale(page: Page, scale: 'PHQ-9' | 'GAD-7' | 'Stres 1–10', answers: number[]) {
@@ -80,7 +81,7 @@ test('clinical scales with item 9 signal, supervision marks, library filter and 
   await expect(page.getByText('De discutat în supervizare')).toBeVisible();
 
   // PHQ-9 with item 9 > 0 lights the clinical signal on the result and the dossier header.
-  await page.getByRole('tab', { name: /Scale & Evoluție/ }).click();
+  await more(page, /Scale & Evoluție/);
   await applyScale(page, 'PHQ-9', [1, 1, 1, 1, 1, 1, 1, 1, 2]);
   await expect(page.locator('.dc-dossier-header')).toContainText(
     'Alertă clinică — PHQ-9 item 9 pozitiv',
@@ -88,11 +89,12 @@ test('clinical scales with item 9 signal, supervision marks, library filter and 
   await expect(page.locator('.dc-scale-risk-badge').first()).toBeVisible();
   await applyScale(page, 'GAD-7', [1, 1, 1, 1, 1, 1, 1]);
   await applyScale(page, 'Stres 1–10', [7]);
-  await expect(page.getByRole('tab', { name: 'Scale & Evoluție (3)' })).toBeVisible();
+  await more(page);
+  await expect(button(page, 'Scale & Evoluție (3)')).toBeVisible();
   await expect(page.locator('svg.dc-chart-svg')).toBeVisible();
 
   // Dossier supervision mark + library filter.
-  await button(page, 'Marchează dosarul pentru supervizare').click();
+  await more(page, 'Marchează dosarul pentru supervizare');
   await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
   const library = page.locator('.dc-library-master');
   await expect(library.getByText('XX', { exact: true })).toBeVisible();
@@ -101,7 +103,7 @@ test('clinical scales with item 9 signal, supervision marks, library filter and 
   await library.getByText('SP', { exact: true }).click();
 
   // Case summary PDF: plan, protocols and scales; no fee or payment data.
-  await button(page, 'Rezumat de caz PDF').click();
+  await more(page, 'Rezumat de caz PDF');
   await page.getByRole('checkbox', { name: /nu conțin nume/ }).check();
   const download = page.waitForEvent('download', { timeout: 20000 });
   await button(page, 'Generează PDF supervizare').click();

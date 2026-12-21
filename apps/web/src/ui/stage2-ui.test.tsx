@@ -259,17 +259,19 @@ describe('Stage 2 navigation & focusMode', () => {
     vi.unstubAllGlobals();
   });
 
-  it('NAV_ITEMS contains exact [biblioteca, calendar, rapoarte, setari] in order with zero cedilla characters', () => {
+  it('NAV_ITEMS contains exact [astazi, calendar, biblioteca, rapoarte, setari] in order with zero cedilla characters', () => {
     expect(NAV_ITEMS.map((item) => item.id)).toEqual([
-      'biblioteca',
+      'astazi',
       'calendar',
+      'biblioteca',
       'rapoarte',
       'setari',
     ]);
-    expect(NAV_ITEMS[0]).toMatchObject({ id: 'biblioteca', to: '/biblioteca', icon: 'library' });
+    expect(NAV_ITEMS[0]).toMatchObject({ id: 'astazi', to: '/astazi', icon: 'sun' });
+    expect(NAV_ITEMS[2]).toMatchObject({ id: 'biblioteca', to: '/biblioteca', icon: 'library' });
     expect(NAV_ITEMS[1]).toMatchObject({ id: 'calendar', to: '/calendar', icon: 'calendar' });
-    expect(NAV_ITEMS[2]).toMatchObject({ id: 'rapoarte', to: '/rapoarte', icon: 'barChart' });
-    expect(NAV_ITEMS[3]).toMatchObject({ id: 'setari', to: '/setari', icon: 'settings' });
+    expect(NAV_ITEMS[3]).toMatchObject({ id: 'rapoarte', to: '/rapoarte', icon: 'barChart' });
+    expect(NAV_ITEMS[4]).toMatchObject({ id: 'setari', to: '/setari', icon: 'settings' });
 
     const cedillaRe = /[\u015f\u0163\u015e\u0162]/;
     for (const item of NAV_ITEMS) {

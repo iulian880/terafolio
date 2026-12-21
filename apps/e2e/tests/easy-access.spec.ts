@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
 import {
   emailAddress,
@@ -18,7 +19,7 @@ import {
 import { readMail, codeFrom } from '../fixtures/mail';
 import { totpFresh } from '../fixtures/totp';
 
-async function optionalAccount(page: import('@playwright/test').Page, always = false) {
+async function optionalAccount(page: Page, always = false) {
   const email = emailAddress(),
     password = randomUUID();
   await page.goto('/inregistrare');
@@ -39,6 +40,9 @@ async function optionalAccount(page: import('@playwright/test').Page, always = f
   await button(page, 'Continuă fără PIN').click();
   return { email, password, recoveryCode };
 }
+/** The dossiers offered on the first screen once the vault is open. */
+const recent = (page: Page) => page.locator('.day-recent strong');
+
 test('Mereu survives a browser restart with the same profile and stops after logout', async ({
   browser,
   baseURL,
@@ -64,7 +68,7 @@ test('Mereu survives a browser restart with the same profile and stops after log
     const second = await context.newPage();
     await csp(second);
     await second.goto('/autentificare');
-    await expect(second.locator('.dc-binder-code')).toHaveText('PA');
+    await expect(recent(second)).toHaveText('PA');
     await profile(second);
     await logout(second);
     await context.close();
@@ -90,15 +94,16 @@ test('Mereu restores the same account on reload and login links until explicit l
   await page.getByRole('combobox', { name: 'Durată' }).selectOption('always');
   await login(page, email, password);
   await button(page, 'Continuă fără PIN').click();
-  const folder = page.locator('.dc-binder-code');
+  const folder = recent(page);
   await expect(folder).toHaveText('ME');
   await synced(page);
   await page.reload();
   await expect(folder).toHaveText('ME');
+  const start = page.getByRole('link', { name: 'Adaugă o programare' });
   for (const url of ['/autentificare?din=link', '/bun-venit', '/login', '/']) {
     await page.goto(url);
-    await expect(folder).toHaveText('ME');
-    await expect(page).toHaveURL(/biblioteca$/);
+    await expect(start).toBeVisible();
+    await expect(page).toHaveURL(/astazi$/);
   }
   await page.goto('/calendar');
   await expect(button(page, '+ Programare').first()).toBeVisible();
@@ -133,10 +138,10 @@ test('no PIN or 2FA: one tap reopens only a live session, then both can be enabl
   await expect(page.locator('input')).toHaveCount(0);
   await expect(page.getByRole('button')).toHaveCount(1);
   await open.click();
-  await expect(page.locator('.dc-binder-code')).toHaveText('BE');
+  await expect(recent(page)).toHaveText('BE');
   await page.reload();
   await open.click();
-  await expect(page.locator('.dc-binder-code')).toHaveText('BE');
+  await expect(recent(page)).toHaveText('BE');
   await profile(page);
   await logout(page);
   await page.reload();
@@ -184,7 +189,7 @@ test('optional account survives session expiry and recovery without a TOTP', asy
   await open.click();
   await expect(page).toHaveURL(/autentificare$/);
   await login(page, email, password);
-  await expect(page.locator('.dc-binder-code')).toHaveText('DS');
+  await expect(recent(page)).toHaveText('DS');
   await page.reload();
   await open.click();
   await profile(page);
@@ -198,5 +203,5 @@ test('optional account survives session expiry and recovery without a TOTP', asy
   await button(page, 'Resetează parola').click();
   await kit(page);
   await button(page, 'Continuă fără PIN').click();
-  await expect(page.locator('.dc-binder-code')).toHaveText('DS');
+  await expect(recent(page)).toHaveText('DS');
 });

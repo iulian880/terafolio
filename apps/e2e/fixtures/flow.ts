@@ -24,7 +24,7 @@ export async function pin(page: Page) {
   await field(page, 'PIN de deblocare').fill('124678');
   await field(page, 'Confirmă PIN-ul').fill('124678');
   await submit(page);
-  await expect(page).toHaveURL(/biblioteca$/);
+  await expect(page).toHaveURL(/astazi$/);
   await expect(button(page, '+ Client nou')).toBeVisible();
 }
 export async function profile(page: Page) {
@@ -117,6 +117,29 @@ export async function createClient(page: Page, code: string) {
   await field(page, 'Cod client').fill(code);
   await button(page, 'Creează dosarul').click();
   await expect(page.getByRole('heading', { name: new RegExp('Dosar .*' + code) })).toBeVisible();
+}
+/** Opens "Mai multe" in a dossier and, when given, one of the entries listed there. */
+export async function more(page: Page, entry?: string | RegExp) {
+  await page.getByRole('tab', { name: 'Mai multe', exact: true }).click();
+  if (entry)
+    await page
+      .getByRole('tabpanel')
+      .getByRole('button', { name: entry, exact: typeof entry === 'string' })
+      .click();
+}
+/** On phones the calendar tools sit in one menu. */
+export async function calendarTool(page: Page, name: string, phoneName = name) {
+  const menu = page.getByRole('button', { name: /^Organizare/ });
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.getByRole('dialog').getByRole('button', { name: phoneName }).click();
+  } else await button(page, name).click();
+}
+/** Phones show the ACCPI header as one row until it is opened. */
+export async function openAccpiHeader(page: Page) {
+  const toggle = page.locator('.dc-accpi-toggle');
+  if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'false')
+    await toggle.click();
 }
 export const q1 = (page: Page) => field(page, '1. Cum este clientul astăzi?');
 export const protocolNumber = (page: Page) => page.getByLabel('Număr protocol', { exact: true });

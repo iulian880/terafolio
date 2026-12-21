@@ -40,7 +40,7 @@ export function createCommandIndex(ctx: Context) {
   if (ctx.activeClientId) actions.push('newSession');
   actions.push('newAppointment');
   if (ctx.activeSessionId) actions.push(ctx.focusMode ? 'focusExit' : 'focusEnter');
-  actions.push('lockNow', 'library', 'calendar', 'reports', 'financial', 'settings');
+  actions.push('lockNow', 'today', 'library', 'calendar', 'reports', 'financial', 'settings');
   const items: CommandItem[] = actions.map((action) => ({
     group: 'actions',
     action,

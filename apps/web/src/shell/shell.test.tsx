@@ -39,28 +39,14 @@ function mockMatchMedia(matchesDesktop: boolean) {
 }
 
 describe('NAV_ITEMS', () => {
-  it('Stage 4 contains biblioteca, calendar, rapoarte, and setari in order', () => {
-    expect(NAV_ITEMS).toHaveLength(4);
-    expect(NAV_ITEMS[0]).toMatchObject({
-      id: 'biblioteca',
-      to: '/biblioteca',
-      icon: 'library',
-    });
-    expect(NAV_ITEMS[1]).toMatchObject({
-      id: 'calendar',
-      to: '/calendar',
-      icon: 'calendar',
-    });
-    expect(NAV_ITEMS[2]).toMatchObject({
-      id: 'rapoarte',
-      to: '/rapoarte',
-      icon: 'barChart',
-    });
-    expect(NAV_ITEMS[3]).toMatchObject({
-      id: 'setari',
-      to: '/setari',
-      icon: 'settings',
-    });
+  it('starts the day first and keeps every destination in order', () => {
+    expect(NAV_ITEMS.map(({ id, to, icon }) => [id, to, icon])).toEqual([
+      ['astazi', '/astazi', 'sun'],
+      ['calendar', '/calendar', 'calendar'],
+      ['biblioteca', '/biblioteca', 'library'],
+      ['rapoarte', '/rapoarte', 'barChart'],
+      ['setari', '/setari', 'settings'],
+    ]);
   });
 });
 

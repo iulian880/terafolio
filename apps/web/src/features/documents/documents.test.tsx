@@ -8,6 +8,7 @@ import { FakeServer } from '../../../test/fake-server';
 import { downloadBlob } from '../../lib/download';
 import { localDb, wipeLocal } from '../../local/db';
 import { selectDocumentsForClient, selectProfile, useEntities } from '../../local/entities';
+import { openMore } from '../../test-dossier';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
 import { clearToasts, ToastRegion } from '../../ui';
@@ -39,7 +40,7 @@ function renderDocuments() {
     </MemoryRouter>,
   );
   const user = userEvent.setup();
-  return { user, open: () => user.click(screen.getByRole('tab', { name: /^Documente/ })) };
+  return { user, open: async () => openMore(/^Documente/) };
 }
 
 function choose(label: string, file: File) {
@@ -82,7 +83,7 @@ describe('Documente criptate în dosar', () => {
     choose(d.uploadAction, new File([PDF], 'Consimțământ.pdf', { type: 'application/pdf' }));
     expect(await screen.findByText('Consimțământ.pdf')).toBeVisible();
     expect(await screen.findByText(d.toasts.uploaded)).toBeVisible();
-    expect(screen.getByRole('tab', { name: 'Documente (1)' })).toBeVisible();
+    openMore('Documente (1)');
 
     const [doc] = selectDocumentsForClient(useEntities.getState(), clientId);
     expect(doc?.data).toMatchObject({ name: 'Consimțământ.pdf', mime: 'application/pdf' });

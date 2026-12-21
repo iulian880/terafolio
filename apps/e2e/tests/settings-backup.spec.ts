@@ -1,7 +1,16 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
-import { button, createClient, field, onboard, protocolNumber, q1, synced } from '../fixtures/flow';
+import {
+  button,
+  createClient,
+  field,
+  onboard,
+  protocolNumber,
+  q1,
+  synced,
+  more,
+} from '../fixtures/flow';
 
 const CODE = 'BK42';
 const MARKER = 'BACKUP-CONFIDENTIAL-E2E';
@@ -32,13 +41,13 @@ test('an encrypted backup restores a deleted dossier with its protocol and docum
   await onboard(page);
   await createClient(page, CODE);
 
-  await page.getByRole('tab', { name: /^Documente/ }).click();
+  await more(page, /^Documente/);
   await page.getByLabel('Încarcă document').setInputFiles({
     name: 'scan.pdf',
     mimeType: 'application/pdf',
     buffer: PDF,
   });
-  await expect(page.getByRole('tab', { name: 'Documente (1)' })).toBeVisible();
+  await expect(page.getByText('scan.pdf').first()).toBeVisible();
   await button(page, '+ Ședință nouă').click();
   await expect(protocolNumber(page)).toHaveValue('0001');
   await q1(page).fill(NOTE);
@@ -58,7 +67,7 @@ test('an encrypted backup restores a deleted dossier with its protocol and docum
   await expect(page.getByText(/^Ultimul backup:/)).toBeVisible();
 
   await openDossier(page);
-  await button(page, 'Șterge dosarul').click();
+  await more(page, 'Șterge dosarul');
   await field(page, `Tastează codul ${CODE} pentru a confirma`).fill(CODE);
   await button(page, 'Șterge definitiv').click();
   await expect(page).toHaveURL(/biblioteca$/);
@@ -79,7 +88,7 @@ test('an encrypted backup restores a deleted dossier with its protocol and docum
   await expect(page.getByText(/^Backup importat:/)).toBeVisible({ timeout: 30000 });
 
   await openDossier(page);
-  await page.getByRole('tab', { name: 'Documente (1)' }).click();
+  await more(page, 'Documente (1)');
   const restored = page.waitForEvent('download', { timeout: 20000 });
   await button(page, 'Descarcă scan.pdf').click();
   expect((await readFile(await (await restored).path())).equals(PDF)).toBe(true);

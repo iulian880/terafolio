@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, useLocation } from 'react-router';
-import { useMemo, useState } from 'react';
+import { Link, MemoryRouter, useLocation } from 'react-router';
+import { useMemo } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLIENT_DEFAULTS,
@@ -26,7 +26,8 @@ import { createSessionRecord } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { clearToasts, ToastRegion } from '../../ui';
 import { t } from '../../text/ro';
-import { TodayDesk } from './TodayDesk';
+import { DayPlan, nextCaption } from './DayPlan';
+import { dayPart } from './DayScene';
 
 const today = '2027-01-05';
 
@@ -57,7 +58,6 @@ function appointment(clientId: string, patch: Partial<AppointmentData> = {}) {
   });
 }
 function Fixture({ hidden = false }: { hidden?: boolean }) {
-  const [open, setOpen] = useState(true);
   const location = useLocation();
   const records = useEntities((state) => state.records);
   const clients = useMemo(
@@ -72,24 +72,26 @@ function Fixture({ hidden = false }: { hidden?: boolean }) {
         {JSON.stringify(location.state)}
       </output>
       <ToastRegion />
-      <button onClick={() => setOpen(true)}>Redeschide</button>
-      {open && (
-        <TodayDesk
-          clients={clients}
-          sessions={selectAllSessions({ records })}
-          today={today}
-          next={first ? { id: first.id, start: '10:00', end: '10:50' } : undefined}
-          close={() => setOpen(false)}
-          hidden={hidden}
-          unpaid={760}
-        />
+      <Link to="/astazi">Redeschide</Link>
+      {location.pathname === '/astazi' && (
+        <main>
+          <DayPlan
+            at="09:20"
+            clients={clients}
+            sessions={selectAllSessions({ records })}
+            today={today}
+            next={first ? { id: first.id, start: '10:00', end: '10:50' } : undefined}
+            hidden={hidden}
+            unpaid={760}
+          />
+        </main>
       )}
     </>
   );
 }
 function mount(hidden = false) {
   return render(
-    <MemoryRouter initialEntries={['/biblioteca']}>
+    <MemoryRouter initialEntries={['/astazi']}>
       <Fixture hidden={hidden} />
     </MemoryRouter>,
   );
@@ -133,11 +135,11 @@ describe('Astăzi în cabinet', () => {
       },
     });
     mount();
-    expect(screen.getByText('10:00 · Exemplu privat')).toBeVisible();
+    expect(screen.getByRole('heading', { name: '10:00 · Exemplu privat' })).toBeVisible();
     expect(screen.getByText(t.calendar.recurringBadge)).toBeInTheDocument();
     expect(screen.queryByText('Detalii sensibile')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Începe ședința' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('main')).toBeNull());
     const sessions = selectAllSessions(useEntities.getState());
     expect(sessions).toHaveLength(1);
     const session = sessions[0];
@@ -157,7 +159,7 @@ describe('Astăzi în cabinet', () => {
       ['2027-01-11', '08:00', 'programata', null],
       ['2027-01-18', '08:00', 'programata', null],
     ]);
-    await user.click(screen.getByRole('button', { name: 'Redeschide' }));
+    await user.click(screen.getByRole('link', { name: 'Redeschide' }));
     await user.click(screen.getByRole('link', { name: /Protocol ·/ }));
     expect(api.post).toHaveBeenCalledTimes(1);
   });
@@ -167,15 +169,15 @@ describe('Astăzi în cabinet', () => {
     appointment(client.id);
     mount(true);
     const start = screen.getByRole('button', { name: 'Începe · MX · 10:00' });
-    expect(screen.getByRole('dialog').innerHTML).not.toContain('Exemplu privat');
+    expect(screen.getByRole('main').innerHTML).not.toContain('Exemplu privat');
     expect(screen.getByText('•••')).toBeVisible();
-    expect(screen.getByRole('dialog').innerHTML).not.toContain('760 lei');
+    expect(screen.getByRole('main').innerHTML).not.toContain('760 lei');
     await user.click(start);
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await user.click(screen.getByRole('button', { name: 'Redeschide' }));
-    await user.click(screen.getByText('Protocoale în lucru (1)'));
+    await waitFor(() => expect(screen.queryByRole('main')).toBeNull());
+    await user.click(screen.getByRole('link', { name: 'Redeschide' }));
+    expect(screen.getByText('Protocoale de finalizat (1)')).toBeVisible();
     expect(screen.getByText('MX · Ședința 1')).toBeVisible();
-    expect(screen.getByRole('dialog').innerHTML).not.toContain('Exemplu privat');
+    expect(screen.getByRole('main').innerHTML).not.toContain('Exemplu privat');
     expect(screen.getByRole('link', { name: /Protocol · MX/ })).toBeVisible();
   });
   it('nu pornește programări anulate sau neprezentări și ignoră excepțiile șterse', () => {
@@ -215,7 +217,7 @@ describe('Astăzi în cabinet', () => {
     expect(selectAllSessions(useEntities.getState())).toHaveLength(0);
     expect(selectAppointment(useEntities.getState(), row.id)?.data.status).toBe('programata');
     expect(screen.getByText('16:00')).toBeVisible();
-    expect(screen.getByTestId('location')).toHaveTextContent('/biblioteca');
+    expect(screen.getByTestId('location')).toHaveTextContent('/astazi');
   });
   it('nu dublează protocolul pornit pe alt dispozitiv în timpul rezervării numărului', async () => {
     const user = userEvent.setup();
@@ -246,19 +248,64 @@ describe('Astăzi în cabinet', () => {
       '/protocoale/' + sessions[0]?.id,
     );
   });
+  it('fără programări azi, oferă dosarele recente în locul agendei', () => {
+    const client = seedClient();
+    mount();
+    expect(screen.getByRole('heading', { name: 'Agenda e liberă' })).toBeVisible();
+    const recent = within(screen.getByRole('region', { name: 'Dosare recente' }));
+    expect(recent.getByRole('link', { name: 'Exemplu privat' })).toHaveAttribute(
+      'href',
+      '/biblioteca/' + client.id,
+    );
+  });
   it('păstrează doar preferințe vizuale și deschide formularul de programare pentru azi', async () => {
     const user = userEvent.setup();
     seedClient();
     mount();
-    await user.click(screen.getByText('Personalizează panoul'));
+    await user.click(screen.getByText('Personalizează ecranul'));
     await user.click(screen.getByRole('checkbox', { name: 'De încasat' }));
     expect(localStorage.getItem('dc.today.widgets')).toBe('110');
     expect(screen.queryByText('760 lei')).toBeNull();
     await user.click(
-      within(screen.getByRole('dialog')).getByRole('link', { name: 'Adaugă o programare' }),
+      within(screen.getByRole('main')).getByRole('link', { name: 'Adaugă o programare' }),
     );
     expect(screen.getByTestId('location').textContent).toBe(
       '/calendar' + JSON.stringify({ date: today, openNew: true }),
     );
+  });
+  it('arată concluzia ultimei ședințe finalizate, nu și când numele sunt ascunse', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    appointment(client.id);
+    for (const [date, q5, status] of [
+      ['2026-12-22', 'Concluzie mai veche', 'finalizata'],
+      ['2026-12-29', 'Revenim la jurnal', 'finalizata'],
+      ['2027-01-04', 'Ciornă nescrisă până la capăt', 'in_lucru'],
+    ] as const) {
+      const id = await createSessionRecord(client.id, { date });
+      useEntities.getState().put('session', id, { q5, status });
+    }
+    const view = mount();
+    await user.click(screen.getByText('De la ultima ședință'));
+    expect(screen.getByText('Revenim la jurnal')).toBeVisible();
+    expect(screen.queryByText('Concluzie mai veche')).toBeNull();
+    expect(screen.queryByText('Ciornă nescrisă până la capăt')).toBeNull();
+    view.unmount();
+    mount(true);
+    expect(screen.queryByText('Revenim la jurnal')).toBeNull();
+  });
+});
+
+describe('ora din zi', () => {
+  it('schimbă lumina la orele stabilite', () => {
+    expect(
+      ['04:59', '05:00', '08:59', '09:00', '16:59', '17:00', '20:59', '21:00'].map(dayPart),
+    ).toEqual(['night', 'dawn', 'dawn', 'day', 'day', 'dusk', 'dusk', 'night']);
+  });
+  it('spune cât mai este până la ședință', () => {
+    expect(nextCaption('10:00', '10:50', '09:59')).toBe('Peste 1 minut');
+    expect(nextCaption('10:00', '10:50', '09:35')).toBe('Peste 25 de minute');
+    expect(nextCaption('14:00', '14:50', '09:00')).toBe('Următoarea ședință');
+    expect(nextCaption('10:00', '10:50', '10:20')).toBe('În program până la 10:50');
   });
 });

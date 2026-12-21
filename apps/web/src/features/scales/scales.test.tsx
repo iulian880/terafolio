@@ -16,6 +16,7 @@ import { wipeLocal } from '../../local/db';
 import { selectScalesForClient, useEntities } from '../../local/entities';
 import { createSessionRecord } from '../../local/numbering';
 import { createScaleResult } from '../../local/scales';
+import { openMore } from '../../test-dossier';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
 import { clearToasts, ToastRegion } from '../../ui';
@@ -70,8 +71,8 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     expect(screen.queryByText(t.scales.phq9Item9AlertTitle)).toBeNull();
 
     // Open "Scale & Evoluție" tab
-    const scalesTab = screen.getByRole('tab', { name: 'Scale & Evoluție (0)' });
-    await user.click(scalesTab);
+
+    openMore('Scale & Evoluție (0)');
 
     const panel = screen.getByRole('tabpanel');
     await user.click(within(panel).getByRole('button', { name: /\+ Aplică scală/i }));
@@ -121,7 +122,9 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     });
 
     // Dossier header now displays prominent PHQ-9 item 9 risk banner
-    expect(screen.getByRole('tab', { name: 'Scale & Evoluție (1)' })).toBeVisible();
+    openMore();
+    expect(screen.getByRole('button', { name: 'Scale & Evoluție (1)' })).toBeVisible();
+    openMore('Scale & Evoluție (1)');
     const headerAlerts = screen.getAllByRole('alert');
     expect(headerAlerts.some((el) => el.textContent?.includes(t.scales.phq9Item9AlertTitle))).toBe(
       true,
@@ -139,7 +142,7 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
 
   it('says next to the score that it is not a diagnosis', async () => {
     const user = renderDossier();
-    await user.click(screen.getByRole('tab', { name: 'Scale & Evoluție (0)' }));
+    openMore('Scale & Evoluție (0)');
     await user.click(
       within(screen.getByRole('tabpanel')).getByRole('button', { name: /\+ Aplică scală/i }),
     );
@@ -150,7 +153,7 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
 
   it('completes GAD-7 with official corrected item 5 text and Pfizer license', async () => {
     const user = renderDossier();
-    await user.click(screen.getByRole('tab', { name: 'Scale & Evoluție (0)' }));
+    openMore('Scale & Evoluție (0)');
     await user.click(
       within(screen.getByRole('tabpanel')).getByRole('button', { name: /\+ Aplică scală/i }),
     );
@@ -186,7 +189,7 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
 
   it('completes Stres 1–10 without any severity bands', async () => {
     const user = renderDossier();
-    await user.click(screen.getByRole('tab', { name: 'Scale & Evoluție (0)' }));
+    openMore('Scale & Evoluție (0)');
     await user.click(
       within(screen.getByRole('tabpanel')).getByRole('button', { name: /\+ Aplică scală/i }),
     );
@@ -279,7 +282,7 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     const user = renderDossier();
     expect(screen.getByText(t.scales.phq9Item9AlertTitle)).toBeVisible();
 
-    await user.click(screen.getByRole('tab', { name: 'Scale & Evoluție (1)' }));
+    openMore('Scale & Evoluție (1)');
     const panel = screen.getByRole('tabpanel');
 
     await user.click(within(panel).getByRole('button', { name: /Șterge evaluarea/i }));

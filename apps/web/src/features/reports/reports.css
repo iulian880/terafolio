@@ -34,7 +34,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-ink-muted);
-  font-size: 0.9375rem;
+  font-size: var(--text-body);
   font-weight: 600;
   text-decoration: none;
 }
@@ -82,7 +82,7 @@
 }
 
 .dc-kpi dt {
-  font-size: 0.85rem;
+  font-size: var(--text-small);
   font-weight: 600;
   color: var(--color-ink-muted);
 }
@@ -92,18 +92,18 @@
 }
 
 .dc-kpi-value {
-  font: 600 1.75rem/1.15 var(--font-serif);
+  font: 600 var(--text-page)/1.15 var(--font-serif);
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .dc-kpi-value small {
-  font: 500 0.9rem/1 var(--font-sans);
+  font: 500 var(--text-small)/1 var(--font-sans);
   color: var(--color-ink-muted);
 }
 
 .dc-kpi-detail {
-  font-size: 0.85rem;
+  font-size: var(--text-small);
   color: var(--color-ink-muted);
 }
 
@@ -220,7 +220,7 @@ span.dc-bar-unspecified {
   min-width: 8.5rem;
   color: var(--color-ink-muted);
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 
 .dc-upcoming-list a {

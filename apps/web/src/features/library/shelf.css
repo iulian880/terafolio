@@ -4,9 +4,9 @@
   --frame: clamp(3px, 0.65cqi, 9px);
   --margin: 8%;
   --gap: 2.8%;
-  --row: clamp(148px, 15.5cqi, 196px);
-  --paper: #ffda92;
-  --ink: #382b1b;
+  --row: clamp(158px, 16.5cqi, 206px);
+  --label: #f8f2e3;
+  --ink: #1b342d;
   position: relative;
   isolation: isolate;
   width: 100%;
@@ -63,94 +63,94 @@
   height: calc(var(--row) * 0.74);
   background: right bottom / contain no-repeat url('./books.svg');
 }
+/* A cloth-bound cover: rounded spine on the left, page edges on the right, a pasted label. */
 .dc-binder {
-  --front: linear-gradient(158deg, #ffecc1, var(--paper) 60%, #f7c470);
+  --cloth: #4e7a63;
+  --spine: 9cqi;
   position: relative;
   isolation: isolate;
   flex: none;
   width: 100%;
-  height: 76%;
+  height: 80%;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-evenly;
   align-items: center;
-  gap: clamp(0.25rem, 3cqi, 0.5rem);
-  border-radius: 6% 6% 4% 4% / 8% 8% 5% 5%;
-  background: var(--front);
+  gap: 0.25rem;
+  padding: 0.4rem 0.45rem 0.35rem calc(var(--spine) + 0.45rem);
+  border-radius: 4px 7px 7px 4px;
+  background:
+    repeating-linear-gradient(0deg, #ffffff0f 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, #0000000f 0 1px, transparent 1px 3px),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--cloth), #000 26%) 0 calc(var(--spine) - 2px),
+      color-mix(in oklab, var(--cloth), #000 40%) calc(var(--spine) - 2px) var(--spine),
+      color-mix(in oklab, var(--cloth), #fff 14%) var(--spine) calc(var(--spine) + 2px),
+      var(--cloth) calc(var(--spine) + 2px)
+    );
   color: var(--ink);
   text-align: center;
   text-decoration: none;
   box-shadow:
-    inset 0 1px 1px #fff8df,
-    inset 0 -1px 1px #ab681f80,
-    0 1px 2px #65391061,
-    2px 4px 8px #78451033,
-    0 -2px 5px #79491621;
+    inset 0 1px 1px #ffffff70,
+    inset -2px -2px 3px #0000002e,
+    3px 0 0 -1px #f6f0e2,
+    4px 0 0 -1px #cdbfa5,
+    3px 5px 9px #2a150780;
   transition:
     transform 215ms cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 210ms ease;
   scroll-margin-block: 4rem 7rem;
 }
-.dc-shelf-slot:nth-child(3n + 2) .dc-binder {
-  --paper: #ffdf9c;
+[data-cloth='0'] {
+  --cloth: #a59a6f;
 }
-.dc-shelf-slot:nth-child(3n) .dc-binder {
-  --paper: #ffd58a;
+[data-cloth='1'] {
+  --cloth: #4e7a63;
 }
+[data-cloth='2'] {
+  --cloth: #8fa58b;
+}
+[data-cloth='3'] {
+  --cloth: #c4a57a;
+}
+[data-cloth='4'] {
+  --cloth: #7f8f8b;
+}
+[data-cloth='5'] {
+  --cloth: #b98468;
+}
+/* Only the paper-cut style draws the space above the cover. */
 .dc-binder-tab,
 .dc-binder::before {
   position: absolute;
   pointer-events: none;
   z-index: -1;
-  content: '';
-}
-.dc-binder::before {
-  left: 10%;
-  right: 11%;
-  bottom: 100%;
-  height: 8%;
-  border-radius: 4px 4px 0 0;
-  transform: skewY(-1deg);
-  background: linear-gradient(180deg, #fffdf7, #f8f3e8 65%, #d2bfaa);
-  box-shadow:
-    -2px -3px 0 -1px #f8e9da,
-    2px -3px 5px #5b2b184d;
 }
 .dc-binder-tab {
-  left: 4%;
-  bottom: calc(100% - 1px);
-  width: 44%;
-  height: 14%;
-  background: linear-gradient(#ffdf93, #edb961 94%, #ffd989);
-  clip-path: polygon(
-    0 100%,
-    0 35%,
-    2% 14%,
-    6% 3%,
-    10% 0,
-    64% 0,
-    69% 5%,
-    74% 21%,
-    82% 72%,
-    86% 83%,
-    91% 90%,
-    100% 100%
-  );
+  display: none;
 }
 .dc-binder-plate {
   display: grid;
-  width: 94%;
+  width: 100%;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 0.15rem;
+  gap: 0.1rem;
+  padding: 0.3rem 0.2rem 0.35rem;
+  border-radius: 2px;
+  background: var(--label);
+  box-shadow:
+    inset 0 0 0 2px var(--label),
+    inset 0 0 0 3px #b08a4c,
+    0 1px 3px #0000004d;
 }
 .dc-binder-code {
-  font: 700 clamp(1.05rem, 20cqi, 2rem)/1.05 var(--font-sans);
-  letter-spacing: -0.025em;
-  text-shadow: 0 1px #fff1bd80;
+  font: 600 clamp(1.05rem, 15cqi, 1.5rem)/1.15 var(--font-serif);
+  letter-spacing: -0.01em;
 }
 .dc-binder-name {
   display: -webkit-box;
@@ -160,24 +160,41 @@
   overflow-wrap: anywhere;
   max-width: 100%;
   text-wrap: balance;
-  font: 600 clamp(0.8125rem, 11cqi, 1.0625rem)/1.12 var(--font-sans);
+  font: 600 clamp(0.8125rem, 9.5cqi, 1rem)/1.15 var(--font-sans);
 }
 .dc-binder-plate:has(.dc-badge-provisional) .dc-binder-name {
   -webkit-line-clamp: 1;
 }
 .dc-binder-meta {
-  font: 500 clamp(0.75rem, 8.75cqi, 0.9375rem)/1.2 var(--font-sans);
+  font: 600 clamp(0.75rem, 8cqi, 0.875rem)/1.2 var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 .dc-binder .dc-status-pill {
   gap: 0.42em;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  background: var(--label);
+}
+@container (max-width: 7.25rem) {
+  .dc-binder .dc-status-pill {
+    gap: 0.25rem;
+    padding-inline: 0.35rem;
+    white-space: nowrap;
+  }
+  .dc-binder {
+    padding-inline: calc(var(--spine) + 0.25rem) 0.3rem;
+  }
+}
+.dc-binder .dc-status-pill[data-note='next'] {
+  background: #ffdf9e;
+}
+.dc-binder .dc-status-pill[data-note='draft'] {
+  background: #ffd9c2;
 }
 .dc-binder .dc-status-dot {
   width: 0.72em;
   height: 0.72em;
-  box-shadow:
-    inset 0 -1px 2px #1c1c1152,
-    0 1px 0 #fff6ca80;
+  box-shadow: inset 0 -1px 2px #1c1c1152;
 }
 .dc-binder .dc-badge-provisional {
   color: var(--ink);
@@ -202,24 +219,27 @@
 .dc-binder-ribbon {
   position: absolute;
   right: 8%;
-  top: -13%;
-  width: 12%;
-  height: 24%;
-  background: linear-gradient(95deg, #1a64a7, #3299d9 32%, #1670b6);
+  top: -4px;
+  width: clamp(10px, 9cqi, 15px);
+  height: clamp(20px, 19cqi, 32px);
+  background: var(--color-dossier-pin);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
 }
 .dc-binder-flag {
   position: absolute;
-  top: -12%;
-  left: 9%;
+  top: -5px;
+  left: calc(var(--spine) + 5%);
+  padding: 2px;
+  border-radius: 3px;
+  background: var(--label);
 }
 .dc-binder-flag svg {
-  width: clamp(10px, 11cqi, 16px);
+  width: clamp(10px, 9cqi, 14px);
   height: auto;
   display: block;
 }
 .dc-binder-closed {
-  --front: linear-gradient(150deg, #f6dfb7, #ddbb8a);
+  --cloth: #a9a49a;
 }
 .dc-binder:is(
     [aria-current='page'],
@@ -229,7 +249,7 @@
   )::after {
   content: '';
   position: absolute;
-  inset: -17% -3% -2%;
+  inset: -6px -8px -5px -5px;
   border: 2px solid #fffdf6;
   border-radius: 0.7rem;
   box-shadow:
@@ -246,13 +266,17 @@
 .dc-shelf:has([data-moving]) .dc-move-hint {
   pointer-events: none;
 }
+/* The open dossier leans out of the row. */
+.dc-binder[aria-current='page'] {
+  transform: translateY(-6px) rotate(-1.5deg);
+}
 .dc-binder[data-held='true'] {
   transform: translateY(-5px) rotate(-2deg);
   cursor: grabbing;
   box-shadow: 0 7px 12px #68391340;
 }
 .dc-binder[data-over='true'] {
-  --front: linear-gradient(150deg, #f3ffdb, #c5e4ad);
+  --cloth: #86b38c;
 }
 .dc-move-hint {
   position: fixed;
@@ -293,7 +317,7 @@
   margin-bottom: calc(0.092 * var(--row));
   width: calc(0.87 * var(--row));
   height: 60%;
-  color: #825524;
+  color: #f8f2e3;
 }
 .dc-sample-folder .dc-icon-lg {
   width: 38%;
@@ -302,7 +326,7 @@
 @container (min-width:64rem) {
   .dc-shelf {
     --columns: 6;
-    --row: clamp(152px, 13.4cqi, 184px);
+    --row: clamp(160px, 14cqi, 194px);
     --margin: 6%;
     --gap: 2.5%;
   }
@@ -315,7 +339,7 @@
 }
 @container (max-width: 47rem) {
   .dc-shelf {
-    --row: clamp(132px, 21cqi, 158px);
+    --row: clamp(146px, 22cqi, 168px);
     --columns: 4;
     --margin: 5%;
     --gap: 3.5%;
@@ -330,7 +354,7 @@
 @container (max-width: 34rem) {
   .dc-shelf {
     --columns: 3;
-    --row: clamp(118px, 31cqi, 146px);
+    --row: clamp(140px, 37cqi, 172px);
     --margin: 3%;
     --gap: 3%;
   }
@@ -343,7 +367,7 @@
     --columns: 2;
     --margin: 5%;
     --gap: 6%;
-    --row: 124px;
+    --row: 146px;
   }
 }
 @container (max-width: 17rem) {
@@ -367,41 +391,48 @@
 [data-theme='dark'] .dc-shelf {
   background-image: linear-gradient(#271b10a6, #271b10a6), url('./oak.svg');
   border-color: #78583c;
-  --paper: #edb769;
+  --label: #e9dfca;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .dc-shelf {
     background-image: linear-gradient(#271b10a6, #271b10a6), url('./oak.svg');
     border-color: #78583c;
-    --paper: #edb769;
+    --label: #e9dfca;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dc-binder[data-held='true'] {
+  .dc-binder:is([data-held='true'], [aria-current='page']) {
     transform: none;
   }
 }
 
-/* Atelier keeps the oak shelf. Its covers follow the chosen stationery. */
-[data-palette]:not([data-palette='forest']) .dc-shelf {
-  --ink: var(--palette-night);
-  --paper: var(--palette-paper);
-}
-[data-palette]:not([data-palette='forest']) .dc-binder {
-  --front: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--palette-paper) 54%, white),
-    var(--palette-paper) 58%,
-    var(--palette-mid)
-  );
-  --paper: var(--palette-paper);
-}
-[data-palette]:not([data-palette='forest']) .dc-binder-tab {
-  background: linear-gradient(var(--palette-paper), var(--palette-mid));
-}
-[data-palette]:not([data-palette='forest']) .dc-binder-closed {
-  --front: linear-gradient(160deg, #f1e9e3, #cbc5c0);
+/* Atelier keeps the oak shelf. Its cloth is dyed in the chosen palette. */
+[data-palette]:not([data-palette='forest']) {
+  & .dc-shelf {
+    --ink: var(--palette-night);
+  }
+  & [data-cloth] {
+    --cloth: var(--palette-mid);
+  }
+  & [data-cloth='1'] {
+    --cloth: color-mix(in oklab, var(--palette-mid), var(--palette-rail) 45%);
+  }
+  & [data-cloth='2'] {
+    --cloth: color-mix(in oklab, var(--palette-mid), var(--palette-paper) 45%);
+  }
+  & [data-cloth='3'] {
+    --cloth: color-mix(in oklab, var(--palette-mid), var(--palette-rail) 20%);
+  }
+  & [data-cloth='4'] {
+    --cloth: color-mix(in oklab, var(--palette-mid), #a49c92 55%);
+  }
+  & [data-cloth='5'] {
+    --cloth: color-mix(in oklab, var(--palette-mid), #d9c7ae 60%);
+  }
+  & .dc-binder-closed {
+    --cloth: #b3adaa;
+  }
 }
 
 /* Both alternative libraries use the same accessible, reorderable grid. */
@@ -429,12 +460,29 @@
     --paper: var(--color-primary-soft);
     height: calc(100% - var(--gap));
     min-height: min(100%, 5rem);
-    text-shadow: none;
+    justify-content: center;
+    gap: clamp(0.25rem, 3cqi, 0.5rem);
+    padding: 0;
     box-shadow: none;
     color: var(--ink);
   }
-  & .dc-binder-code {
-    text-shadow: none;
+  & .dc-binder[aria-current='page'] {
+    transform: none;
+  }
+  & .dc-binder::before {
+    content: '';
+  }
+  & .dc-binder-plate {
+    width: 94%;
+    gap: 0.15rem;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  & .dc-binder .dc-status-pill {
+    padding: 0;
+    border-radius: 0;
+    background: none;
   }
   & .dc-binder-ribbon {
     top: -1px;
@@ -446,6 +494,8 @@
   & .dc-binder-flag {
     left: 6%;
     top: 6%;
+    padding: 0;
+    background: none;
   }
   &
     .dc-binder:is(
@@ -642,6 +692,9 @@
 .dc-appearance .dc-shelf.dc-style-sample[data-preview] .dc-binder-code {
   font-size: 0.95rem;
 }
+.dc-appearance .dc-style-sample[data-preview='atelier'] {
+  --ink: #fff;
+}
 .dc-appearance .dc-style-sample[data-preview='atelier'] .dc-binder {
   align-self: end;
   margin-bottom: 7px;
@@ -664,18 +717,8 @@
 }
 
 /* A color follows the folder from the shelf to the table and dossier. */
-.dc-shelf:not([data-preview])
-  .dc-binder[data-folder]:not([data-folder='auto'], [data-over='true']) {
-  --ink: #292720;
-  --front: linear-gradient(
-    156deg,
-    color-mix(in srgb, var(--folder-sheet) 52%, white),
-    var(--folder-sheet) 62%,
-    color-mix(in srgb, var(--folder-edge) 34%, var(--folder-sheet))
-  );
-  & .dc-binder-tab {
-    background: linear-gradient(var(--folder-sheet), var(--folder-edge));
-  }
+[data-cloth][data-folder]:not([data-folder='auto'], [data-over='true']) {
+  --cloth: color-mix(in oklab, var(--folder-edge), var(--folder-sheet) 22%);
 }
 :is([data-design='petals'], [data-design='studio'])
   .dc-shelf:not([data-preview])
@@ -703,10 +746,10 @@
 }
 /* Compact shelves gain a column only when there is room for the name and code. */
 [data-density='compact'] .dc-shelf:not([data-preview], .dc-shelf-intro) {
-  --row: clamp(114px, 13cqi, 144px);
+  --row: clamp(124px, 14cqi, 152px);
   --gap: 2%;
   &:has(.dc-badge-provisional) {
-    --row: clamp(122px, 13cqi, 144px);
+    --row: clamp(134px, 14cqi, 152px);
   }
   & .dc-binder {
     gap: 0.25rem;
@@ -753,4 +796,34 @@
 [data-density='compact'] .dc-client-row,
 [data-density='compact'] .dc-client-table .dc-client-row td {
   padding-block: 0;
+}
+
+/* The chosen cover swings open over the dossier. Without motion the page simply appears. */
+.dc-dossier[data-cloth] {
+  position: relative;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .dc-dossier[data-cloth]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--cloth), #000 26%) 0 1.4rem,
+      color-mix(in oklab, var(--cloth), #000 40%) 1.4rem 1.55rem,
+      var(--cloth) 1.6rem
+    );
+    transform-origin: left top;
+    animation: dc-cover-open 0.42s cubic-bezier(0.5, 0.05, 0.25, 1) both;
+  }
+  @keyframes dc-cover-open {
+    to {
+      transform: skewY(-6deg) scaleX(0);
+      filter: brightness(0.7);
+      visibility: hidden;
+    }
+  }
 }

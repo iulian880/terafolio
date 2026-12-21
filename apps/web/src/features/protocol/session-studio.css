@@ -47,11 +47,11 @@
     line-height: 1.15;
   }
   .studio-clock > div span {
-    font-size: 0.84rem;
+    font-size: var(--text-note);
     opacity: 0.9;
   }
   .studio-clock strong {
-    font: 600 1.4rem/1.3 var(--font-serif);
+    font: 600 var(--text-title)/1.3 var(--font-serif);
     font-variant-numeric: tabular-nums;
   }
   .studio-clock[data-end='true'] strong {
@@ -114,12 +114,12 @@
     flex-wrap: wrap;
     width: 100%;
     margin-bottom: 0;
-    font-size: 1.02rem;
+    font-size: var(--text-body);
   }
   .checkout-summary span {
     font-variant-numeric: tabular-nums;
     color: var(--color-ink-muted);
-    font-size: 0.93rem;
+    font-size: var(--text-body);
   }
   .checkout-choices {
     display: grid;
@@ -176,7 +176,7 @@
     }
     .studio-bar button {
       padding: 0.36rem 0.62rem;
-      font-size: 0.95rem;
+      font-size: var(--text-body);
     }
     .studio-clock .studio-play {
       border-radius: 50%;
@@ -186,13 +186,13 @@
       display: none;
     }
     .studio-clock strong {
-      font-size: 1.15rem;
+      font-size: var(--text-lead);
     }
     .studio-bar .studio-actions svg {
       display: none;
     }
     .studio-clock > div span {
-      font-size: 0.78rem;
+      font-size: var(--text-caption);
     }
     .studio-bar:before {
       opacity: 0.55;
@@ -203,7 +203,7 @@
       min-height: 44px;
     }
     .dc-protocol-context .save-badge {
-      font-size: 0.8rem;
+      font-size: var(--text-note);
     }
   }
   @media (max-width: 369px) {
@@ -212,13 +212,13 @@
     }
     .studio-bar .studio-actions button {
       padding: 0.35rem 0.45rem;
-      font-size: 0.875rem;
+      font-size: var(--text-small);
     }
     .studio-clock strong {
-      font-size: 1rem;
+      font-size: var(--text-body);
     }
     .checkout-choices button {
-      font-size: 0.84rem;
+      font-size: var(--text-note);
       overflow-wrap: anywhere;
     }
   }
@@ -271,7 +271,7 @@
       flex-basis: 100%;
     }
     .dc-protocol-context .dc-btn {
-      font-size: 0.875rem;
+      font-size: var(--text-small);
     }
     .studio-footer .dc-protocol-finish {
       grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -20,9 +20,10 @@ import {
 import { todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { useNamesHidden, visibleClient } from '../../shell/discretion';
+import { useMediaQuery } from '../../shell/useMediaQuery';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { t } from '../../text/ro';
-import { Button, Icon, toast } from '../../ui';
+import { Button, Icon, Sheet, toast } from '../../ui';
 import { AgendaView } from './AgendaView';
 import { AppointmentSheet } from './AppointmentSheet';
 import {
@@ -37,7 +38,7 @@ import {
 } from './calendar-utils';
 import { IcsExportDialog } from './IcsExportDialog';
 import { FreeTimes, type Slot } from './FreeTimes';
-import { BridgeControl } from './bridge/BridgeControl';
+import { BridgeControl, BridgeSheet, useBridgeBadge } from './bridge/BridgeControl';
 import { WaitingList } from './WaitingList';
 import { WorkingHours } from './WorkingHours';
 import { MonthView } from './MonthView';
@@ -89,7 +90,7 @@ export function CalendarScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingOccurrence, setEditingOccurrence] = useState<ExpandedOccurrence | null>(null);
   const [slot, setSlot] = useState<Slot>();
-  const [panel, setPanel] = useState<'hours' | 'waiting' | 'free' | null>(null);
+  const [panel, setPanel] = useState<'hours' | 'waiting' | 'free' | 'menu' | 'bridge' | null>(null);
   const [waitingClient, setWaitingClient] = useState<string>();
   const [icsOpen, setIcsOpen] = useState(false);
 
@@ -125,6 +126,10 @@ export function CalendarScreen() {
     [clientsById],
   );
   const waitingCount = eligible.filter((c) => c.data.waiting).length;
+  const phone = useMediaQuery('(max-width: 640px)');
+  const bridgeBadge = useBridgeBadge();
+  // Suggestions and errors from the connected calendars must not hide inside the menu.
+  const attention = bridgeBadge ?? (waitingCount ? String(waitingCount) : undefined);
 
   // Apply one-shot navigation state (date / openNew / appointmentId) without putting dates or IDs in URL
   const actionKey = navState ? location.key : null;
@@ -249,9 +254,9 @@ export function CalendarScreen() {
     setSelectedDate(todayIso);
   };
 
-  const openNewSheet = (date?: string) => {
+  const openNewSheet = (date?: string, startTime?: string) => {
     setEditingOccurrence(null);
-    setSlot({ date: date ?? selectedDate });
+    setSlot({ date: date ?? selectedDate, startTime });
     setSheetOpen(true);
   };
 
@@ -297,42 +302,57 @@ export function CalendarScreen() {
             <h1>{t.calendar.title}</h1>
           </div>
           <div className="dc-cal-header-actions">
-            <Button
-              variant="secondary"
-              className="dc-cal-export"
-              aria-label={t.calendar.exportIcs}
-              onPress={() => setIcsOpen(true)}
-            >
-              <Icon name="download" className="dc-icon-sm" />
-              <span>{t.calendar.exportIcs}</span>
-            </Button>
+            {phone ? (
+              <Button
+                variant="secondary"
+                className="dc-cal-organize"
+                aria-label={'Organizare' + (attention ? ' · ' + attention : '')}
+                aria-haspopup="dialog"
+                onPress={() => setPanel('menu')}
+              >
+                <Icon name="more" />
+                {attention && <span>{attention}</span>}
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                className="dc-cal-export"
+                aria-label={t.calendar.exportIcs}
+                onPress={() => setIcsOpen(true)}
+              >
+                <Icon name="download" className="dc-icon-sm" />
+                <span>{t.calendar.exportIcs}</span>
+              </Button>
+            )}
             <Button variant="primary" onPress={() => openNewSheet()}>
               {t.calendar.newAppointment}
             </Button>
           </div>
-          <div className="dc-cal-tools" role="group" aria-label="Organizare programări">
-            <button
-              type="button"
-              onClick={() => {
-                setWaitingClient(undefined);
-                setPanel('free');
-              }}
-            >
-              <Icon name="clock" className="dc-icon-sm" /> Ore libere
-            </button>
-            <button
-              type="button"
-              aria-label={'Lista de așteptare · ' + waitingCount}
-              onClick={() => setPanel('waiting')}
-            >
-              <Icon name="user" className="dc-icon-sm" /> În așteptare
-              {waitingCount > 0 && <span>{waitingCount}</span>}
-            </button>
-            <button type="button" aria-label="Program de lucru" onClick={() => setPanel('hours')}>
-              <Icon name="tune" className="dc-icon-sm" /> Program
-            </button>
-            <BridgeControl />
-          </div>
+          {!phone && (
+            <div className="dc-cal-tools" role="group" aria-label="Organizare programări">
+              <button
+                type="button"
+                onClick={() => {
+                  setWaitingClient(undefined);
+                  setPanel('free');
+                }}
+              >
+                <Icon name="clock" className="dc-icon-sm" /> Ore libere
+              </button>
+              <button
+                type="button"
+                aria-label={'Lista de așteptare · ' + waitingCount}
+                onClick={() => setPanel('waiting')}
+              >
+                <Icon name="user" className="dc-icon-sm" /> În așteptare
+                {waitingCount > 0 && <span>{waitingCount}</span>}
+              </button>
+              <button type="button" aria-label="Program de lucru" onClick={() => setPanel('hours')}>
+                <Icon name="tune" className="dc-icon-sm" /> Program
+              </button>
+              <BridgeControl />
+            </div>
+          )}
         </header>
         <div className="dc-cal-toolbar">
           <div className="dc-cal-view-switch" role="group" aria-label={t.calendar.viewsLabel}>
@@ -445,6 +465,52 @@ export function CalendarScreen() {
         }}
       />
 
+      {panel === 'menu' && (
+        <Sheet title="Organizare" isOpen onOpenChange={() => setPanel(null)}>
+          <div className="more-list">
+            <button
+              type="button"
+              onClick={() => {
+                setWaitingClient(undefined);
+                setPanel('free');
+              }}
+            >
+              <Icon name="clock" />
+              <span>Ore libere</span>
+              <Icon name="chevronRight" />
+            </button>
+            <button type="button" onClick={() => setPanel('waiting')}>
+              <Icon name="user" />
+              <span>Lista de așteptare</span>
+              {waitingCount > 0 && <small>{waitingCount}</small>}
+              <Icon name="chevronRight" />
+            </button>
+            <button type="button" onClick={() => setPanel('hours')}>
+              <Icon name="tune" />
+              <span>Program de lucru</span>
+              <Icon name="chevronRight" />
+            </button>
+            <button type="button" onClick={() => setPanel('bridge')}>
+              <Icon name="refresh" />
+              <span>Sincronizare Google și Apple</span>
+              {bridgeBadge && <small>{bridgeBadge}</small>}
+              <Icon name="chevronRight" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPanel(null);
+                setIcsOpen(true);
+              }}
+            >
+              <Icon name="download" />
+              <span>{t.calendar.exportIcs}</span>
+              <Icon name="chevronRight" />
+            </button>
+          </div>
+        </Sheet>
+      )}
+      {panel === 'bridge' && <BridgeSheet onOpenChange={() => setPanel(null)} />}
       {panel === 'hours' && <WorkingHours close={() => setPanel(null)} />}
       {panel === 'waiting' && (
         <WaitingList

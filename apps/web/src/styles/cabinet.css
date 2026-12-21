@@ -25,7 +25,7 @@
     gap: 0.42rem;
   }
   .dc-rail .dc-rail-link {
-    font-size: 1.02rem;
+    font-size: var(--text-body);
     min-height: 48px;
     gap: 0.8rem;
     border-radius: var(--radius-md);
@@ -73,7 +73,7 @@
   .dc-shell .dc-backup-reminder {
     padding: 0.16rem 0.45rem 0.16rem 0.8rem;
     align-items: center;
-    font-size: 0.9rem;
+    font-size: var(--text-small);
     min-width: 0;
     border-color: color-mix(in srgb, var(--color-brass) 32%, transparent);
   }
@@ -115,213 +115,8 @@
   .dc-shell .dc-library-stats {
     margin: 0.16rem 0 0;
   }
-  .today {
-    display: grid;
-    grid-template-columns: minmax(12rem, 1.12fr) minmax(12rem, 1.3fr) 0.68fr 0.68fr 1fr;
-    align-items: stretch;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 4px 12px #291b0805;
-    isolation: isolate;
-  }
-  .today > * {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    color: var(--color-ink);
-    text-decoration: none;
-    padding: 0.75rem clamp(0.8rem, 1.6cqw, 1.5rem);
-    min-width: 0;
-    position: relative;
-    gap: 0.1rem;
-    cursor: pointer;
-  }
-  .today strong {
-    font: 600 clamp(1rem, 1.54cqw, 1.4rem)/1.45 var(--font-serif);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
-  }
-  .today span {
-    font-size: 0.875rem;
-    line-height: 1.2;
-    color: var(--color-ink-muted);
-  }
-  .today-count small {
-    font-size: inherit;
-  }
-  .today .today-scene {
-    isolation: isolate;
-    overflow: hidden;
-    color: var(--color-rail-text);
-    background: var(--color-rail);
-    padding-block: 1.2rem;
-    margin: -1px;
-    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-    cursor: pointer;
-    border: 0;
-    text-align: left;
-  }
-  .today-scene:is(:hover, :focus-visible) svg {
-    transform: translateX(-4px);
-  }
-  .today-scene svg {
-    width: 75%;
-    max-height: 100%;
-    position: absolute;
-    bottom: -1%;
-    right: 0;
-    color: var(--color-rail-accent);
-    opacity: 0.84;
-    z-index: -1;
-    mask-image: linear-gradient(90deg, transparent 4%, #000 82%);
-  }
-  .today .today-scene span {
-    color: var(--color-rail-text);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    font-weight: 600;
-  }
-  .today .today-next {
-    padding-right: 2rem;
-  }
-  .today-next .dc-icon {
-    position: absolute;
-    right: 0.7rem;
-    top: calc(50% - 0.55rem);
-    color: var(--color-primary);
-    width: 1.1rem;
-    height: 1.1rem;
-  }
-  .today-next strong {
-    font: 600 1.04rem/1.35 var(--font-sans);
-    max-width: 100%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    letter-spacing: 0;
-  }
-  .today .short-date {
-    display: none;
-  }
-  .today button.today-count {
-    border: 0;
-    background-color: transparent;
-    cursor: pointer;
-  }
-  .today-count:before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 22%;
-    bottom: 22%;
-    border-left: 1px solid var(--color-border);
-  }
-  .today-count {
-    align-items: center;
-    text-align: center;
-    padding-inline: 0.35rem;
-  }
-  .today-count strong {
-    color: var(--color-primary);
-  }
-  .today-count:last-child {
-    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
-  }
-  .today button.today-count:disabled {
-    cursor: default;
-  }
-  .today button.today-count:not(:disabled):hover,
-  .today a:hover,
-  .today button:not(:disabled):hover,
-  .start-here > *:hover,
-  .session-brief summary:hover {
+  .start-here > *:hover {
     background-color: var(--color-primary-soft);
-  }
-  @container (max-width:49rem) {
-    .today {
-      grid-template-columns: 1fr 1fr 1.25fr;
-      grid-template-rows: auto auto;
-    }
-    .today .today-scene {
-      padding: 0.55rem 0.68rem;
-      border-radius: var(--radius-lg) 0 0 0;
-    }
-    .today .today-scene strong {
-      font-size: 1rem;
-    }
-    .today .short-date {
-      display: block;
-    }
-    .today .long-date,
-    .today-count small {
-      display: none;
-    }
-    .today[data-quiet='true'] {
-      grid-template-rows: auto;
-    }
-    .today[data-quiet='true'] .today-count {
-      display: none;
-    }
-    .today[data-quiet='true'] .today-scene {
-      border-bottom-left-radius: var(--radius-lg);
-    }
-    .today[data-quiet='true'] .today-next {
-      border-bottom-right-radius: var(--radius-lg);
-    }
-    .today .today-scene span {
-      font-size: 0.65rem;
-    }
-    .today .today-next {
-      grid-column: span 2;
-      padding: 0.42rem 1.6rem 0.42rem 0.8rem;
-      border-top-right-radius: var(--radius-lg);
-    }
-    .today-next strong {
-      font-size: 0.96rem;
-    }
-    .today-next .dc-icon {
-      right: 0.45rem;
-    }
-    .today .today-count,
-    .today button.today-count {
-      flex-direction: column;
-      padding: 0.22rem 0.15rem 0.4rem;
-      gap: 0;
-      min-height: 48px;
-      border-radius: 0;
-      border-top: 1px solid var(--color-border);
-    }
-    .today-count:nth-child(3) {
-      border-bottom-left-radius: var(--radius-lg);
-    }
-    .today-count:nth-child(3):before {
-      display: none;
-    }
-    .today-count:last-child {
-      border-bottom-right-radius: var(--radius-lg);
-    }
-    .today-count strong {
-      font: 600 1rem/1.25 var(--font-sans);
-    }
-    .today span {
-      font-size: 0.8rem;
-    }
-    .today-scene svg {
-      width: 100%;
-      opacity: 0.54;
-    }
-  }
-  @container (max-width:21rem) {
-    .today .today-scene strong {
-      font-size: 0.8rem;
-    }
-    .today span {
-      font-size: 0.76rem;
-    }
   }
   .start-here {
     display: grid;
@@ -342,7 +137,7 @@
     border-radius: var(--radius-md);
     cursor: pointer;
     font-weight: 600;
-    font-size: 0.96rem;
+    font-size: var(--text-body);
   }
   .start-here svg:last-child {
     margin-left: auto;
@@ -359,15 +154,15 @@
     font-size: clamp(1.38rem, 4cqw, 1.75rem);
   }
   .dc-dossier-header :is(h1, h2) .dc-dossier-number {
-    font: 500 0.9rem var(--font-mono);
+    font: 500 var(--text-small) var(--font-mono);
     color: var(--color-ink-muted);
     letter-spacing: 0;
   }
   .dc-shell .dc-dossier-row {
-    font-size: 0.92rem;
+    font-size: var(--text-body);
   }
   .dc-shell .dc-dossier-row .save-badge {
-    font-size: 0.8rem;
+    font-size: var(--text-note);
     padding: 0.1rem 0.5rem;
     margin-inline-start: auto;
   }
@@ -410,7 +205,7 @@
     background: color-mix(in srgb, var(--color-primary-soft) 50%, var(--color-bg));
   }
   .dc-shell .dc-tabs-list button {
-    font-size: 0.92rem;
+    font-size: var(--text-body);
   }
   .dc-shell .dc-tabs-list button[aria-selected='true'] {
     color: var(--color-primary);
@@ -419,51 +214,11 @@
       0 2px 6px #4230100d,
       inset 0 -2px var(--color-primary);
   }
-  .session-brief {
-    background: color-mix(in srgb, var(--color-primary-soft) 57%, transparent);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-  }
-  .session-brief summary {
-    list-style: none;
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    color: var(--color-primary);
-    padding: 0.5rem 0.85rem;
-    font-weight: 600;
-    min-height: 44px;
-    cursor: pointer;
-  }
-  .session-brief summary::-webkit-details-marker {
-    display: none;
-  }
-  .session-brief svg {
-    width: 1.1rem;
-  }
-  .session-brief svg:last-child {
-    margin-inline-start: auto;
-  }
-  .session-brief[open] svg:last-child {
-    transform: rotate(90deg);
-  }
-  .session-brief > div {
-    padding: 0.3rem 1rem 1rem;
-    display: grid;
-    gap: 0.8rem;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .session-brief a,
   .support-links a {
     color: var(--color-primary);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 0.18em;
-  }
-  .session-brief p {
-    white-space: pre-wrap;
-    max-height: 12rem;
-    overflow: auto;
   }
   .support-links {
     display: flex;
@@ -512,13 +267,13 @@
       align-content: start;
     }
     .dc-shell .dc-kpi .dc-kpi-value {
-      font-size: 1.46rem;
+      font-size: var(--text-title);
     }
     .dc-shell .dc-kpi .dc-kpi-value small {
-      font-size: 0.88rem;
+      font-size: var(--text-small);
     }
     .dc-shell .dc-backup-reminder {
-      font-size: 0.8rem;
+      font-size: var(--text-note);
       padding: 0 0.2rem 0 0.55rem;
     }
     .dc-shell .dc-backup-reminder a {
@@ -532,7 +287,7 @@
       gap: 0.25rem;
     }
     .dc-shell .dc-reports-tab {
-      font-size: 0.875rem;
+      font-size: var(--text-small);
       gap: 0.27rem;
       padding: 0.33rem 0.56rem;
     }
@@ -557,19 +312,14 @@
     .dc-shell .dc-dossier-fields {
       grid-template-columns: minmax(0, 1fr);
     }
-    .dc-shell .dc-dossier .dc-tabs-list {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
     .dc-shell .dc-dossier .dc-tabs-list button {
-      font-size: 0.83rem;
+      font-size: var(--text-note);
     }
     .dc-shell .dc-shell-banner:not(:empty) {
       padding-inline: 0.6rem;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .today a,
-    .today button,
     .dc-shell .dc-rail-link,
     .dc-shell .dc-bottom-link,
     .dc-shell .dc-btn,
@@ -580,9 +330,7 @@
         box-shadow 0.16s ease,
         border-color 0.16s ease;
     }
-    .session-brief[open] > div,
-    .dc-dossier [role='tabpanel']:not([hidden]),
-    .today {
+    .dc-dossier [role='tabpanel']:not([hidden]) {
       animation: dc-reveal 0.23s ease-out;
     }
     @keyframes dc-reveal {

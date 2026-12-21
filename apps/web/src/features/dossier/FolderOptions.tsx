@@ -21,8 +21,13 @@ const labels: Record<FolderColor, string> = {
   apricot: 'Caisă',
 };
 
+/** Everyday sections first: the first two sit next to the summary, the others under "Mai multe". */
+const DEFAULT_ORDER: readonly DossierSection[] = [
+  ...new Set<DossierSection>(['sessions', 'plan', ...DOSSIER_SECTIONS]),
+];
+export const VISIBLE_SECTIONS = 2;
 export function orderedSections(preferences?: readonly DossierSection[]) {
-  return [...new Set([...(preferences ?? []), ...DOSSIER_SECTIONS])];
+  return [...new Set([...(preferences ?? []), ...DEFAULT_ORDER])];
 }
 
 export function FolderOptions({
@@ -35,15 +40,10 @@ export function FolderOptions({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        className="dc-btn dc-btn-secondary dc-btn-md folder-options-button"
-        aria-label="Personalizează dosarul"
-        title="Personalizează dosarul"
-        onClick={() => setOpen(true)}
-      >
+      <button type="button" onClick={() => setOpen(true)}>
         <span className="folder-swatch" data-folder={color} aria-hidden="true" />
-        <Icon name="tune" className="dc-icon-sm" />
+        <span>Personalizează dosarul</span>
+        <Icon name="chevronRight" />
       </button>
       {open && <Preferences color={color} changeColor={changeColor} close={() => setOpen(false)} />}
     </>
@@ -126,7 +126,9 @@ function Preferences({
         </fieldset>
         <div>
           <h3>Ordinea secțiunilor</h3>
-          <p className="muted">Se aplică tuturor dosarelor. Prima secțiune se deschide automat.</p>
+          <p className="muted">
+            Se aplică tuturor dosarelor. Primele două stau lângă Rezumat, restul în „Mai multe”.
+          </p>
           <ol className="folder-order">
             {order.map((name, index) => (
               <li key={name}>
@@ -155,7 +157,7 @@ function Preferences({
           <span role="status" className="sr-only">
             {announcement}
           </span>
-          <Button size="sm" variant="ghost" onPress={() => setOrder([...DOSSIER_SECTIONS])}>
+          <Button size="sm" variant="ghost" onPress={() => setOrder([...DEFAULT_ORDER])}>
             Restabilește ordinea inițială
           </Button>
         </div>

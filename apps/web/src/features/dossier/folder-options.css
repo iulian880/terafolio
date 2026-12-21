@@ -30,11 +30,6 @@
 .dc-dossier .dc-dossier-nav {
   gap: 0.4rem;
 }
-.dc-dossier-nav .folder-options-button {
-  margin-left: auto;
-  padding-inline: 0.7rem;
-  gap: 0.45rem;
-}
 .dc-dossier .dc-dossier-back {
   flex: 1;
   min-width: 6rem;
@@ -56,7 +51,7 @@
 }
 .folder-options :is(h3, legend),
 .folder-history-preview label {
-  font: 600 1.05rem/1.35 var(--font-sans);
+  font: 600 var(--text-body)/1.35 var(--font-sans);
 }
 .folder-swatches {
   display: flex;
@@ -119,7 +114,7 @@
 }
 .folder-options .muted,
 .folder-history-preview .muted {
-  font-size: 0.95rem;
+  font-size: var(--text-body);
   margin-top: 0.35rem;
 }
 .folder-order {
@@ -141,7 +136,7 @@
   counter-increment: folder-order;
   content: counter(folder-order, decimal-leading-zero);
   color: var(--color-ink-muted);
-  font: 400 0.88rem/1.2 var(--font-mono);
+  font: 400 var(--text-small)/1.2 var(--font-mono);
 }
 .folder-order .dc-icon {
   transform: rotate(90deg);
@@ -163,7 +158,7 @@
 }
 .folder-history-preview select {
   margin-top: 0.45rem;
-  font-size: 1rem;
+  font-size: var(--text-body);
 }
 .folder-note-preview {
   padding: 1rem;

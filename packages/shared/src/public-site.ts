@@ -92,7 +92,7 @@ export const screens = {
   f: 'Verificare email',
   g: 'Configurare acces',
   h: 'Deblocare',
-  i: 'Bibliotecă',
+  i: 'Bibliotecă și Astăzi',
   j: 'Dosar',
   k: 'Protocol',
   l: 'Calendar',

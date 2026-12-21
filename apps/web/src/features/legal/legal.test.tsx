@@ -80,7 +80,7 @@ describe('legal documents', () => {
 
   it('stays readable from inside the workspace', async () => {
     await vault.unlock({ userId: USER_ID, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
-    useSession.setState({ me: ME, route: '/biblioteca', epoch: vault.epoch });
+    useSession.setState({ me: ME, route: '/astazi', epoch: vault.epoch });
     const router = createMemoryRouter(routes, { initialEntries: [LEGAL_PATHS.termeni] });
     render(<RouterProvider router={router} />);
     expect(await screen.findByRole('heading', { level: 1, name: t.legal.terms })).toBeVisible();
@@ -241,7 +241,7 @@ describe('legal documents', () => {
     await user.click(screen.getByRole('checkbox', { name: /Accept în mod expres/ }));
     await user.click(screen.getByRole('button', { name: t.legal.update.submit }));
 
-    await waitFor(() => expect(useSession.getState().route).toBe('/biblioteca'));
+    await waitFor(() => expect(useSession.getState().route).toBe('/astazi'));
     expect(post.mock.calls[0]?.[0]).toBe('/auth/terms');
     expect(post.mock.calls[0]?.[1]).toEqual({ version: LEGAL_VERSION });
   });

@@ -15,7 +15,7 @@
   margin-bottom: 0.35rem;
 }
 .dc-appearance h3 {
-  font: 600 1.125rem/1.3 var(--font-serif);
+  font: 600 var(--text-lead)/1.3 var(--font-serif);
 }
 .dc-appearance header button {
   min-height: 44px;
@@ -24,7 +24,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font: 600 0.9375rem var(--font-sans);
+  font: 600 var(--text-body) var(--font-sans);
   cursor: pointer;
 }
 .dc-appearance header button:disabled {
@@ -44,7 +44,7 @@
 }
 .dc-appearance legend:not(.sr-only) {
   margin-bottom: 0.45rem;
-  font-size: 0.96rem;
+  font-size: var(--text-body);
 }
 .dc-appearance label {
   position: relative;
@@ -84,7 +84,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
-  font-size: 0.9375rem;
+  font-size: var(--text-body);
 }
 .dc-mode-options {
   padding: 3px;
@@ -100,7 +100,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .dc-palette-options label {
   gap: 0.45rem;
@@ -189,13 +189,13 @@
 @container (max-width: 17.5rem) {
   .dc-mode-options,
   .dc-design-options {
-    font-size: 0.875rem;
+    font-size: var(--text-small);
   }
   .dc-design-options {
     gap: 0.3rem;
   }
   .dc-palette-options {
-    font-size: 0.8125rem;
+    font-size: var(--text-note);
   }
 }
 @container (max-width: 14.5rem) {

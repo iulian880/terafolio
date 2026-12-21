@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/csp';
-import { button, field, onboard, protocolNumber, q1, synced } from '../fixtures/flow';
+import { button, field, onboard, protocolNumber, q1, synced, more } from '../fixtures/flow';
 
 const MONTHS = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
@@ -13,7 +13,7 @@ test('reports dashboard shows real KPIs, keyboard-explorable SVG charts and swit
   await button(page, 'Creează dosarul').click();
   await expect(page.getByRole('heading', { name: /Dosar .*RP/ })).toBeVisible();
 
-  await page.getByRole('tab', { name: /Programări/ }).click();
+  await more(page, /Programări/);
   await button(page, '+ Programare').click();
   await button(page, 'Salvează').click();
   await expect(page.locator('.dc-dossier-appt-card')).toHaveCount(1);

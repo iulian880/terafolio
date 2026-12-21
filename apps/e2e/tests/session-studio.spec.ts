@@ -1,5 +1,14 @@
 import { test, expect } from '../fixtures/csp';
-import { button, field, onboard, createClient, openProtocol, q1, synced } from '../fixtures/flow';
+import {
+  button,
+  field,
+  onboard,
+  createClient,
+  openProtocol,
+  q1,
+  synced,
+  more,
+} from '../fixtures/flow';
 import { measureFields } from '../capture/field-layout';
 
 test('timer, private scratch pad, payment and optional next visit in a single workflow', async ({
@@ -36,7 +45,8 @@ test('timer, private scratch pad, payment and optional next visit in a single wo
   await expect(dialog).toContainText('Programare nouă');
   await dialog.getByRole('button', { name: 'Salvează', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Ședințe (1)' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Programări (1)' })).toBeVisible();
+  await more(page);
+  await expect(button(page, 'Programări (1)')).toBeVisible();
   await synced(page);
   await openProtocol(page, '0001');
   await expect(page.locator('.dc-protocol-payment')).toHaveAttribute(
@@ -58,12 +68,12 @@ test('timer, private scratch pad, payment and optional next visit in a single wo
 test('today preferences, family members, reusable worksheets and PDF export', async ({ page }) => {
   await onboard(page);
   await createClient(page, 'L77');
-  await button(page, 'Genogramă').click();
+  await more(page, 'Genogramă');
   await field(page, 'Inițiale').fill('SF');
   await button(page, 'Adaugă persoana').click();
   await expect(page.locator('.family-list')).toContainText('SF');
   await page.getByRole('dialog').getByRole('button', { name: 'Închide', exact: true }).click();
-  await button(page, 'Fișe de lucru').click();
+  await more(page, 'Fișe de lucru');
   await button(page, 'Jurnal de observație').click();
   await button(page, 'Salvează ca șablon').click();
   await button(page, 'Confirmă salvarea').click();
@@ -75,16 +85,17 @@ test('today preferences, family members, reusable worksheets and PDF export', as
   await button(page, '+ Ședință nouă').click();
   await q1(page).fill('Exemplu de test');
   await button(page, 'Salvează și închide').click();
+  const today = page.getByRole('link', { name: 'Astăzi', exact: true });
+  await today.click();
+  const desk = page.getByRole('main');
+  await expect(desk).toContainText('De încasat luna aceasta');
+  await desk.getByText('Personalizează ecranul').click();
+  await desk.getByRole('checkbox', { name: 'De încasat' }).uncheck();
   await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
-  await button(page, 'Deschide agenda de astăzi').click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByText('Personalizează panoul').click();
-  await dialog.getByRole('checkbox', { name: 'De încasat' }).uncheck();
-  await page.getByRole('dialog').getByRole('button', { name: 'Închide', exact: true }).click();
-  await button(page, 'Deschide agenda de astăzi').click();
-  await expect(dialog).not.toContainText('De încasat luna aceasta');
-  await dialog.getByText('Protocoale în lucru (1)').click();
-  await dialog.getByRole('link', { name: /L77/ }).click();
+  await today.click();
+  await expect(desk.getByText('Protocoale de finalizat (1)')).toBeVisible();
+  await expect(desk).not.toContainText('De încasat luna aceasta');
+  await desk.getByRole('link', { name: /L77/ }).click();
   await expect(q1(page)).toHaveValue('Exemplu de test');
 });
 

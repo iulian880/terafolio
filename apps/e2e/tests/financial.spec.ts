@@ -10,6 +10,7 @@ import {
   q1,
   submit,
   synced,
+  more,
 } from '../fixtures/flow';
 
 /** Financiar lives under Rapoarte since Phase 4 (4-tab navigation). */
@@ -32,7 +33,7 @@ test('financial KPIs, payment without clinical revision, focus mode, UTF-8 BOM C
   await expect(page.getByRole('heading', { name: /Dosar .*#001 · FN42/ })).toBeVisible();
 
   // Add an appointment today from the dossier's Programări tab
-  await page.getByRole('tab', { name: /Programări/ }).click();
+  await more(page, /Programări/);
   await button(page, '+ Programare').click();
   await button(page, 'Salvează').click();
   await expect(page.locator('.dc-dossier-appt-card')).toHaveCount(1);
@@ -103,10 +104,10 @@ test('financial KPIs, payment without clinical revision, focus mode, UTF-8 BOM C
   await page.getByRole('tab', { name: /Ședințe/ }).click();
   await expect(page.locator('.dc-payment-badge').first()).toContainText('Plătită');
 
-  await page.getByRole('tab', { name: /Programări/ }).click();
+  await more(page, /Programări/);
   await expect(page.locator('.dc-dossier-appt-card')).toHaveCount(1);
 
-  await button(page, 'Șterge dosarul').click();
+  await more(page, 'Șterge dosarul');
   const deleteDialog = page.getByRole('dialog');
   await expect(deleteDialog).toBeVisible();
 

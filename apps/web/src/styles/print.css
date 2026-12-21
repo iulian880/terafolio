@@ -9,7 +9,7 @@
   /* Print only the sheet and its ancestors, even with an overlay open. */
   body:has(.dc-accpi-sheet) :not(.dc-accpi-sheet, .dc-accpi-sheet *, :has(.dc-accpi-sheet)),
   body:has(.dc-accpi-sheet[data-print-blocked='true']),
-  .dc-accpi-sheet :is(input, textarea, .dc-accpi-edited) {
+  .dc-accpi-sheet :is(input, textarea, .dc-accpi-edited, .dc-accpi-toggle) {
     display: none !important;
   }
   body:has(.dc-accpi-sheet) {

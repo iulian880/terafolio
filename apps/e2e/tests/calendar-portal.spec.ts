@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/csp';
-import { button, createClient, field, onboard, synced } from '../fixtures/flow';
+import { button, createClient, field, onboard, synced, more, calendarTool } from '../fixtures/flow';
 import type { Page } from '@playwright/test';
 
 const width = async (page: Page) => {
@@ -49,8 +49,8 @@ test('patient opens only published data, replies, therapist confirms and revokes
   );
   await onboard(page);
   await createClient(page, 'AX7');
-  await field(page, 'Observații generale').fill('Observație privată din dosar');
-  await button(page, 'Fișe de lucru').click();
+  await field(page, 'Observații din dosar').fill('Observație privată din dosar');
+  await more(page, 'Fișe de lucru');
   await button(page, 'Jurnal de observație').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Închide', exact: true }).click();
   await schedule(page);
@@ -59,7 +59,7 @@ test('patient opens only published data, replies, therapist confirms and revokes
   page.on('request', (req) => {
     if (req.url().includes('/api/portal/')) requests.push(req.postData() ?? '');
   });
-  await button(page, 'Portal pacient').click();
+  await more(page, 'Portal pacient');
   const pane = page.getByRole('dialog');
   await pane.getByRole('checkbox', { name: /10:00/ }).check();
   await pane.getByRole('checkbox', { name: /Include fișa/ }).check();
@@ -169,7 +169,7 @@ test('calendar sync sends only code and time, previews incoming moves before acc
       return result;
     };
   });
-  await button(page, 'Sincronizare Google și Apple Calendar').click();
+  await calendarTool(page, 'Sincronizare Google și Apple Calendar', 'Sincronizare Google și Apple');
   await button(page, 'Apple').click();
   await field(page, 'Adresa contului Apple').fill('exemplu@example.test');
   await field(page, 'Parolă specifică aplicației').fill('aaaa-bbbb-cccc-dddd');
@@ -251,7 +251,7 @@ test('Google connection returns through the isolated callback tab and stops on r
       return Response.json({ kind: 'list', events: [], busy: [] });
     };
   });
-  await button(page, 'Sincronizare Google și Apple Calendar').click();
+  await calendarTool(page, 'Sincronizare Google și Apple Calendar', 'Sincronizare Google și Apple');
   await button(page, 'Continuă cu Google').click();
   await expect(page.getByRole('dialog')).toContainText('Ultima sincronizare', { timeout: 15000 });
   await page.evaluate(() => {

@@ -31,6 +31,8 @@ import { SetPinScreen } from './features/onboarding/SetPinScreen';
 import { Entry } from './features/forms';
 import { ForgotPasswordScreen } from './features/recovery/ForgotPasswordScreen';
 import { Lost2faScreen } from './features/recovery/Lost2faScreen';
+import { TodayScreen } from './features/today/TodayScreen';
+import { HOME_PATH } from './shell/nav';
 import { DashboardScreen } from './features/reports/DashboardScreen';
 import { ReportsLayout } from './features/reports/ReportsLayout';
 import { ProfileScreen } from './features/settings/ProfileScreen';
@@ -268,6 +270,7 @@ export const routes: RouteObject[] = [
       { path: 'indisponibil', element: <Unavailable storage /> },
       ...Object.values(LEGAL_PATHS).map((path) => ({ path: path.slice(1), lazy: loadLegalScreen })),
       { path: TERMS_UPDATE_ROUTE.slice(1), element: <TermsUpdateScreen /> },
+      { path: HOME_PATH.slice(1), element: <TodayScreen /> },
       {
         path: 'biblioteca',
         element: <LibraryScreen />,
@@ -323,7 +326,7 @@ export const routes: RouteObject[] = [
           { path: 'server', element: <ServerViewScreen /> },
         ],
       },
-      { path: '*', element: <Navigate to="/biblioteca" replace /> },
+      { path: '*', element: <Navigate to={HOME_PATH} replace /> },
     ],
   },
 ];

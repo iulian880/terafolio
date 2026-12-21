@@ -254,6 +254,7 @@ export const t = {
     loading: 'Se încarcă...',
   },
   nav: {
+    astazi: 'Astăzi',
     biblioteca: 'Bibliotecă',
     calendar: 'Calendar',
     rapoarte: 'Rapoarte',
@@ -771,6 +772,7 @@ export const t = {
       focusEnter: 'Mod Focus',
       focusExit: 'Ieși din Mod Focus',
       lockNow: 'Blochează acum',
+      today: 'Astăzi',
       library: 'Bibliotecă',
       calendar: 'Calendar',
       reports: 'Rapoarte',

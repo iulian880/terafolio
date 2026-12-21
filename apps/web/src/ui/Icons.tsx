@@ -1,4 +1,6 @@
 export type IconName =
+  | 'sun'
+  | 'more'
   | 'settings'
   | 'lock'
   | 'eye'
@@ -57,6 +59,20 @@ export function Icon({ name, className }: IconProps) {
   const cls = className ? `dc-icon ${className}` : 'dc-icon';
 
   switch (name) {
+    case 'sun':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5.5v3M4.6 10.1l1.8 1.5m13-1.5-1.8 1.5M8 21.5h8" />
+        </svg>
+      );
+    case 'more':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <circle cx="5" cy="12" r="1.2" />
+          <circle cx="12" cy="12" r="1.2" />
+          <circle cx="19" cy="12" r="1.2" />
+        </svg>
+      );
     case 'tune':
       return (
         <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">

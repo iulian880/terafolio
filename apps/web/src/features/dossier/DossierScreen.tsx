@@ -1,5 +1,5 @@
-import { Briefing } from './Briefing';
-import { CaseStudio } from '../studio/CaseStudio';
+import { SummaryTab } from './SummaryTab';
+import { MoreTab } from './MoreTab';
 import { useMediaQuery } from '../../shell/useMediaQuery';
 import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import {
   addDaysIso,
+  DEFAULT_APPOINTMENT_TZ,
   expandAppointmentOccurrences,
   formatClientLabel,
   type ClientData,
@@ -38,13 +39,32 @@ import { AppointmentsTab } from './AppointmentsTab';
 import { GeneralTab } from './GeneralTab';
 import { SessionsTab } from './SessionsTab';
 import { PlanTab } from './PlanTab';
-import { FolderOptions, orderedSections } from './FolderOptions';
+import { orderedSections, VISIBLE_SECTIONS } from './FolderOptions';
+import { clothOf, practiceIndex } from '../library/library-utils';
 import { useSectionSwipe } from './useSectionSwipe';
 import { snapshot, startsNoteEdit } from '../../local/note-history';
 import './dossier.css';
 import './folder-options.css';
 
 const d = t.dossier;
+type View = 'summary' | 'more' | DossierSection;
+// Four tabs must fit in one row of a phone.
+const tabNames: Record<View, string> = {
+  summary: 'Rezumat',
+  more: 'Mai multe',
+  general: 'Date',
+  sessions: 'Ședințe',
+  plan: 'Plan',
+  appointments: 'Programări',
+  scales: 'Scale',
+  documents: 'Documente',
+};
+const time = new Intl.DateTimeFormat('ro-RO', {
+  timeZone: DEFAULT_APPOINTMENT_TZ,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 
 export function DossierScreen() {
   const { clientId = '' } = useParams();
@@ -65,9 +85,16 @@ function Dossier({ clientId }: { clientId: string }) {
   const phq9Risk = useEntities((state) => hasClientPhq9Risk(state, clientId));
   const navigate = useNavigate();
   const sections = useEntities((state) => selectProfile(state).dossierSections);
-  const tabs = useMemo(() => orderedSections(sections), [sections]);
-  const [activeName, setActive] = useState<DossierSection>(tabs[0] ?? 'general');
-  const active = tabs.indexOf(activeName);
+  const order = useMemo(() => orderedSections(sections), [sections]);
+  const tabs = useMemo<View[]>(
+    () => ['summary', ...order.slice(0, VISIBLE_SECTIONS), 'more'],
+    [order],
+  );
+  const rest = order.slice(VISIBLE_SECTIONS);
+  const [activeName, setActive] = useState<View>('summary');
+  // A section opened from the list keeps "Mai multe" selected.
+  const active = tabs.includes(activeName) ? tabs.indexOf(activeName) : tabs.length - 1;
+  const sectionHeading = useRef<HTMLButtonElement>(null);
   const lastEdit = useRef<{ value: string; time: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -83,6 +110,23 @@ function Dossier({ clientId }: { clientId: string }) {
     setActive(name);
     if (focus) document.getElementById(prefix + name)?.focus();
   }
+  function openSection(name: DossierSection) {
+    pulse();
+    setActive(name);
+    requestAnimationFrame(() => {
+      if (tabs.includes(name)) document.getElementById(prefix + name)?.focus();
+      else sectionHeading.current?.focus();
+    });
+  }
+  function backToList(name: View) {
+    setActive('more');
+    requestAnimationFrame(() =>
+      document
+        .getElementById(prefix + 'panelmore')
+        ?.querySelector<HTMLElement>('[data-section="' + name + '"]')
+        ?.focus(),
+    );
+  }
   const swipe = useSectionSwipe((delta) => activate(active + delta, true));
   const epoch = vault.epoch;
   const today = todayIsoDate();
@@ -97,6 +141,10 @@ function Dossier({ clientId }: { clientId: string }) {
     }
     return count;
   }, [appointments, today]);
+  const nextAppointment = useMemo(
+    () => practiceIndex(appointments, [], today, time.format(new Date())).next.get(clientId),
+    [appointments, clientId, today],
+  );
   useLayoutEffect(() => {
     mounted.current = true;
     heading.current?.focus({ preventScroll: true });
@@ -120,7 +168,7 @@ function Dossier({ clientId }: { clientId: string }) {
     );
 
   const { data } = client;
-  const badge: Partial<Record<(typeof tabs)[number], number>> = {
+  const badge: Partial<Record<DossierSection, number>> = {
     sessions: sessions.length,
     appointments: upcomingAppointmentsCount,
     scales: scales.length,
@@ -199,10 +247,23 @@ function Dossier({ clientId }: { clientId: string }) {
       {d.newSession}
     </Button>
   );
+  const sectionTitle = (name: View) =>
+    name === 'summary' || name === 'more' ? tabNames[name] : d.tabs[name];
+  const panel = (name: View) => (
+    <>
+      {name === 'general' && <GeneralTab client={client} save={save} />}
+      {name === 'sessions' && <SessionsTab sessions={sessions} newSession={newSession} />}
+      {name === 'plan' && <PlanTab data={data} save={save} />}
+      {name === 'appointments' && <AppointmentsTab clientId={clientId} />}
+      {name === 'scales' && <ScalesTab clientId={clientId} />}
+      {name === 'documents' && <DocumentsTab clientId={clientId} />}
+    </>
+  );
   return (
     <section
       className="dc-page-card dc-dossier"
       data-folder={data.folderColor}
+      data-cloth={clothOf(data)}
       {...swipe}
       onBlurCapture={(event) => {
         if (event.target instanceof HTMLTextAreaElement) lastEdit.current = null;
@@ -211,10 +272,6 @@ function Dossier({ clientId }: { clientId: string }) {
       <header className="dc-dossier-header">
         <div className="dc-dossier-row dc-dossier-nav">
           {back}
-          <FolderOptions
-            color={data.folderColor}
-            changeColor={(folderColor) => save({ folderColor })}
-          />
           <button
             type="button"
             className="dc-btn dc-btn-secondary dc-btn-md dc-dossier-icon"
@@ -246,38 +303,7 @@ function Dossier({ clientId }: { clientId: string }) {
             {t.protocol.provisionalClientBlocked}
           </p>
         )}
-        <div className="dc-dossier-row dc-dossier-actions">
-          {newSession}
-          <Button
-            aria-pressed={data.supervision}
-            aria-label={data.supervision ? t.supervision.unmarkDossier : t.supervision.markDossier}
-            className="dc-dossier-secondary"
-            onPress={() => save({ supervision: !data.supervision })}
-          >
-            <Icon name="flag" className="dc-icon-sm" />
-            <span>
-              {data.supervision ? t.supervision.unmarkDossier : t.supervision.dossierBadge}
-            </span>
-          </Button>
-          <Button
-            onPress={() => setSummaryOpen(true)}
-            className="dc-dossier-secondary"
-            aria-label={t.supervision.pdfAction}
-          >
-            <Icon name="fileText" className="dc-icon-sm" />
-            <span>{t.supervision.pdfAction}</span>
-          </Button>
-          <button
-            type="button"
-            className="dc-btn dc-btn-danger dc-btn-md dc-dossier-icon"
-            disabled={busy}
-            title={d.deleteDossier}
-            onClick={() => setConfirming(true)}
-          >
-            <Icon name="trash" className="dc-icon-sm" />
-            <span className="sr-only">{d.deleteDossier}</span>
-          </button>
-        </div>
+        <div className="dc-dossier-row dc-dossier-actions">{newSession}</div>
         {phq9Risk && (
           <Banner tone="danger" title={t.scales.phq9Item9AlertTitle}>
             {t.scales.phq9Item9AlertBody}
@@ -285,42 +311,39 @@ function Dossier({ clientId }: { clientId: string }) {
         )}
       </header>
       <ConflictBanner record={client} />
-      <Briefing client={client} sessions={sessions} save={save} today={today} />
-      {activeName === 'general' && <CaseStudio client={client} sessions={sessions} save={save} />}
       <div className="dc-tabs-list" role="tablist" aria-label={d.tabsLabel}>
-        {tabs.map((name, index) => (
-          <button
-            type="button"
-            role="tab"
-            aria-label={
-              badge[name] === undefined ? d.tabs[name] : d.tabs[name] + ' (' + badge[name] + ')'
-            }
-            key={name}
-            id={prefix + name}
-            aria-controls={prefix + 'panel' + name}
-            aria-selected={active === index}
-            tabIndex={active === index ? 0 : -1}
-            onClick={() => activate(index)}
-            onKeyDown={(event) => {
-              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-              event.preventDefault();
-              const next =
-                event.key === 'Home'
-                  ? 0
-                  : event.key === 'End'
-                    ? tabs.length - 1
-                    : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-              activate(next, true);
-            }}
-          >
-            {d.tabs[name]}
-            {badge[name] !== undefined && (
-              <span className={badge[name] === 0 ? 'sr-only' : undefined}>
-                {' (' + badge[name] + ')'}
-              </span>
-            )}
-          </button>
-        ))}
+        {tabs.map((name, index) => {
+          const section = name === 'summary' || name === 'more' ? undefined : name;
+          const count = section && badge[section];
+          const label = section ? d.tabs[section] : tabNames[name];
+          return (
+            <button
+              type="button"
+              role="tab"
+              aria-label={count === undefined ? label : label + ' (' + count + ')'}
+              key={name}
+              id={prefix + name}
+              aria-controls={prefix + 'panel' + name}
+              aria-selected={active === index}
+              tabIndex={active === index ? 0 : -1}
+              onClick={() => activate(index)}
+              onKeyDown={(event) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const next =
+                  event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? tabs.length - 1
+                      : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                activate(next, true);
+              }}
+            >
+              {tabNames[name]}
+              {!!count && <span>{' (' + count + ')'}</span>}
+            </button>
+          );
+        })}
       </div>
       {tabs.map((name, index) => (
         <div
@@ -330,14 +353,46 @@ function Dossier({ clientId }: { clientId: string }) {
           aria-labelledby={prefix + name}
           hidden={active !== index}
         >
-          {name === 'general' && <GeneralTab client={client} save={save} />}
-          {active === index && name === 'sessions' && (
-            <SessionsTab sessions={sessions} newSession={newSession} />
+          {active === index && name === 'summary' && (
+            <SummaryTab
+              client={client}
+              sessions={sessions}
+              save={save}
+              today={today}
+              next={nextAppointment}
+              open={openSection}
+            />
           )}
-          {active === index && name === 'plan' && <PlanTab data={data} save={save} />}
-          {active === index && name === 'appointments' && <AppointmentsTab clientId={clientId} />}
-          {active === index && name === 'scales' && <ScalesTab clientId={clientId} />}
-          {active === index && name === 'documents' && <DocumentsTab clientId={clientId} />}
+          {active === index &&
+            name === 'more' &&
+            (activeName === 'more' ? (
+              <MoreTab
+                client={client}
+                sessions={sessions}
+                save={save}
+                sections={rest}
+                counts={badge}
+                open={openSection}
+                summary={() => setSummaryOpen(true)}
+                remove={() => setConfirming(true)}
+                busy={busy}
+              />
+            ) : (
+              <>
+                <button
+                  type="button"
+                  ref={sectionHeading}
+                  className="dossier-section-back"
+                  aria-label={'Înapoi la „Mai multe” din ' + sectionTitle(activeName)}
+                  onClick={() => backToList(activeName)}
+                >
+                  <Icon name="chevronLeft" className="dc-icon-sm" />
+                  <strong>{sectionTitle(activeName)}</strong>
+                </button>
+                {panel(activeName)}
+              </>
+            ))}
+          {active === index && name !== 'summary' && name !== 'more' && panel(name)}
         </div>
       ))}
       <SupervisionSummaryDialog

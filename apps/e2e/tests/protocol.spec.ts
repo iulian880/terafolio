@@ -10,6 +10,7 @@ import {
   protocolNumber,
   q1,
   synced,
+  openAccpiHeader,
 } from '../fixtures/flow';
 import { measureFields } from '../capture/field-layout';
 
@@ -28,6 +29,7 @@ test('all ten ACCPI fields can be edited, saved and exported as an offline PDF f
     'Observații',
     'Încheiere',
   ];
+  await openAccpiHeader(page);
   await protocolNumber(page).fill('R-023');
   await field(page, 'Data').fill('2026-03-15');
   await field(page, 'Psihoterapeut').fill('Ioana Șerban');

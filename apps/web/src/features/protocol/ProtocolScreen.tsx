@@ -63,6 +63,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
   const [checkout, setCheckout] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [headerOpen, setHeaderOpen] = useState(false);
   const [exporting, setExporting] = useState<'print' | 'editable' | null>(null);
   const [editing, setEditing] = useState<keyof ReturnType<typeof formLabels> | null>(null);
   const hintId = useId();
@@ -391,7 +392,26 @@ function Protocol({ sessionId }: { sessionId: string }) {
         )}
       </div>
       <ConflictBanner record={session} beforeMutate={beforeMutate} />
-      <article className="dc-accpi-sheet" data-print-blocked={blocked}>
+      <article
+        className="dc-accpi-sheet"
+        data-print-blocked={blocked}
+        data-header={headerOpen ? 'open' : 'closed'}
+      >
+        {/* Phones start at the first question. Paper and PDF always carry the whole header. */}
+        <button
+          type="button"
+          className="dc-accpi-toggle"
+          aria-expanded={headerOpen}
+          onClick={() => setHeaderOpen(!headerOpen)}
+        >
+          <span>
+            <strong>{labels.protocolLabel}</strong> {fmtDate(data.date)} · Ședința{' '}
+            {labels.sessionLabel}
+          </span>
+          <span>
+            Antet <Icon name="chevronRight" className="dc-icon-sm" />
+          </span>
+        </button>
         <header className="dc-accpi-header">
           {logoUrl ? (
             <img className="dc-accpi-logo" src={logoUrl} alt={t.profile.logoTitle} />

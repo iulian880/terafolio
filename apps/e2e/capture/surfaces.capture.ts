@@ -20,6 +20,8 @@ import {
   pin,
   submit,
   signInOnNewDevice,
+  more,
+  calendarTool,
 } from '../fixtures/flow';
 import { codeFrom, readMail, recoveryCodeFrom } from '../fixtures/mail';
 import { totpFresh } from '../fixtures/totp';
@@ -126,6 +128,7 @@ test('capture populated shelf and verify navigation at narrow widths', async ({ 
       'Alex Nistor',
       '',
     ][code.charCodeAt(0) - 65];
+    await more(page, 'Date generale');
     if (name) await field(page, 'Nume pacient').fill(name);
     if (code === 'A') await button(page, 'Amână').click();
     if ('CEHL'.includes(code)) await field(page, 'Status').selectOption('pauza');
@@ -312,7 +315,10 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
   await page.keyboard.press('Escape');
   for (const code of ['MN21', 'XZ63', 'HV72']) {
     await createClient(page, code);
-    if (code === 'XZ63') await field(page, 'Status').selectOption('pauza');
+    if (code === 'XZ63') {
+      await more(page, 'Date generale');
+      await field(page, 'Status').selectOption('pauza');
+    }
     await back.click();
   }
   await button(page, 'Mod Listă').click();
@@ -323,14 +329,19 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
   await button(page, 'Mod Listă').click();
   await shot('list');
   await page.getByRole('table').getByRole('link', { name: /MN21/ }).click();
+  await more(page, 'Date generale');
   await field(page, 'Motivul prezentării').fill('Gestionarea schimbărilor de rutină.');
   await page.locator('.dc-dossier').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await shot('dossier-details');
+  await page.getByRole('tab', { name: 'Rezumat', exact: true }).click();
   await shot('dossier');
+  await more(page);
+  await shot('dossier-more');
   const plan = page.getByRole('tab', { name: 'Plan terapeutic' });
   await plan.click();
   await field(page, 'Obiective').fill('Exercițiu de respirație');
   await shot('plan');
-  await button(page, 'Șterge dosarul').click();
+  await more(page, 'Șterge dosarul');
   await shot('delete');
   await page.keyboard.press('Escape');
   const start = button(page, '+ Ședință nouă');
@@ -437,7 +448,7 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await shot('appointment-sheet');
   await page.keyboard.press('Escape');
 
-  await button(page, 'Exportă .ics').click();
+  await calendarTool(page, 'Exportă .ics');
   await expect(page.getByRole('dialog')).toContainText('Fișierul .ics nu este criptat');
   await shot('ics-export');
   await page.keyboard.press('Escape');
@@ -458,9 +469,7 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0002');
   await q1(page).fill('Observații pentru ședința curentă.');
   await button(page, 'Salvează și închide').click();
-  await expect(page.getByRole('tab', { name: /Programări/ })).toBeVisible();
-
-  await page.getByRole('tab', { name: /Programări/ }).click();
+  await more(page, /Programări/);
   await expect(page.locator('.dc-dossier-appt-card').first()).toBeVisible();
   await shot('dossier-appointments');
 
@@ -496,7 +505,7 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
   await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0002');
   await button(page, 'Salvează și închide').click();
 
-  await page.getByRole('tab', { name: /Scale & Evoluție/ }).click();
+  await more(page, /Scale & Evoluție/);
   await button(page, '+ Aplică scală').first().click();
   const sheet = page.getByRole('dialog');
   const items = sheet.locator('.dc-scale-item');
@@ -515,7 +524,7 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
   await expect(page.locator('svg.dc-chart-svg')).toBeVisible();
   await shot('scales-tab');
 
-  await page.getByRole('tab', { name: /^Documente/ }).click();
+  await more(page, /^Documente/);
   await page.getByLabel('Încarcă document').setInputFiles({
     name: 'Consimtamant-informat.pdf',
     mimeType: 'application/pdf',
@@ -524,8 +533,8 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
   await expect(page.getByText('Consimtamant-informat.pdf')).toBeVisible();
   await shot('documents-tab');
 
-  await button(page, 'Marchează dosarul pentru supervizare').click();
-  await button(page, 'Rezumat de caz PDF').click();
+  await more(page, 'Marchează dosarul pentru supervizare');
+  await more(page, 'Rezumat de caz PDF');
   await expect(page.getByRole('dialog')).toContainText('Protocoale incluse');
   await shot('supervision-dialog');
   await page.keyboard.press('Escape');
@@ -628,7 +637,7 @@ test('capture the legal documents', async ({ page }, info) => {
   await page.unroute('**/api/auth/me');
   await acceptLegal(page);
   await button(page, 'Accept și continui').click();
-  await expect(page).toHaveURL(/biblioteca$/);
+  await expect(page).toHaveURL(/astazi$/);
 
   finish();
 });
@@ -671,6 +680,7 @@ test('capture palette and style previews with the matching library', async ({ pa
     ['IM12', 'Ioana Mureșan'],
   ] as const) {
     await createClient(page, code);
+    await more(page, 'Date generale');
     await field(page, 'Nume pacient').fill(name);
     if (code === 'AM') await button(page, 'Amână').click();
     if (code === 'CC') await field(page, 'Status').selectOption('pauza');

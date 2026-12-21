@@ -1,6 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../fixtures/csp';
-import { button, field, onboard, protocolNumber, submit, synced } from '../fixtures/flow';
+import {
+  button,
+  field,
+  onboard,
+  protocolNumber,
+  submit,
+  synced,
+  calendarTool,
+} from '../fixtures/flow';
 
 function bucharestTodayIso(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -98,7 +106,7 @@ test('recurring calendar, library today counter, view persistence, single overri
 
   // 3f. Export .ics: privacy warning banner + real downloaded .ics content check
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
-  await button(page, 'Exportă .ics').click();
+  await calendarTool(page, 'Exportă .ics');
   const icsDialog = page.getByRole('dialog');
   await expect(icsDialog).toBeVisible();
   await expect(icsDialog).toContainText('Fișierul .ics nu este criptat');

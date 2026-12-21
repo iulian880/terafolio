@@ -60,7 +60,7 @@
   margin: 0;
   min-width: 10.5rem;
   text-align: center;
-  font: 600 1.15rem / 1.3 var(--font-serif);
+  font: 600 var(--text-lead) / 1.3 var(--font-serif);
   color: var(--color-ink);
 }
 
@@ -90,13 +90,13 @@
 }
 
 .dc-financial-kpi-label {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   font-weight: 600;
   color: var(--color-ink-muted);
 }
 
 .dc-financial-kpi-value {
-  font: 600 1.35rem / 1.2 var(--font-mono);
+  font: 600 var(--text-title) / 1.2 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--color-ink);
   overflow-wrap: anywhere;
@@ -107,7 +107,7 @@
 }
 
 .dc-financial-kpi-sub {
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   color: var(--color-ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -124,7 +124,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 
 .dc-financial-method-row dt {
@@ -144,7 +144,7 @@
 }
 
 .dc-financial-method-row dd small {
-  font-size: 0.8rem;
+  font-size: var(--text-note);
   font-weight: 400;
   color: var(--color-ink-muted);
 }
@@ -164,7 +164,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-ink);
-  font: 600 0.875rem / 1.2 var(--font-sans);
+  font: 600 var(--text-small) / 1.2 var(--font-sans);
   cursor: pointer;
   transition:
     background-color 140ms ease,
@@ -206,7 +206,7 @@
 .dc-financial-table thead th {
   padding: 0.75rem 0.9rem;
   text-align: left;
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   font-weight: 600;
   color: var(--color-ink-muted);
   background: var(--color-surface-alt);
@@ -236,7 +236,7 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--text-small);
 }
 
 .dc-financial-link {
@@ -268,7 +268,7 @@
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
   border: 1px solid var(--color-border-strong);
-  font-size: 0.84rem;
+  font-size: var(--text-note);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -307,7 +307,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-ink);
-  font: 600 0.86rem / 1.2 var(--font-sans);
+  font: 600 var(--text-small) / 1.2 var(--font-sans);
   cursor: pointer;
 }
 
@@ -331,7 +331,7 @@
 
 .dc-financial-empty h2 {
   margin: 0;
-  font: 600 1.2rem / 1.35 var(--font-serif);
+  font: 600 var(--text-lead) / 1.35 var(--font-serif);
   color: var(--color-ink);
 }
 
@@ -385,7 +385,7 @@
 
   .dc-financial-table td::before {
     content: attr(data-label);
-    font-size: 0.82rem;
+    font-size: var(--text-note);
     font-weight: 600;
     color: var(--color-ink-muted);
   }

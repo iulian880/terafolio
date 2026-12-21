@@ -19,7 +19,7 @@ const modes = { system: s.themeSystem, light: s.themeLight, dark: s.themeDark };
 function DesignSample({ design }: { design: Design }) {
   return (
     <span className="dc-shelf dc-style-sample" data-preview={design} aria-hidden="true">
-      <span className="dc-binder">
+      <span className="dc-binder" data-cloth="1">
         <span className="dc-binder-tab" />
         <span className="dc-binder-code">AM</span>
         <span className="dc-sample-line" />
