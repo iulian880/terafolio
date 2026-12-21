@@ -147,6 +147,18 @@ it.each(['empty', 'text', 'finalized', 'conflict'])('closes a %s session safely'
     expect(api.post).not.toHaveBeenCalled();
   }
 });
+it('archives the synchronized protocol visible at the first edit', () => {
+  useEntities.getState().put('session', id, { status: 'finalizata', q1: 'Inițial' });
+  open();
+  act(() => {
+    useEntities.getState().put('session', id, { q1: 'Actualizat pe telefon' });
+  });
+  edit(p.questions.q1, 'Modificat local');
+  edit(p.questions.q2, 'Alt câmp');
+  expect(session()?.data.revisions.map((revision) => revision.q1)).toEqual([
+    'Actualizat pe telefon',
+  ]);
+});
 it('records the opening snapshot once, shows read-only changes and isolates Escape', async () => {
   useEntities.getState().put('session', id, { status: 'finalizata', q1: 'vechi' });
   const user = open();
@@ -387,4 +399,63 @@ it('hides the payment bar in Focus Mode', async () => {
   expect(document.querySelector('.dc-protocol-payment')).toBeNull();
   await user.click(screen.getByText(p.focusExit));
   expect(document.querySelector('.dc-protocol-payment')).not.toBeNull();
+});
+it.each([
+  { noteDraft: 'Doar notițe rapide' },
+  { paymentStatus: 'platita' as const, paymentMethod: 'card' as const },
+  { paymentAmount: 99 },
+  { appointmentId: uuid7() },
+  { supervision: true },
+  { timer: { since: null, elapsed: 1000 } },
+])('keeps a session with useful data even without ACCPI answers, case %#', async (patch) => {
+  useEntities.getState().put('session', id, patch);
+  const user = open();
+  await user.click(screen.getByText(p.saveAndClose));
+  expect(await screen.findByText('Dosar')).toBeVisible();
+  const row = await localDb.records.get(id);
+  if (!row?.env) throw Error('Missing encrypted protocol');
+  expect(await vault.decrypt(id, row.env)).toMatchObject({ data: patch });
+});
+
+it('dictates only on request in local Romanian and aborts when hidden', async () => {
+  const abort = vi.fn();
+  const available = vi.fn().mockResolvedValue('available');
+  class LocalSpeech {
+    static available = available;
+    get processLocally() {
+      return this.local;
+    }
+    set processLocally(next: boolean) {
+      this.local = next;
+    }
+    local = false;
+    lang = '';
+    onresult?: (event: unknown) => void;
+    abort = abort;
+    start() {
+      expect(this.local).toBe(true);
+      expect(this.lang).toBe('ro-RO');
+      this.onresult?.({
+        resultIndex: 0,
+        results: [{ 0: { transcript: 'Notă sintetică' }, isFinal: true }],
+      });
+    }
+  }
+  vi.stubGlobal('SpeechRecognition', LocalSpeech);
+  try {
+    const user = open();
+    await user.click(screen.getByText('Notițe'));
+    expect(available).not.toHaveBeenCalled();
+    await user.click(screen.getByText('Dictează local în română'));
+    expect(available).toHaveBeenCalledWith(
+      expect.objectContaining({ langs: ['ro-RO'], processLocally: true }),
+    );
+    expect(session()?.data.noteDraft).toBe('Notă sintetică');
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(abort).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

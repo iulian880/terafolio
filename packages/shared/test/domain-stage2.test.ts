@@ -299,9 +299,9 @@ describe('domain/session', () => {
     expect(SessionRevisionSchema.safeParse({ ...validRevision, date: '2026-02-30' }).success).toBe(
       false,
     );
-    expect(SessionRevisionSchema.safeParse({ ...validRevision, q5: 'x'.repeat(20001) }).success).toBe(
-      false,
-    );
+    expect(
+      SessionRevisionSchema.safeParse({ ...validRevision, q5: 'x'.repeat(20001) }).success,
+    ).toBe(false);
   });
 
   it('validates SessionDataSchema and enforces bounds', () => {
@@ -417,13 +417,14 @@ describe('domain/record stage 2 extensions', () => {
 
     expect(LONG_TEXT_FIELDS.profile).toEqual([]);
     expect(LONG_TEXT_FIELDS.client).toEqual([
+      'worksheet',
       'notes',
       'planGoals',
       'planApproach',
       'planEvolution',
       'planFollowUp',
     ]);
-    expect(LONG_TEXT_FIELDS.session).toEqual(['q1', 'q2', 'q3', 'q4', 'q5']);
+    expect(LONG_TEXT_FIELDS.session).toEqual(['q1', 'q2', 'q3', 'q4', 'q5', 'noteDraft']);
     expect(LONG_TEXT_FIELDS.appointment).toEqual(['note']);
     expect(LONG_TEXT_FIELDS.scale).toEqual([]);
     expect(LONG_TEXT_FIELDS.document).toEqual([]);

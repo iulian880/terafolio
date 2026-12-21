@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Experiments } from './analytics.js';
 
 export const RESOURCE_PAGES = {
   demo: '/ghid/demo',
@@ -63,8 +64,15 @@ export const SiteReport = z.object({
     week: count,
     month: count,
     dau: count.optional(),
+    wau: count.optional(),
     mau: count.optional(),
   }),
+  storage: z.object({ used: count, database: count, quota: count, nearQuota: count }).optional(),
+  experiments: Experiments.optional(),
+  release: z
+    .string()
+    .regex(/^[0-9]{8}[a-z]$/)
+    .optional(),
   days: z.array(
     z.object({
       day: z.string().date(),

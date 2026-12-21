@@ -2,7 +2,7 @@
 # Pornire: cp deploy/.env.prod.example .env (completează tot), apoi
 #   docker compose -f docker-compose.prod.yml up -d --build
 # Niciun port nu e publicat în afară de 80/443 pe Caddy. Postgres și migrarea stau într-o
-# rețea internă, fără ieșire în afară; doar API-ul și Caddy (rețeaua „edge”) ies în exterior.
+# rețea internă, fără ieșire în afară; doar API-ul, monitorul și Caddy (rețeaua „edge”) ies în exterior.
 # Toate containerele au sistemul de fișiere doar citibil, fără capabilități Linux și fără
 # escaladare de privilegii.
 # Digest-urile imaginilor se reîmprospătează conform docs/SECURITY-CHECKLIST.md.
@@ -93,6 +93,19 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  monitor:
+    <<: *hardening
+    image: dosare-clienti-api:prod
+    command: ['node', 'monitor-availability.mjs', 'https://${DC_DOMAIN:?Completează DC_DOMAIN în .env}', '--watch']
+    restart: unless-stopped
+    init: true
+    networks: [edge]
+    healthcheck:
+      disable: true
+    depends_on:
+      caddy:
+        condition: service_started
 
   caddy:
     <<: *hardening

@@ -4,17 +4,20 @@ import path from 'node:path';
 import EmbeddedPostgres from 'embedded-postgres';
 import { bootstrapRoles, runMigrations } from '../../src/db/bootstrap.js';
 
-const PG_PORT = 54329;
 const ADMIN_USER = 'postgres';
 const ADMIN_PASSWORD = 'password';
 const DB_NAME = 'dc_test';
 const APP_PASSWORD = 'dc_app_test_password';
 
 export async function setup(): Promise<() => Promise<void>> {
+  return setupTestDatabase(54329);
+}
+
+export async function setupTestDatabase(port: 54329 | 54617): Promise<() => Promise<void>> {
   const databaseDir = path.join(os.tmpdir(), `dc-pg-test-${process.pid}-${Date.now()}`);
   const pg = new EmbeddedPostgres({
     databaseDir,
-    port: PG_PORT,
+    port,
     user: ADMIN_USER,
     password: ADMIN_PASSWORD,
     persistent: false,
@@ -28,8 +31,8 @@ export async function setup(): Promise<() => Promise<void>> {
     started = true;
     await pg.createDatabase(DB_NAME);
 
-    const adminUrl = `postgres://${ADMIN_USER}:${ADMIN_PASSWORD}@127.0.0.1:${PG_PORT}/${DB_NAME}`;
-    const appUrl = `postgres://dc_app:${APP_PASSWORD}@127.0.0.1:${PG_PORT}/${DB_NAME}`;
+    const adminUrl = `postgres://${ADMIN_USER}:${ADMIN_PASSWORD}@127.0.0.1:${port}/${DB_NAME}`;
+    const appUrl = `postgres://dc_app:${APP_PASSWORD}@127.0.0.1:${port}/${DB_NAME}`;
 
     await bootstrapRoles(adminUrl, APP_PASSWORD);
     await runMigrations(adminUrl);

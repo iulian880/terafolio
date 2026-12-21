@@ -36,6 +36,7 @@ import {
   createAppointmentRecord,
   deleteAppointmentOccurrence,
   deleteAppointmentRecord,
+  hasLinkedSession,
   markAttendanceAndOpenProtocol,
   updateAppointmentOccurrence,
   updateAppointmentSeries,
@@ -526,6 +527,140 @@ describe('appointments — encrypted store, selectors, CRDT overrides merge, pro
     const resolved = must(selectAppointment(useEntities.getState(), apptId));
     expect(resolved.data.note).toBe('Notă curentă\n\nNotă paralelă');
     expect(resolved.conflicts).toEqual([]);
+  });
+
+  it('blocks reassignment on direct, recurring and reverse links while keeping unlinked bookings editable', async () => {
+    const a = await createClientRecord(makeClientInput(), server);
+    const b = await createClientRecord(makeClientInput({ code: 'CD' }), server);
+    const date = '2026-04-06';
+    const booking = { clientId: a, date, startTime: '10:00' };
+    const single = createAppointmentRecord(booking);
+    const weekly = createAppointmentRecord({
+      ...booking,
+      series: { freq: 'weekly', until: null, count: 3 },
+    });
+    const reverse = createAppointmentRecord(booking);
+    const plain = createAppointmentRecord(booking);
+    const direct = await createSessionRecord(a, undefined, server);
+    const exception = await createSessionRecord(a, undefined, server);
+    await createSessionRecord(a, { appointmentId: reverse }, server);
+    updateAppointmentSeries(single, { sessionId: direct });
+    updateAppointmentOccurrence(weekly, '2026-04-13', { sessionId: exception });
+    for (const id of [single, weekly, reverse]) {
+      const before = must(selectAppointment(useEntities.getState(), id));
+      expect(hasLinkedSession(before)).toBe(true);
+      expect(() => updateAppointmentSeries(id, { clientId: b, sessionId: null })).toThrow(
+        'appointment-client-mismatch',
+      );
+      expect(selectAppointment(useEntities.getState(), id)).toBe(before);
+    }
+    updateAppointmentSeries(plain, { clientId: b });
+    expect(selectAppointment(useEntities.getState(), plain)?.data.clientId).toBe(b);
+  });
+
+  it('refuses to write or open a different client’s protocol even with inconsistent synced data', async () => {
+    const a = await createClientRecord(makeClientInput(), server);
+    const b = await createClientRecord(makeClientInput({ code: 'CD' }), server);
+    const other = await createSessionRecord(b, undefined, server);
+    const date = '2026-04-06';
+    for (const series of [null, { freq: 'weekly' as const, count: 3, until: null }]) {
+      const id = createAppointmentRecord({ clientId: a, date, startTime: '10:00', series });
+      expect(() => updateAppointmentSeries(id, { sessionId: other })).toThrow(
+        'appointment-client-mismatch',
+      );
+      expect(() => updateAppointmentOccurrence(id, date, { sessionId: other })).toThrow(
+        'appointment-client-mismatch',
+      );
+      useEntities
+        .getState()
+        .put(
+          'appointment',
+          id,
+          series
+            ? { overrides: { [date]: { sessionId: other, hlc: vault.hlc.tick() } } }
+            : { sessionId: other },
+        );
+      const before = must(selectAppointment(useEntities.getState(), id));
+      const occ = must(expandAppointmentOccurrences(id, before.data, date, date)[0]);
+      await expect(markAttendanceAndOpenProtocol(occ, undefined, server)).rejects.toThrow(
+        'appointment-client-mismatch',
+      );
+      await expect(
+        markAttendanceAndOpenProtocol({ ...occ, clientId: b }, undefined, server),
+      ).rejects.toThrow('appointment-client-mismatch');
+      expect(selectAppointment(useEntities.getState(), id)).toBe(before);
+    }
+    // A remote merge can also leave only a reverse link pointing to the wrong client's booking.
+    const reverseId = createAppointmentRecord({ clientId: a, date, startTime: '12:00' });
+    useEntities.getState().put('session', other, { appointmentId: reverseId });
+    const reverse = must(selectAppointment(useEntities.getState(), reverseId));
+    const reverseOcc = must(expandAppointmentOccurrences(reverseId, reverse.data, date, date)[0]);
+    await expect(markAttendanceAndOpenProtocol(reverseOcc, undefined, server)).rejects.toThrow(
+      'appointment-client-mismatch',
+    );
+    expect(selectAllSessions(useEntities.getState())).toHaveLength(1);
+  });
+
+  it('stops if sync reassigns the appointment while reserving a protocol number', async () => {
+    const a = await createClientRecord(makeClientInput(), server);
+    const b = await createClientRecord(makeClientInput({ code: 'CD' }), server);
+    const date = '2026-04-06';
+    const id = createAppointmentRecord({ clientId: a, date, startTime: '10:00' });
+    const row = must(selectAppointment(useEntities.getState(), id));
+    const occ = must(expandAppointmentOccurrences(id, row.data, date, date)[0]);
+    const duringSync = {
+      post: vi.fn().mockImplementation(async () => {
+        updateAppointmentSeries(id, { clientId: b });
+        return { value: 5 };
+      }),
+    };
+    await expect(markAttendanceAndOpenProtocol(occ, undefined, duringSync)).rejects.toThrow(
+      'appointment-client-mismatch',
+    );
+    expect(selectAllSessions(useEntities.getState())).toHaveLength(0);
+    expect(selectAppointment(useEntities.getState(), id)?.data).toMatchObject({
+      clientId: b,
+      status: 'programata',
+      sessionId: null,
+    });
+  });
+
+  it('uses the booked duration for a single appointment, the series and a moved exception', async () => {
+    useEntities.getState().put('profile', PROFILE_ID, { defaultDurationMin: 50 });
+    const clientId = await createClientRecord(makeClientInput(), server);
+    const single = createAppointmentRecord({
+      clientId,
+      date: '2026-04-10',
+      startTime: '10:00',
+      durationMin: 75,
+    });
+    const weekly = createAppointmentRecord({
+      clientId,
+      date: '2026-04-13',
+      startTime: '11:00',
+      durationMin: 60,
+      series: { freq: 'weekly', count: 3, until: null },
+    });
+    updateAppointmentOccurrence(weekly, '2026-04-20', { date: '2026-04-21', durationMin: 90 });
+
+    async function open(id: string, date: string) {
+      const { data } = must(selectAppointment(useEntities.getState(), id));
+      const occurrence = must(expandAppointmentOccurrences(id, data, date, date)[0]);
+      return markAttendanceAndOpenProtocol(occurrence, undefined, server);
+    }
+
+    const singleSession = await open(single, '2026-04-10');
+    const changed = await open(weekly, '2026-04-21');
+    const regular = await open(weekly, '2026-04-27');
+    const unbooked = await createSessionRecord(clientId, undefined, server);
+    const duration = (sessionId: string) =>
+      must(selectSession(useEntities.getState(), sessionId)).data.durationMin;
+    expect(duration(singleSession)).toBe(75);
+    expect(duration(changed)).toBe(90);
+    expect(duration(regular)).toBe(60);
+    expect(duration(unbooked)).toBe(50);
+    updateAppointmentSeries(single, { durationMin: 30 });
+    expect(duration(await open(single, '2026-04-10'))).toBe(75);
   });
 
   it('markAttendanceAndOpenProtocol is idempotent, links sessionId on single & recurring, recreates after deletion, and guards epoch/isActive', async () => {

@@ -13,6 +13,7 @@ import {
   selectAppointment,
   selectAppointments,
   selectClients,
+  selectProfile,
   useEntities,
   type ClientRecord,
 } from '../../local/entities';
@@ -35,6 +36,9 @@ import {
   type CalendarViewMode,
 } from './calendar-utils';
 import { IcsExportDialog } from './IcsExportDialog';
+import { FreeTimes, type Slot } from './FreeTimes';
+import { WaitingList } from './WaitingList';
+import { WorkingHours } from './WorkingHours';
 import { MonthView } from './MonthView';
 import { WeekView } from './WeekView';
 import './calendar.css';
@@ -83,7 +87,9 @@ export function CalendarScreen() {
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingOccurrence, setEditingOccurrence] = useState<ExpandedOccurrence | null>(null);
-  const [newDefaultDate, setNewDefaultDate] = useState<string | undefined>(undefined);
+  const [slot, setSlot] = useState<Slot>();
+  const [panel, setPanel] = useState<'hours' | 'waiting' | 'free' | null>(null);
+  const [waitingClient, setWaitingClient] = useState<string>();
   const [icsOpen, setIcsOpen] = useState(false);
 
   const protocolBusyRef = useRef(false);
@@ -110,6 +116,14 @@ export function CalendarScreen() {
   }, [records, hidden]);
 
   const appointments = useMemo(() => selectAppointments({ records }), [records]);
+  const eligible = useMemo(
+    () =>
+      Array.from(clientsById.values())
+        .filter((c) => c.data.status !== 'incheiat')
+        .sort((a, b) => a.data.number - b.data.number),
+    [clientsById],
+  );
+  const waitingCount = eligible.filter((c) => c.data.waiting).length;
 
   // Apply one-shot navigation state (date / openNew / appointmentId) without putting dates or IDs in URL
   const actionKey = navState ? location.key : null;
@@ -123,7 +137,7 @@ export function CalendarScreen() {
     }
     if (navState?.openNew) {
       setEditingOccurrence(null);
-      setNewDefaultDate(navState.date ?? selectedDate);
+      setSlot({ date: navState.date ?? selectedDate });
       setSheetOpen(true);
     } else if (navState?.appointmentId) {
       const appt = selectAppointment({ records }, navState.appointmentId);
@@ -144,7 +158,7 @@ export function CalendarScreen() {
           setAnchorDate(occ.effectiveDate);
           setSelectedDate(occ.effectiveDate);
           setEditingOccurrence(occ);
-          setNewDefaultDate(undefined);
+          setSlot(undefined);
           setSheetOpen(true);
         }
       }
@@ -236,13 +250,13 @@ export function CalendarScreen() {
 
   const openNewSheet = (date?: string) => {
     setEditingOccurrence(null);
-    setNewDefaultDate(date ?? selectedDate);
+    setSlot({ date: date ?? selectedDate });
     setSheetOpen(true);
   };
 
   const openEditSheet = (occ: ExpandedOccurrence) => {
     setEditingOccurrence(occ);
-    setNewDefaultDate(undefined);
+    setSlot(undefined);
     setSheetOpen(true);
   };
 
@@ -295,8 +309,29 @@ export function CalendarScreen() {
               {t.calendar.newAppointment}
             </Button>
           </div>
+          <div className="dc-cal-tools" role="group" aria-label="Organizare programări">
+            <button
+              type="button"
+              onClick={() => {
+                setWaitingClient(undefined);
+                setPanel('free');
+              }}
+            >
+              <Icon name="clock" className="dc-icon-sm" /> Ore libere
+            </button>
+            <button
+              type="button"
+              aria-label={'Lista de așteptare · ' + waitingCount}
+              onClick={() => setPanel('waiting')}
+            >
+              <Icon name="user" className="dc-icon-sm" /> În așteptare
+              {waitingCount > 0 && <span>{waitingCount}</span>}
+            </button>
+            <button type="button" aria-label="Program de lucru" onClick={() => setPanel('hours')}>
+              <Icon name="tune" className="dc-icon-sm" /> Program
+            </button>
+          </div>
         </header>
-
         <div className="dc-cal-toolbar">
           <div className="dc-cal-view-switch" role="group" aria-label={t.calendar.viewsLabel}>
             {VIEW_MODES.map(({ mode, label }) => (
@@ -352,6 +387,11 @@ export function CalendarScreen() {
             />
           ) : viewMode === 'saptamana' ? (
             <WeekView
+              calendar={selectProfile({ records }).calendar}
+              onMoved={(date) => {
+                setSelectedDate(date);
+                setAnchorDate(date);
+              }}
               anchorDate={anchorDate}
               todayIso={todayIso}
               occurrences={occurrences}
@@ -384,12 +424,50 @@ export function CalendarScreen() {
           setSheetOpen(open);
           if (!open) {
             setEditingOccurrence(null);
-            setNewDefaultDate(undefined);
+            setSlot(undefined);
           }
         }}
         occurrence={editingOccurrence}
-        defaultDate={newDefaultDate}
+        defaultDate={slot?.date}
+        defaultStartTime={slot?.startTime}
+        defaultClientId={slot?.clientId}
+        defaultDurationMin={slot?.durationMin}
+        onSaved={({ date }) => {
+          if (
+            editingOccurrence?.isRecurring &&
+            date === selectAppointment({ records }, editingOccurrence.appointmentId)?.data.date
+          )
+            return;
+          if (date < rangeStart || date > rangeEnd) setAnchorDate(date);
+          setSelectedDate(date);
+        }}
       />
+
+      {panel === 'hours' && <WorkingHours close={() => setPanel(null)} />}
+      {panel === 'waiting' && (
+        <WaitingList
+          close={() => setPanel(null)}
+          clients={eligible}
+          schedule={(id) => {
+            setWaitingClient(id);
+            setPanel('free');
+          }}
+        />
+      )}
+      {panel === 'free' && (
+        <FreeTimes
+          close={() => setPanel(null)}
+          start={selectedDate}
+          clients={clientsById}
+          clientId={waitingClient}
+          pick={(next) => {
+            setPanel(null);
+            setEditingOccurrence(null);
+            setSlot(next);
+            setSheetOpen(true);
+          }}
+        />
+      )}
 
       <IcsExportDialog
         isOpen={icsOpen}

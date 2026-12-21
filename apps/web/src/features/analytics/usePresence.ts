@@ -23,7 +23,9 @@ function publish(channel: Channel, page: LivePage | null, signedIn: boolean) {
   const signal: PresenceSignal = { tab: channel.tab, seq: ++channel.seq, page };
   void fetch('/api/presence', {
     method: 'POST',
-    mode: 'same-origin',
+    // WebKit sends Origin: null for same-origin mode with no-referrer.
+    // Keep the relative endpoint, strict API origin check and redirect ban.
+    mode: 'cors',
     cache: 'no-store',
     credentials: signedIn && page ? 'same-origin' : 'omit',
     referrerPolicy: 'no-referrer',

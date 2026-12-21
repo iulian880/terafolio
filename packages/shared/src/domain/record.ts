@@ -81,8 +81,8 @@ export function createRecordPayloadSchema<T extends z.ZodTypeAny>(dataSchema: T)
 
 export const LONG_TEXT_FIELDS: Record<EntityKind, readonly string[]> = {
   profile: [],
-  client: ['notes', 'planGoals', 'planApproach', 'planEvolution', 'planFollowUp'],
-  session: ['q1', 'q2', 'q3', 'q4', 'q5'],
+  client: ['worksheet', 'notes', 'planGoals', 'planApproach', 'planEvolution', 'planFollowUp'],
+  session: ['q1', 'q2', 'q3', 'q4', 'q5', 'noteDraft'],
   appointment: ['note'],
   scale: [],
   document: [],

@@ -2,9 +2,11 @@ import type {
   AppointmentOverride,
   ConflictEntry,
   EntityKind,
+  NoteSnapshot,
   RecordPayload,
   SessionRevision,
 } from '@dc/shared';
+import { mergeNoteHistory } from '../local/note-history';
 
 export function mergeAppointmentOverrides(
   a: Record<string, AppointmentOverride>,
@@ -94,6 +96,11 @@ export function merge3<T extends object, K extends EntityKind = EntityKind>(
     const key = name as keyof T;
     const a = local.data[key],
       b = remote.data[key];
+
+    if (local.kind === 'client' && name === 'noteHistory' && Array.isArray(a) && Array.isArray(b)) {
+      data[key] = mergeNoteHistory(a as NoteSnapshot[], b as NoteSnapshot[]) as T[keyof T];
+      continue;
+    }
 
     if (local.kind === 'session' && name === 'revisions' && Array.isArray(a) && Array.isArray(b)) {
       data[key] = mergeRevisions(a as SessionRevision[], b as SessionRevision[]) as T[keyof T];

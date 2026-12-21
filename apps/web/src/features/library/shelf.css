@@ -183,6 +183,21 @@
   color: var(--ink);
   background: #fff3cfa3;
   font-weight: 600;
+  line-height: 1.15;
+  font-size: 0.75rem;
+  padding: 0.025rem 0.3rem;
+}
+.dc-binder:has(.dc-badge-provisional) {
+  gap: 0.15rem;
+}
+.dc-binder:has(.dc-badge-provisional) .dc-binder-code {
+  font-size: clamp(1.05rem, 17cqi, 1.25rem);
+}
+.dc-binder:has(.dc-badge-provisional) .dc-binder-plate {
+  gap: 0.1rem;
+}
+.dc-binder:has(.dc-badge-provisional) .dc-binder-name {
+  font-size: 0.835rem;
 }
 .dc-binder-ribbon {
   position: absolute;
@@ -507,7 +522,7 @@
 
 /* Studio — index cards with a folded corner and a ruled footer. */
 :is([data-design='studio'] .dc-shelf:not([data-preview]), .dc-shelf[data-preview='studio']) {
-  --row: clamp(111px, 18cqi, 136px);
+  --row: clamp(119px, 18cqi, 136px);
   & .dc-binder {
     align-items: stretch;
     justify-content: space-between;
@@ -646,4 +661,96 @@
 .dc-style-sample[data-preview='studio'] .dc-sample-line {
   width: 87%;
   box-shadow: 0 5px currentColor;
+}
+
+/* A color follows the folder from the shelf to the table and dossier. */
+.dc-shelf:not([data-preview])
+  .dc-binder[data-folder]:not([data-folder='auto'], [data-over='true']) {
+  --ink: #292720;
+  --front: linear-gradient(
+    156deg,
+    color-mix(in srgb, var(--folder-sheet) 52%, white),
+    var(--folder-sheet) 62%,
+    color-mix(in srgb, var(--folder-edge) 34%, var(--folder-sheet))
+  );
+  & .dc-binder-tab {
+    background: linear-gradient(var(--folder-sheet), var(--folder-edge));
+  }
+}
+:is([data-design='petals'], [data-design='studio'])
+  .dc-shelf:not([data-preview])
+  .dc-binder[data-folder]:not([data-folder='auto'], [data-over='true']) {
+  --ink: var(--color-ink);
+  border-color: var(--folder-edge);
+  background: linear-gradient(
+    145deg,
+    var(--color-surface) 15%,
+    color-mix(in srgb, var(--folder-edge) 18%, var(--color-surface))
+  );
+  box-shadow: inset 0 -4px var(--folder-edge);
+}
+.dc-client-row[data-folder]:not([data-folder='auto']) .dc-table-code {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.dc-client-row[data-folder]:not([data-folder='auto']) .dc-table-code::before {
+  content: '';
+  width: 0.45rem;
+  height: 1.45rem;
+  border-radius: 0.2rem;
+  background: var(--folder-edge);
+}
+/* Compact shelves gain a column only when there is room for the name and code. */
+[data-density='compact'] .dc-shelf:not([data-preview], .dc-shelf-intro) {
+  --row: clamp(114px, 13cqi, 144px);
+  --gap: 2%;
+  &:has(.dc-badge-provisional) {
+    --row: clamp(122px, 13cqi, 144px);
+  }
+  & .dc-binder {
+    gap: 0.25rem;
+  }
+  & .dc-binder-name {
+    -webkit-line-clamp: 1;
+    font-size: 0.86rem;
+  }
+  & .dc-binder-code {
+    font-size: clamp(1rem, 19cqi, 1.42rem);
+  }
+  & .dc-binder:has(.dc-badge-provisional) {
+    gap: 0.1rem;
+    & .dc-binder-code {
+      font-size: 1.12rem;
+    }
+    & .dc-binder-meta {
+      display: flex;
+      font-size: 0.75rem;
+      line-height: 1.15;
+    }
+  }
+}
+@container (min-width: 30rem) {
+  [data-density='compact'] .dc-shelf:not([data-preview]) {
+    --columns: 4;
+  }
+}
+@container (min-width: 39rem) {
+  [data-density='compact'] .dc-shelf:not([data-preview]) {
+    --columns: 5;
+  }
+}
+@container (min-width: 50rem) {
+  [data-density='compact'] .dc-shelf:not([data-preview]) {
+    --columns: 6;
+  }
+}
+@container (min-width: 64rem) {
+  [data-density='compact'] .dc-shelf:not([data-preview]) {
+    --columns: 7;
+  }
+}
+[data-density='compact'] .dc-client-row,
+[data-density='compact'] .dc-client-table .dc-client-row td {
+  padding-block: 0;
 }

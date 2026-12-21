@@ -1,0 +1,20 @@
+@media screen {
+  html[data-screen-hidden] body {
+    background: var(--color-rail);
+  }
+  html[data-screen-hidden] body > * {
+    opacity: 0 !important;
+  }
+  html[data-screen-hidden] body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: var(--color-rail) url('/icons/icon.svg') center / 4rem auto no-repeat;
+    z-index: 2147483647;
+    pointer-events: none;
+  }
+}
+.dc-toast.update-prompt {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}

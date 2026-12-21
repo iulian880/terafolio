@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import { localDb } from './db';
 import { vault } from './vault';
-import { isSessionEmpty, type ConflictEntry, type Envelope } from '@dc/shared';
+import type { ConflictEntry, Envelope } from '@dc/shared';
+import { canDiscardDraft } from './session-draft';
 import { useEntities } from './entities';
 import type { Payload, SessionRecord } from './entities';
 import { conflictKey, mergeAppointmentOverrides, mergeRevisions } from '../sync/merge';
 import { t } from '../text/ro';
+import { mergeNoteHistory } from './note-history';
 
 const retry = new Map<string, { owner: string; deviceId: string; env: Envelope }>();
 const pending = new Map<string, Payload>();
@@ -79,6 +81,14 @@ function rebaseLocal(item: Payload, other: Payload): Payload {
       data[field] = otherData[field];
       fields[field] = stamp;
     }
+  }
+  if (
+    item.kind === 'client' &&
+    other.kind === 'client' &&
+    item.data.noteHistory &&
+    other.data.noteHistory
+  ) {
+    data.noteHistory = mergeNoteHistory(item.data.noteHistory, other.data.noteHistory);
   }
   if (item.kind === 'session' && other.kind === 'session') {
     data.revisions = mergeRevisions(item.data.revisions, other.data.revisions);
@@ -154,17 +164,15 @@ async function write(id: string, item: Payload, epoch: number) {
     if (source?.env) {
       const other = await vault.decrypt(id, source.env, true);
       merged = rebaseLocal(item, other);
-      // A stale tab closing an empty draft must not erase another tab's notes.
+      // Another tab may already have saved work on this apparently empty draft.
       if (
         item.kind === 'session' &&
         item.deletedHlc &&
-        isSessionEmpty(item.data) &&
+        canDiscardDraft(item, item.data.paymentAmount) &&
         other.kind === 'session' &&
         !other.deletedHlc &&
         merged.kind === 'session' &&
-        (!isSessionEmpty(merged.data) ||
-          merged.conflicts.length ||
-          merged.data.status === 'finalizata')
+        !canDiscardDraft(merged, item.data.paymentAmount)
       ) {
         merged = { ...merged, deletedHlc: null };
       }

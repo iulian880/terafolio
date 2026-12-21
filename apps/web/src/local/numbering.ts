@@ -3,7 +3,6 @@ import {
   CounterReleaseResponse,
   formatClientLabel,
   formatDossierNumber,
-  isSessionEmpty,
   uuid7,
   type ClientData,
   type EntityDataMap,
@@ -28,6 +27,7 @@ import {
 import { deleteEncryptedBlob } from './blob-store';
 import { localDb } from './db';
 import { saveQueue } from './save-queue';
+import { canDiscardDraft } from './session-draft';
 import { vault } from './vault';
 
 type PostClient = Pick<typeof api, 'post'>;
@@ -128,7 +128,12 @@ export async function createClientRecord(
 
 export async function createSessionRecord(
   clientId: string,
-  opts?: { date?: string; appointmentId?: string | null; isActive?: () => boolean },
+  opts?: {
+    date?: string;
+    appointmentId?: string | null;
+    durationMin?: number;
+    isActive?: () => boolean;
+  },
   apiClient: PostClient = api,
 ): Promise<string> {
   if (!vault.isUnlocked()) throw Error('locked');
@@ -182,7 +187,7 @@ export async function createSessionRecord(
     protocolProvisional,
     sessionNo,
     date: opts?.date ?? todayIsoDate(),
-    durationMin: profile.defaultDurationMin,
+    durationMin: opts?.durationMin ?? profile.defaultDurationMin,
     therapistName: profile.therapistName,
     clientLabel,
     q1: '',
@@ -253,15 +258,17 @@ export async function closeOrDiscardSession(
   if (!session) return 'saved';
 
   if (
-    session.data.status === 'in_lucru' &&
-    !session.conflicts.length &&
-    isSessionEmpty(session.data)
+    canDiscardDraft(session, selectClient(useEntities.getState(), session.data.clientId)?.data.fee) &&
+    !selectScalesForClient(useEntities.getState(), session.data.clientId).some(
+      (scale) => scale.data.sessionId === sessionId,
+    )
   ) {
     const headers = userHeaders();
     useEntities.getState().remove('session', sessionId);
     await saveQueue.flush();
     if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
     if (saveQueue.has(sessionId)) throw Error('pending');
+    if (selectSession(useEntities.getState(), sessionId)) return 'saved';
 
     const { allocationId } = session.data;
     if (!session.data.protocolProvisional && allocationId && isOnline()) {
@@ -307,6 +314,18 @@ export async function finalizeAndOpenNext(
   if (session.data.status === 'in_lucru') {
     useEntities.getState().put('session', sessionId, {
       status: 'finalizata',
+      ...(session.data.timer
+        ? {
+            timer: {
+              since: null,
+              elapsed:
+                session.data.timer.elapsed +
+                (session.data.timer.since === null
+                  ? 0
+                  : Math.max(0, Date.now() - session.data.timer.since)),
+            },
+          }
+        : {}),
       finalizedAt: session.data.finalizedAt ?? Date.now(),
     });
   }

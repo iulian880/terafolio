@@ -33,6 +33,7 @@ COPY --from=build /out/api/node_modules ./node_modules
 COPY --from=build /out/api/dist ./dist
 COPY --from=build /out/api/drizzle ./drizzle
 COPY --from=build /repo/apps/web/dist /app/web
+COPY --from=build /repo/scripts/monitor-availability.mjs ./monitor-availability.mjs
 USER node
 EXPOSE 8787
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \

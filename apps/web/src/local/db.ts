@@ -12,6 +12,7 @@ export interface RecordRow {
 }
 export interface PinRow {
   key: 'pin';
+  passkey?: { credentialId: ArrayBuffer; salt: Uint8Array; wrapped: Envelope };
   userId: string;
   pinSalt: Uint8Array;
   deviceSecret: Uint8Array;

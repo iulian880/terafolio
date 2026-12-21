@@ -18,6 +18,7 @@ import * as downloadMod from '../../lib/download';
 import { icsFilename } from '../../lib/ics-export';
 import { createAppointmentRecord, updateAppointmentOccurrence } from '../../local/appointments';
 import { localDb, wipeLocal } from '../../local/db';
+import { createSessionRecord } from '../../local/numbering';
 import {
   selectAllSessions,
   selectAppointment,
@@ -124,6 +125,118 @@ describe('AppointmentSheet & IcsExportDialog', () => {
     await wipeLocal();
   });
 
+  it('întoarce programarea doar după salvarea locală cu data și ora preselectate', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    const saved = vi.fn();
+    renderWithRouter(
+      <AppointmentSheet
+        isOpen
+        onOpenChange={vi.fn()}
+        defaultClientId={client.id}
+        defaultDate="2097-01-07"
+        defaultStartTime="17:15"
+        defaultDurationMin={75}
+        onSaved={saved}
+      />,
+    );
+    expect(saved).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: t.common.save }));
+    const appt = selectAppointments(useEntities.getState())[0];
+    expect(appt?.data.durationMin).toBe(75);
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
+    expect(saved).toHaveBeenCalledWith({
+      id: appt?.id,
+      clientId: client.id,
+      date: '2097-01-07',
+      startTime: '17:15',
+    });
+  });
+
+  it('așteaptă scrierea pe dispozitiv și reîncearcă același id dacă salvarea rămâne în coadă', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    const saved = vi.fn(),
+      close = vi.fn();
+    let finish!: () => void;
+    vi.spyOn(saveQueue, 'flush').mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    renderWithRouter(
+      <AppointmentSheet isOpen onOpenChange={close} onSaved={saved} defaultClientId={client.id} />,
+    );
+    await user.click(screen.getByRole('button', { name: t.common.save }));
+    const id = must(selectAppointments(useEntities.getState())[0]).id;
+    expect(saved).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+    expect(screen.queryByText(t.calendar.toasts.created)).toBeNull();
+    await act(async () => finish());
+    expect(await screen.findByText(t.sync.failedSave)).toBeVisible();
+    expect(screen.queryByText('Suprapunere')).toBeNull();
+    expect(saved).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: t.common.retry }));
+    await waitFor(() => expect(close).toHaveBeenCalledWith(false));
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(selectAppointments(useEntities.getState()).map((a) => a.id)).toEqual([id]);
+    expect(await localDb.records.get(id)).toBeDefined();
+  });
+
+  it('nu anunță salvarea după demontarea ferestrei', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    const saved = vi.fn(),
+      close = vi.fn();
+    let finish!: () => void;
+    const flush = saveQueue.flush;
+    vi.spyOn(saveQueue, 'flush').mockImplementationOnce(
+      (id) =>
+        new Promise<void>((resolve) => {
+          finish = () => resolve(flush(id));
+        }),
+    );
+    const view = renderWithRouter(
+      <AppointmentSheet isOpen onOpenChange={close} onSaved={saved} defaultClientId={client.id} />,
+    );
+    await user.click(screen.getByRole('button', { name: t.common.save }));
+    view.unmount();
+    await act(async () => {
+      finish();
+      await flush();
+    });
+    expect(saved).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it('oferă doar la cerere un mesaj fără identificatori și un export .ics individual', async () => {
+    const user = userEvent.setup();
+    const download = vi.spyOn(downloadMod, 'downloadBlob').mockImplementation(() => {});
+    const client = seedClient({ displayName: 'Nume privat', code: 'ABCD' });
+    const record = seedAppointment(client.id, { note: 'Notă privată' });
+    const occ = must(
+      expandAppointmentOccurrences(record.id, record.data, record.data.date, record.data.date)[0],
+    );
+    renderWithRouter(<AppointmentSheet isOpen onOpenChange={vi.fn()} occurrence={occ} />);
+    expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Memento și calendar extern' }));
+    const href = new URL(must(screen.getByRole('link', { name: /WhatsApp/ }).getAttribute('href')));
+    expect(href.origin + href.pathname).toBe('https://wa.me/');
+    expect([...href.searchParams.keys()]).toEqual(['text']);
+    expect(href.searchParams.get('text')).toContain('10:00');
+    expect(href.searchParams.get('text')).not.toMatch(/ABCD|privat|001|terap/i);
+    expect(download).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Descarcă programarea (.ics)' }));
+    const ics = await readBlobText(must(download.mock.calls[0]?.[0]));
+    expect(ics).toContain('BEGIN:VEVENT');
+    expect(ics).not.toMatch(/ABCD|privat/i);
+    fireEvent.change(screen.getByLabelText(t.calendar.fields.startTime), {
+      target: { value: '12:00' },
+    });
+    expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull();
+  });
+
   it('avertizează la suprapuneri, propune ore disponibile și permite salvarea la ora inițială', async () => {
     const user = userEvent.setup();
     const client = seedClient();
@@ -151,7 +264,7 @@ describe('AppointmentSheet & IcsExportDialog', () => {
     });
     expect(dialog.getByText('Suprapunere')).toBeVisible();
     await user.click(dialog.getByRole('button', { name: t.common.save }));
-    expect(close).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(close).toHaveBeenCalledWith(false));
     expect(selectAppointments(useEntities.getState())).toHaveLength(2);
   });
 
@@ -206,7 +319,7 @@ describe('AppointmentSheet & IcsExportDialog', () => {
       note: 'Confirmare telefonică cu o zi înainte',
       series: null,
     });
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
 
     await saveQueue.flush();
     const persisted = must(await localDb.records.get(created.id), 'persisted record');
@@ -254,7 +367,7 @@ describe('AppointmentSheet & IcsExportDialog', () => {
       until: null,
       count: 8,
     });
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 
   it('edits a single occurrence vs whole series for a recurring appointment', async () => {
@@ -348,6 +461,104 @@ describe('AppointmentSheet & IcsExportDialog', () => {
     expect(afterSeries.data.durationMin).toBe(75);
   });
 
+  it('protejează clientul programării și când legătura vine inițial doar din protocol', async () => {
+    vi.spyOn(api, 'post').mockResolvedValue({ value: 1 });
+    const user = userEvent.setup();
+    const client = seedClient();
+    seedClient({ number: 2, code: 'ZX' });
+    const appointment = seedAppointment(client.id);
+    await createSessionRecord(client.id, { appointmentId: appointment.id });
+    const occurrence = must(
+      expandAppointmentOccurrences(appointment.id, appointment.data, '2026-05-01', '2026-05-31')[0],
+    );
+    const saved = vi.fn();
+    renderWithRouter(
+      <AppointmentSheet isOpen onOpenChange={vi.fn()} onSaved={saved} occurrence={occurrence} />,
+    );
+    const selector = screen.getByLabelText(t.calendar.fields.client);
+    expect(selector).toBeDisabled();
+    expect(selector).toHaveValue(client.id);
+    expect(selector).toHaveAccessibleDescription(/deja un protocol/);
+    fireEvent.change(screen.getByLabelText(t.calendar.fields.startTime), {
+      target: { value: '13:30' },
+    });
+    await user.click(screen.getByRole('button', { name: t.common.save }));
+    expect(saved).toHaveBeenCalledWith(
+      expect.objectContaining({ clientId: client.id, startTime: '13:30' }),
+    );
+  });
+
+  it('blochează schimbarea clientului întregii serii dacă altă dată are deja un protocol', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    seedClient({ number: 2, code: 'BL' });
+    const appointment = seedAppointment(client.id, {
+      series: { freq: 'weekly', until: null, count: 3 },
+    });
+    // The appointment may arrive before the linked session during sync.
+    useEntities
+      .getState()
+      .put('appointment', appointment.id, {
+        overrides: { '2026-05-18': { sessionId: uuid7(), hlc: vault.hlc.tick() } },
+      });
+    const occurrence = must(
+      expandAppointmentOccurrences(appointment.id, appointment.data, '2026-05-01', '2026-05-31')[0],
+    );
+    renderWithRouter(<AppointmentSheet isOpen onOpenChange={vi.fn()} occurrence={occurrence} />);
+    await user.click(screen.getByRole('radio', { name: t.calendar.editScope.series }));
+    expect(screen.getByLabelText(t.calendar.fields.client)).toBeDisabled();
+    expect(screen.getByLabelText(t.calendar.fields.client)).toHaveAccessibleDescription(
+      /Seria are deja un protocol/,
+    );
+  });
+
+  it('nu permite deschiderea unui protocol legat eronat de alt dosar', async () => {
+    vi.spyOn(api, 'post').mockResolvedValue({ value: 1 });
+    const original = seedClient();
+    const other = seedClient({ number: 2, code: 'BC' });
+    const appointment = seedAppointment(original.id);
+    const sessionId = await createSessionRecord(other.id, { appointmentId: appointment.id });
+    useEntities.getState().put('appointment', appointment.id, { sessionId });
+    const occurrence = must(
+      expandAppointmentOccurrences(appointment.id, appointment.data, '2026-05-01', '2026-05-31')[0],
+    );
+    renderWithRouter(<AppointmentSheet isOpen onOpenChange={vi.fn()} occurrence={occurrence} />);
+    expect(screen.getByText(/Protocolul nu corespunde programării/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: t.calendar.actions.openProtocol })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: t.calendar.actions.markAndOpenProtocol }),
+    ).toBeNull();
+    expect(screen.getByTestId('location')).toHaveTextContent('/calendar');
+  });
+
+  it('reverifică legătura dacă un protocol apare după alegerea unui alt client', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    const other = seedClient({ number: 2, code: 'CC' });
+    const appointment = seedAppointment(client.id);
+    const occurrence = must(
+      expandAppointmentOccurrences(appointment.id, appointment.data, '2026-05-01', '2026-05-31')[0],
+    );
+    const saved = vi.fn();
+    renderWithRouter(
+      <AppointmentSheet isOpen onOpenChange={vi.fn()} onSaved={saved} occurrence={occurrence} />,
+    );
+    await user.selectOptions(screen.getByLabelText(t.calendar.fields.client), other.id);
+    expect(
+      screen.getByRole('button', { name: t.calendar.actions.markAndOpenProtocol }),
+    ).toBeDisabled();
+    act(() => {
+      useEntities.getState().put('appointment', appointment.id, { sessionId: uuid7() });
+    });
+    expect(screen.getByLabelText(t.calendar.fields.client)).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.common.save })).toBeDisabled();
+    fireEvent.submit(must(screen.getByLabelText(t.calendar.fields.client).closest('form')));
+    expect(saved).not.toHaveBeenCalled();
+    expect(selectAppointment(useEntities.getState(), appointment.id)?.data.clientId).toBe(
+      client.id,
+    );
+  });
+
   it('marks attendance, creates linked session on first click, and opens existing session on reopen without duplicate', async () => {
     vi.spyOn(api, 'post').mockResolvedValue({ value: 1 });
     const client = seedClient({ number: 1, code: 'AM' });
@@ -401,6 +612,7 @@ describe('AppointmentSheet & IcsExportDialog', () => {
     );
 
     const dialog2 = screen.getByRole('dialog');
+    expect(within(dialog2).getByLabelText(t.calendar.fields.client)).toBeDisabled();
     await user.click(
       within(dialog2).getByRole('button', { name: t.calendar.actions.openProtocol }),
     );

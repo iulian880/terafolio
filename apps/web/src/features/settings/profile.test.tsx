@@ -38,6 +38,19 @@ it('mirrors lock preference and applies the theme', async () => {
   expect(document.documentElement.dataset.theme).toBe('dark');
   await waitFor(async () => expect((await localDb.meta.get('autoLockMin'))?.value).toBe(1));
 });
+it('applies compact density to the workspace and persists it in the encrypted profile', async () => {
+  render(<ProfileWorkspace />);
+  expect(screen.getByRole('radio', { name: 'Confortabilă' })).toBeChecked();
+  fireEvent.click(screen.getByRole('radio', { name: 'Compactă' }));
+  expect(document.documentElement.dataset.density).toBe('compact');
+  await act(async () => {
+    await saveQueue.flush();
+    useEntities.getState().reset();
+    await loadAll();
+  });
+  expect(selectProfile(useEntities.getState()).density).toBe('compact');
+  expect(JSON.stringify(await localDb.records.toArray())).not.toContain('compact');
+});
 it('keeps the original look for legacy profiles and stores independent choices encrypted', async () => {
   const legacy = ProfileDataSchema.parse(PROFILE_DEFAULTS);
   expect(legacy).not.toHaveProperty('palette');

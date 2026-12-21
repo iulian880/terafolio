@@ -1,0 +1,195 @@
+/* Custom paper colors are independent of appointment and client status. */
+[data-folder='wheat'] {
+  --folder-sheet: #ffda92;
+  --folder-edge: #ce8b31;
+}
+[data-folder='sage'] {
+  --folder-sheet: #bee6c8;
+  --folder-edge: #589677;
+}
+[data-folder='sky'] {
+  --folder-sheet: #b6dff7;
+  --folder-edge: #528abb;
+}
+[data-folder='iris'] {
+  --folder-sheet: #d7cdf8;
+  --folder-edge: #8c75be;
+}
+[data-folder='rose'] {
+  --folder-sheet: #fac5d9;
+  --folder-edge: #c36b8c;
+}
+[data-folder='apricot'] {
+  --folder-sheet: #ffc4a4;
+  --folder-edge: #d58052;
+}
+
+.dc-dossier[data-folder]:not([data-folder='auto']) {
+  border-top: 4px solid var(--folder-edge);
+}
+.dc-dossier .dc-dossier-nav {
+  gap: 0.4rem;
+}
+.dc-dossier-nav .folder-options-button {
+  margin-left: auto;
+  padding-inline: 0.7rem;
+  gap: 0.45rem;
+}
+.dc-dossier .dc-dossier-back {
+  flex: 1;
+  min-width: 6rem;
+  line-height: 1.25;
+}
+.dc-dossier .folder-waiting {
+  margin-block: -0.3rem;
+  justify-self: start;
+}
+.folder-options,
+.folder-history-preview {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.folder-options fieldset {
+  min-width: 0;
+}
+.folder-options :is(h3, legend),
+.folder-history-preview label {
+  font: 600 1.05rem/1.35 var(--font-sans);
+}
+.folder-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+  gap: 0.15rem;
+}
+.folder-swatches label {
+  position: relative;
+  display: grid;
+  width: 44px;
+  min-height: 44px;
+  place-items: center;
+}
+.folder-swatches input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.folder-swatch {
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  color: #23322a;
+  border: 1px solid var(--folder-edge, var(--color-control-border));
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--folder-sheet) 52%, white),
+    var(--folder-sheet) 62%,
+    color-mix(in srgb, var(--folder-edge) 36%, var(--folder-sheet))
+  );
+}
+.folder-swatch[data-folder='auto'] {
+  background: linear-gradient(
+    135deg,
+    var(--color-primary) 25%,
+    var(--color-primary-soft) 26% 74%,
+    var(--color-brass) 75%
+  );
+  color: var(--color-ink);
+}
+.folder-swatches .folder-swatch {
+  width: 2rem;
+  height: 2rem;
+  pointer-events: none;
+}
+.folder-swatches input:checked + span {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.folder-swatches input:focus-visible + span {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.folder-options .muted,
+.folder-history-preview .muted {
+  font-size: 0.95rem;
+  margin-top: 0.35rem;
+}
+.folder-order {
+  display: grid;
+  gap: 0.25rem;
+  counter-reset: folder-order;
+  margin: 0.8rem 0 0.3rem;
+}
+.folder-order li {
+  display: grid;
+  align-items: center;
+  gap: 0.25rem;
+  grid-template-columns: 1.8rem minmax(0, 1fr) 44px 44px;
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.folder-order li::before {
+  counter-increment: folder-order;
+  content: counter(folder-order, decimal-leading-zero);
+  color: var(--color-ink-muted);
+  font: 400 0.88rem/1.2 var(--font-mono);
+}
+.folder-order .dc-icon {
+  transform: rotate(90deg);
+}
+.folder-history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: -0.55rem;
+}
+.folder-history .dc-btn {
+  padding-inline: 0.45rem;
+}
+.folder-history-preview label,
+.folder-history-preview select {
+  min-width: 0;
+  max-width: 100%;
+}
+.folder-history-preview select {
+  margin-top: 0.45rem;
+  font-size: 1rem;
+}
+.folder-note-preview {
+  padding: 1rem;
+  background: var(--color-surface-alt);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dc-dossier.dc-page-card {
+    transform-origin: 12% top;
+    animation: folder-open 260ms cubic-bezier(0.18, 0.76, 0.32, 1);
+  }
+  .folder-swatches .folder-swatch {
+    transition: transform 140ms ease;
+  }
+  .folder-swatches input:active + span {
+    transform: scale(0.92);
+  }
+}
+@keyframes folder-open {
+  from {
+    opacity: 0.3;
+    transform: perspective(65rem) rotateY(-2.8deg) translateY(0.35rem) scale(0.993);
+  }
+}

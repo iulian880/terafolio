@@ -10,6 +10,17 @@ export type ClientFrequency = z.infer<typeof ClientFrequencySchema>;
 
 export const ClientCodeSchema = z.string().trim().toUpperCase().min(1).max(4);
 
+export const FOLDER_COLORS = ['auto', 'wheat', 'sage', 'sky', 'iris', 'rose', 'apricot'] as const;
+export type FolderColor = (typeof FOLDER_COLORS)[number];
+export const NOTE_HISTORY_LIMIT = 12;
+export const NoteSnapshotSchema = z.object({
+  id: z.string().uuid(),
+  savedAt: z.number().int().nonnegative().max(8640000000000000),
+  source: z.enum(['auto', 'manual', 'restore']),
+  text: z.string().max(20000),
+});
+export type NoteSnapshot = z.infer<typeof NoteSnapshotSchema>;
+
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 function isValidIsoCalendarDate(value: string): boolean {
@@ -38,6 +49,7 @@ export const ClientDataSchema = z.object({
   code: ClientCodeSchema,
   displayName: z.string().max(100).optional(),
   status: ClientStatusSchema,
+  waiting: z.boolean().optional(),
   pinned: z.boolean(),
   age: z.number().int().min(1).max(120).nullable(),
   startDate: IsoDateSchema,
@@ -45,6 +57,24 @@ export const ClientDataSchema = z.object({
   frequency: ClientFrequencySchema,
   reason: z.string().max(2000),
   notes: z.string().max(20000),
+  // Both are part of the encrypted client payload, never server metadata.
+  family: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        code: z.string().trim().min(1).max(5),
+        relation: z.enum(['bunici', 'parinti', 'frati', 'partener', 'copii', 'altele']),
+        symbol: z.enum(['cerc', 'patrat', 'romb']),
+        bond: z.enum(['simpla', 'apropiata', 'distanta', 'tensionata']),
+        note: z.string().max(250),
+      }),
+    )
+    .max(36)
+    .optional(),
+  worksheetTitle: z.string().max(90).optional(),
+  worksheet: z.string().max(16000).optional(),
+  folderColor: z.enum(FOLDER_COLORS).optional(),
+  noteHistory: z.array(NoteSnapshotSchema).max(NOTE_HISTORY_LIMIT).optional(),
   planGoals: z.string().max(10000),
   planApproach: z.string().max(10000),
   planEvolution: z.string().max(10000),

@@ -1,6 +1,9 @@
 import {
   AuditListResponseSchema,
   AdminAccess,
+  Experiments,
+  FeedbackAvailability,
+  type FeedbackVote,
   RevokeOthersResponseSchema,
   SessionsListResponseSchema,
   SiteReport,
@@ -53,6 +56,15 @@ export function getSiteReport() {
 }
 export function getAdminAccess() {
   return signedIn(() => api.get('/admin/access', AdminAccess));
+}
+export function setExperiments(input: Experiments) {
+  return signedIn(() => api.post('/admin/experiments', input, Experiments));
+}
+export function getFeedbackAvailability() {
+  return signedIn(() => api.get('/feedback', FeedbackAvailability));
+}
+export function voteFeedback(input: FeedbackVote) {
+  return signedIn(() => submit('/feedback', input));
 }
 export function verifyAdminAccess(factor: { totp: string } | { backupCode: string }) {
   return signedIn(() => api.post('/admin/access', factor, AdminAccess));

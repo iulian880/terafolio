@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   APPOINTMENT_STATUSES,
-  DEFAULT_APPOINTMENT_TZ,
   IsoDateSchema,
   LocalTimeSchema,
   type AppointmentSeries,
@@ -13,6 +12,7 @@ import {
 import {
   cancelAppointment,
   createAppointmentRecord,
+  hasLinkedSession,
   markAttendanceAndOpenProtocol,
   updateAppointmentOccurrence,
   updateAppointmentSeries,
@@ -27,13 +27,13 @@ import {
   useEntities,
 } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
+import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
 import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { t } from '../../text/ro';
 import {
   AutoGrowTextarea,
   Button,
-  Icon,
   SelectField,
   Sheet,
   TextField,
@@ -41,14 +41,18 @@ import {
   type SelectOption,
 } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
-import { checkAvailability } from './availability';
-import { formatAppointmentClient, formatRomanianDayHeading } from './calendar-utils';
+import { calendarNow, checkAvailability } from './availability';
+import { formatAppointmentClient } from './calendar-utils';
+import { AppointmentTimes } from './AppointmentTimes';
+import { AppointmentExtras } from './AppointmentExtras';
 import { deleteWithUndo } from './delete-with-undo';
 import './calendar.css';
 
 export interface AppointmentSheetProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called after the local save, before the sheet closes. */
+  onSaved?: (saved: { id: string; clientId: string; date: string; startTime: string }) => void;
   /** Mod editare: ocurența expandată selectată (lipsă = mod creare). */
   occurrence?: ExpandedOccurrence | null;
   /** Preselectează clientul în modul creare (ex. din tabul Programări al dosarului). */
@@ -57,6 +61,7 @@ export interface AppointmentSheetProps {
   defaultDate?: string;
   /** Preselectează ora HH:mm în modul creare (implicit '10:00'). */
   defaultStartTime?: string;
+  defaultDurationMin?: number;
 }
 
 type RecurrenceChoice = 'none' | RecurrenceFreq;
@@ -103,10 +108,12 @@ export function AppointmentSheet(props: AppointmentSheetProps) {
 function AppointmentSheetContent({
   isOpen,
   onOpenChange,
+  onSaved,
   occurrence = null,
   defaultClientId,
   defaultDate,
   defaultStartTime,
+  defaultDurationMin: initialDuration,
 }: AppointmentSheetProps) {
   const navigate = useNavigate();
   const isEdit = occurrence !== null;
@@ -186,7 +193,7 @@ function AppointmentSheetContent({
       }
       return String(appointment?.data.durationMin ?? occurrence.durationMin);
     }
-    return String(defaultDurationMin);
+    return String(initialDuration ?? defaultDurationMin);
   });
   const [status, setStatus] = useState<AppointmentStatus>(() => {
     if (isEdit && occurrence) {
@@ -224,6 +231,10 @@ function AppointmentSheetContent({
   const [errors, setErrors] = useState<FormErrors>({});
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
   const [busy, setBusy] = useState(false);
+  const [createdId, setCreatedId] = useState<string>();
+  const [saveError, setSaveError] = useState(false);
+  const [openedEpoch] = useState(vault.epoch);
+  const waitingWrite = useRef<string | undefined>(undefined);
 
   const busyRef = useRef(false);
   const mountedRef = useRef(true);
@@ -252,6 +263,12 @@ function AppointmentSheetContent({
   }, [isEdit, appointment, occurrence, isRecurring]);
 
   const candidateSessionId = storedSessionId ?? occurrence?.sessionId ?? null;
+  const clientLocked = useMemo(
+    () => !!appointment && hasLinkedSession(appointment, { records }),
+    [appointment, records],
+  );
+  const clientChanged = !!appointment && clientId !== appointment.data.clientId;
+  const blockedReassignment = clientLocked && clientChanged;
 
   const linkedSession = useEntities((s) => {
     if (!isEdit || !appointment) return undefined;
@@ -266,6 +283,13 @@ function AppointmentSheetContent({
     }
     return undefined;
   });
+  const wrongProtocol =
+    !!linkedSession &&
+    !!appointment &&
+    (linkedSession.deletedHlc !== null ||
+      linkedSession.data.clientId !== appointment.data.clientId ||
+      (linkedSession.data.appointmentId !== null &&
+        linkedSession.data.appointmentId !== appointment.id));
 
   const effectiveStatus: AppointmentStatus = useMemo(() => {
     if (!appointment || !occurrence) return 'programata';
@@ -287,6 +311,7 @@ function AppointmentSheetContent({
 
     if (nextScope === 'occurrence') {
       const ov = appointment.data.overrides[occurrence.originalDate];
+      setClientId(appointment.data.clientId);
       setDate(ov?.date ?? occurrence.originalDate);
       setStartTime(ov?.startTime ?? appointment.data.startTime);
       setDuration(String(ov?.durationMin ?? appointment.data.durationMin));
@@ -309,20 +334,12 @@ function AppointmentSheetContent({
 
   const showRecurrenceControls = !isEdit || !isRecurring || scope === 'series';
 
-  const [showTimes, setShowTimes] = useState(false);
-  const [openedAt] = useState(() => {
-    const now = new Date();
-    const [hour, minute] = new Intl.DateTimeFormat('en-GB', {
-      timeZone: DEFAULT_APPOINTMENT_TZ,
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .format(now)
-      .split(':')
-      .map(Number);
-    return { day: todayIsoDate(now), minute: (hour ?? 0) * 60 + (minute ?? 0) };
-  });
+  const [openedAt] = useState(() => calendarNow());
+  const [removeWaiting, setRemoveWaiting] = useState(true);
+  const onWaitingList =
+    !isEdit &&
+    (status === 'programata' || status === 'confirmata') &&
+    eligibleClients.some((c) => c.id === clientId && c.data.waiting);
   const schedule = useMemo(() => {
     const nextErrors: FormErrors = {};
 
@@ -398,8 +415,8 @@ function AppointmentSheetContent({
         .filter((c) => c.deletedHlc === null)
         .map((c) => c.id),
     );
-    const bookings = selectAppointments({ records }).filter((a) =>
-      activeClients.has(a.data.clientId),
+    const bookings = selectAppointments({ records }).filter(
+      (a) => a.id !== createdId && activeClients.has(a.data.clientId),
     );
     const editing = occurrence
       ? {
@@ -419,14 +436,16 @@ function AppointmentSheetContent({
       bookings,
       editing,
       earliest,
+      selectProfile({ records }).calendar,
     );
-  }, [schedule, records, occurrence, scope, status, openedAt]);
+  }, [schedule, records, occurrence, scope, status, openedAt, createdId]);
 
-  const handleSave = () => {
-    if (busyRef.current || !vault.isUnlocked()) return;
+  const handleSave = async () => {
+    const active = () => mountedRef.current && vault.isUnlocked() && vault.epoch === openedEpoch;
+    if (busyRef.current || !active()) return;
     const { trimmedDate, trimmedTime, parsedDuration, builtSeries } = schedule;
     const nextErrors = { ...schedule.nextErrors };
-    if (showRecurrenceControls && !clientId) {
+    if (showRecurrenceControls && !eligibleClients.some((c) => c.id === clientId)) {
       nextErrors.clientId = t.calendar.validation.clientRequired;
     }
 
@@ -439,7 +458,7 @@ function AppointmentSheetContent({
     const trimmedNote = note.trim();
 
     if (!isEdit) {
-      createAppointmentRecord({
+      const input = {
         clientId,
         date: trimmedDate,
         startTime: trimmedTime,
@@ -447,13 +466,59 @@ function AppointmentSheetContent({
         status,
         note: trimmedNote,
         series: builtSeries,
-      });
+      };
+      busyRef.current = true;
+      setBusy(true);
+      setSaveError(false);
+      let id: string;
+      try {
+        if (createdId) {
+          id = createdId;
+          updateAppointmentSeries(id, input);
+        } else {
+          id = createAppointmentRecord(input);
+          setCreatedId(id);
+        }
+        await saveQueue.flush(id);
+        if (!active()) return;
+        if (saveQueue.has(id) || !selectAppointment(useEntities.getState(), id))
+          throw Error('pending');
+        if (onWaitingList && removeWaiting) {
+          useEntities.getState().put('client', clientId, { waiting: false });
+          waitingWrite.current = clientId;
+        }
+        const waitingId = waitingWrite.current;
+        if (waitingId) {
+          await saveQueue.flush(waitingId);
+          if (!active()) return;
+          if (saveQueue.has(waitingId)) throw Error('pending');
+          waitingWrite.current = undefined;
+        }
+      } catch {
+        if (active()) setSaveError(true);
+        return;
+      } finally {
+        busyRef.current = false;
+        if (active()) setBusy(false);
+      }
       toast(t.calendar.toasts.created, { tone: 'success' });
+      onSaved?.({ id, clientId, date: trimmedDate, startTime: trimmedTime });
       onOpenChange(false);
       return;
     }
 
     if (!appointment || !occurrence) return;
+    // Synchronization can link a protocol while the user is editing the client.
+    const state = useEntities.getState();
+    const live = selectAppointment(state, appointment.id);
+    if (
+      !live ||
+      live.data.clientId !== occurrence.clientId ||
+      (live.data.clientId !== clientId && hasLinkedSession(live, state))
+    ) {
+      setErrors({ clientId: 'Programarea s-a schimbat. Închide și verifică din nou dosarul.' });
+      return;
+    }
 
     if (isRecurring && scope === 'occurrence') {
       updateAppointmentOccurrence(appointment.id, occurrence.originalDate, {
@@ -476,16 +541,17 @@ function AppointmentSheetContent({
     }
 
     toast(t.calendar.toasts.updated, { tone: 'success' });
+    onSaved?.({ id: appointment.id, clientId, date: trimmedDate, startTime: trimmedTime });
     onOpenChange(false);
   };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    handleSave();
+    void handleSave();
   };
 
   const handleOpenOrMarkProtocol = async () => {
-    if (!appointment || !occurrence || busyRef.current) return;
+    if (!appointment || !occurrence || busyRef.current || clientChanged || wrongProtocol) return;
     if (!vault.isUnlocked()) return;
 
     const startEpoch = vault.epoch;
@@ -514,6 +580,15 @@ function AppointmentSheetContent({
       busyRef.current = false;
       if (!isActive()) return;
       setBusy(false);
+      const session = selectSession(useEntities.getState(), sessionId);
+      if (
+        session?.deletedHlc !== null ||
+        session.data.clientId !== clientId ||
+        (session.data.appointmentId !== null && session.data.appointmentId !== appointment.id)
+      ) {
+        toast('Protocolul nu corespunde programării. Verifică dosarul.', { tone: 'warning' });
+        return;
+      }
       onOpenChange(false);
       navigate(`/protocoale/${sessionId}`);
     } catch {
@@ -547,6 +622,7 @@ function AppointmentSheetContent({
   if (
     isEdit &&
     (!appointment ||
+      appointment.data.clientId !== occurrence.clientId ||
       isRecurring !== occurrence.isRecurring ||
       (isRecurring && appointment.data.overrides[occurrence.originalDate]?.deleted))
   ) {
@@ -601,11 +677,16 @@ function AppointmentSheetContent({
       isDismissable={!busy}
       footer={
         <>
+          {saveError && <p role="alert">{t.sync.failedSave}</p>}
           <Button variant="secondary" isDisabled={busy} onPress={() => handleOpenChange(false)}>
             {t.common.cancel}
           </Button>
-          <Button variant="primary" isDisabled={noClientsAvailable || busy} onPress={handleSave}>
-            {t.common.save}
+          <Button
+            variant="primary"
+            isDisabled={noClientsAvailable || busy || blockedReassignment}
+            onPress={() => void handleSave()}
+          >
+            {saveError ? t.common.retry : t.common.save}
           </Button>
         </>
       }
@@ -662,12 +743,24 @@ function AppointmentSheetContent({
             value={clientId}
             onChange={(value) => {
               setClientId(value);
+              setRemoveWaiting(true);
               if (errors.clientId) setErrors((prev) => ({ ...prev, clientId: undefined }));
             }}
             options={clientOptions}
             placeholder={t.calendar.selectClientPlaceholder}
-            disabled={busy || (isEdit && isRecurring && scope === 'occurrence')}
-            errorMessage={errors.clientId}
+            disabled={busy || clientLocked || (isEdit && isRecurring && scope === 'occurrence')}
+            description={
+              clientLocked && !blockedReassignment
+                ? isRecurring
+                  ? 'Seria are deja un protocol. Clientul nu mai poate fi schimbat.'
+                  : 'Programarea are deja un protocol. Clientul nu mai poate fi schimbat.'
+                : undefined
+            }
+            errorMessage={
+              blockedReassignment
+                ? 'Între timp s-a asociat un protocol. Redeschide programarea pentru a verifica dosarul.'
+                : errors.clientId
+            }
           />
         )}
 
@@ -796,72 +889,26 @@ function AppointmentSheetContent({
           </>
         ) : null}
 
-        {availability && !noClientsAvailable && (
-          <div
-            className="dc-appt-availability"
-            data-warning={availability.conflict ? 'true' : undefined}
-          >
-            <div role="status" aria-atomic="true">
-              {availability.conflict ? (
-                <p className="dc-appt-warning">
-                  <Icon name="alertTriangle" className="dc-icon-sm" />
-                  <span>
-                    <strong>Suprapunere</strong> ·{' '}
-                    {formatRomanianDayHeading(availability.conflict.effectiveDate, todayIsoDate())},{' '}
-                    {availability.conflict.startTime}–{availability.conflict.endTime}. Poți salva și
-                    așa.
-                  </span>
-                </p>
-              ) : null}
-            </div>
-            {!availability.conflict && (
-              <div className="dc-appt-end">
-                <span>
-                  <Icon name="clock" className="dc-icon-sm" /> Până la {availability.endTime}
-                </span>
-                <button
-                  type="button"
-                  aria-expanded={showTimes}
-                  disabled={busy}
-                  onClick={() => setShowTimes(!showTimes)}
-                >
-                  Ore libere
-                  <Icon name="chevronRight" className="dc-icon-sm" />
-                </button>
-              </div>
-            )}
-            {(availability.conflict || showTimes) &&
-              (availability.alternatives.length ? (
-                <div className="dc-appt-choices" role="group" aria-label="Ore libere">
-                  {availability.alternatives.map((time) => (
-                    <button
-                      type="button"
-                      key={time}
-                      disabled={busy}
-                      onClick={() => {
-                        setStartTime(time);
-                        setShowTimes(false);
-                        setErrors((prev) => ({ ...prev, startTime: undefined }));
-                      }}
-                    >
-                      {time}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p>Nu am găsit alte ore libere între 08:00 și 20:00.</p>
-              ))}
-            {availability.checkedThrough && (
-              <p>
-                Seria a fost verificată până la{' '}
-                {formatRomanianDayHeading(
-                  availability.checkedThrough,
-                  todayIsoDate(),
-                ).toLowerCase()}
-                .
-              </p>
-            )}
-          </div>
+        {!noClientsAvailable && (
+          <AppointmentTimes
+            result={availability}
+            busy={busy}
+            onChoose={(time) => {
+              setStartTime(time);
+              setErrors((prev) => ({ ...prev, startTime: undefined }));
+            }}
+          />
+        )}
+        {onWaitingList && (
+          <label className="dc-waiting-check">
+            <input
+              type="checkbox"
+              checked={removeWaiting}
+              disabled={busy}
+              onChange={(e) => setRemoveWaiting(e.target.checked)}
+            />
+            Scoate din lista de așteptare după programare
+          </label>
         )}
 
         <AutoGrowTextarea
@@ -876,12 +923,28 @@ function AppointmentSheetContent({
 
         {isEdit && appointment && occurrence ? (
           <>
-            {linkedSession || effectiveStatus !== 'anulata' ? (
+            {(!isRecurring || scope === 'occurrence') &&
+              (status === 'programata' || status === 'confirmata') && (
+                <AppointmentExtras
+                  occurrence={occurrence}
+                  stale={
+                    busy ||
+                    date !== occurrence.effectiveDate ||
+                    startTime !== occurrence.startTime ||
+                    status !== occurrence.status ||
+                    Number(duration) !== occurrence.durationMin ||
+                    clientId !== occurrence.clientId
+                  }
+                />
+              )}
+            {wrongProtocol ? (
+              <p role="alert">Protocolul nu corespunde programării. Verifică dosarul.</p>
+            ) : linkedSession || effectiveStatus !== 'anulata' ? (
               <div className="dc-appt-quick-actions">
                 <Button
                   variant="secondary"
                   loading={busy}
-                  isDisabled={busy}
+                  isDisabled={busy || clientChanged}
                   onPress={() => {
                     void handleOpenOrMarkProtocol();
                   }}

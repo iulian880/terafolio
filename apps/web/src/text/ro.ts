@@ -742,6 +742,8 @@ export const t = {
       q3: '3. Ce am lucrat astăzi?',
       q4: '4. Ce am făcut ca terapeut?',
       q5: '5. Cu ce rămân după această ședință și ce urmăresc mai departe?',
+      worksheet: 'Fișă de lucru',
+      noteDraft: 'Notițe rapide',
       note: 'Notițe programare',
     },
   },

@@ -341,6 +341,9 @@
   background: var(--color-border);
   margin: 0;
 }
+.stats-snapshot[data-week='true'] dl {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr);
+}
 .stats-snapshot dl > div {
   background: var(--color-surface);
   padding: clamp(0.85rem, 2.2cqi, 1.5rem);
@@ -455,8 +458,12 @@
   background: var(--color-primary);
 }
 .stats-sections {
-  justify-self: start;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  justify-self: stretch;
+}
+.stats-sections button {
+  padding-inline: 0.2rem;
 }
 .stats-panel,
 .stats-group {
@@ -634,6 +641,124 @@
 .stats-group progress::-moz-progress-bar {
   background: var(--color-primary);
 }
+.stats-cohorts,
+.stats-devices {
+  grid-column: 1/-1;
+}
+.stats-cohorts table {
+  border-spacing: 0.3rem;
+  border-collapse: separate;
+  table-layout: fixed;
+  width: 100%;
+  margin: 1rem 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.stats-cohorts th:first-child {
+  text-align: left;
+}
+.stats-cohorts th,
+.stats-cohorts td {
+  font-weight: 600;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.25rem;
+}
+.stats-cohorts td {
+  background: var(--color-surface-alt);
+}
+.stats-cohorts td[data-intensity='1'] {
+  --fill: 9%;
+}
+.stats-cohorts td[data-intensity='2'] {
+  --fill: 17%;
+}
+.stats-cohorts td[data-intensity='3'] {
+  --fill: 25%;
+}
+.stats-cohorts td[data-intensity='4'] {
+  --fill: 34%;
+}
+.stats-cohorts td[data-intensity] {
+  background: color-mix(in srgb, var(--color-primary) var(--fill, 3%), var(--color-surface));
+}
+.stats-cohorts small {
+  display: block;
+  color: inherit;
+  font-size: 0.85em;
+}
+.stats-steps dl dd:last-child {
+  grid-column: 1/-1;
+}
+.stats-versions select {
+  width: auto;
+  max-width: 100%;
+}
+.stats-devices > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.75rem;
+  margin-top: 1.25rem;
+}
+.stats-devices h3 {
+  color: var(--color-primary);
+  margin: 0;
+  font-weight: 600;
+}
+.stats-devices dl {
+  margin-top: 0.3rem;
+}
+.stats-capacity label,
+.stats-experiments label {
+  margin-top: 1rem;
+  font-weight: 600;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+}
+.stats-capacity output {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 1.25rem;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.stats-experiments form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.stats-experiments .stats-flag {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.stats-flag input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+.stats-experiments input {
+  accent-color: var(--color-primary);
+}
+.stats-experiments input[type='range'] {
+  width: 100%;
+  margin: 0;
+  height: 44px;
+  cursor: pointer;
+}
+.stats-experiments span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.stats-experiments strong {
+  color: var(--color-primary);
+}
+.stats-experiments .dc-btn {
+  margin-top: 1rem;
+}
 @container (width <= 58rem) {
   .stats-kpis {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -642,9 +767,30 @@
     display: none;
   }
 }
+@container (width <= 49rem) {
+  .stats-sections {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .stats-devices > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
 @container (width <= 44rem) {
-  .stats-snapshot dl {
+  .stats-snapshot dl,
+  .stats-snapshot[data-week='true'] dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stats-snapshot[data-week='true'] dl > div:last-child {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 0.6rem;
+  }
+  .stats-snapshot[data-week='true'] dl > div:last-child dd {
+    font-size: 1.3rem;
+    margin: 0;
   }
   .stats-snapshot p {
     padding-top: 0.6rem;
@@ -679,17 +825,21 @@
     line-height: 1.15;
     padding-inline: 0.24rem;
   }
-  .stats-sections {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    justify-self: stretch;
-  }
   .stats-sections button {
-    flex: 1;
-    padding-inline: 0.15rem;
+    padding-inline: 0;
   }
   .stats-back {
     margin-bottom: -0.6rem;
+  }
+}
+@container (width <= 26rem) {
+  .stats-cohorts table {
+    font-size: 0.9rem;
+    border-spacing: 0.15rem;
+  }
+  .stats-cohorts th,
+  .stats-cohorts td {
+    padding: 0.35rem 0.05rem;
   }
 }
 @container (width <= 20rem) {

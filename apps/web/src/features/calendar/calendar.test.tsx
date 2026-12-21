@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,14 @@ import {
 } from '@dc/shared';
 import { createAppointmentRecord } from '../../local/appointments';
 import { localDb, wipeLocal } from '../../local/db';
-import { selectAppointment, useEntities, type ClientRecord } from '../../local/entities';
+import {
+  selectAppointment,
+  selectAppointments,
+  selectClient,
+  selectProfile,
+  useEntities,
+  type ClientRecord,
+} from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
 import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
@@ -119,6 +126,104 @@ describe('CalendarScreen', () => {
     await vault.lock();
     await wipeLocal();
     await localDb.open();
+  });
+
+  it('validează orele înaintea salvării și ține cont de zile libere la propuneri', async () => {
+    const user = userEvent.setup();
+    seedClient();
+    renderCalendar({ pathname: '/calendar', state: { date: '2097-01-07' } });
+    await user.click(screen.getByRole('button', { name: 'Program de lucru' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.click(dialog.getByRole('checkbox', { name: 'Luni' }));
+    const start = dialog.getByLabelText('Marți · Început');
+    fireEvent.change(start, { target: { value: '21:00' } });
+    expect(dialog.getByRole('button', { name: t.common.save })).toBeDisabled();
+    fireEvent.change(start, { target: { value: '12:00' } });
+    fireEvent.change(dialog.getByRole('spinbutton'), { target: { value: '15' } });
+    await user.click(dialog.getByRole('button', { name: t.common.save }));
+    const profile = selectProfile(useEntities.getState());
+    expect(profile.calendar?.days[0]).toBeNull();
+    expect(profile.calendar?.bufferMin).toBe(15);
+    await user.click(screen.getByRole('button', { name: 'Ore libere' }));
+    expect(screen.getByRole('button', { name: /Luni.*Zi liberă/ })).toBeDisabled();
+    const times = within(screen.getByRole('dialog'));
+    await user.click(times.getByRole('button', { name: 'Creează link' }));
+    await user.click(times.getByRole('button', { name: '12:00' }));
+    await user.click(times.getByRole('button', { name: /Miercuri.*De la/ }));
+    await user.click(times.getByRole('button', { name: '15:45' }));
+    await user.click(times.getByRole('button', { name: 'Copiază linkul (2)' }));
+    expect(await navigator.clipboard.readText()).toBe(
+      window.location.origin + '/calendar/propunere#v1/50/2097-01-08T12:00,2097-01-09T15:45',
+    );
+    expect(selectAppointments(useEntities.getState())).toHaveLength(0);
+  });
+
+  it('programează din lista de așteptare păstrând discreția și scoate persoana doar după salvare', async () => {
+    const user = userEvent.setup();
+    const client = seedClient({ displayName: 'Exemplu privat' });
+    useNamesHidden.setState(true);
+    renderCalendar({ pathname: '/calendar', state: { date: '2097-01-07' } });
+    await user.click(screen.getByRole('button', { name: 'Lista de așteptare · 0' }));
+    await user.selectOptions(screen.getByLabelText('Adaugă pe listă'), client.id);
+    await user.click(screen.getByRole('button', { name: 'Adaugă pe lista de așteptare' }));
+    const schedule = screen.getByRole('button', { name: /^Programează/ });
+    expect(schedule.getAttribute('aria-label')).not.toContain('Exemplu privat');
+    await user.click(schedule);
+    expect(screen.queryByText(/Exemplu privat/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: '09:15' }));
+    expect(screen.getByLabelText(t.calendar.fields.client)).toHaveValue(client.id);
+    expect(screen.getByRole('checkbox', { name: /Scoate din lista/ })).toBeChecked();
+    expect(selectClient(useEntities.getState(), client.id)?.data.waiting).toBe(true);
+    await user.click(screen.getByRole('button', { name: t.common.save }));
+    expect(selectAppointments(useEntities.getState())[0]?.data).toMatchObject({
+      clientId: client.id,
+      date: '2097-01-07',
+      startTime: '09:15',
+    });
+    await waitFor(() =>
+      expect(selectClient(useEntities.getState(), client.id)?.data.waiting).toBe(false),
+    );
+  });
+
+  it('permite mutarea de la tastatură fără să modifice restul seriei', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    const row = seedAppointment(client.id, {
+      date: '2097-01-07',
+      series: { count: 4, until: null, freq: 'weekly' },
+    });
+    renderCalendar({ pathname: '/calendar', state: { date: '2097-01-07' } });
+    await user.click(screen.getByRole('button', { name: t.calendar.views.week }));
+    const grip = screen.getByRole('button', { name: /^Mută programarea/ });
+    grip.focus();
+    await user.keyboard('{Enter}');
+    const confirm = screen.getByRole('button', { name: 'Confirmă mutarea' });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Noua dată'), { target: { value: '2097-01-09' } });
+    expect(selectAppointment(useEntities.getState(), row.id)?.data.overrides).toEqual({});
+    await user.click(confirm);
+    const data = selectAppointment(useEntities.getState(), row.id)?.data;
+    expect(data?.date).toBe('2097-01-07');
+    expect(data?.overrides['2097-01-07']?.date).toBe('2097-01-09');
+    expect(data?.overrides['2097-01-07']?.startTime).toBeUndefined();
+  });
+
+  it('refuză să suprascrie o mutare făcută între timp de pe alt dispozitiv', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    const row = seedAppointment(client.id);
+    renderCalendar();
+    await user.click(screen.getByRole('button', { name: t.calendar.views.week }));
+    await user.click(screen.getByRole('button', { name: /^Mută programarea/ }));
+    fireEvent.change(screen.getByLabelText('Noua oră'), { target: { value: '13:00' } });
+    const confirm = screen.getByRole('button', { name: 'Confirmă mutarea' });
+    expect(confirm).toBeEnabled();
+    act(() => {
+      useEntities.getState().put('appointment', row.id, { startTime: '15:00' });
+    });
+    expect(confirm).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent(t.calendar.toasts.changed);
+    expect(selectAppointment(useEntities.getState(), row.id)?.data.startTime).toBe('15:00');
   });
 
   it('afișează Agenda grupată pe zile cu marcajul explicit „· Azi” și status prezență', () => {

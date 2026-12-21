@@ -21,6 +21,22 @@ export function securityHeaders(config: Pick<Config, 'publicOrigin'>): Middlewar
   return async (c, next) => {
     await next();
     applySecurityHeaders(c.res.headers, config);
+    // SPA navigation can begin on the sign-in screen. Keep public pages, the
+    // proposal, and API responses out of the microphone permission scope.
+    if (
+      c.res.headers.get('Content-Type')?.includes('text/html') &&
+      c.res.status === 200 &&
+      !publicPage(c.req.path) &&
+      !/^\/calendar\/propunere\/*$/i.test(c.req.path) &&
+      /^\/(?:autentificare|inregistrare|recuperare|2fa-pierdut|deblocare|offline-prima-autentificare|documente-actualizate|biblioteca|dosare|protocoale|calendar|rapoarte|financiar|setari)(?:\/|$)/.test(
+        c.req.path,
+      )
+    ) {
+      c.res.headers.set(
+        'Permissions-Policy',
+        'camera=(), microphone=(self), geolocation=(), payment=(), usb=()',
+      );
+    }
     if (
       c.res.status >= 400 ||
       (!publicPage(c.req.path) &&

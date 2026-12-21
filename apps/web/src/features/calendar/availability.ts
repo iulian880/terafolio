@@ -6,9 +6,28 @@ import {
   expandAppointmentOccurrences,
   type AppointmentData,
   type AppointmentStatus,
+  type CalendarPreferences,
   type ExpandedOccurrence,
 } from '@dc/shared';
 import type { AppointmentRecord } from '../../local/entities';
+import { isoWeekdayIndex } from './calendar-utils';
+import { todayIsoDate } from '../../local/numbering';
+
+export const DEFAULT_CALENDAR: CalendarPreferences = {
+  bufferMin: 0,
+  days: Array.from({ length: 7 }, () => ({ start: '08:00', end: '20:00' })),
+};
+
+const clock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: DEFAULT_APPOINTMENT_TZ,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+export function calendarNow(now = new Date()) {
+  return { day: todayIsoDate(now), minute: minutes(clock.format(now)) };
+}
 
 type Request = Pick<AppointmentData, 'date' | 'startTime' | 'durationMin' | 'status' | 'series'>;
 type Booking = Pick<AppointmentRecord, 'id' | 'data'>;
@@ -41,6 +60,7 @@ export function checkAvailability(
   appointments: readonly Booking[],
   editing?: Edit,
   earliestMinute = 0,
+  calendar: CalendarPreferences = DEFAULT_CALENDAR,
 ) {
   if (!occupiesTime(request.status)) return null;
   const { date, startTime, durationMin } = request;
@@ -108,14 +128,24 @@ export function checkAvailability(
         offset: daysBetweenIso(day, other.effectiveDate) * 1440,
         fixed: movable(other) ? null : minutes(other.startTime),
       }));
-    return { occ, ranges, fixed: movable(occ) ? null : minutes(occ.startTime) };
+    const hours = calendar.days[isoWeekdayIndex(day)];
+    return {
+      occ,
+      ranges,
+      fixed: movable(occ) ? null : minutes(occ.startTime),
+      first: hours ? minutes(hours.start) : 1440,
+      last: hours ? minutes(hours.end) - occ.durationMin : -1,
+    };
   });
-  function conflict(at: number) {
+  function conflict(at: number, pause: number) {
     for (const { occ, ranges, fixed } of checks) {
       const start = fixed ?? at;
       for (const range of ranges) {
         const otherStart = range.offset + (range.fixed ?? at);
-        if (start < otherStart + range.other.durationMin && otherStart < start + occ.durationMin) {
+        if (
+          start < otherStart + range.other.durationMin + pause &&
+          otherStart < start + occ.durationMin + pause
+        ) {
           return range.other;
         }
       }
@@ -123,12 +153,22 @@ export function checkAvailability(
     return null;
   }
   const selected = minutes(startTime);
-  const available: number[] = [];
-  if (checks.some((check) => check.fixed === null)) {
-    for (let at = 8 * 60; at + durationMin <= 20 * 60; at += 15) {
-      if (at >= earliestMinute && at !== selected && !conflict(at)) available.push(at);
+  const outside = checks.find(
+    ({ first, last, fixed }) => (fixed ?? selected) < first || (fixed ?? selected) > last,
+  );
+  const overlap = conflict(selected, 0);
+  const insufficientBreak =
+    calendar.bufferMin && !overlap ? conflict(selected, calendar.bufferMin) : null;
+  const slots: number[] = [];
+  const variable = checks.filter((check) => check.fixed === null);
+  if (variable.length > 0) {
+    const first = Math.max(...variable.map((check) => check.first));
+    const last = Math.min(...variable.map((check) => check.last));
+    for (let at = first; at <= last; at += 15) {
+      if (at >= earliestMinute && !conflict(at, calendar.bufferMin)) slots.push(at);
     }
   }
+  const available = slots.filter((at) => at !== selected);
   // Prefer nearby alternatives, spaced out rather than offering three adjacent quarter hours.
   available.sort((a, b) => Math.abs(a - selected) - Math.abs(b - selected) || b - a);
   const choices: number[] = [];
@@ -137,7 +177,11 @@ export function checkAvailability(
     if (choices.length === 3) break;
   }
   return {
-    conflict: conflict(selected),
+    conflict: overlap,
+    outside: outside?.occ.effectiveDate,
+    insufficientBreak,
+    bufferMin: calendar.bufferMin,
+    slots: slots.map(formatTime),
     endTime: addMinutesToLocalTime(date, startTime, durationMin).endTime,
     checkedThrough: limited ? end : null,
     alternatives: choices.sort((a, b) => a - b).map(formatTime),

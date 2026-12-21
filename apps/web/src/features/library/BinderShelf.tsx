@@ -65,6 +65,7 @@ export const BinderShelf = memo(function BinderShelf({
                 }}
                 to={`/biblioteca/${client.id}`}
                 className={binderClass}
+                data-folder={client.data.folderColor}
                 title={name ? name + ' · ' + sessions : sessions}
                 data-status={client.data.status}
                 data-pinned={String(client.data.pinned)}

@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { t } from '../../text/ro';
 import { PasswordField, Button, Spinner } from '../../ui';
 import { pulse } from '../../ui/haptics';
 import { useSession, unlockPassword, advance, enter, refreshMe, boot } from './auth-state';
-import { hasPin, unlockWithPin } from '../../local/pin';
+import { unlockPasskey } from '../../local/passkey';
+import { unlockWithPin } from '../../local/pin';
 import { localDb } from '../../local/db';
+import { vault } from '../../local/vault';
 import { unlockDevice } from '../../local/shortcut';
 import { ApiError } from '../../api/client';
 import { PinPad } from './PinPad';
@@ -13,24 +15,43 @@ import { useOnIdle } from '../../lock/use-on-idle';
 import { Entry, Form, useAction, useCountdown, FormError } from '../forms';
 export function UnlockScreen() {
   const { me, route } = useSession();
+  const [passkeyOwner, setPasskeyOwner] = useState<string>();
+  const request = useRef<AbortController | null>(null);
   const [password, setPassword] = useState(false);
   const [mode, setMode] = useState<'pin' | 'device'>();
   const showPassword = password || route.includes('parola');
   const [value, setValue] = useState('');
   const timer = useCountdown(),
     action = useAction();
+  useLayoutEffect(() => {
+    const cancel = () => request.current?.abort();
+    const off = vault.onLock(cancel);
+    return () => {
+      off();
+      cancel();
+    };
+  }, [showPassword, me?.userId, me?.stage, route]);
   useOnIdle(() => {
+    request.current?.abort();
     setValue('');
     action.setError('');
   });
   useEffect(() => {
     if (showPassword) return;
     let live = true;
-    void Promise.all([hasPin(me?.userId), me?.stage === 'full' && localDb.shortcut.get(me.userId)])
-      .then(([pin, device]) => {
+    void Promise.all([
+      localDb.device.get('pin'),
+      localDb.meta.get('userId'),
+      me?.stage === 'full' && localDb.shortcut.get(me.userId),
+    ])
+      .then(([pin, owner, device]) => {
         if (!live) return;
-        if (pin) setMode('pin');
-        else if (device) setMode('device');
+        if (pin && pin.userId === owner?.value && (!me || pin.userId === me.userId)) {
+          setPasskeyOwner(
+            pin.passkey && typeof PublicKeyCredential !== 'undefined' ? pin.userId : undefined,
+          );
+          setMode('pin');
+        } else if (device) setMode('device');
         else setPassword(true);
       })
       .catch(() => {
@@ -39,7 +60,39 @@ export function UnlockScreen() {
     return () => {
       live = false;
     };
-  }, [showPassword, me?.userId, me?.stage]);
+  }, [showPassword, me]);
+  async function unlockWithPasskey() {
+    if (me?.stage !== 'full' || passkeyOwner !== me.userId) return;
+    const userId = me.userId;
+    const epoch = vault.epoch;
+    const controller = new AbortController();
+    request.current = controller;
+    const { signal } = controller;
+    const isCurrent = () => {
+      const state = useSession.getState();
+      return (
+        !state.signingOut &&
+        state.route === '/deblocare' &&
+        state.me?.stage === 'full' &&
+        state.me.userId === userId
+      );
+    };
+    try {
+      await unlockPasskey(userId, { signal, isCurrent });
+    } catch {
+      if (signal.aborted || !isCurrent() || vault.epoch !== epoch) return;
+      throw new FormError('Deblocarea nu a fost confirmată. Reîncearcă sau folosește PIN-ul.');
+    } finally {
+      if (request.current === controller) request.current = null;
+    }
+    if (!vault.isUnlocked() || vault.epoch !== epoch || vault.userId !== userId) return;
+    if (signal.aborted || !isCurrent()) {
+      await vault.lock();
+      return;
+    }
+    pulse();
+    await enter();
+  }
   async function unlock() {
     if (!showPassword && mode === 'device' && me) {
       if (!navigator.onLine)
@@ -115,6 +168,14 @@ export function UnlockScreen() {
         </Form>
       ) : (
         <div className="lock-card">
+          {me?.stage === 'full' && me.userId === passkeyOwner && (
+            <Button
+              isDisabled={action.busy || timer.seconds > 0}
+              onPress={() => void action.run(unlockWithPasskey)}
+            >
+              Deblochează cu dispozitivul
+            </Button>
+          )}
           <Form
             action={action}
             submit={unlock}
@@ -137,6 +198,7 @@ export function UnlockScreen() {
           <Button
             variant="ghost"
             onPress={() => {
+              request.current?.abort();
               setValue('');
               setPassword(true);
               action.setError('');

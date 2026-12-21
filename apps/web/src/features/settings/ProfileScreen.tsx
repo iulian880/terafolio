@@ -11,6 +11,9 @@ import { useMediaQuery } from '../../shell/useMediaQuery';
 import { useSaveStatus } from '../../local/save-queue';
 import { PracticeLogoField } from './PracticeLogoField';
 import { AppearanceSettings } from './AppearanceSettings';
+import { DensitySettings, InstallApp } from './DeviceAppearance';
+import { QuickFeedback } from '../analytics/QuickFeedback';
+import { DeviceUnlockSettings } from '../auth/DeviceUnlockSettings';
 import { Link } from 'react-router';
 import { useSession } from '../auth/auth-state';
 const s = t.settings;
@@ -54,6 +57,13 @@ export function usePreferences() {
   const theme = useEntities((state) => selectProfile(state).theme);
   const palette = useEntities((state) => selectProfile(state).palette);
   const design = useEntities((state) => selectProfile(state).design);
+  const density = useEntities((state) => selectProfile(state).density ?? 'comfortable');
+  useLayoutEffect(() => {
+    document.documentElement.dataset.density = density;
+    return () => {
+      delete document.documentElement.dataset.density;
+    };
+  }, [density]);
   const minutes = useEntities((state) => selectProfile(state).autoLockMin);
   const dark = useMediaQuery('(prefers-color-scheme: dark)');
   useLayoutEffect(() => applyTheme(theme, palette, design, dark), [theme, palette, design, dark]);
@@ -116,6 +126,7 @@ export function ProfileScreen() {
         />
       </div>
       <AppearanceSettings profile={p} update={update} />
+      <DensitySettings density={p.density} change={(density) => update({ density })} />
       <details className="session-brief">
         <summary>
           <Icon name="fileText" />
@@ -168,6 +179,9 @@ export function ProfileScreen() {
           ))}
         </div>
       </fieldset>
+      <DeviceUnlockSettings />
+      <InstallApp />
+      <QuickFeedback />
       <nav className="support-links" aria-label="Resurse">
         <a
           href={

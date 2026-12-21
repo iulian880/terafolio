@@ -1,9 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { publicPage, validFlow, type ScreenCode, type SiteAction } from '@dc/shared';
+import {
+  RELEASE,
+  publicPage,
+  validFlow,
+  type BrowserCounter,
+  type ScreenCode,
+  type SiteAction,
+} from '@dc/shared';
 
 // Explicit public actions only. No global click handlers, session cookies, URL, storage or retry queue.
 export function siteAction(action: SiteAction) {
   if (publicPage(location.pathname)) sendCount(action);
+}
+export function browserCount(counter: BrowserCounter) {
+  sendCount('app_' + RELEASE + '_' + counter);
 }
 
 export function metricsEnabled() {
@@ -20,7 +30,9 @@ function sendCount(action: string) {
     method: 'POST',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
-    mode: 'same-origin',
+    // WebKit sends Origin: null for same-origin mode with no-referrer.
+    // Keep the relative endpoint, strict API origin check and redirect ban.
+    mode: 'cors',
     redirect: 'error',
     keepalive: true,
     body: action,

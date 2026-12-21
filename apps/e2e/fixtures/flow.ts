@@ -68,8 +68,9 @@ export async function onboard(
   await downloaded;
   await field(page, 'Le-am salvat').check();
   await submit(page);
+  const kitStart = Date.now();
   await button(page, 'Generează kitul de recuperare').click();
-  const recoveryCode = recoveryCodeFrom((await readMail('recovery_kit', email)).text);
+  const recoveryCode = recoveryCodeFrom((await readMail('recovery_kit', email, kitStart)).text);
   if ((await page.locator('code.secret').innerText()) !== recoveryCode)
     throw Error('Email kit mismatch');
   await kit(page);

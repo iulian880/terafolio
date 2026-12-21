@@ -46,6 +46,7 @@ import {
   type LibraryViewMode,
 } from './library-utils';
 import { NewClientSheet } from './NewClientSheet';
+import { ImportClients } from './ImportClients';
 import './library.css';
 
 const STATUS_FILTERS: readonly {
@@ -140,6 +141,7 @@ export function LibraryScreen() {
   const [statusFilter, setStatusFilter] = useState<LibraryStatusFilter>('toate');
   const [supervisionOnly, setSupervisionOnly] = useState(false);
   const [newSheetOpen, setNewSheetOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const viewMode = useMemo(
     () => userViewMode ?? readLibraryViewMode(isDesktop, allClients.length),
@@ -205,16 +207,6 @@ export function LibraryScreen() {
     search.current?.focus();
   };
 
-  if (!isDesktop && clientId) {
-    return (
-      <WorkspaceShell>
-        <div className="dc-library-mobile-detail">
-          <Outlet />
-        </div>
-      </WorkspaceShell>
-    );
-  }
-
   const libraryPane = (
     <section ref={master} className="dc-library-master" aria-label={t.library.title}>
       <header className="dc-library-header">
@@ -224,6 +216,15 @@ export function LibraryScreen() {
             {t.library.summary(allClients.length, todayAppointmentsCount)}
           </p>
         </div>
+        <button
+          type="button"
+          className="dc-btn dc-btn-secondary dc-btn-md dc-import-button"
+          aria-label="Importă dosare"
+          title="Importă dosare din Excel sau CSV"
+          onClick={() => setImportOpen(true)}
+        >
+          <Icon name="upload" /> <span>Importă</span>
+        </button>
         <Button
           variant="primary"
           className="dc-create-client"
@@ -427,14 +428,27 @@ export function LibraryScreen() {
   return (
     <WorkspaceShell>
       <div className={isDesktop && clientId ? 'dc-library-split' : 'dc-library-single'}>
-        {libraryPane}
-        {isDesktop && clientId && (
-          <aside key={clientId} className="dc-library-detail" aria-label={t.dossier.title}>
+        {(isDesktop || !clientId) && libraryPane}
+        {clientId && (
+          <aside
+            key={clientId}
+            className={isDesktop ? 'dc-library-detail' : 'dc-library-mobile-detail'}
+            aria-label={t.dossier.title}
+          >
             <Outlet />
           </aside>
         )}
       </div>
 
+      {importOpen && (
+        <ImportClients
+          close={() => setImportOpen(false)}
+          done={() => {
+            setImportOpen(false);
+            handleResetFilters();
+          }}
+        />
+      )}
       <NewClientSheet
         isOpen={newSheetOpen}
         onOpenChange={setNewSheetOpen}

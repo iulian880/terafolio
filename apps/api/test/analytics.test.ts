@@ -7,6 +7,8 @@ import {
   OnlineAccounts,
   RegisteredAccounts,
   REGISTERED_PAGE_SIZE,
+  DEFAULT_EXPERIMENTS,
+  RELEASE,
 } from '@dc/shared';
 import { createTestApp, type TestApp } from './helpers/test-app.js';
 import { insertUser } from './helpers/db.js';
@@ -15,6 +17,7 @@ import { siteTotals, users, sessions } from '../src/db/schema.js';
 import { runMaintenance } from '../src/jobs.js';
 import { localDay, referral } from '../src/analytics.js';
 import { fakeAccount, onboardFull, totpToken } from './helpers/fixtures.js';
+import { feedbackBucket } from '../src/experiments.js';
 
 let app: TestApp;
 afterEach(async () => app?.close());
@@ -94,6 +97,7 @@ it('optionally requires recent proof on every owner endpoint without affecting o
     );
   };
   await reports(viewer, 403);
+  expect((await app.post('/api/admin/experiments', DEFAULT_EXPERIMENTS, viewer)).status).toBe(403);
   const start = app.clock.now();
   const jar = app.withJar();
   const { body, totpSecret, backupCodes } = await onboardFull(jar, 'admin@example.test');
@@ -715,4 +719,102 @@ it('uses Romanian dates and exact referrer hosts', () => {
   expect(referral(new URL('https://example.org/?utm_source=perplexity.ai'), null)).toBe(
     'perplexity',
   );
+});
+
+it('aggregates broad device classes and fixed release codes, honors opt-outs and never collects exception text', async () => {
+  app = await createTestApp({ analyticsOwner: owner, blobQuotaBytes: 1000 });
+  const now = app.clock.now();
+  await insertUser(app.db, {
+    id,
+    email,
+    createdAt,
+    emailVerifiedAt: now,
+    storageBytes: 250,
+    lastVisibleDay: localDay(now),
+  });
+  await insertUser(app.db, {
+    storageBytes: 850,
+    lastVisibleDay: localDay(new Date(now.getTime() - 6 * 86400000)),
+  });
+  await insertUser(app.db, {
+    storageBytes: 20,
+    lastVisibleDay: localDay(new Date(now.getTime() - 7 * 86400000)),
+  });
+  await insertUser(app.db, { storageBytes: 55, disabledAt: now, lastVisibleDay: localDay(now) });
+  const cookies = await login(id);
+  app.app.get('/api/synthetic', (c) => c.body(null, 503));
+  const ua = { 'User-Agent': 'Android Tablet' };
+  await app.get('/api/synthetic', ua);
+  await app.get('/api/synthetic', { ...ua, DNT: '1' });
+  const post = (body: string, headers: Record<string, string> = {}) =>
+    app.post('/api/site-event', body, { 'User-Agent': 'iPhone Mobile', ...headers });
+  const key = 'app_' + RELEASE + '_runtime';
+  expect((await post(key)).status).toBe(204);
+  expect((await post(key, { 'Sec-GPC': '1' })).status).toBe(204);
+  expect((await post(key, { 'User-Agent': 'Googlebot' })).status).toBe(204);
+  for (const payload of [
+    key + '_private',
+    'app_19991231x_render',
+    'api_' + RELEASE + '_error',
+    'vote_mobile',
+  ]) {
+    expect((await post(payload)).status).toBe(400);
+  }
+  const report = SiteReport.parse(await (await app.get('/api/analytics', cookies)).json());
+  expect(report.accounts).toMatchObject({ dau: 1, wau: 2, mau: 3 });
+  expect(report.storage).toMatchObject({ used: 1120, quota: 1000, nearQuota: 1 });
+  expect(report.storage?.database).toBeGreaterThan(0);
+  expect(report.days[0]?.metrics).toMatchObject({
+    [key + '_phone']: 1,
+    ['api_' + RELEASE + '_error_tablet']: 1,
+    ['api_' + RELEASE + '_request_tablet']: 1,
+    errors: 1,
+  });
+  expect(report.release).toBe(RELEASE);
+  expect(JSON.stringify(report)).not.toContain('private');
+});
+
+it('protects rollout controls, assigns a stable subset and counts only explicit bounded votes', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: createdAt });
+  const viewer = await login(id);
+  const peerId = await insertUser(app.db, { emailVerifiedAt: createdAt });
+  const peer = await login(peerId);
+  const otherDevice = await login(peerId);
+  const path = '/api/admin/experiments';
+  const vote = { topic: 'appointments' };
+  expect((await app.post(path, DEFAULT_EXPERIMENTS, peer)).status).toBe(403);
+  expect(
+    (await app.post(path, { ...DEFAULT_EXPERIMENTS, feedbackPercent: 101 }, viewer)).status,
+  ).toBe(400);
+  expect((await app.post('/api/feedback', vote)).status).toBe(401);
+  for (const headers of [{ DNT: '1' }, { 'Sec-GPC': '1' }]) {
+    expect(await (await app.get('/api/feedback', { ...peer, ...headers })).json()).toEqual({
+      available: false,
+    });
+    expect((await app.post('/api/feedback', vote, { ...peer, ...headers })).status).toBe(403);
+  }
+  const bucket = feedbackBucket(app.config.serverHmacSecret, peerId);
+  const flags = { revision: 0, feedbackPercent: bucket, lineChart: true };
+  expect((await app.post(path, flags, viewer)).status).toBe(200);
+  expect((await app.post(path, flags, viewer)).status).toBe(409);
+  expect((await app.post('/api/feedback', vote, peer)).status).toBe(403);
+  expect(
+    (await app.post(path, { ...flags, revision: 1, feedbackPercent: bucket + 1 }, viewer)).status,
+  ).toBe(200);
+  for (const headers of [peer, otherDevice]) {
+    expect(await (await app.get('/api/feedback', headers)).json()).toEqual({ available: true });
+  }
+  expect((await app.post('/api/feedback', { ...vote, message: 'private' }, peer)).status).toBe(400);
+  expect((await app.post('/api/feedback', { topic: 'private' }, peer)).status).toBe(400);
+  const attempts = await Promise.all(
+    [peer, otherDevice].map((headers) => app.post('/api/feedback', vote, headers)),
+  );
+  expect(attempts.map((r) => r.status).sort()).toEqual([204, 429]);
+  const report = SiteReport.parse(await (await app.get('/api/analytics', viewer)).json());
+  expect(report.experiments).toEqual({ revision: 2, feedbackPercent: bucket + 1, lineChart: true });
+  expect(report.days[0]?.metrics).toEqual({ vote_appointments: 1 });
+  expect(JSON.stringify(report)).not.toContain(peerId);
+  app.clock.advance(86400000);
+  expect((await app.post('/api/feedback', vote, otherDevice)).status).toBe(204);
 });

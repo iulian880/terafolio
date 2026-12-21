@@ -1,3 +1,4 @@
+import { SessionStudio } from './SessionStudio';
 import {
   formatProtocolNumber,
   protocolPdfFilename,
@@ -59,6 +60,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
   const client = useEntities((state) => session && selectClient(state, session.data.clientId));
   const navigate = useNavigate();
   const [focusMode, setFocusMode] = useState(false);
+  const [checkout, setCheckout] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState<'print' | 'editable' | null>(null);
@@ -80,7 +82,6 @@ function Protocol({ sessionId }: { sessionId: string }) {
   const amountInputId = useId();
   const pending = useRef(false);
   const mounted = useRef(false);
-  const snapshot = useRef<ReturnType<typeof capture> | null>(null);
   const revisionRecordedRef = useRef(false);
   const epoch = vault.epoch;
   useLayoutEffect(() => {
@@ -89,10 +90,6 @@ function Protocol({ sessionId }: { sessionId: string }) {
       mounted.current = false;
     };
   }, []);
-  useLayoutEffect(() => {
-    if (session?.data.status === 'finalizata' && !snapshot.current)
-      snapshot.current = capture(session.data);
-  }, [session]);
   useLayoutEffect(() => {
     if (!focusMode) return;
     const escape = (event: KeyboardEvent) => {
@@ -189,7 +186,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
           id: uuid7(),
           savedAt: now,
           deviceId: vault.deviceId,
-          ...(snapshot.current ?? capture(live.data)),
+          ...capture(live.data),
         },
         now,
       );
@@ -319,14 +316,30 @@ function Protocol({ sessionId }: { sessionId: string }) {
   }
   return (
     <WorkspaceShell focusMode={focusMode} onToggleFocus={() => setFocusMode((value) => !value)}>
+      {client && (
+        <SessionStudio
+          id={sessionId}
+          data={data}
+          client={client}
+          busy={busy}
+          focus={focusMode}
+          end={checkout}
+          setEnd={setCheckout}
+        />
+      )}
       <div className="dc-protocol-toolbar">
         <div className="dc-protocol-context">
           <Link to={dossier}>{p.backToDossier}</Link>
           <SaveBadge />
-          <Button size="sm" onPress={() => setFocusMode(!focusMode)}>
+          <button
+            type="button"
+            className="dc-btn dc-btn-secondary dc-btn-sm"
+            aria-pressed={focusMode}
+            onClick={() => setFocusMode((value) => !value)}
+          >
             <Icon name={focusMode ? 'minimize' : 'maximize'} />
             {focusMode ? p.focusExit : p.focusEnter}
-          </Button>
+          </button>
           {!focusMode && (
             <Button
               size="sm"
@@ -368,49 +381,6 @@ function Protocol({ sessionId }: { sessionId: string }) {
                 Aplică șablonul
               </Button>
             )}
-        </div>
-        <div className="dc-protocol-files">
-          <Button
-            size="sm"
-            isDisabled={blocked || busy || !!exporting}
-            aria-label={exporting === 'print' ? t.pdf.exporting : t.pdf.exportAction}
-            className="dc-protocol-export"
-            onPress={() => void exportPdf('print')}
-          >
-            <Icon name="fileText" />
-            <span>{exporting === 'print' ? t.pdf.exporting : t.pdf.exportAction}</span>
-          </Button>
-          <Button
-            size="sm"
-            className="dc-protocol-editable"
-            isDisabled={blocked || busy || !!exporting}
-            onPress={() => void exportPdf('editable')}
-          >
-            <Icon name="edit" />
-            {exporting === 'editable' ? t.pdf.exporting : t.pdf.editableAction}
-          </Button>
-          <Button
-            size="sm"
-            aria-label={t.pdf.printAction}
-            className="dc-protocol-print"
-            isDisabled={blocked || busy}
-            onPress={() => window.print()}
-          >
-            <Icon name="printer" />
-            <span>{t.pdf.printAction}</span>
-          </Button>
-        </div>
-        <div className="dc-protocol-finish">
-          <Button size="sm" isDisabled={busy} onPress={() => void finish(false)}>
-            {p.saveAndClose}
-          </Button>
-          {(data.status === 'in_lucru' || retryNext) && (
-            <Button size="sm" variant="primary" isDisabled={busy} onPress={() => void finish(true)}>
-              {data.status === 'in_lucru'
-                ? p.finalizeAndNext
-                : 'Reîncearcă deschiderea ședinței următoare'}
-            </Button>
-          )}
         </div>
         {canExport && !canExport.ok && (
           <p>
@@ -556,7 +526,83 @@ function Protocol({ sessionId }: { sessionId: string }) {
           </div>
         </section>
       )}
-      {historyOpen && <RevisionsSheet data={data} onClose={() => setHistoryOpen(false)} />}
+      <div className="dc-protocol-toolbar studio-footer">
+        <div className="dc-protocol-files">
+          <Button
+            size="sm"
+            isDisabled={blocked || busy || !!exporting}
+            aria-label={exporting === 'print' ? t.pdf.exporting : t.pdf.exportAction}
+            className="dc-protocol-export"
+            onPress={() => void exportPdf('print')}
+          >
+            <Icon name="fileText" />
+            <span>{exporting === 'print' ? t.pdf.exporting : t.pdf.exportAction}</span>
+          </Button>
+          <Button
+            size="sm"
+            className="dc-protocol-editable"
+            isDisabled={blocked || busy || !!exporting}
+            onPress={() => void exportPdf('editable')}
+          >
+            <Icon name="edit" />
+            {exporting === 'editable' ? t.pdf.exporting : t.pdf.editableAction}
+          </Button>
+          <Button
+            size="sm"
+            aria-label={t.pdf.printAction}
+            className="dc-protocol-print"
+            isDisabled={blocked || busy}
+            onPress={() => window.print()}
+          >
+            <Icon name="printer" />
+            <span>{t.pdf.printAction}</span>
+          </Button>
+        </div>
+        <div className="dc-protocol-finish">
+          {client && data.status === 'in_lucru' && (
+            <Button size="sm" isDisabled={busy} variant="primary" onPress={() => setCheckout(true)}>
+              Încheie ședința
+            </Button>
+          )}
+          <Button size="sm" isDisabled={busy} onPress={() => void finish(false)}>
+            {p.saveAndClose}
+          </Button>
+          {(data.status === 'in_lucru' || retryNext) && (
+            <Button size="sm" variant="ghost" isDisabled={busy} onPress={() => void finish(true)}>
+              {data.status === 'in_lucru'
+                ? p.finalizeAndNext
+                : 'Reîncearcă deschiderea ședinței următoare'}
+            </Button>
+          )}
+        </div>
+      </div>
+      {historyOpen && (
+        <RevisionsSheet
+          data={data}
+          onRestore={(previous) => {
+            const store = useEntities.getState();
+            const live = selectSession(store, sessionId);
+            if (!current() || !live || pending.current || live.conflicts.length) {
+              toast('Verifică diferențele din ședință înainte de restaurare.', { tone: 'warning' });
+              return;
+            }
+            const savedAt = nowMs();
+            store.appendRevision(
+              sessionId,
+              { id: uuid7(), savedAt, deviceId: vault.deviceId, ...capture(live.data) },
+              savedAt,
+            );
+            const { q1, q2, q3, q4, q5 } = previous;
+            store.put('session', sessionId, { q1, q2, q3, q4, q5, editedAfterFinalizeAt: savedAt });
+            revisionRecordedRef.current = true;
+            setHistoryOpen(false);
+            toast('Răspunsurile au fost restaurate. Versiunea înlocuită rămâne în istoric.', {
+              tone: 'success',
+            });
+          }}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
     </WorkspaceShell>
   );
 }

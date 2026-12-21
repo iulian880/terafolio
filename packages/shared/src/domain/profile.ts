@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LogoMimeSchema } from './document.js';
+import { LocalTimeSchema } from './appointment.js';
 
 export const AUTO_LOCK_MINUTES = [1, 2, 5, 10] as const;
 export const AutoLockMinSchema = z.union([z.literal(1), z.literal(2), z.literal(5), z.literal(10)]);
@@ -34,8 +35,45 @@ export const ShelfSortSchema = z.enum([
 ]);
 export type ShelfSort = z.infer<typeof ShelfSortSchema>;
 export type Theme = z.infer<typeof ThemeSchema>;
+export const DOSSIER_SECTIONS = [
+  'general',
+  'sessions',
+  'plan',
+  'appointments',
+  'scales',
+  'documents',
+] as const;
+export type DossierSection = (typeof DOSSIER_SECTIONS)[number];
+
+// Monday first. Stored only inside the encrypted profile.
+export const CalendarPreferencesSchema = z.object({
+  days: z
+    .array(
+      z
+        .object({
+          start: LocalTimeSchema,
+          end: LocalTimeSchema,
+        })
+        .refine((day) => day.start < day.end)
+        .nullable(),
+    )
+    .length(7),
+  bufferMin: z.number().int().min(0).max(120),
+});
+export type CalendarPreferences = z.infer<typeof CalendarPreferencesSchema>;
 
 export const ProfileDataSchema = z.object({
+  materials: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        title: z.string().trim().min(1).max(90),
+        body: z.string().max(8000),
+      }),
+    )
+    .max(25)
+    .optional(),
+  calendar: CalendarPreferencesSchema.optional(),
   protocolTemplate: z
     .object({
       q1: z.string().max(2000),
@@ -52,6 +90,8 @@ export const ProfileDataSchema = z.object({
   // Keep old profiles and backups valid, and sync each choice independently.
   palette: z.enum(PALETTES).optional(),
   design: z.enum(DESIGNS).optional(),
+  density: z.enum(['comfortable', 'compact']).optional(),
+  dossierSections: z.array(z.enum(DOSSIER_SECTIONS)).max(DOSSIER_SECTIONS.length).optional(),
   shelfOrder: z.array(z.string().uuid()).optional(),
   shelfSort: ShelfSortSchema.optional(),
   defaultDurationMin: z.number().int().min(10).max(240),

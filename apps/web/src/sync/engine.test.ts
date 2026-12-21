@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createStore } from 'zustand';
 import {
+  CLIENT_DEFAULTS,
   MAX_ENVELOPE_CT_LENGTH,
   PROFILE_DEFAULTS,
   PROFILE_ID as id,
@@ -14,6 +15,7 @@ import { createHlc } from '../local/hlc';
 import { saveQueue } from '../local/save-queue';
 import { vault } from '../local/vault';
 import { FakeServer } from '../../test/fake-server';
+import { fullHistory, fullMaterials } from '../../test/large-records';
 import { createSyncEngine, SyncEngine, pushBatches } from './engine';
 import { useSyncStatus } from './status';
 
@@ -199,6 +201,43 @@ it('keeps unsynced rows pending while offline, then retries', async () => {
     pending: 0,
     lastSyncAt: expect.any(Number),
   });
+});
+
+it('waits for connectivity before streaming or pulling, then resumes without duplicate listeners', async () => {
+  const win = new EventTarget();
+  const network = { onLine: false };
+  vi.stubGlobal('window', win);
+  vi.stubGlobal('navigator', network);
+  const a = await device();
+  const events = vi.spyOn(server, 'events');
+  await a.edit({ practiceName: 'Local' });
+  a.engine.start();
+  win.dispatchEvent(new Event('focus'));
+  await a.engine.syncNow('background');
+  expect(events).not.toHaveBeenCalled();
+  expect(server.pulls).toEqual([]);
+  await vi.waitFor(() =>
+    expect(useSyncStatus.getState()).toMatchObject({ state: 'offline', pending: 1 }),
+  );
+  network.onLine = true;
+  win.dispatchEvent(new Event('online'));
+  win.dispatchEvent(new Event('focus'));
+  await vi.waitFor(() =>
+    expect(useSyncStatus.getState()).toMatchObject({ state: 'idle', pending: 0 }),
+  );
+  expect(events).toHaveBeenCalledOnce();
+  expect(server.pushes).toEqual([1]);
+  network.onLine = false;
+  win.dispatchEvent(new Event('offline'));
+  expect(server.subscribers.size).toBe(0);
+  expect(useSyncStatus.getState().state).toBe('offline');
+  network.onLine = true;
+  win.dispatchEvent(new Event('online'));
+  await vi.waitFor(() => expect(useSyncStatus.getState().state).toBe('idle'));
+  expect(events).toHaveBeenCalledTimes(2);
+  a.engine.stop();
+  win.dispatchEvent(new Event('online'));
+  expect(server.subscribers.size).toBe(0);
 });
 
 it('coalesces repeated events and reschedules an event received during a slow pull', async () => {
@@ -398,6 +437,74 @@ it('bounds push batches by JSON wire size and count', async () => {
     );
 });
 
+it('syncs large dossiers and profiles and preserves both versions of a conflicting note', async () => {
+  const a = await device();
+  const b = await device();
+  const clientId = crypto.randomUUID();
+  const noteHistory = fullHistory();
+  const materials = fullMaterials();
+  await a.edit({ materials });
+  expect((await a.row())?.env?.ct.length).toBeGreaterThan(MAX_ENVELOPE_CT_LENGTH);
+  async function editNotes(d: typeof a, notes: string) {
+    const prev = await d.db.records.get(clientId);
+    const env = await vault.encrypt(clientId, {
+      kind: 'client',
+      id: clientId,
+      fields: { notes: d.hlc.tick() },
+      deletedHlc: null,
+      conflicts: [],
+      createdAt: 1,
+      updatedAt: 2,
+      data: {
+        ...CLIENT_DEFAULTS,
+        number: 1,
+        numberProvisional: false,
+        code: 'AA',
+        startDate: '2026-03-01',
+        noteHistory,
+        notes,
+        worksheet: 'ș'.repeat(16_000),
+      },
+    });
+    expect(env.ct.length).toBeGreaterThan(MAX_ENVELOPE_CT_LENGTH);
+    await d.db.records.put({
+      id: clientId,
+      env,
+      dirty: 1,
+      deleted: false,
+      seq: prev?.seq ?? 0,
+      baseEnv: prev?.env ?? null,
+      baseSeq: prev?.seq ?? 0,
+      baseDeleted: false,
+    });
+  }
+  await editNotes(a, 'Inițial');
+  await a.sync();
+  await b.sync();
+  expect(b.profile()?.materials).toEqual(materials);
+  const left = 'ă'.repeat(20_000);
+  const right = 'ț'.repeat(20_000);
+  await editNotes(a, left);
+  await editNotes(b, right);
+  await a.sync();
+  await b.sync();
+  await a.sync();
+  const envelope = server.records.get(clientId)?.envelope;
+  if (!envelope) throw Error('missing dossier');
+  expect(envelope.ct.length).toBeLessThan(MAX_ENVELOPE_CT_LENGTH);
+  const record = await vault.decrypt(clientId, envelope);
+  if (record.kind !== 'client') throw Error('unexpected record');
+  expect(record.data.noteHistory).toEqual(noteHistory);
+  expect(record.conflicts).toHaveLength(1);
+  expect(new Set([record.data.notes, record.conflicts[0]?.value])).toEqual(new Set([left, right]));
+  for (const d of [a, b]) {
+    const row = await d.db.records.get(clientId);
+    if (!row?.env) throw Error('missing local dossier');
+    expect(row.dirty).toBe(0);
+    expect(await vault.decrypt(clientId, row.env)).toEqual(record);
+  }
+});
+
 it('keeps unsyncable data locally, pushes unrelated changes and retries with encrypted gzip', async () => {
   const a = await device();
   await a.edit({ therapistName: 'A' });
@@ -424,7 +531,12 @@ it('keeps unsyncable data locally, pushes unrelated changes and retries with enc
       status: 'finalizata',
       finalizedAt: 1,
       editedAfterFinalizeAt: 2,
-      revisions: [{ ...answers, id: crypto.randomUUID(), savedAt: 1, deviceId: 'test' }],
+      revisions: Array.from({ length: 12 }, (_, i) => ({
+        ...answers,
+        id: crypto.randomUUID(),
+        savedAt: i + 1,
+        deviceId: 'test',
+      })),
       supervision: false,
       paymentStatus: 'neplatita',
       paymentMethod: null,
@@ -444,13 +556,14 @@ it('keeps unsyncable data locally, pushes unrelated changes and retries with enc
     baseEnv: null,
     baseDeleted: false,
   });
-  vi.stubGlobal('CompressionStream', undefined);
+  const unavailable = vi.spyOn(vault, 'compressForSync').mockResolvedValueOnce(null);
   await a.sync();
   expect(await a.row()).toMatchObject({ dirty: 0 });
   expect(server.records.get(id)?.envelope).toEqual((await a.row())?.env);
   expect(await a.db.records.get(sessionId)).toMatchObject({ dirty: 1, env });
   expect(useSyncStatus.getState()).toMatchObject({ state: 'error', pending: 1, oversized: true });
-  vi.unstubAllGlobals();
+  unavailable.mockRestore();
+  vi.stubGlobal('CompressionStream', undefined);
   await a.sync();
   expect(useSyncStatus.getState()).toMatchObject({ state: 'idle', pending: 0, oversized: false });
   const envelope = server.records.get(sessionId)?.envelope;
@@ -458,7 +571,6 @@ it('keeps unsyncable data locally, pushes unrelated changes and retries with enc
   expect(envelope.ct.length).toBeLessThan(MAX_ENVELOPE_CT_LENGTH);
   expect(await vault.decrypt(sessionId, envelope)).toEqual(session);
   vi.stubGlobal('DecompressionStream', undefined);
-  vi.stubGlobal('CompressionStream', undefined);
   const b = await device();
   await b.sync();
   expect(useSyncStatus.getState().state).toBe('idle');

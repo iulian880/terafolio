@@ -1,4 +1,5 @@
 import { Briefing } from './Briefing';
+import { CaseStudio } from '../studio/CaseStudio';
 import { useMediaQuery } from '../../shell/useMediaQuery';
 import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -10,6 +11,7 @@ import {
   expandAppointmentOccurrences,
   formatClientLabel,
   type ClientData,
+  type DossierSection,
 } from '@dc/shared';
 import { downloadBlob } from '../../lib/download';
 import { buildFinancialCsv, financialCsvFilename } from '../../lib/financial';
@@ -17,6 +19,7 @@ import {
   hasClientPhq9Risk,
   selectAppointmentsForClient,
   selectClient,
+  selectProfile,
   selectDocumentsForClient,
   selectScalesForClient,
   selectSessionsForClient,
@@ -35,10 +38,13 @@ import { AppointmentsTab } from './AppointmentsTab';
 import { GeneralTab } from './GeneralTab';
 import { SessionsTab } from './SessionsTab';
 import { PlanTab } from './PlanTab';
+import { FolderOptions, orderedSections } from './FolderOptions';
+import { useSectionSwipe } from './useSectionSwipe';
+import { snapshot, startsNoteEdit } from '../../local/note-history';
 import './dossier.css';
+import './folder-options.css';
 
 const d = t.dossier;
-const tabs = ['general', 'sessions', 'plan', 'appointments', 'scales', 'documents'] as const;
 
 export function DossierScreen() {
   const { clientId = '' } = useParams();
@@ -58,7 +64,11 @@ function Dossier({ clientId }: { clientId: string }) {
   const documents = useEntities(useShallow((state) => selectDocumentsForClient(state, clientId)));
   const phq9Risk = useEntities((state) => hasClientPhq9Risk(state, clientId));
   const navigate = useNavigate();
-  const [active, setActive] = useState(0);
+  const sections = useEntities((state) => selectProfile(state).dossierSections);
+  const tabs = useMemo(() => orderedSections(sections), [sections]);
+  const [activeName, setActive] = useState<DossierSection>(tabs[0] ?? 'general');
+  const active = tabs.indexOf(activeName);
+  const lastEdit = useRef<{ value: string; time: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,6 +76,14 @@ function Dossier({ clientId }: { clientId: string }) {
   const mounted = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const prefix = useId();
+  function activate(index: number, focus = false) {
+    const name = tabs[index];
+    if (!name) return;
+    if (index !== active) pulse();
+    setActive(name);
+    if (focus) document.getElementById(prefix + name)?.focus();
+  }
+  const swipe = useSectionSwipe((delta) => activate(active + delta, true));
   const epoch = vault.epoch;
   const today = todayIsoDate();
   const upcomingAppointmentsCount = useMemo(() => {
@@ -111,7 +129,18 @@ function Dossier({ clientId }: { clientId: string }) {
   const label = formatClientLabel(data.number, data.code);
   function save(patch: Partial<ClientData>) {
     const store = useEntities.getState();
-    if (current() && selectClient(store, clientId)) store.put('client', clientId, patch);
+    const previous = selectClient(store, clientId)?.data;
+    if (!current() || !previous) return;
+    if (patch.notes !== undefined && !patch.noteHistory) {
+      const now = Date.now();
+      const elapsed =
+        lastEdit.current?.value === previous.notes ? now - lastEdit.current.time : Infinity;
+      lastEdit.current = { value: patch.notes, time: now };
+      if (startsNoteEdit(previous.notes, patch.notes, elapsed)) {
+        patch = { ...patch, noteHistory: snapshot(previous.noteHistory, previous.notes, 'auto') };
+      }
+    }
+    store.put('client', clientId, patch);
   }
   function exportFinancialCsv() {
     if (!vault.isUnlocked()) return;
@@ -171,10 +200,21 @@ function Dossier({ clientId }: { clientId: string }) {
     </Button>
   );
   return (
-    <section className="dc-page-card dc-dossier">
+    <section
+      className="dc-page-card dc-dossier"
+      data-folder={data.folderColor}
+      {...swipe}
+      onBlurCapture={(event) => {
+        if (event.target instanceof HTMLTextAreaElement) lastEdit.current = null;
+      }}
+    >
       <header className="dc-dossier-header">
         <div className="dc-dossier-row dc-dossier-nav">
           {back}
+          <FolderOptions
+            color={data.folderColor}
+            changeColor={(folderColor) => save({ folderColor })}
+          />
           <button
             type="button"
             className="dc-btn dc-btn-secondary dc-btn-md dc-dossier-icon"
@@ -246,6 +286,7 @@ function Dossier({ clientId }: { clientId: string }) {
       </header>
       <ConflictBanner record={client} />
       <Briefing client={client} sessions={sessions} save={save} today={today} />
+      {activeName === 'general' && <CaseStudio client={client} sessions={sessions} save={save} />}
       <div className="dc-tabs-list" role="tablist" aria-label={d.tabsLabel}>
         {tabs.map((name, index) => (
           <button
@@ -259,17 +300,17 @@ function Dossier({ clientId }: { clientId: string }) {
             aria-controls={prefix + 'panel' + name}
             aria-selected={active === index}
             tabIndex={active === index ? 0 : -1}
-            onClick={() => {
-              if (index !== active) pulse();
-              setActive(index);
-            }}
+            onClick={() => activate(index)}
             onKeyDown={(event) => {
-              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
               event.preventDefault();
               const next =
-                (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-              setActive(next);
-              document.getElementById(prefix + tabs[next])?.focus();
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? tabs.length - 1
+                    : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+              activate(next, true);
             }}
           >
             {d.tabs[name]}

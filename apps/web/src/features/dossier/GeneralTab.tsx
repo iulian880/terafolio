@@ -10,6 +10,7 @@ import {
 import { isClientCodeTaken, useEntities, type ClientRecord } from '../../local/entities';
 import { t } from '../../text/ro';
 import { AutoGrowTextarea, SelectField, TextField } from '../../ui';
+import { NoteHistory } from './NoteHistory';
 
 const fields = t.dossier.fields;
 const statuses = CLIENT_STATUSES.map((value) => ({ value, label: t.library.status[value] }));
@@ -141,6 +142,14 @@ export function GeneralTab({
           onChange={(frequency) => save({ frequency })}
         />
       </div>
+      <label className="check folder-waiting">
+        <input
+          type="checkbox"
+          checked={!!data.waiting}
+          onChange={(event) => save({ waiting: event.target.checked })}
+        />
+        Pe lista de așteptare
+      </label>
       <AutoGrowTextarea
         label={fields.reason}
         value={data.reason}
@@ -153,6 +162,7 @@ export function GeneralTab({
         onChange={(notes) => save({ notes })}
         maxLength={20000}
       />
+      <NoteHistory data={data} save={save} />
     </div>
   );
 }

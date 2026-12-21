@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { SessionData } from '@dc/shared';
 import { fmtDate, fmtDateTime, t } from '../../text/ro';
-import { Sheet } from '../../ui';
+import { Sheet, Button } from '../../ui';
 import { diffText } from './text-diff';
 import { formLabels } from './accpi';
 
@@ -14,7 +14,16 @@ const labels = {
 };
 const fields = Object.keys(labels) as (keyof typeof labels)[];
 
-export function RevisionsSheet({ data, onClose }: { data: SessionData; onClose: () => void }) {
+export function RevisionsSheet({
+  data,
+  onClose,
+  onRestore,
+}: {
+  data: SessionData;
+  onClose: () => void;
+  onRestore?: (previous: SessionData['revisions'][number]) => void;
+}) {
+  const [confirm, setConfirm] = useState(false);
   const revisions = data.revisions.toSorted((a, b) => b.savedAt - a.savedAt);
   const [selected, setSelected] = useState(revisions[0]?.id);
   const current = revisions.find((r) => r.id === selected) ?? revisions[0];
@@ -34,7 +43,13 @@ export function RevisionsSheet({ data, onClose }: { data: SessionData; onClose: 
         <div className="dc-diff">
           <label>
             {t.revisions.previousVersion}
-            <select value={current.id} onChange={(event) => setSelected(event.target.value)}>
+            <select
+              value={current.id}
+              onChange={(event) => {
+                setConfirm(false);
+                setSelected(event.target.value);
+              }}
+            >
               {revisions.map((r) => (
                 <option key={r.id} value={r.id}>
                   {t.revisions.savedAt(fmtDateTime(r.savedAt))} · {r.deviceId}
@@ -48,6 +63,21 @@ export function RevisionsSheet({ data, onClose }: { data: SessionData; onClose: 
           ) : (
             <p>Diferențe față de versiunea curentă</p>
           )}
+          {onRestore &&
+            changes.some((key) => /^q[1-5]$/.test(key)) &&
+            (confirm ? (
+              <>
+                <p>
+                  Înlocuiești cele cinci răspunsuri din protocol. Versiunea curentă va rămâne în
+                  istoric.
+                </p>
+                <Button variant="primary" onPress={() => onRestore(current)}>
+                  Confirmă restaurarea
+                </Button>
+              </>
+            ) : (
+              <Button onPress={() => setConfirm(true)}>Restaurează răspunsurile</Button>
+            ))}
           {changes.map((key) => {
             const format = (s: string) => (key === 'date' ? fmtDate(s) : s);
             return (

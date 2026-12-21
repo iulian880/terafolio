@@ -36,6 +36,13 @@ export type SessionRevision = z.infer<typeof SessionRevisionSchema>;
 
 export const SessionDataSchema = z.object({
   clientId: z.string().uuid(),
+  noteDraft: z.string().max(8000).optional(),
+  timer: z
+    .object({
+      since: z.number().int().nonnegative().nullable(),
+      elapsed: z.number().int().nonnegative(),
+    })
+    .optional(),
   protocolNo: z.number().int().min(1),
   protocolProvisional: z.boolean(),
   allocationId: z.string().uuid().optional(),
@@ -68,10 +75,11 @@ export function formatProtocolNumber(n: number): string {
 }
 
 export function isSessionEmpty(
-  s: Pick<SessionData, 'q1' | 'q2' | 'q3' | 'q4' | 'q5' | 'headerEdited'>,
+  s: Pick<SessionData, 'q1' | 'q2' | 'q3' | 'q4' | 'q5' | 'headerEdited' | 'noteDraft'>,
 ): boolean {
   return (
     !s.headerEdited &&
+    !s.noteDraft?.trim() &&
     s.q1.trim() === '' &&
     s.q2.trim() === '' &&
     s.q3.trim() === '' &&

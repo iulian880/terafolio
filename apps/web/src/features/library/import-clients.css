@@ -1,0 +1,62 @@
+.dc-library-header .dc-import-button {
+  margin-left: auto;
+  min-height: 46px;
+}
+.dc-library-header .dc-library-heading {
+  flex: 1;
+  min-width: 6rem;
+}
+@container (max-width: 32rem) {
+  .dc-library-header .dc-import-button {
+    width: 44px;
+    padding: 0;
+  }
+  .dc-import-button span {
+    display: none;
+  }
+}
+@container (max-width: 20rem) {
+  .dc-library-header .dc-library-heading h1 {
+    font-size: 1.26rem;
+  }
+  .dc-library-master .dc-library-header .dc-create-client {
+    padding-inline: 0.5rem;
+    gap: 0.2rem;
+  }
+}
+.dc-import,
+.dc-import-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.dc-import-source {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.85rem;
+  border: 1px dashed var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-primary-soft) 46%, transparent);
+}
+.dc-import .muted {
+  font-size: 0.9rem;
+}
+.dc-import-rows {
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+.dc-import-rows li {
+  display: grid;
+  grid-template-columns: 4.7rem minmax(0, 1fr);
+  padding-block: 0.7rem;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--color-border);
+}
+.dc-import-error {
+  color: var(--color-danger);
+  font-weight: 600;
+}

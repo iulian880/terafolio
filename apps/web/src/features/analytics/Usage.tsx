@@ -6,11 +6,11 @@ export const percent = (n: number, total: number) =>
   total ? ((100 * n) / total).toLocaleString('ro-RO', { maximumFractionDigits: 1 }) + '%' : '—';
 
 export function Snapshot({ report }: { report: SiteReport }) {
-  const { dau, mau, total, verified } = report.accounts;
+  const { dau, wau, mau, total, verified } = report.accounts;
   if (dau == null || mau == null) return null;
   const since = report.days.find(({ metrics }) => metrics.usage_started)?.day;
   return (
-    <section className="stats-snapshot" aria-label="Activitate la zi">
+    <section className="stats-snapshot" aria-label="Activitate la zi" data-week={wau != null}>
       <dl>
         <div>
           <dt>Conturi</dt>
@@ -24,6 +24,13 @@ export function Snapshot({ report }: { report: SiteReport }) {
           <dd>{number(dau)}</dd>
           <dd className="stats-note">DAU</dd>
         </div>
+        {wau != null && (
+          <div>
+            <dt>Active · 7 zile</dt>
+            <dd>{number(wau)}</dd>
+            <dd className="stats-note">WAU</dd>
+          </div>
+        )}
         <div>
           <dt>Active · 30 zile</dt>
           <dd>{number(mau)}</dd>

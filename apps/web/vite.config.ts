@@ -31,6 +31,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // The first SPA visit must be controlled as soon as precaching finishes.
+        // Subsequent versions still wait for the user to confirm the update.
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,pdf,woff2,ttf,wasm}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [

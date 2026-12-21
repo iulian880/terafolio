@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { Db } from '../db/client.js';
+import type { Db, Tx } from '../db/client.js';
 import { rateLimits } from '../db/schema.js';
 import { hmac } from './server-crypto.js';
 
@@ -9,7 +9,7 @@ export type RateLimitResult = {
 };
 
 export async function rateLimit(
-  db: Db,
+  db: Db | Tx,
   key: string,
   limit: number,
   windowSec: number,

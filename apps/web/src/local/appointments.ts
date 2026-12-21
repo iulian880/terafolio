@@ -16,12 +16,66 @@ import {
   selectSession,
   selectSessionsForClient,
   useEntities,
+  type AppointmentRecord,
+  type EntitiesState,
 } from './entities';
 import { createSessionRecord } from './numbering';
 import { saveQueue } from './save-queue';
 import { vault } from './vault';
 
 type PostClient = Pick<typeof api, 'post'>;
+
+/** Both directions matter when sync has only delivered one side of the link. */
+export function hasLinkedSession(
+  appointment: AppointmentRecord,
+  state: EntitiesState = useEntities.getState(),
+) {
+  const { data, id } = appointment;
+  if (data.sessionId || Object.values(data.overrides).some((entry) => entry.sessionId)) return true;
+  for (const record of state.records.values()) {
+    if (record.kind === 'session' && record.deletedHlc === null && record.data.appointmentId === id)
+      return true;
+  }
+  return false;
+}
+
+function assertSessionOwner(
+  state: EntitiesState,
+  appointmentId: string,
+  clientId: string,
+  sessionId: string,
+) {
+  const session = selectSession(state, sessionId);
+  if (
+    !session ||
+    session.deletedHlc !== null ||
+    session.data.clientId !== clientId ||
+    (session.data.appointmentId && session.data.appointmentId !== appointmentId)
+  ) {
+    throw Error('appointment-client-mismatch');
+  }
+}
+
+function assertBookingLinks(state: EntitiesState, appointment: AppointmentRecord) {
+  const { id, data } = appointment;
+  for (const sessionId of [
+    data.sessionId,
+    ...Object.values(data.overrides).map((o) => o.sessionId),
+  ]) {
+    // Missing sessions may be recreated. Existing sessions must always agree.
+    if (sessionId && selectSession(state, sessionId))
+      assertSessionOwner(state, id, data.clientId, sessionId);
+  }
+  for (const record of state.records.values()) {
+    if (
+      record.kind === 'session' &&
+      record.deletedHlc === null &&
+      record.data.appointmentId === id &&
+      record.data.clientId !== data.clientId
+    )
+      throw Error('appointment-client-mismatch');
+  }
+}
 
 export interface CreateAppointmentInput {
   clientId: string;
@@ -75,12 +129,18 @@ export function createAppointmentRecord(input: CreateAppointmentInput): string {
 export function updateAppointmentSeries(id: string, patch: AppointmentSeriesPatch): void {
   if (!vault.isUnlocked()) throw Error('locked');
   const state = useEntities.getState();
-  if (!selectAppointment(state, id)) {
+  const appointment = selectAppointment(state, id);
+  if (!appointment) {
     throw Error(`Appointment not found: ${id}`);
   }
   if (patch.clientId !== undefined && !selectClient(state, patch.clientId)) {
     throw Error(`Client not found: ${patch.clientId}`);
   }
+  const clientId = patch.clientId ?? appointment.data.clientId;
+  if (clientId !== appointment.data.clientId && hasLinkedSession(appointment, state)) {
+    throw Error('appointment-client-mismatch');
+  }
+  if (patch.sessionId) assertSessionOwner(state, id, clientId, patch.sessionId);
   state.put('appointment', id, patch);
 }
 
@@ -96,6 +156,7 @@ export function updateAppointmentOccurrence(
     throw Error(`Appointment not found: ${id}`);
   }
 
+  if (patch.sessionId) assertSessionOwner(state, id, prev.data.clientId, patch.sessionId);
   if (prev.data.series === null) {
     const directPatch: Partial<AppointmentData> = {};
     if (patch.status !== undefined) directPatch.status = patch.status;
@@ -197,11 +258,41 @@ export async function markAttendanceAndOpenProtocol(
   }
 
   const isRecurring = appt.data.series !== null;
+  assertBookingLinks(state, appt);
+  if (
+    appt.data.clientId !== occ.clientId ||
+    isRecurring !== occ.isRecurring ||
+    selectClient(state, occ.clientId)?.deletedHlc !== null
+  )
+    throw Error('appointment-client-mismatch');
   if (isRecurring && appt.data.overrides[occ.originalDate]?.deleted) throw Error('deleted');
   const storedSessionId = isRecurring
     ? (appt.data.overrides[occ.originalDate]?.sessionId ?? null)
     : appt.data.sessionId;
   const candidateSessionId = storedSessionId ?? occ.sessionId;
+
+  // Recheck identity after awaiting a counter allocation or a write. A synced
+  // reassignment must never link, or navigate to, a different client's record.
+  function currentBooking() {
+    const live = useEntities.getState();
+    const row = selectAppointment(live, occ.appointmentId);
+    if (
+      !row ||
+      row.data.clientId !== occ.clientId ||
+      selectClient(live, occ.clientId)?.deletedHlc !== null ||
+      (row.data.series !== null) !== isRecurring
+    )
+      throw Error('appointment-client-mismatch');
+    assertBookingLinks(live, row);
+    const exception = isRecurring ? row.data.overrides[occ.originalDate] : undefined;
+    if (exception?.deleted) throw Error('deleted');
+    return isRecurring ? (exception?.sessionId ?? null) : row.data.sessionId;
+  }
+
+  function assertLinked(id: string) {
+    if (currentBooking() !== id) throw Error('appointment-client-mismatch');
+    assertSessionOwner(useEntities.getState(), occ.appointmentId, occ.clientId, id);
+  }
 
   let existing = candidateSessionId ? selectSession(state, candidateSessionId) : undefined;
   if (!existing && !isRecurring) {
@@ -211,6 +302,7 @@ export async function markAttendanceAndOpenProtocol(
   }
 
   if (existing) {
+    assertSessionOwner(state, occ.appointmentId, occ.clientId, existing.id);
     let modified = false;
     if (isRecurring) {
       const currentOverride = appt.data.overrides[occ.originalDate];
@@ -234,6 +326,7 @@ export async function markAttendanceAndOpenProtocol(
       await saveQueue.flush();
       if (!isStillActive()) throw Error('expired');
     }
+    assertLinked(existing.id);
     return existing.id;
   }
 
@@ -242,29 +335,23 @@ export async function markAttendanceAndOpenProtocol(
     {
       date: occ.effectiveDate,
       appointmentId: occ.appointmentId,
-      isActive: isStillActive,
+      durationMin: isRecurring
+        ? (appt.data.overrides[occ.originalDate]?.durationMin ?? appt.data.durationMin)
+        : appt.data.durationMin,
+      isActive: () => isStillActive() && currentBooking() === storedSessionId,
     },
     apiClient,
   );
 
   if (!isStillActive()) throw Error('expired');
-
-  const latestAppt = selectAppointment(useEntities.getState(), occ.appointmentId);
-  if (latestAppt) {
-    if (latestAppt.data.series !== null) {
-      updateAppointmentOccurrence(occ.appointmentId, occ.originalDate, {
-        status: 'efectuata',
-        sessionId: newSessionId,
-      });
-    } else {
-      useEntities.getState().put('appointment', occ.appointmentId, {
-        status: 'efectuata',
-        sessionId: newSessionId,
-      });
-    }
-  }
+  if (currentBooking() !== storedSessionId) throw Error('expired');
+  updateAppointmentOccurrence(occ.appointmentId, occ.originalDate, {
+    status: 'efectuata',
+    sessionId: newSessionId,
+  });
 
   await saveQueue.flush();
   if (!isStillActive()) throw Error('expired');
+  assertLinked(newSessionId);
   return newSessionId;
 }

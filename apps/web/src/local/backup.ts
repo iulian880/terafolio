@@ -54,6 +54,28 @@ const KDF_LIMITS = { m: 262_144, t: 6, p: 2 } as const;
  * `ct` (16/9 overall), plus room for the records: anything larger is not ours.
  */
 export const MAX_BACKUP_BYTES = Math.ceil((ACCOUNT_BLOB_QUOTA_BYTES * 16) / 9) + 64 * 1024 * 1024;
+const FILE_METADATA = {
+  format: BACKUP_FORMAT,
+  v: BACKUP_VERSION,
+  kdf: KDF_DEFAULT,
+} as const;
+// Salt and IV are fixed-width unpadded base64url. The header is ASCII only.
+const HEADER_BYTES = JSON.stringify({
+  ...FILE_METADATA,
+  salt: 'A'.repeat(22),
+  iv: 'A'.repeat(16),
+  ct: '',
+}).length;
+
+/** Unpadded base64url of the encrypted UTF-8 bytes plus the AES-GCM tag. */
+export function backupFileBytes(plainBytes: number): number {
+  return HEADER_BYTES + Math.ceil(((plainBytes + 16) * 4) / 3);
+}
+
+function assertBackupFits(plainBytes: number) {
+  if (backupFileBytes(plainBytes) > MAX_BACKUP_BYTES) throw Error('backup_too_large');
+}
+
 const MAX_RATE_LIMIT_WAITS = 30;
 
 /** Runs a blob transfer, waiting out the server's per-minute limits instead of failing. */
@@ -158,6 +180,16 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
   const total = wanted.length + 1;
   onProgress?.(0, total);
 
+  // Count each record before allocating a single huge string or fetching any
+  // attachments. In particular the uncompressed revision history can be large.
+  const exportedAt = new Date().toISOString();
+  let plainBytes = JSON.stringify({ exportedAt, records: [], blobs: [] }).length;
+  for (const [index, record] of records.entries()) {
+    const bytes = utf8(JSON.stringify(record));
+    plainBytes += bytes.length + (index ? 1 : 0);
+    bytes.fill(0);
+    assertBackupFits(plainBytes);
+  }
   const blobs: BackupBlob[] = [];
   for (const [index, [id, info]] of wanted.entries()) {
     let bytes: Uint8Array;
@@ -167,34 +199,42 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
       if (err instanceof Error && err.message === 'locked') throw err;
       throw Error('backup_document_unavailable', { cause: err });
     }
-    assertSameVault(epoch);
-    blobs.push({ id, mime: info.mime, data: b64u.encode(bytes) });
+    try {
+      assertSameVault(epoch);
+      const blob = { id, mime: info.mime, data: '' };
+      plainBytes +=
+        JSON.stringify(blob).length + Math.ceil((bytes.length * 4) / 3) + (index ? 1 : 0);
+      assertBackupFits(plainBytes);
+      blobs.push({ ...blob, data: b64u.encode(bytes) });
+    } finally {
+      bytes.fill(0);
+    }
     onProgress?.(index + 1, total);
   }
 
   // Key derivation and sealing run for a while on large backups: say so instead of stalling.
   onProgress?.(total - 1, total, 'encrypting');
-  const payload: BackupPayload = { exportedAt: new Date().toISOString(), records, blobs };
+  const payload: BackupPayload = { exportedAt, records, blobs };
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await backupKey(password, salt, KDF_DEFAULT);
+  assertSameVault(epoch);
   const plain = utf8(JSON.stringify(payload));
-  const envelope = await seal(key, plain, BACKUP_AAD);
-  plain.fill(0);
+  const envelope = await seal(key, plain, BACKUP_AAD).finally(() => plain.fill(0));
   assertSameVault(epoch);
 
   const file: BackupFile = {
-    format: BACKUP_FORMAT,
-    v: BACKUP_VERSION,
-    kdf: { ...KDF_DEFAULT },
+    ...FILE_METADATA,
     salt: b64u.encode(salt),
     iv: envelope.iv,
     ct: envelope.ct,
   };
-  onProgress?.(total, total);
   // Built from parts so the large `ct` string is not copied into one more JSON string.
   const { ct, ...head } = file;
   const prefix = JSON.stringify(head).slice(0, -1);
-  return new Blob([prefix, ',"ct":"', ct, '"}'], { type: 'application/json' });
+  const output = new Blob([prefix, ',"ct":"', ct, '"}'], { type: 'application/json' });
+  if (output.size > MAX_BACKUP_BYTES) throw Error('backup_too_large');
+  onProgress?.(total, total);
+  return output;
 }
 
 /** Called once the backup file has been handed to the browser to save. */

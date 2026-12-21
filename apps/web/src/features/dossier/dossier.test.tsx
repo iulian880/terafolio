@@ -64,6 +64,49 @@ afterEach(async () => {
   await vault.lock();
   await wipeLocal();
 });
+it('keeps edits recoverable in the encrypted note history, including manual snapshots and undo', async () => {
+  const user = open();
+  edit(fields.notes, 'Prima notă');
+  fireEvent.blur(screen.getByLabelText(fields.notes));
+  edit(fields.notes, 'Altă notă');
+  await user.click(screen.getByRole('button', { name: 'Istoric (1)' }));
+  expect(screen.getByText('Prima notă')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Restaurează versiunea' }));
+  expect(screen.getByLabelText(fields.notes)).toHaveValue('Prima notă');
+  edit(fields.notes, 'Notă manuală');
+  await user.click(screen.getByRole('button', { name: 'Păstrează versiunea' }));
+  await act(async () => saveQueue.flush());
+  const row = await localDb.records.get(id);
+  if (!row?.env) throw Error('missing record');
+  expect(JSON.stringify(row)).not.toContain('Altă notă');
+  expect(await vault.decrypt(id, row.env)).toMatchObject({
+    data: {
+      notes: 'Notă manuală',
+      noteHistory: expect.arrayContaining([
+        expect.objectContaining({ text: 'Altă notă', source: 'restore' }),
+        expect.objectContaining({ text: 'Notă manuală', source: 'manual' }),
+      ]),
+    },
+  });
+});
+it('applies the individual color and shared section order and ignores swipes within fields', async () => {
+  const user = open();
+  await user.click(screen.getByRole('button', { name: 'Personalizează dosarul' }));
+  await user.click(screen.getByRole('radio', { name: 'Salvie' }));
+  await user.click(screen.getByRole('button', { name: 'Mută mai sus Plan terapeutic' }));
+  await user.click(screen.getByRole('button', { name: 'Aplică' }));
+  expect(selectClient(useEntities.getState(), id)?.data.folderColor).toBe('sage');
+  expect(screen.getAllByRole('tab')[1]).toHaveTextContent('Plan terapeutic');
+  const swipe = (element: HTMLElement, start = 200) => {
+    fireEvent.touchStart(element, { touches: [{ clientX: start, clientY: 100, identifier: 1 }] });
+    fireEvent.touchEnd(element, { changedTouches: [{ clientX: 90, clientY: 104, identifier: 1 }] });
+  };
+  swipe(screen.getByLabelText(fields.notes));
+  swipe(screen.getByRole('tablist'), 10);
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Date generale');
+  swipe(screen.getByRole('tablist'));
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Plan terapeutic');
+});
 it('persists pin, general details and all plan fields encrypted across tab changes', async () => {
   await createSessionRecord(id);
   const user = open();

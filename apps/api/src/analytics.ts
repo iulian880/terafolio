@@ -1,4 +1,14 @@
-import { pageIds, publicPage, siteActions, validFlow, type SiteReport } from '@dc/shared';
+import {
+  ACCOUNT_BLOB_QUOTA_BYTES,
+  BROWSER_COUNTERS,
+  CLIENT_RELEASES,
+  RELEASE,
+  pageIds,
+  publicPage,
+  siteActions,
+  validFlow,
+  type SiteReport,
+} from '@dc/shared';
 import { sql } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { registerPresence } from './presence.js';
@@ -6,6 +16,7 @@ import type { AppDeps } from './app.js';
 import { type AppEnv, requireSession } from './auth/session.js';
 import { siteTotals } from './db/schema.js';
 import { HttpError } from './errors.js';
+import { experiments, registerExperiments } from './experiments.js';
 import { log } from './log.js';
 import { readLimitedText } from './security/body-limit.js';
 import { registerAdminAccess, requireSiteOwner } from './site-owner.js';
@@ -13,6 +24,15 @@ import { registerAdminAccess, requireSiteOwner } from './site-owner.js';
 const dayFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest' });
 export const localDay = (date: Date) => dayFormat.format(date);
 const actions = new Set<string>([...siteActions, ...pageIds.map((id) => 'view_' + id)]);
+const browserCounters = new Set<string>(
+  CLIENT_RELEASES.flatMap((version) =>
+    BROWSER_COUNTERS.map((kind) => 'app_' + version + '_' + kind),
+  ),
+);
+function device(ua: string) {
+  if (/iPad|tablet|android(?!.*mobile)/i.test(ua)) return 'tablet';
+  return /mobile|android|iphone/i.test(ua) ? 'phone' : 'other';
+}
 const sources = [
   ['chatgpt', /^(chatgpt(\.com)?|chat\.openai\.com|openai)$/],
   ['claude', /^(claude(\.ai)?|anthropic)$/],
@@ -103,13 +123,7 @@ export class SiteCounters {
         else if (page) {
           this.add('html');
           this.add('source_' + referral(new URL(req.url), req.headers.get('referer')));
-          this.add(
-            /iPad|tablet/i.test(ua)
-              ? 'device_tablet'
-              : /mobile|android|iphone/i.test(ua)
-                ? 'device_phone'
-                : 'device_other',
-          );
+          this.add('device_' + device(ua));
         }
       }
     }
@@ -120,6 +134,8 @@ export class SiteCounters {
       path === '/api/analytics/live' ||
       path === '/api/admin/online-accounts' ||
       path === '/api/admin/access' ||
+      path === '/api/admin/experiments' ||
+      path === '/api/feedback' ||
       path === '/api/admin/registered-accounts' ||
       path === '/api/presence' ||
       path === '/api/site-event' ||
@@ -128,6 +144,9 @@ export class SiteCounters {
     )
       return;
     this.add('requests');
+    const deviceClass = device(req.headers.get('user-agent') ?? '');
+    this.add('api_' + RELEASE + '_request_' + deviceClass);
+    if (status >= 500) this.add('api_' + RELEASE + '_error_' + deviceClass);
     this.add('time_ms', Math.round(ms));
     if (ms >= 1000) this.add('slow');
     if (status >= 500) this.add('errors');
@@ -187,7 +206,8 @@ export class SiteCounters {
     app.post('/api/site-event', async (c) => {
       const action = await readLimitedText(c.req.raw, 48);
       const flow = validFlow(action);
-      if (!actions.has(action) && !flow) throw new HttpError(400, 'invalid_input');
+      const browser = browserCounters.has(action);
+      if (!actions.has(action) && !flow && !browser) throw new HttpError(400, 'invalid_input');
       if (
         c.req.header('dnt') !== '1' &&
         c.req.header('sec-gpc') !== '1' &&
@@ -202,28 +222,35 @@ export class SiteCounters {
           if (this.flowKinds.size >= 256 && !this.flowKinds.has(action)) return c.body(null, 204);
           this.flowKinds.add(action);
         }
-        this.add(action);
+        this.add(browser ? action + '_' + device(c.req.header('user-agent') ?? '') : action);
       }
       return c.body(null, 204);
     });
     const requireOwner = requireSiteOwner(deps);
     registerAdminAccess(app, deps);
+    registerExperiments(app, deps, requireOwner, () => localDay(deps.clock.now()));
     registerPresence(app, deps, requireOwner, (ua) => robots.some(([, regex]) => regex.test(ua)));
     app.get('/api/analytics', requireSession(deps, 'full'), requireOwner, async (c) => {
       await this.flush();
       const now = deps.clock.now();
       const today = localDay(now);
-      const result = await deps.db.execute<SiteReport['accounts']>(sql`
+      const quota = deps.blobQuotaBytes ?? ACCOUNT_BLOB_QUOTA_BYTES;
+      const result = await deps.db.execute<
+        SiteReport['accounts'] & { storage: NonNullable<SiteReport['storage']> }
+      >(sql`
      with last_activity as (
        select user_id, max(last_seen_at) as recent from sessions where stage='full' group by user_id
      ), active_accounts as (
-       select email_verified_at, totp_enabled_at, last_visible_day,
+       select email_verified_at, totp_enabled_at, last_visible_day, storage_bytes,
          greatest(users.last_session_at, last_activity.recent) as seen
        from users left join last_activity on users.id=last_activity.user_id where disabled_at is null
      )
      select count(*)::int as total,
+      json_build_object('used',coalesce(sum(storage_bytes),0),'database',pg_database_size(current_database()),
+        'quota',${quota}::bigint,'nearQuota',count(*) filter (where storage_bytes >= ${Math.ceil(quota * 0.8)}::bigint)) as storage,
       count(email_verified_at)::int as verified, count(totp_enabled_at)::int as secured,
       (count(*) filter (where last_visible_day = ${today}::date))::int as dau,
+      (count(*) filter (where last_visible_day between ${today}::date - 6 and ${today}::date))::int as wau,
       (count(*) filter (where last_visible_day between ${today}::date - 29 and ${today}::date))::int as mau,
       (count(*) filter (where seen >= ${now.toISOString()}::timestamptz - interval '24 hours'))::int as day,
       (count(*) filter (where seen >= ${now.toISOString()}::timestamptz - interval '7 days'))::int as week,
@@ -251,13 +278,22 @@ export class SiteCounters {
        union all
        select null,coalesce(json_object_agg(metric,total),'{}'::json) from site_flow_history
        order by day nulls last`);
-      const accounts = result.rows[0];
-      if (!accounts) throw new Error('Empty account totals');
+      const current = result.rows[0];
+      if (!current) throw new Error('Empty account totals');
+      const { storage, ...accounts } = current;
       const olderFlows = rows.rows.pop()?.metrics ?? {};
       const days = rows.rows.flatMap((row) =>
         row.day ? [{ day: row.day, metrics: row.metrics }] : [],
       );
-      return c.json({ today, accounts, days, olderFlows } satisfies SiteReport);
+      return c.json({
+        today,
+        accounts,
+        days,
+        olderFlows,
+        storage,
+        release: RELEASE,
+        experiments: await experiments(deps),
+      } satisfies SiteReport);
     });
   }
 }

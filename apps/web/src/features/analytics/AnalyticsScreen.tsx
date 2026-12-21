@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router';
-import type { SiteReport } from '@dc/shared';
+import type { Experiments, SiteReport } from '@dc/shared';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { Banner, Button, Icon, Spinner } from '../../ui';
 import { downloadBlob } from '../../lib/download';
@@ -35,6 +35,8 @@ import { RegisteredAccountsPanel } from './RegisteredAccountsPanel';
 import { monthly } from './metrics';
 import { Snapshot, Usage, percent } from './Usage';
 import { AdminGate } from './AdminGate';
+import { Adoption, Cohorts, Steps, ExperimentsPanel, voteLabels } from './BusinessPanels';
+import { ReleasePanel, Storage } from './Operations';
 
 const number = new Intl.NumberFormat('ro-RO').format;
 const dayLabel = new Intl.DateTimeFormat('ro-RO', {
@@ -122,7 +124,7 @@ function PrivateAnalytics({ viewer }: { viewer: string }) {
 }
 
 type Indicator = keyof typeof indicators;
-function Trend({ rows: daily, metric }: { rows: Row[]; metric: Indicator }) {
+function Trend({ rows: daily, metric, line }: { rows: Row[]; metric: Indicator; line: boolean }) {
   const byMonth = daily.length > 90;
   const rows = byMonth ? monthly(daily) : daily;
   const date = (day: string) =>
@@ -137,6 +139,14 @@ function Trend({ rows: daily, metric }: { rows: Row[]; metric: Indicator }) {
   const max = Math.max(1, ...rows.map((row) => row.metrics[metric] ?? 0));
   const step = 1000 / rows.length;
   const width = Math.min(64, step * 0.76);
+  const points =
+    line && rows.length > 1
+      ? rows
+          .map(
+            ({ metrics }, i) => `${(i + 0.5) * step},${136 - ((metrics[metric] ?? 0) / max) * 126}`,
+          )
+          .join(' ')
+      : '';
   const selected = rows[index];
   if (!selected) return null;
   const label = date(selected.day) + ' · ' + number(selected.metrics[metric] ?? 0);
@@ -156,21 +166,39 @@ function Trend({ rows: daily, metric }: { rows: Row[]; metric: Indicator }) {
               strokeDasharray="5 6"
             />
           ))}
-          {rows.map(({ day, metrics }, i) => {
-            const height = ((metrics[metric] ?? 0) / max) * 126;
-            return (
-              <rect
-                key={day}
-                x={(i + 0.5) * step - width / 2}
-                width={width}
-                y={136 - height}
-                height={height}
-                rx={2}
+          {points ? (
+            <>
+              <polygon
+                points={`${step / 2},136 ${points} ${1000 - step / 2},136`}
                 fill="currentColor"
-                opacity={index === i ? 1 : 0.6}
+                opacity=".11"
               />
-            );
-          })}
+              <polyline
+                points={points}
+                fill="none"
+                stroke="currentColor"
+                strokeLinejoin="round"
+                strokeWidth="2.5"
+                vectorEffect="non-scaling-stroke"
+              />
+            </>
+          ) : (
+            rows.map(({ day, metrics }, i) => {
+              const height = ((metrics[metric] ?? 0) / max) * 126;
+              return (
+                <rect
+                  key={day}
+                  x={(i + 0.5) * step - width / 2}
+                  width={width}
+                  y={136 - height}
+                  height={height}
+                  rx={2}
+                  fill="currentColor"
+                  opacity={index === i ? 1 : 0.6}
+                />
+              );
+            })
+          )}
           {rows.length > 1 && (
             <path
               d={'M' + (index + 0.5) * step + ' 0 v140'}
@@ -247,6 +275,9 @@ export function Report({ report }: { report: SiteReport }) {
   const [length, setLength] = useState(30);
   const [metric, setMetric] = useState<Indicator>('views');
   const [section, setSection] = useState('Trafic');
+  const [saved, setSaved] = useState<Experiments>();
+  const flags =
+    saved && saved.revision > (report.experiments?.revision ?? 0) ? saved : report.experiments;
   const rows = series(report, length);
   const values = totals(rows);
   const prevRows = length ? series(report, length, length) : [];
@@ -325,6 +356,7 @@ export function Report({ report }: { report: SiteReport }) {
           key={length + '-' + metric + '-' + chartRows.length}
           rows={chartRows}
           metric={metric}
+          line={flags?.lineChart ?? false}
         />
         {metric === 'usage_active' && (
           <p>
@@ -345,7 +377,16 @@ export function Report({ report }: { report: SiteReport }) {
         )}
       </div>
       <div role="group" aria-label="Secțiunea raportului" className="stats-switch stats-sections">
-        {['Trafic', 'Utilizare', 'Trasee', 'Interes', 'Conturi', 'Serviciu'].map((tab) => (
+        {[
+          'Trafic',
+          'Utilizare',
+          'Trasee',
+          'Interes',
+          'Conturi',
+          'Serviciu',
+          'Versiuni',
+          'Feedback',
+        ].map((tab) => (
           <button
             key={tab}
             type="button"
@@ -357,9 +398,34 @@ export function Report({ report }: { report: SiteReport }) {
         ))}
       </div>
       <div className="stats-groups">
+        {section === 'Versiuni' && <ReleasePanel rows={rows} version={report.release} />}
+        {section === 'Feedback' && (
+          <>
+            <Group
+              title="Sugestii din Profil"
+              labels={voteLabels}
+              values={values}
+              rank
+              note={
+                'Voturi în perioada aleasă · ' +
+                number(sum(values, voteLabels)) +
+                '. Un cont poate vota o dată la 24 de ore.'
+              }
+            />
+            {flags && (
+              <ExperimentsPanel
+                key={report.experiments?.revision}
+                initial={flags}
+                onSave={setSaved}
+              />
+            )}
+          </>
+        )}
         {section === 'Utilizare' && (
           <>
             <Usage report={report} length={length} />
+            <Cohorts rows={rows} today={report.today} />
+            <Adoption flows={flows} />
             <Group
               title="Popularitatea funcțiilor"
               labels={features}
@@ -427,6 +493,7 @@ export function Report({ report }: { report: SiteReport }) {
         {section === 'Trasee' && <Paths values={flows} length={length} />}
         {section === 'Interes' && (
           <>
+            <Steps flows={flows} />
             <Group
               title="De la vizită la înscriere"
               labels={pipeline}
@@ -493,6 +560,7 @@ export function Report({ report }: { report: SiteReport }) {
               }
             />
             <Group title="Autentificare și sincronizare" labels={service} values={values} />
+            {report.storage && <Storage data={report.storage} />}
           </>
         )}
       </div>

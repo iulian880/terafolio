@@ -1,4 +1,6 @@
 import { ProtocolScreen } from './features/protocol/ProtocolScreen';
+import { useEffect } from 'react';
+import { reportRenderError } from './features/analytics/monitoring';
 import { PUBLIC_PAGES, resourceIds } from '@dc/shared';
 import {
   NavLink,
@@ -211,6 +213,7 @@ function Unavailable({ storage = false }: { storage?: boolean }) {
 }
 /** Any render error or a page chunk that fails to load: say so in Romanian and offer a reload. */
 function RouteError() {
+  useEffect(reportRenderError, []);
   return (
     <Entry title={t.crash.title} hint={t.crash.hint}>
       <Button onPress={() => window.location.reload()}>{t.crash.reload}</Button>
@@ -218,6 +221,12 @@ function RouteError() {
   );
 }
 export const routes: RouteObject[] = [
+  {
+    path: '/calendar/propunere',
+    lazy: async () => ({
+      Component: (await import('./features/calendar/AppointmentProposal')).AppointmentProposal,
+    }),
+  },
   {
     element: <AuthGate />,
     errorElement: <RouteError />,

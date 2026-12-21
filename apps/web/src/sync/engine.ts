@@ -1,6 +1,5 @@
 import Dexie, { liveQuery } from 'dexie';
 import {
-  isSessionEmpty,
   LONG_TEXT_FIELDS,
   MAX_ENVELOPE_CT_LENGTH,
   type Change,
@@ -26,6 +25,7 @@ import {
 import { provisionalAfterDeletion, saveQueue, setSyncKick } from '../local/save-queue';
 import { reconcileOrphanBlobs } from '../local/blob-store';
 import { reconcileProvisionals } from '../local/numbering';
+import { canDiscardDraft } from '../local/session-draft';
 import { t } from '../text/ro';
 import { merge3 } from './merge';
 import { useSyncStatus } from './status';
@@ -172,13 +172,26 @@ export class SyncEngine {
     if (this.cleanup || !this.active()) return;
     useSyncStatus.setState(useSyncStatus.getInitialState(), true);
     const kick = () => this.syncSoon();
-    const run = () => void this.syncNow();
-    // A dropped stream may mean a revoked session or a deleted account: ask the server now.
-    const offEvents = this.deps.api.events(kick, kick);
+    let offEvents: (() => void) | undefined;
+    const disconnect = () => {
+      offEvents?.();
+      offEvents = undefined;
+      if (this.active()) useSyncStatus.setState({ state: 'offline', error: undefined });
+    };
+    const run = () => {
+      if (!this.active()) return;
+      if (globalThis.navigator?.onLine === false) return disconnect();
+      // Reopen one stream on reconnect. While online a dropped stream may mean
+      // a revoked session or a deleted account, so check the server promptly.
+      offEvents ??= this.deps.api.events(kick, kick);
+      if (this.running) kick();
+      else void this.syncNow('background');
+    };
     const offLock = this.deps.vault.onLock(() => this.stop());
     const interval = setInterval(run, 60000);
     globalThis.window?.addEventListener('focus', run);
     globalThis.window?.addEventListener('online', run);
+    globalThis.window?.addEventListener('offline', disconnect);
     setSyncKick(
       () => {
         if (!this.reconciling) this.syncSoon();
@@ -192,12 +205,13 @@ export class SyncEngine {
       error: () => this.fail(),
     });
     this.cleanup = () => {
-      offEvents();
+      offEvents?.();
       offLock();
       subscription.unsubscribe();
       clearInterval(interval);
       globalThis.window?.removeEventListener('focus', run);
       globalThis.window?.removeEventListener('online', run);
+      globalThis.window?.removeEventListener('offline', disconnect);
       setSyncKick(() => {});
     };
     run();
@@ -216,20 +230,20 @@ export class SyncEngine {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
       if (this.running) this.syncSoon();
-      else void this.syncNow();
+      else void this.syncNow('background');
     }, 1000);
   }
 
-  async syncNow(): Promise<void> {
+  async syncNow(trigger: 'manual' | 'background' = 'manual'): Promise<void> {
     if (!this.active() || this.running) return;
     this.running = true;
     try {
       const locks = globalThis.navigator?.locks;
       if (locks)
         await locks.request('dc-sync', { ifAvailable: true }, async (lock) => {
-          if (lock) await this.run();
+          if (lock) await this.run(trigger);
         });
-      else await this.run();
+      else await this.run(trigger);
     } catch (error) {
       this.fail(error);
     } finally {
@@ -333,13 +347,21 @@ export class SyncEngine {
     useSyncStatus.setState({ pending: rows.filter((r) => r.dirty).length });
   }
 
-  private async run() {
+  private async run(trigger: 'manual' | 'background') {
     const { localDb: db, api } = this.deps;
     const headers = { 'X-DC-User': this.owner };
     let since = await this.owned('r', async () =>
       Number((await db.meta.get('lastSeq'))?.value ?? 0),
     );
     if (!this.active()) return;
+    // Queued work can fire after the offline event. A deliberate retry
+    // still reaches the server because the browser's network hint can be stale.
+    if (trigger === 'background' && globalThis.navigator?.onLine === false) {
+      useSyncStatus.setState({ state: 'offline', error: undefined });
+      await this.refresh(await this.readReplica());
+      await this.awaitLatestRefresh();
+      return;
+    }
     useSyncStatus.setState({ state: 'syncing', error: undefined });
     try {
       for (;;) {
@@ -494,11 +516,9 @@ export class SyncEngine {
         if (
           local.kind === 'session' &&
           local.deletedHlc &&
-          isSessionEmpty(local.data) &&
+          canDiscardDraft(local, local.data.paymentAmount) &&
           incoming.kind === 'session' &&
-          (!isSessionEmpty(incoming.data) ||
-            incoming.conflicts.length ||
-            incoming.data.status === 'finalizata')
+          !canDiscardDraft(incoming, local.data.paymentAmount)
         ) {
           merged = incoming;
         }

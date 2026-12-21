@@ -1,4 +1,4 @@
-import { Gunzip } from 'fflate';
+import { Gunzip, gzipSync } from 'fflate';
 
 // The marker and gzip stream are both inside the authenticated ciphertext.
 // Unmarked records remain the original UTF-8 JSON.
@@ -14,11 +14,20 @@ function streamBytes(bytes: Uint8Array) {
   });
 }
 
-export async function compressSession(bytes: Uint8Array) {
-  if (bytes.length > maxBytes || !globalThis.CompressionStream) return null;
+async function compress(bytes: Uint8Array) {
   try {
     const stream = streamBytes(bytes).pipeThrough(new CompressionStream('gzip'));
-    const data = new Uint8Array(await new Response(stream).arrayBuffer());
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch {
+    // Older Safari and WebViews may lack the constructor or the gzip format.
+    return gzipSync(bytes, { mtime: 0 });
+  }
+}
+
+export async function compressSession(bytes: Uint8Array) {
+  if (bytes.length > maxBytes) return null;
+  try {
+    const data = await compress(bytes);
     const encoded = new Uint8Array(marker.length + data.length);
     encoded.set(marker);
     encoded.set(data, marker.length);

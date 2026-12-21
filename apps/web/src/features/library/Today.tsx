@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { TodayDesk } from './TodayDesk';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router';
 import type { ClientRecord, SessionRecord } from '../../local/entities';
 import { Icon } from '../../ui';
@@ -31,6 +32,7 @@ export function Today({
   drafts: () => void;
   hidden: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   const byId = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
   const unpaid = useMemo(
     () => computeMonthlySummary(sessions, byId, today.slice(0, 7)).unpaidTotal,
@@ -49,7 +51,12 @@ export function Today({
       data-quiet={!slots.length && !index.drafts.size && !unpaid}
       aria-label="Astăzi în cabinet"
     >
-      <div className="today-scene">
+      <button
+        type="button"
+        className="today-scene"
+        onClick={() => setOpen(true)}
+        aria-label="Deschide agenda de astăzi"
+      >
         <svg viewBox="0 0 220 102" aria-hidden="true" fill="none">
           <circle cx="142" cy="50" r="20" fill="currentColor" />
           {Array.from({ length: 12 }, (_, i) => (
@@ -68,10 +75,21 @@ export function Today({
             strokeWidth="1.5"
           />
         </svg>
-        <span>Astăzi</span>
+        <span>Astăzi ↗</span>
         <strong className="long-date">{dateFormat.format(new Date(today + 'T12:00Z'))}</strong>
         <strong className="short-date">{shortDate.format(new Date(today + 'T12:00Z'))}</strong>
-      </div>
+      </button>
+      {open && (
+        <TodayDesk
+          close={() => setOpen(false)}
+          today={today}
+          clients={byId}
+          sessions={sessions}
+          next={next}
+          hidden={hidden}
+          unpaid={unpaid}
+        />
+      )}
       <Link
         className="today-next"
         to={next ? '/biblioteca/' + next.id : '/calendar'}

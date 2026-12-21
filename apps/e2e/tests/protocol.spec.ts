@@ -50,6 +50,8 @@ test('all ten ACCPI fields can be edited, saved and exported as an offline PDF f
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
+  // An installed worker alone cannot serve the first tab's lazy PDF module.
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await page.context().setOffline(true);
   try {
     const download = page.waitForEvent('download', { timeout: 20000 });

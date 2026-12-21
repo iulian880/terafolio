@@ -57,6 +57,14 @@ test('public navigation reports only the current screen and clears it on pagehid
 }) => {
   const events: string[] = [];
   const pages: Array<string | null> = [];
+  const accepted = new Set<string>();
+  page.on('response', (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path === '/api/presence' || path === '/api/site-event') {
+      expect(response.status()).toBe(204);
+      accepted.add(path);
+    }
+  });
   page.on('request', (req) => {
     if (req.url().endsWith('/api/presence')) {
       expect(req.headers()['referer']).toBeFalsy();
@@ -82,6 +90,7 @@ test('public navigation reports only the current screen and clears it on pagehid
   await expect.poll(() => events).toContain('view_protocol');
   await expect.poll(() => pages.at(-1)).toBe('protocolGuide');
   expect(pages).toContain('a');
+  await expect.poll(() => accepted.size).toBe(2);
   await page.getByRole('link', { name: 'Am deja cont' }).click();
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
   await expect(page.locator('link[rel=canonical]')).toHaveCount(0);

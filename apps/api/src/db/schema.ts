@@ -217,3 +217,19 @@ export const flowHistory = pgTable('site_flow_history', {
   metric: text('metric').primaryKey(),
   total: bigint('total', { mode: 'number' }).notNull(),
 });
+
+// Single deployment-wide row. No individual assignments or exposure log.
+export const siteExperiments = pgTable(
+  'site_experiments',
+  {
+    id: smallint('id').primaryKey(),
+    revision: integer('revision').notNull(),
+    feedbackPercent: smallint('feedback_percent').notNull(),
+    lineChart: boolean('line_chart').notNull(),
+  },
+  (table) => [
+    check('site_experiments_singleton', sql`${table.id} = 1`),
+    check('site_experiments_revision', sql`${table.revision} > 0`),
+    check('site_experiments_percent', sql`${table.feedbackPercent} between 0 and 100`),
+  ],
+);

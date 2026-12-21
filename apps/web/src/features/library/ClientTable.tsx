@@ -80,6 +80,7 @@ const ClientRow = memo(function ClientRow({
   return (
     <tr
       className={rowClass}
+      data-folder={client.data.folderColor}
       data-status={client.data.status}
       data-selected={isSelected ? 'true' : undefined}
       onClick={(e) => {

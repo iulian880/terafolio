@@ -25,6 +25,8 @@ function backupError(err: unknown): string {
   if (err instanceof Error) {
     if (err.message === 'backup_wrong_password') return b.wrongPassword;
     if (err.message === 'backup_invalid') return b.invalidFile;
+    if (err.message === 'backup_too_large')
+      return 'Copia depășește limita de restaurare. Exportul s-a oprit pentru a evita salvarea unei copii inutilizabile. Datele tale au rămas intacte.';
     if (err.message === 'backup_document_unavailable') return b.documentUnavailable;
   }
   return explain(err);

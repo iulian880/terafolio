@@ -1,4 +1,8 @@
-import { DEFAULT_APPOINTMENT_TZ, type AppointmentData } from '@dc/shared';
+import {
+  CalendarPreferencesSchema,
+  DEFAULT_APPOINTMENT_TZ,
+  type AppointmentData,
+} from '@dc/shared';
 import { describe, expect, it } from 'vitest';
 import { checkAvailability } from './availability';
 
@@ -20,6 +24,64 @@ function booking(patch: Partial<AppointmentData> = {}) {
 }
 
 describe('Verificarea programărilor', () => {
+  const calendar = {
+    days: [{ start: '09:00', end: '12:00' }, null, null, null, null, null, null],
+    bufferMin: 15,
+  };
+  it('validează orele fiecărei zile și pauza inclusiv în profilul sincronizat', () => {
+    expect(CalendarPreferencesSchema.safeParse(calendar).success).toBe(true);
+    expect(CalendarPreferencesSchema.safeParse({ ...calendar, bufferMin: 121 }).success).toBe(
+      false,
+    );
+    expect(
+      CalendarPreferencesSchema.safeParse({ ...calendar, days: calendar.days.slice(0, 6) }).success,
+    ).toBe(false);
+    const invalid = {
+      ...calendar,
+      days: calendar.days.map((day) => day && { ...day, end: '08:59' }),
+    };
+    expect(CalendarPreferencesSchema.safeParse(invalid).success).toBe(false);
+  });
+  it('propune orele din program, inclusiv ora deschiderii, cu pauze în ambele direcții', () => {
+    const check = (time: string) =>
+      checkAvailability(
+        { ...request, startTime: time, durationMin: 45 },
+        [booking({ durationMin: 45 })],
+        undefined,
+        0,
+        calendar,
+      );
+    expect(check('09:00')?.slots).toEqual(['09:00', '11:00', '11:15']);
+    expect(check('09:15')?.conflict).toBeNull();
+    expect(check('09:15')?.insufficientBreak?.startTime).toBe('10:00');
+    expect(check('10:45')?.insufficientBreak?.startTime).toBe('10:00');
+    expect(check('11:00')?.insufficientBreak).toBeNull();
+    expect(check('11:30')?.outside).toBe(request.date);
+    expect(
+      checkAvailability({ ...request, date: '2027-01-05' }, [], undefined, 0, calendar)?.slots,
+    ).toEqual([]);
+    expect(checkAvailability(request, [], undefined, 665, calendar)?.slots).toEqual([]);
+  });
+  it('respectă pauza după miezul nopții și excepțiile unei serii care ajung într-o zi liberă', () => {
+    const night = booking({ date: '2027-01-03', startTime: '23:00', durationMin: 60 });
+    expect(
+      checkAvailability({ ...request, startTime: '00:05' }, [night], undefined, 0, calendar)
+        ?.insufficientBreak?.startTime,
+    ).toBe('23:00');
+    const series = booking({
+      series: weekly,
+      overrides: { '2027-01-11': { hlc: '1', date: '2027-01-12' } },
+    });
+    const result = checkAvailability(
+      { ...request, series: weekly },
+      [series],
+      { id: series.id },
+      0,
+      calendar,
+    );
+    expect(result?.outside).toBe('2027-01-12');
+    expect(result?.alternatives).toEqual([]);
+  });
   it('acceptă intervale consecutive și ignoră anulările și neprezentările', () => {
     const result = checkAvailability(request, [
       booking({ startTime: '09:10' }),

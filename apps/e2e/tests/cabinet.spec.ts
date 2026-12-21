@@ -37,7 +37,7 @@ test('daily overview, discreet display, notes and non-destructive protocol templ
   await button(page, 'Salvează și închide').click();
   await library.click();
   await synced(page);
-  await page.locator('.today button').click();
+  await page.locator('.today button.today-count').click();
   await expect(binder).toBeVisible();
   for (const width of [320, 375, 430, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });

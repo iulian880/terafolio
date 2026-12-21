@@ -23,6 +23,15 @@ afterEach(() => {
   useSaveStatus.setState({ state: 'ok', pending: 0 });
 });
 
+it('holds updates back if a new save starts during the pre-update flush', async () => {
+  vi.spyOn(saveQueue, 'flush').mockImplementation(async () => {
+    useSaveStatus.setState({ pending: 1 });
+  });
+  render(<UpdatePrompt />);
+  await userEvent.click(screen.getByRole('button', { name: t.access.update }));
+  expect(screen.queryByRole('button', { name: t.access.update })).toBeNull();
+  expect(updateServiceWorker).not.toHaveBeenCalled();
+});
 it('ignores a second press while an update is running', async () => {
   let release: () => void = () => {};
   const flush = vi

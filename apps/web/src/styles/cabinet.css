@@ -160,7 +160,12 @@
     padding-block: 1.2rem;
     margin: -1px;
     border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-    cursor: default;
+    cursor: pointer;
+    border: 0;
+    text-align: left;
+  }
+  .today-scene:is(:hover, :focus-visible) svg {
+    transform: translateX(-4px);
   }
   .today-scene svg {
     width: 75%;

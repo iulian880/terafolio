@@ -9,6 +9,7 @@ dosare-clienti-server
 **/.env
 **/.env.*
 .data
+**/.data
 .git
 .env
 .env.*

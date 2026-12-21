@@ -33,7 +33,7 @@ async function request<T>(
   const owner = scope();
   if (
     owner &&
-    /^\/(?:auth\/(?:me|logout|2fa\/(?!lost\/(?:request|confirm))|unlock|verify-email|device-reset|password|sessions)|recovery-code|admin\/(?:access|online-accounts|registered-accounts)$|analytics(?=$|[/?])|audit(?=$|[/?])|account(?=$|[/?]))/.test(
+    /^\/(?:auth\/(?:me|logout|2fa\/(?!lost\/(?:request|confirm))|unlock|verify-email|device-reset|password|sessions)|recovery-code|admin\/(?:access|experiments|online-accounts|registered-accounts)$|feedback$|analytics(?=$|[/?])|audit(?=$|[/?])|account(?=$|[/?]))/.test(
       path,
     )
   ) {

@@ -166,7 +166,8 @@ class Vault {
   }
   async compressForSync(id: string, payload: Payload) {
     if (!this.key || !this.userId || id !== payload.id) throw Error('locked');
-    if (payload.kind !== 'session') return null;
+    // The engine calls this only after a regular envelope exceeds the wire
+    // limit. A dossier's history or practice materials can also reach it.
     const { key, userId } = this;
     const bytes = utf8(JSON.stringify(schema.parse(payload)));
     try {
@@ -214,11 +215,7 @@ class Vault {
     if (epoch !== this.epoch || this.closing) throw Error('expired');
     return { ciphertext: new Uint8Array(ctBuf), iv };
   }
-  async decryptBlob(
-    blobId: string,
-    ciphertext: Uint8Array,
-    iv: Uint8Array,
-  ): Promise<Uint8Array> {
+  async decryptBlob(blobId: string, ciphertext: Uint8Array, iv: Uint8Array): Promise<Uint8Array> {
     if (!this.key || !this.userId || this.closing) throw Error('locked');
     if (iv.length !== 12 || ciphertext.length === 0) throw new DecryptError('Decryption failed');
     const epoch = this.epoch;

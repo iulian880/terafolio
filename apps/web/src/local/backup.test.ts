@@ -2,8 +2,10 @@ import 'fake-indexeddb/auto';
 import { ACCOUNT_BLOB_QUOTA_BYTES, CLIENT_DEFAULTS, PROFILE_ID, b64u, uuid7 } from '@dc/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeServer } from '../../test/fake-server';
+import { fullHistory, fullMaterials } from '../../test/large-records';
 import {
   MAX_BACKUP_BYTES,
+  backupFileBytes,
   backupFilename,
   exportBackup,
   importBackup,
@@ -74,6 +76,27 @@ afterEach(async () => {
 });
 
 describe('backup criptat', () => {
+  it('predicts the import boundary including the GCM tag, header and base64url expansion', () => {
+    const largest = Math.floor(((MAX_BACKUP_BYTES - backupFileBytes(2)) * 3) / 4) + 2;
+    expect(backupFileBytes(largest)).toBeLessThanOrEqual(MAX_BACKUP_BYTES);
+    expect(backupFileBytes(largest + 1)).toBeGreaterThan(MAX_BACKUP_BYTES);
+  });
+
+  it('round-trips full dossier history and materials together without clipping', async () => {
+    const { clientId } = await seed();
+    const noteHistory = fullHistory();
+    const materials = fullMaterials();
+    useEntities.getState().put('client', clientId, { noteHistory });
+    useEntities.getState().put('profile', PROFILE_ID, { materials });
+    const file = await exportBackup(PASSWORD);
+    const payload = await readBackup(file, PASSWORD);
+    expect(file.size).toBe(
+      backupFileBytes(new TextEncoder().encode(JSON.stringify(payload)).length),
+    );
+    expect(payload.records.find((r) => r.id === clientId)?.data).toMatchObject({ noteHistory });
+    expect(payload.records.find((r) => r.id === PROFILE_ID)?.data).toMatchObject({ materials });
+  });
+
   it('round-trips every entity kind and document bytes through an encrypted file', async () => {
     const { clientId, documentId, blobId } = await seed();
     const progress: number[] = [];

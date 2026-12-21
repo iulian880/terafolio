@@ -436,6 +436,40 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
     expect(server.counters.get('alice:protocol')).toBe(1);
   });
 
+  it.each(['tab', 'device'])(
+    'keeps a payment entered in another %s before an empty draft closes',
+    async (source) => {
+      const engine = attachSync();
+      const id = await createSessionRecord(
+        await createClientRecord(makeClientInput(), server),
+        undefined,
+        server,
+      );
+      await saveQueue.flush();
+      await engine.syncNow();
+      const session = must(selectSession(useEntities.getState(), id));
+      const stamp = vault.hlc.tick();
+      const paid: SessionRecord = {
+        ...session,
+        fields: { ...session.fields, paymentStatus: stamp, paymentMethod: stamp },
+        data: { ...session.data, paymentStatus: 'platita', paymentMethod: 'card' },
+      };
+      const envelope = await vault.encrypt(id, paid);
+      if (source === 'tab') {
+        await localDb.records.update(id, { env: envelope, dirty: 1 });
+      } else {
+        server.records.set(id, { id, seq: ++server.lastSeq, deleted: false, envelope });
+      }
+      expect(await closeOrDiscardSession(id, server)).toBe('saved');
+      expect(selectSession(useEntities.getState(), id)?.data).toMatchObject({
+        paymentStatus: 'platita',
+        paymentMethod: 'card',
+      });
+      expect(server.records.get(id)?.deleted).toBe(false);
+      expect(server.counters.get('alice:protocol')).toBe(1);
+    },
+  );
+
   it('keeps offline notes after a concurrent tombstone and reconciles before retrying push', async () => {
     const engine = attachSync();
     const id = await createSessionRecord(
@@ -643,8 +677,20 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
     const hlcB = createHlc('dev-b', () => 1);
     const storeA = createStore(() => ({ records: new Map<string, Payload>() }));
     const storeB = createStore(() => ({ records: new Map<string, Payload>() }));
-    const engineA = new SyncEngine({ api: server, localDb: dbA, vault, entities: storeA, hlc: hlcA });
-    const engineB = new SyncEngine({ api: server, localDb: dbB, vault, entities: storeB, hlc: hlcB });
+    const engineA = new SyncEngine({
+      api: server,
+      localDb: dbA,
+      vault,
+      entities: storeA,
+      hlc: hlcA,
+    });
+    const engineB = new SyncEngine({
+      api: server,
+      localDb: dbB,
+      vault,
+      entities: storeB,
+      hlc: hlcB,
+    });
     engines.push(engineA, engineB);
 
     const writeRecord = async (
