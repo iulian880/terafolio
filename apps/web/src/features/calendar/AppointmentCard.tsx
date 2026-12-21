@@ -9,7 +9,7 @@ export function AppointmentClient({ client }: { client: ClientRecord | undefined
   const name = client?.data.displayName?.trim();
   return (
     <span className="dc-appt-client">
-      {name && <strong>{name}</strong>}
+      {name && <strong title={name}>{name}</strong>}
       <span>{formatClientDisplay(client)}</span>
     </span>
   );

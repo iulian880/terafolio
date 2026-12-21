@@ -1,3 +1,26 @@
+export const resources = {
+  demo: {
+    title: 'Încearcă Terafolio fără cont',
+    description:
+      'Deschide un dosar fictiv, completează protocolul ACCPI și verifică agenda. Folosește doar exemple inventate. Modificările dispar când ieși din demo.',
+  },
+  help: {
+    title: 'Cu ce te putem ajuta?',
+    description:
+      'Caută în ghidurile Terafolio și în răspunsurile la întrebările frecvente despre dosare, ședințe, programări și lucrul fără internet.',
+  },
+  updates: {
+    title: 'Ce e nou în Terafolio',
+    description:
+      'Descoperă noutățile pentru cabinet și încearcă funcțiile Terafolio pe telefon sau pe calculator.',
+  },
+  status: {
+    title: 'Starea serviciului Terafolio',
+    description:
+      'Verifică dacă serverul Terafolio răspunde de pe acest dispozitiv și află ce poți face când conexiunea este întreruptă.',
+  },
+} as const;
+
 export const guides = {
   protocol: {
     title: 'Cum completezi protocolul ACCPI de ședință',
@@ -65,6 +88,63 @@ export const guides = {
       [
         'Fă o copie separată',
         'În Setări, la Backup, descarcă o copie criptată și păstrează parola separat. Sincronizarea propagă inclusiv ștergerile. O copie anterioară îți permite să revii la datele din momentul exportului.',
+      ],
+    ],
+  },
+  payments: {
+    title: 'Cum ții evidența plăților pentru ședințele de psihoterapie',
+    description:
+      'Urmărește încasările și restanțele cabinetului, marchează ședințele pro bono și exportă situația lunară în format CSV din Terafolio.',
+    sections: [
+      [
+        'Stabilește tariful în dosar',
+        'În Date generale, completează tariful obișnuit în lei. Când deschizi o ședință, verifică suma și ajusteaz-o dacă ați convenit un tarif diferit pentru acea întâlnire.',
+      ],
+      [
+        'Înregistrează plata',
+        'Alege „Plătită” și metoda de plată. Dacă urmează să încasezi banii, păstrează „Neplătită”. Pentru o ședință oferită gratuit, alege „Pro bono” ca să o deosebești de o restanță.',
+      ],
+      [
+        'Verifică luna și exportă',
+        'În Rapoarte, deschide Financiar și selectează luna. Filtrează după ședințele neplătite și actualizează sumele încasate între timp. Pentru o singură lună, alege exportul CSV al lunii selectate.',
+      ],
+    ],
+  },
+  scales: {
+    title: 'Cum urmărești evoluția scorurilor PHQ-9 și GAD-7',
+    description:
+      'Înregistrează o evaluare în dosarul clientului, adaugă o scală personalizată și compară în timp scorurile de pe aceeași scală în Terafolio.',
+    sections: [
+      [
+        'Deschide o evaluare',
+        'În dosarul clientului, alege „Scale & Evoluție”, apoi „Evaluare nouă”. Selectează PHQ-9 sau GAD-7 și verifică data evaluării înainte să introduci scorul.',
+      ],
+      [
+        'Adaugă context',
+        'Notează în observații ce vrei să reții când vei reciti evaluarea. Pentru o scală proprie, alege „Scală personalizată”, introdu denumirea și scorul maxim. Păstrează aceeași denumire și aceeași limită la evaluările următoare.',
+      ],
+      [
+        'Compară evaluările',
+        'După cel puțin două evaluări pe aceeași scală, selecteaz-o în grafic. Verifică datele și observațiile pentru punctele pe care vrei să le discuți la următoarea ședință.',
+      ],
+    ],
+  },
+  supervision: {
+    title: 'Cum pregătești un rezumat de caz pentru supervizare',
+    description:
+      'Marchează dosarele și ședințele pentru supervizare, alege protocoalele relevante și pregătește un rezumat de caz în format PDF A4.',
+    sections: [
+      [
+        'Marchează dosarul și ședințele',
+        'În dosar, folosește butonul cu steag pentru a regăsi cazul în filtrul de supervizare din Bibliotecă. Marchează separat ședințele pe care vrei să le discuți și finalizează protocoalele pe care le vei include.',
+      ],
+      [
+        'Alege ce intră în rezumat',
+        'Deschide „Rezumat de caz PDF”. Alege ședințele marcate sau toate ședințele finalizate. Poți include planul terapeutic și evoluția scalelor. Verifică numărul de protocoale din rezumat.',
+      ],
+      [
+        'Recitește înainte de a trimite',
+        'Verifică motivul prezentării, planul și notițele din protocoale. Elimină nume, adrese sau alte detalii care ar putea identifica persoana. Generează PDF-ul și citește fișierul înainte de a-l folosi la supervizare.',
       ],
     ],
   },

@@ -1,3 +1,6 @@
+import { Briefing } from './Briefing';
+import { useMediaQuery } from '../../shell/useMediaQuery';
+import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { pulse } from '../../ui/haptics';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -43,7 +46,10 @@ export function DossierScreen() {
 }
 
 function Dossier({ clientId }: { clientId: string }) {
-  const client = useEntities((state) => selectClient(state, clientId));
+  const Heading = useMediaQuery('(min-width: 1024px)') ? 'h2' : 'h1';
+  const hidden = useNamesHidden();
+  const original = useEntities((state) => selectClient(state, clientId));
+  const client = original && visibleClient(original, hidden);
   const sessions = useEntities(useShallow((state) => selectSessionsForClient(state, clientId)));
   const appointments = useEntities(
     useShallow((state) => selectAppointmentsForClient(state, clientId)),
@@ -90,12 +96,18 @@ function Dossier({ clientId }: { clientId: string }) {
   if (!client)
     return (
       <section className="dc-page-card">
-        <h2>Dosarul nu a fost găsit</h2>
+        <Heading>Dosarul nu a fost găsit</Heading>
         {back}
       </section>
     );
 
   const { data } = client;
+  const badge: Partial<Record<(typeof tabs)[number], number>> = {
+    sessions: sessions.length,
+    appointments: upcomingAppointmentsCount,
+    scales: scales.length,
+    documents: documents.length,
+  };
   const label = formatClientLabel(data.number, data.code);
   function save(patch: Partial<ClientData>) {
     const store = useEntities.getState();
@@ -174,9 +186,9 @@ function Dossier({ clientId }: { clientId: string }) {
             <span className="sr-only">{data.pinned ? 'Demarchează' : 'Marchează'}</span>
           </button>
         </div>
-        <h2 ref={heading} tabIndex={-1}>
+        <Heading ref={heading} tabIndex={-1}>
           {data.displayName?.trim() || 'Dosar'} <span className="dc-dossier-number">{label}</span>
-        </h2>
+        </Heading>
         <div className="dc-dossier-row">
           <span className="dc-status-pill" data-status={data.status}>
             <span className="dc-status-dot" aria-hidden="true" />
@@ -233,11 +245,15 @@ function Dossier({ clientId }: { clientId: string }) {
         )}
       </header>
       <ConflictBanner record={client} />
+      <Briefing client={client} sessions={sessions} save={save} today={today} />
       <div className="dc-tabs-list" role="tablist" aria-label={d.tabsLabel}>
         {tabs.map((name, index) => (
           <button
             type="button"
             role="tab"
+            aria-label={
+              badge[name] === undefined ? d.tabs[name] : d.tabs[name] + ' (' + badge[name] + ')'
+            }
             key={name}
             id={prefix + name}
             aria-controls={prefix + 'panel' + name}
@@ -257,15 +273,11 @@ function Dossier({ clientId }: { clientId: string }) {
             }}
           >
             {d.tabs[name]}
-            {name === 'sessions'
-              ? ' (' + sessions.length + ')'
-              : name === 'appointments'
-                ? ' (' + upcomingAppointmentsCount + ')'
-                : name === 'scales'
-                  ? ' (' + scales.length + ')'
-                  : name === 'documents'
-                    ? ' (' + documents.length + ')'
-                    : ''}
+            {badge[name] !== undefined && (
+              <span className={badge[name] === 0 ? 'sr-only' : undefined}>
+                {' (' + badge[name] + ')'}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -301,9 +313,37 @@ function Dossier({ clientId }: { clientId: string }) {
         expectedCode={data.code}
         confirmLabel={d.deleteConfirm}
         extraAction={
-          <Button type="button" variant="secondary" isDisabled={busy} onPress={exportFinancialCsv}>
-            {d.deleteExportCsv}
-          </Button>
+          <>
+            {data.status !== 'incheiat' && (
+              <>
+                <span className="muted">
+                  Poți păstra dosarul și programările marcând dosarul ca încheiat. Îl poți reactiva
+                  oricând din „Date generale”.
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  isDisabled={busy}
+                  onPress={() => {
+                    if (!current() || pending.current) return;
+                    save({ status: 'incheiat' });
+                    setConfirming(false);
+                    toast('Dosar marcat ca încheiat.', { tone: 'success' });
+                  }}
+                >
+                  Marchează ca încheiat
+                </Button>
+              </>
+            )}
+            <Button
+              type="button"
+              variant="secondary"
+              isDisabled={busy}
+              onPress={exportFinancialCsv}
+            >
+              {d.deleteExportCsv}
+            </Button>
+          </>
         }
         onConfirm={() => run('delete')}
       />

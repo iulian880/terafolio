@@ -99,9 +99,9 @@ export function DashboardScreen() {
 
       <section className="dc-dashboard-upcoming" aria-labelledby="dc-upcoming-title">
         <div className="dc-chart-header">
-          <h3 id="dc-upcoming-title" className="dc-chart-title">
+          <h2 id="dc-upcoming-title" className="dc-chart-title">
             {r.kpi.upcomingAppointments}
-          </h3>
+          </h2>
           <Link to="/calendar">{r.openCalendar}</Link>
         </div>
         {report.upcoming.length === 0 ? (

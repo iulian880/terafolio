@@ -15,14 +15,11 @@ import {
 } from '@dc/shared';
 import { createAppointmentRecord } from '../../local/appointments';
 import { localDb, wipeLocal } from '../../local/db';
-import {
-  selectAppointment,
-  useEntities,
-  type ClientRecord,
-} from '../../local/entities';
+import { selectAppointment, useEntities, type ClientRecord } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
 import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
+import { useNamesHidden } from '../../shell/discretion';
 import { t } from '../../text/ro';
 import { clearToasts, ToastRegion } from '../../ui';
 import { CALENDAR_VIEW_STORAGE_KEY } from './calendar-utils';
@@ -113,6 +110,7 @@ describe('CalendarScreen', () => {
   });
 
   afterEach(async () => {
+    useNamesHidden.setState(false);
     vi.restoreAllMocks();
     clearToasts();
     localStorage.clear();
@@ -207,6 +205,35 @@ describe('CalendarScreen', () => {
     expect(localStorage.getItem(CALENDAR_VIEW_STORAGE_KEY)).toBe('agenda');
   });
 
+  it('ascunde numele din agendă, săptămână, lună și formular, păstrând codul', async () => {
+    const user = userEvent.setup();
+    const client = seedClient({ displayName: 'Ana Test' });
+    seedAppointment(client.id);
+    useNamesHidden.setState(true);
+    const { container } = renderCalendar('/calendar');
+    for (const mode of Object.values(t.calendar.views)) {
+      await user.click(screen.getByRole('button', { name: mode }));
+      expect(container.innerHTML).not.toContain('Ana Test');
+      expect(screen.getByText('#001 · AM')).toBeVisible();
+    }
+    await user.click(screen.getByText('#001 · AM'));
+    expect(screen.getByRole('dialog').innerHTML).not.toContain('Ana Test');
+    act(() => useNamesHidden.setState(false));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Ana Test');
+  });
+
+  it('nu repetă ultima zi la navigarea între intervalele agendei', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    seedAppointment(client.id, { date: addDaysIso(todayIsoDate(), 30) });
+    renderCalendar('/calendar');
+    expect(screen.getByText('10:00–10:50')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: t.calendar.nextPeriod }));
+    expect(screen.queryByText('10:00–10:50')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.calendar.prevPeriod }));
+    expect(screen.getByText('10:00–10:50')).toBeVisible();
+  });
+
   it('navighează înainte/înapoi și revine la Azi', async () => {
     const user = userEvent.setup();
     const today = todayIsoDate();
@@ -282,9 +309,7 @@ describe('CalendarScreen', () => {
 
     // Open ICS export dialog
     await user.click(screen.getByRole('button', { name: t.calendar.exportIcs }));
-    expect(
-      screen.getByRole('heading', { name: t.calendar.exportIcsTitle }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: t.calendar.exportIcsTitle })).toBeInTheDocument();
   });
 
   it('suportă deschiderea prin location.state { openNew: true } fără parametri în URL', async () => {
@@ -312,7 +337,10 @@ describe('CalendarScreen', () => {
     const client = seedClient({ number: 1, code: 'AM' });
     const appt = seedAppointment(client.id, { date: '2026-08-12', startTime: '15:00' });
 
-    renderCalendar({ pathname: '/calendar', state: { date: '2026-08-12', appointmentId: appt.id } });
+    renderCalendar({
+      pathname: '/calendar',
+      state: { date: '2026-08-12', appointmentId: appt.id },
+    });
 
     await waitFor(() => {
       expect(

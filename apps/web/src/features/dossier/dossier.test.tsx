@@ -207,6 +207,24 @@ it('respects optional ages 1–120 and nonnegative integer fees', () => {
   edit(fields.fee, '0');
   expect(selectClient(useEntities.getState(), id)?.data).toMatchObject({ age: null, fee: 0 });
 });
+it('permite încheierea și reactivarea dosarului fără a pierde ședințele sau programările', async () => {
+  const sessionId = await createSessionRecord(id);
+  const appointmentId = createAppointmentRecord({
+    clientId: id,
+    date: todayIsoDate(),
+    startTime: '10:00',
+  });
+  const user = open();
+  await user.click(screen.getByRole('button', { name: t.dossier.deleteDossier }));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.click(dialog.getByRole('button', { name: 'Marchează ca încheiat' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(selectClient(useEntities.getState(), id)?.data.status).toBe('incheiat');
+  expect(useEntities.getState().records.has(sessionId)).toBe(true);
+  expect(useEntities.getState().records.has(appointmentId)).toBe(true);
+  await user.selectOptions(screen.getByLabelText(fields.status), 'activ');
+  expect(selectClient(useEntities.getState(), id)?.data.status).toBe('activ');
+});
 it('requires the code and tombstones the dossier and sessions without releasing numbers', async () => {
   const ids = [id, await createSessionRecord(id), await createSessionRecord(id)];
   vi.mocked(api.post).mockClear();

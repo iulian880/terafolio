@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   APPOINTMENT_STATUSES,
+  DEFAULT_APPOINTMENT_TZ,
   IsoDateSchema,
   LocalTimeSchema,
   type AppointmentSeries,
@@ -12,14 +13,13 @@ import {
 import {
   cancelAppointment,
   createAppointmentRecord,
-  deleteAppointmentOccurrence,
-  deleteAppointmentRecord,
   markAttendanceAndOpenProtocol,
   updateAppointmentOccurrence,
   updateAppointmentSeries,
 } from '../../local/appointments';
 import {
   selectAppointment,
+  selectAppointments,
   selectClients,
   selectProfile,
   selectSession,
@@ -28,10 +28,12 @@ import {
 } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
+import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { t } from '../../text/ro';
 import {
   AutoGrowTextarea,
   Button,
+  Icon,
   SelectField,
   Sheet,
   TextField,
@@ -39,7 +41,9 @@ import {
   type SelectOption,
 } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
-import { formatAppointmentClient } from './calendar-utils';
+import { checkAvailability } from './availability';
+import { formatAppointmentClient, formatRomanianDayHeading } from './calendar-utils';
+import { deleteWithUndo } from './delete-with-undo';
 import './calendar.css';
 
 export interface AppointmentSheetProps {
@@ -129,13 +133,14 @@ function AppointmentSheetContent({
     return filtered;
   }, [records, isEdit, appointment?.data.clientId, defaultClientId]);
 
+  const hidden = useNamesHidden();
   const clientOptions = useMemo<readonly SelectOption<string>[]>(
     () =>
       eligibleClients.map((c) => ({
         value: c.id,
-        label: formatAppointmentClient(c),
+        label: formatAppointmentClient(visibleClient(c, hidden)),
       })),
-    [eligibleClients],
+    [eligibleClients, hidden],
   );
 
   const initialSeries = appointment?.data.series ?? null;
@@ -304,15 +309,22 @@ function AppointmentSheetContent({
 
   const showRecurrenceControls = !isEdit || !isRecurring || scope === 'series';
 
-  const handleSave = () => {
-    if (busyRef.current) return;
-    if (!vault.isUnlocked()) return;
-
+  const [showTimes, setShowTimes] = useState(false);
+  const [openedAt] = useState(() => {
+    const now = new Date();
+    const [hour, minute] = new Intl.DateTimeFormat('en-GB', {
+      timeZone: DEFAULT_APPOINTMENT_TZ,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .format(now)
+      .split(':')
+      .map(Number);
+    return { day: todayIsoDate(now), minute: (hour ?? 0) * 60 + (minute ?? 0) };
+  });
+  const schedule = useMemo(() => {
     const nextErrors: FormErrors = {};
-
-    if ((!isEdit || !isRecurring || scope === 'series') && !clientId) {
-      nextErrors.clientId = t.calendar.validation.clientRequired;
-    }
 
     const trimmedDate = date.trim();
     if (!IsoDateSchema.safeParse(trimmedDate).success) {
@@ -364,6 +376,58 @@ function AppointmentSheetContent({
       } else {
         builtSeries = { freq: recurrence, until: null, count: null };
       }
+    }
+
+    return { nextErrors, trimmedDate, trimmedTime, parsedDuration, builtSeries };
+  }, [
+    date,
+    startTime,
+    duration,
+    defaultDurationMin,
+    showRecurrenceControls,
+    recurrence,
+    seriesEnd,
+    seriesUntil,
+    seriesCount,
+  ]);
+
+  const availability = useMemo(() => {
+    if (Object.keys(schedule.nextErrors).length > 0) return null;
+    const activeClients = new Set(
+      selectClients({ records })
+        .filter((c) => c.deletedHlc === null)
+        .map((c) => c.id),
+    );
+    const bookings = selectAppointments({ records }).filter((a) =>
+      activeClients.has(a.data.clientId),
+    );
+    const editing = occurrence
+      ? {
+          id: occurrence.appointmentId,
+          originalDate: scope === 'occurrence' ? occurrence.originalDate : undefined,
+        }
+      : undefined;
+    const earliest = schedule.trimmedDate === openedAt.day ? openedAt.minute : 0;
+    return checkAvailability(
+      {
+        date: schedule.trimmedDate,
+        startTime: schedule.trimmedTime,
+        durationMin: schedule.parsedDuration,
+        series: schedule.builtSeries,
+        status,
+      },
+      bookings,
+      editing,
+      earliest,
+    );
+  }, [schedule, records, occurrence, scope, status, openedAt]);
+
+  const handleSave = () => {
+    if (busyRef.current || !vault.isUnlocked()) return;
+    const { trimmedDate, trimmedTime, parsedDuration, builtSeries } = schedule;
+    const nextErrors = { ...schedule.nextErrors };
+    if (showRecurrenceControls && !clientId) {
+      nextErrors.clientId = t.calendar.validation.clientRequired;
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -476,14 +540,7 @@ function AppointmentSheetContent({
       return;
     }
 
-    if (isRecurring && scope === 'series') {
-      deleteAppointmentRecord(appointment.id);
-      toast(t.calendar.toasts.seriesDeleted, { tone: 'success' });
-    } else if (deleteAppointmentOccurrence(occurrence)) {
-      toast(t.calendar.toasts.deleted, { tone: 'success' });
-    } else {
-      toast(t.calendar.toasts.changed, { tone: 'warning' });
-    }
+    deleteWithUndo(occurrence, isRecurring && scope === 'series');
     onOpenChange(false);
   };
 
@@ -738,6 +795,74 @@ function AppointmentSheetContent({
             ) : null}
           </>
         ) : null}
+
+        {availability && !noClientsAvailable && (
+          <div
+            className="dc-appt-availability"
+            data-warning={availability.conflict ? 'true' : undefined}
+          >
+            <div role="status" aria-atomic="true">
+              {availability.conflict ? (
+                <p className="dc-appt-warning">
+                  <Icon name="alertTriangle" className="dc-icon-sm" />
+                  <span>
+                    <strong>Suprapunere</strong> ·{' '}
+                    {formatRomanianDayHeading(availability.conflict.effectiveDate, todayIsoDate())},{' '}
+                    {availability.conflict.startTime}–{availability.conflict.endTime}. Poți salva și
+                    așa.
+                  </span>
+                </p>
+              ) : null}
+            </div>
+            {!availability.conflict && (
+              <div className="dc-appt-end">
+                <span>
+                  <Icon name="clock" className="dc-icon-sm" /> Până la {availability.endTime}
+                </span>
+                <button
+                  type="button"
+                  aria-expanded={showTimes}
+                  disabled={busy}
+                  onClick={() => setShowTimes(!showTimes)}
+                >
+                  Ore libere
+                  <Icon name="chevronRight" className="dc-icon-sm" />
+                </button>
+              </div>
+            )}
+            {(availability.conflict || showTimes) &&
+              (availability.alternatives.length ? (
+                <div className="dc-appt-choices" role="group" aria-label="Ore libere">
+                  {availability.alternatives.map((time) => (
+                    <button
+                      type="button"
+                      key={time}
+                      disabled={busy}
+                      onClick={() => {
+                        setStartTime(time);
+                        setShowTimes(false);
+                        setErrors((prev) => ({ ...prev, startTime: undefined }));
+                      }}
+                    >
+                      {time}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p>Nu am găsit alte ore libere între 08:00 și 20:00.</p>
+              ))}
+            {availability.checkedThrough && (
+              <p>
+                Seria a fost verificată până la{' '}
+                {formatRomanianDayHeading(
+                  availability.checkedThrough,
+                  todayIsoDate(),
+                ).toLowerCase()}
+                .
+              </p>
+            )}
+          </div>
+        )}
 
         <AutoGrowTextarea
           label={t.calendar.fields.note}

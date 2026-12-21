@@ -4,7 +4,8 @@ import { useEntities, selectProfile } from '../../local/entities';
 import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
 import { applyTheme } from '../../theme/apply-theme';
-import { TextField } from '../../ui';
+import { AutoGrowTextarea, TextField, Icon } from '../../ui';
+import { accpiAnswers } from '../protocol/accpi';
 import { t } from '../../text/ro';
 import { useMediaQuery } from '../../shell/useMediaQuery';
 import { useSaveStatus } from '../../local/save-queue';
@@ -115,6 +116,41 @@ export function ProfileScreen() {
         />
       </div>
       <AppearanceSettings profile={p} update={update} />
+      <details className="session-brief">
+        <summary>
+          <Icon name="fileText" />
+          Șablon pentru protocoale
+          <Icon name="chevronRight" />
+        </summary>
+        <div>
+          <p>
+            Adaugă repere sau subtitluri reutilizabile, fără date despre pacienți. Poți aplica
+            șablonul în câmpurile goale ale unui protocol în lucru.
+          </p>
+          {accpiAnswers.map(({ field }) => (
+            <AutoGrowTextarea
+              key={field}
+              label={t.protocol.questions[field]}
+              rows={2}
+              maxLength={2000}
+              value={p.protocolTemplate?.[field] ?? ''}
+              onChange={(value) =>
+                update({
+                  protocolTemplate: {
+                    q1: '',
+                    q2: '',
+                    q3: '',
+                    q4: '',
+                    q5: '',
+                    ...selectProfile(useEntities.getState()).protocolTemplate,
+                    [field]: value,
+                  },
+                })
+              }
+            />
+          ))}
+        </div>
+      </details>
       <PracticeLogoField />
       <fieldset>
         <legend>{s.autoLockLabel}</legend>
@@ -132,6 +168,29 @@ export function ProfileScreen() {
           ))}
         </div>
       </fieldset>
+      <nav className="support-links" aria-label="Resurse">
+        <a
+          href={
+            'mailto:' +
+            t.contact.email +
+            '?subject=' +
+            encodeURIComponent('Feedback Terafolio Beta') +
+            '&body=' +
+            encodeURIComponent('Descrie ce ar putea fi îmbunătățit, fără date despre pacienți.\n\n')
+          }
+        >
+          Trimite feedback
+        </a>
+        <a target="_blank" rel="noopener noreferrer" href="/ghid/ajutor">
+          Ajutor
+        </a>
+        <a target="_blank" rel="noopener noreferrer" href="/ghid/noutati">
+          Noutăți
+        </a>
+        <a target="_blank" rel="noopener noreferrer" href="/ghid/stare-serviciu">
+          Starea serviciului
+        </a>
+      </nav>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import type { SiteReport } from '@dc/shared';
+import { validFlow, type SiteReport } from '@dc/shared';
 
 export type Metrics = Record<string, number>;
 export type Row = SiteReport['days'][number];
@@ -37,6 +37,13 @@ export const pages = {
   view_protocol: 'Ghid ACCPI',
   view_calendar: 'Ghid programări',
   view_offline: 'Ghid offline',
+  view_help: 'Ajutor',
+  view_demo: 'Demonstrație',
+  view_updates: 'Noutăți',
+  view_status: 'Starea serviciului',
+  view_payments: 'Ghid plăți',
+  view_scales: 'Ghid scale',
+  view_supervision: 'Ghid supervizare',
   view_privacy: 'Confidențialitate',
   view_terms: 'Termeni',
   view_agreement: 'Acord de prelucrare',
@@ -83,6 +90,8 @@ export const indicators = {
   ai: 'Din asistenți AI',
   starts: 'Clicuri creare cont',
   registered: 'Conturi create',
+  usage_active: 'Zile de utilizare',
+  errors: 'Erori server',
 };
 export const pipeline = {
   views: 'Afișări publice',
@@ -105,7 +114,61 @@ const labels: Record<string, string> = {
   ...service,
   html: 'Cereri HTML',
   time_ms: 'Timp API cumulat (ms)',
+  usage_verified: 'Conturi confirmate eligibile',
+  usage_activated: 'Activate în prima săptămână după confirmare',
+  usage_d0: 'Prima utilizare observată',
+  usage_d1: 'Reveniri după 1 zi de la prima utilizare',
+  usage_d7: 'Reveniri după 7 zile de la prima utilizare',
+  usage_d30: 'Reveniri după 30 de zile de la prima utilizare',
 };
+
+export const features = {
+  i: 'Bibliotecă',
+  j: 'Dosare',
+  k: 'Protocoale',
+  l: 'Calendar',
+  m: 'Rapoarte',
+  n: 'Financiar',
+  o: 'Setări',
+  p: 'Backup',
+};
+
+/** Counts appearances, never distinct people. Sequences can repeat. */
+export function popularity(flows: Metrics): Metrics {
+  const counts: Metrics = {};
+  for (const [key, count] of Object.entries(flows)) {
+    if (!validFlow(key)) continue;
+    for (const code of key.slice(5)) {
+      if (Object.hasOwn(features, code)) counts[code] = (counts[code] ?? 0) + count;
+    }
+  }
+  return counts;
+}
+
+/** Compare only completed milestones. Even a 7-day report can contain D30 returns. */
+export function usageSummary(report: SiteReport, length: number) {
+  const today = Date.parse(report.today);
+  const start = length ? today - length * 86400000 : -Infinity;
+  const eligible = (offset: number) =>
+    totals(
+      report.days.filter(({ day }) => {
+        const end = Date.parse(day) + offset * 86400000;
+        return end >= start && end < today;
+      }),
+    );
+  const week = eligible(6);
+  const verified = week.usage_verified ?? 0;
+  const activated = week.usage_activated ?? 0;
+  return {
+    verified,
+    activated,
+    abandoned: verified - activated,
+    retention: [1, 7, 30].map((day) => {
+      const group = eligible(day);
+      return { day, total: group.usage_d0 ?? 0, returned: group['usage_d' + day] ?? 0 };
+    }),
+  };
+}
 
 export function sum(metrics: Metrics, keys: object) {
   return Object.keys(keys).reduce((n, k) => n + (metrics[k] ?? 0), 0);
@@ -149,17 +212,24 @@ export function monthly(rows: Row[]) {
   }
   return Array.from(buckets, ([day, group]) => ({ day, metrics: totals(group) }));
 }
-export function csv(rows: Row[], since: string) {
+export function csv(rows: Row[], since: string, usageSince?: string) {
   const keys = Object.keys(labels);
+  const today = Date.parse(rows.at(-1)?.day ?? '');
+  const offsets: Metrics = { usage_activated: 6, usage_d1: 1, usage_d7: 7, usage_d30: 30 };
   const lines = [
     ['Data', ...Object.values(labels)],
     ...rows.map((row) => [
       row.day,
-      ...keys.map((k) =>
-        row.day < since && k !== 'registered' && k !== 'verified'
-          ? ''
-          : String(row.metrics[k] ?? 0),
-      ),
+      ...keys.map((k) => {
+        if (row.day < since && k !== 'registered' && k !== 'verified') return '';
+        if (k.startsWith('usage_')) {
+          if (!usageSince || row.day < usageSince) return '';
+          if ((k === 'usage_activated' || k === 'usage_verified') && row.day === usageSince)
+            return '';
+          if (offsets[k] && Date.parse(row.day) + offsets[k] * 86400000 >= today) return '';
+        }
+        return String(row.metrics[k] ?? 0);
+      }),
     ]),
   ];
   return '\uFEFF' + lines.map((line) => line.join(';')).join('\r\n') + '\r\n';

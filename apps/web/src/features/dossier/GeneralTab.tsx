@@ -1,3 +1,4 @@
+import { useNamesHidden } from '../../shell/discretion';
 import { useState } from 'react';
 import {
   CLIENT_FREQUENCIES,
@@ -25,6 +26,7 @@ export function GeneralTab({
   client: ClientRecord;
   save: (patch: Partial<ClientData>) => void;
 }) {
+  const hidden = useNamesHidden();
   const { data } = client;
   // put updates the live record immediately. The save queue debounces encryption by 400 ms.
   // Only invalid edits need local state, so unrelated sync changes stay visible.
@@ -58,14 +60,16 @@ export function GeneralTab({
         : t.library.codeInvalidError;
   return (
     <div className="dc-dossier-form">
-      <TextField
-        label={fields.displayName}
-        value={data.displayName ?? ''}
-        onChange={(displayName) => save({ displayName })}
-        autoComplete="off"
-        maxLength={100}
-        placeholder={t.common.optional}
-      />
+      {!hidden && (
+        <TextField
+          label={fields.displayName}
+          value={data.displayName ?? ''}
+          onChange={(displayName) => save({ displayName })}
+          autoComplete="off"
+          maxLength={100}
+          placeholder={t.common.optional}
+        />
+      )}
       <div className="dc-dossier-fields">
         <TextField
           className="dc-field-mono"

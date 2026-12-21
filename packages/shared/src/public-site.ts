@@ -1,11 +1,27 @@
 import { z } from 'zod';
 
-/** Only these paths have public HTML, search metadata and traffic labels. */
-export const PUBLIC_PAGES = {
-  home: '/bun-venit',
+export const RESOURCE_PAGES = {
+  demo: '/ghid/demo',
+  help: '/ghid/ajutor',
+  updates: '/ghid/noutati',
+  status: '/ghid/stare-serviciu',
   protocol: '/ghid/protocol-accpi',
   calendar: '/ghid/programari-psihoterapie',
   offline: '/ghid/dosare-offline',
+  payments: '/ghid/evidenta-plati-psihoterapie',
+  scales: '/ghid/scale-clinice-phq-9-gad-7',
+  supervision: '/ghid/supervizare-psihoterapie',
+} as const;
+export type ResourceId = keyof typeof RESOURCE_PAGES;
+export const resourceIds = Object.keys(RESOURCE_PAGES) as ResourceId[];
+export function isResource(id: PageId): id is ResourceId {
+  return Object.hasOwn(RESOURCE_PAGES, id);
+}
+
+/** Only these paths have public HTML, search metadata and traffic labels. */
+export const PUBLIC_PAGES = {
+  home: '/bun-venit',
+  ...RESOURCE_PAGES,
   terms: '/termeni',
   privacy: '/confidentialitate',
   agreement: '/acord-prelucrare',
@@ -46,6 +62,8 @@ export const SiteReport = z.object({
     day: count,
     week: count,
     month: count,
+    dau: count.optional(),
+    mau: count.optional(),
   }),
   days: z.array(
     z.object({

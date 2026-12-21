@@ -173,6 +173,7 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     expect(cfg.publicOrigin).toBe('http://localhost:8787');
     expect(cfg.migratorUrl).toBeUndefined();
     expect(cfg.trustProxy).toBe(false);
+    expect(cfg.analyticsRequire2fa).toBe(false);
     expect(cfg.minKdfMemory).toBe(65536);
     expect(cfg.appEncryptionKey).toHaveLength(32);
     expect(cfg.serverHmacSecret).toHaveLength(32);
@@ -190,8 +191,11 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
       SERVER_HMAC_SECRET: key2,
       MAIL_TRANSPORT: 'memory',
       TRUST_PROXY: 'true',
+      ANALYTICS_REQUIRE_2FA: 'true',
     });
     expect(cfgWithProxy.trustProxy).toBe(true);
+    expect(cfgWithProxy.analyticsRequire2fa).toBe(true);
+    expect(() => loadConfig({ ANALYTICS_REQUIRE_2FA: 'invalid' })).toThrow(/ANALYTICS_REQUIRE_2FA/);
     expect(cfgWithProxy.migratorUrl).toBe('postgres://postgres:pw@127.0.0.1:5432/dc');
 
     const cfgWithProxyOne = loadConfig({

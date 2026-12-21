@@ -14,6 +14,7 @@ import { createSession, SESSION_COOKIE } from '../src/auth/session.js';
 import { siteTotals, users, sessions } from '../src/db/schema.js';
 import { runMaintenance } from '../src/jobs.js';
 import { localDay, referral } from '../src/analytics.js';
+import { fakeAccount, onboardFull, totpToken } from './helpers/fixtures.js';
 
 let app: TestApp;
 afterEach(async () => app?.close());
@@ -66,6 +67,94 @@ it('only the configured, verified full account gets the flag and report', async 
   await app.db.update(users).set({ createdAt: new Date() }).where(eq(users.id, id));
   expect((await app.get('/api/analytics', cookies)).status).toBe(403);
 });
+it('optionally requires recent proof on every owner endpoint without affecting other accounts', async () => {
+  app = await createTestApp({ analyticsOwner: owner, analyticsRequire2fa: true });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: createdAt });
+  const viewer = await login(id);
+  const peer = await login(await insertUser(app.db, { emailVerifiedAt: createdAt }));
+  expect((await app.get('/api/admin/access')).status).toBe(401);
+  expect((await app.get('/api/admin/access', peer)).status).toBe(403);
+  expect((await app.post('/api/admin/access', { totp: '111111' }, peer)).status).toBe(403);
+  expect((await app.get('/api/auth/me', peer)).status).toBe(200);
+  expect(await (await app.get('/api/auth/me', peer)).json()).not.toHaveProperty('analyticsStepUp');
+  expect(await (await app.get('/api/auth/me', viewer)).json()).toHaveProperty(
+    'analyticsStepUp',
+    true,
+  );
+  expect(await (await app.get('/api/admin/access', viewer)).json()).toEqual({ status: 'enroll' });
+  expect(await (await app.post('/api/admin/access', { totp: '111111' }, viewer)).json()).toEqual({
+    status: 'enroll',
+  });
+  const reports = async (cookies: { Cookie: string }, status: number) => {
+    for (const route of ['/api/analytics', '/api/analytics/live', '/api/admin/online-accounts']) {
+      expect((await app.get(route, cookies)).status).toBe(status);
+    }
+    expect((await app.post('/api/admin/registered-accounts', firstPage, cookies)).status).toBe(
+      status,
+    );
+  };
+  await reports(viewer, 403);
+  const start = app.clock.now();
+  const jar = app.withJar();
+  const { body, totpSecret, backupCodes } = await onboardFull(jar, 'admin@example.test');
+  app.config.analyticsOwner = createHash('sha256')
+    .update([body.userId, start.getTime(), body.email].join(':'))
+    .digest('hex');
+  const otherSession = await login(body.userId);
+  const current = await login(body.userId);
+  await reports(current, 403);
+  expect(await (await app.get('/api/admin/access', current)).json()).toEqual({ status: 'verify' });
+  app.clock.advance(31000);
+  const factor = { totp: totpToken(totpSecret, app.clock.now()) };
+  expect(
+    (await app.post('/api/admin/access', { ...factor, backupCode: 'bad' }, current)).status,
+  ).toBe(400);
+  expect(await (await app.post('/api/admin/access', factor, current)).json()).toEqual({
+    status: 'granted',
+    validForMs: 900000,
+  });
+  await reports(current, 200);
+  await reports(otherSession, 403);
+  app.clock.advance(60000);
+  expect(await (await app.post('/api/admin/access', factor, current)).json()).toEqual({
+    status: 'granted',
+    validForMs: 840000,
+  });
+  app.clock.advance(840000);
+  await reports(current, 403);
+  expect(
+    (await app.post('/api/admin/access', { backupCode: backupCodes[0] }, current)).status,
+  ).toBe(200);
+  await reports(current, 200);
+  expect(
+    (await app.post('/api/admin/access', { backupCode: backupCodes[0] }, otherSession)).status,
+  ).toBe(401);
+  for (let i = 0; i < 3; i++)
+    expect((await app.post('/api/admin/access', { backupCode: 'bad' }, otherSession)).status).toBe(
+      401,
+    );
+  expect((await app.post('/api/admin/access', { backupCode: 'bad' }, otherSession)).status).toBe(
+    429,
+  );
+  expect(
+    (
+      await jar.post('/api/auth/login', {
+        email: body.email,
+        authKey: body.authKey,
+        totp: totpToken(totpSecret, app.clock.now()),
+      })
+    ).status,
+  ).toBe(200);
+  expect((await jar.get('/api/analytics')).status).toBe(200);
+  app.clock.advance(1000);
+  await app.db
+    .update(users)
+    .set({ totpEnabledAt: app.clock.now() })
+    .where(eq(users.id, body.userId));
+  await reports(current, 403);
+  expect((await jar.get('/api/analytics')).status).toBe(403);
+});
+
 it('lists verified connected accounts only for the owner, independent of navigation data', async () => {
   app = await createTestApp({ analyticsOwner: owner });
   await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: new Date() });
@@ -250,6 +339,8 @@ it('keeps only the latest full session contact after cleanup, even if an older d
   await runMaintenance(app);
   expect(await app.db.select().from(sessions).where(eq(sessions.userId, userId))).toEqual([]);
   expect(await read()).toEqual(expected);
+  const report = SiteReport.parse(await (await app.get('/api/analytics', viewer)).json());
+  expect(report.accounts).toMatchObject({ week: 2, month: 2 });
   await login(userId);
   expect((await read())?.lastSeenAt).toBe(app.clock.now().toISOString());
 });
@@ -333,7 +424,67 @@ it('sums only confirmed workspace intervals across devices and visits without st
   await send(tab, 10, null);
   expect((await read()).accounts[0]?.visibleSeconds).toBe(18);
   expect(JSON.stringify(await read())).not.toContain('profile');
-  expect(await app.db.select().from(siteTotals)).toHaveLength(1);
+  expect((await app.db.select().from(siteTotals)).map((r) => r.metric).sort()).toEqual([
+    'app_time_started',
+    'usage_active',
+    'usage_d0',
+  ]);
+});
+
+it('counts only full logins, excluding onboarding resumes and second factor challenges', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: createdAt });
+  const viewer = await login(id);
+  const body = fakeAccount('login-test@example.test');
+  const credentials = { email: body.email, authKey: body.authKey };
+  expect((await app.post('/api/auth/register', body)).status).toBe(201);
+  expect((await app.post('/api/auth/login', credentials)).status).toBe(200);
+  await app.db
+    .update(users)
+    .set({ emailVerifiedAt: app.clock.now(), totpEnabledAt: app.clock.now() })
+    .where(eq(users.id, body.userId));
+  expect((await app.post('/api/auth/login', credentials)).status).toBe(401);
+  await app.db
+    .update(users)
+    .set({ passwordOnly: true, totpEnabledAt: null })
+    .where(eq(users.id, body.userId));
+  expect((await app.post('/api/auth/login', credentials)).status).toBe(200);
+  const report = SiteReport.parse(await (await app.get('/api/analytics', viewer)).json());
+  expect(report.days[0]?.metrics.login).toBe(1);
+  expect(report.days[0]?.metrics.login_denied).toBeUndefined();
+});
+
+it('aggregates confirmed workspace use on exact return days once per account', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  const day = localDay(app.clock.now());
+  await app.db.insert(siteTotals).values({ day: '2000-01-01', metric: 'usage_started', total: 1 });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: app.clock.now() });
+  const use = async () => {
+    const viewer = await login(id);
+    const tab = randomUUID();
+    for (const seq of [1, 2, 3]) {
+      await app.post('/api/presence', { tab, seq, page: 'i' }, viewer);
+      app.clock.advance(1000);
+    }
+    return viewer;
+  };
+  await use();
+  for (const gap of [1, 1, 5, 23]) {
+    app.clock.advance(gap * 86400000 - 3000);
+    await use();
+  }
+  const report = SiteReport.parse(await (await app.get('/api/analytics', await login(id))).json());
+  expect(report.accounts).toMatchObject({ dau: 1, mau: 1 });
+  expect(report.days.find((row) => row.day === day)?.metrics).toEqual({
+    usage_active: 1,
+    usage_d0: 1,
+    usage_d1: 1,
+    usage_d7: 1,
+    usage_d30: 1,
+    usage_verified: 1,
+    usage_activated: 1,
+  });
+  expect(report.days.filter((row) => row.metrics.usage_active === 1)).toHaveLength(5);
 });
 
 it('counts active accounts once, shows only visible page types, and never prolongs sessions', async () => {
@@ -438,7 +589,10 @@ it('counts active accounts once, shows only visible page types, and never prolon
   const history = await (await app.get('/api/analytics', viewer)).text();
   expect(history).not.toContain(peer);
   expect(history).not.toContain(email);
-  expect(await app.db.select().from(siteTotals)).toEqual([]);
+  expect((await app.db.select().from(siteTotals)).map((r) => r.metric).sort()).toEqual([
+    'usage_active',
+    'usage_d0',
+  ]);
 });
 it('counts visible intervals once across devices, accumulates revisits and forgets the visit on exit', async () => {
   app = await createTestApp({ analyticsOwner: owner });

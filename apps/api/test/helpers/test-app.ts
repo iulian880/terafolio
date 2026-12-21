@@ -41,7 +41,10 @@ export type TestApp = {
 };
 
 export type TestAppOverrides = Partial<
-  Pick<Config, 'publicOrigin' | 'minKdfMemory' | 'trustProxy' | 'analyticsOwner'>
+  Pick<
+    Config,
+    'publicOrigin' | 'minKdfMemory' | 'trustProxy' | 'analyticsOwner' | 'analyticsRequire2fa'
+  >
 > & {
   blobQuotaBytes?: number;
 };
@@ -156,6 +159,7 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
   const config: Config = {
     nodeEnv: 'test',
     analyticsOwner: overrides.analyticsOwner,
+    analyticsRequire2fa: overrides.analyticsRequire2fa,
     port: 8787,
     publicOrigin: overrides.publicOrigin ?? 'http://localhost:8787',
     trustProxy: overrides.trustProxy ?? true,

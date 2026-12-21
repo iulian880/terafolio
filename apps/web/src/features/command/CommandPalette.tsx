@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useNamesHidden, visibleClient } from '../../shell/discretion';
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import {
   selectAllSessions,
@@ -11,13 +12,14 @@ import {
 import { createSessionRecord, todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
-import { Dialog, Icon, toast } from '../../ui';
+import { Button, Dialog, Icon, toast } from '../../ui';
 import { lock } from '../auth/auth-state';
 import { NewClientSheet } from '../library/NewClientSheet';
-import { searchCommandItems, type CommandItem } from './search-index';
+import { createCommandIndex, type CommandItem } from './search-index';
 import './command.css';
 
 const copy = t.command;
+const pageSize = 60;
 
 export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void) {
   const [panel, setPanel] = useState<'search' | 'client' | null>(null);
@@ -151,20 +153,41 @@ interface Props {
   close: () => void;
   execute: (item: CommandItem) => void;
 }
-export function CommandPalette({ close, execute, ...context }: Props) {
+export function CommandPalette({
+  close,
+  execute,
+  activeClientId,
+  activeSessionId,
+  focusMode,
+}: Props) {
   const records = useEntities((s) => s.records);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useId();
-  const items = searchCommandItems(query, {
-    ...context,
-    clients: selectClients({ records }),
-    sessions: selectAllSessions({ records }),
-    appointments: selectAppointments({ records }),
-    todayIso: todayIsoDate(),
-  });
+  const hidden = useNamesHidden();
+  const todayIso = todayIsoDate();
+  const search = useMemo(
+    () =>
+      createCommandIndex({
+        activeClientId,
+        activeSessionId,
+        focusMode,
+        clients: selectClients({ records }).map((c) => visibleClient(c, hidden)),
+        sessions: selectAllSessions({ records }),
+        appointments: selectAppointments({ records }),
+        todayIso,
+      }),
+    [activeClientId, activeSessionId, focusMode, records, hidden, todayIso],
+  );
+  const items = useMemo(() => search(query), [query, search]);
   const index = Math.min(cursor, items.length - 1);
+  const start = Math.floor(Math.max(0, index) / pageSize) * pageSize;
+  const end = Math.min(start + pageSize, items.length);
+  function changePage(target: number) {
+    setCursor(target);
+    input.current?.focus({ preventScroll: true });
+  }
   const selected = items[index];
   const activeId = selected ? list + '-' + index : undefined;
   useEffect(() => {
@@ -172,7 +195,7 @@ export function CommandPalette({ close, execute, ...context }: Props) {
   }, []);
   useLayoutEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
-  }, [activeId]);
+  }, [activeId, query]);
   return (
     <Dialog isOpen title={copy.title} onOpenChange={close}>
       <input
@@ -203,36 +226,78 @@ export function CommandPalette({ close, execute, ...context }: Props) {
             event.preventDefault();
             setCursor((index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length);
           }
+          if (event.key === 'PageDown' || event.key === 'PageUp') {
+            event.preventDefault();
+            setCursor(
+              Math.max(
+                0,
+                Math.min(
+                  items.length - 1,
+                  index + (event.key === 'PageDown' ? pageSize : -pageSize),
+                ),
+              ),
+            );
+          }
         }}
       />
       <div role="listbox" aria-label={copy.title} id={list} className="dc-command-results">
-        {items.map((item, i) => (
-          <Fragment
-            key={
-              item.group === 'actions'
-                ? `action:${item.action}`
-                : item.group === 'appointments'
-                  ? `appt:${item.appointmentId}:${item.date}:${i}`
-                  : `${item.group}:${item.id}`
-            }
-          >
-            {items[i - 1]?.group !== item.group && (
-              <div aria-hidden="true" className="dc-command-group">
-                {copy.groups[item.group]}
-              </div>
-            )}
-            <div
-              role="option"
-              aria-selected={index === i}
-              id={list + '-' + i}
-              onClick={() => execute(item)}
+        {items.slice(start, end).map((item, offset) => {
+          const i = start + offset;
+          return (
+            <Fragment
+              key={
+                item.group === 'actions'
+                  ? `action:${item.action}`
+                  : item.group === 'appointments'
+                    ? `appt:${item.appointmentId}:${item.date}:${i}`
+                    : `${item.group}:${item.id}`
+              }
             >
-              <strong>{item.label}</strong>
-              {item.detail && <small>{item.detail}</small>}
-            </div>
-          </Fragment>
-        ))}
+              {(i === start || items[i - 1]?.group !== item.group) && (
+                <div aria-hidden="true" className="dc-command-group">
+                  {copy.groups[item.group]}
+                </div>
+              )}
+              <div
+                role="option"
+                aria-posinset={i + 1}
+                aria-setsize={items.length}
+                aria-selected={index === i}
+                id={list + '-' + i}
+                onClick={() => execute(item)}
+              >
+                <strong>{item.label}</strong>
+                {item.detail && <small>{item.detail}</small>}
+              </div>
+            </Fragment>
+          );
+        })}
       </div>
+      {items.length > pageSize && (
+        <div className="dc-command-pages">
+          <Button
+            size="sm"
+            aria-controls={list}
+            aria-label="Rezultatele anterioare"
+            isDisabled={start === 0}
+            onPress={() => changePage(start - pageSize)}
+          >
+            <Icon name="chevronLeft" className="dc-icon-sm" />
+          </Button>
+          <span role="status">
+            {start + 1}–{end} din {items.length}
+          </span>
+          <Button
+            size="sm"
+            aria-controls={list}
+            aria-label="Rezultatele următoare"
+            isDisabled={end >= items.length}
+            onPress={() => changePage(end)}
+          >
+            <Icon name="chevronRight" className="dc-icon-sm" />
+          </Button>
+        </div>
+      )}
       {!items.length && <p role="status">{copy.empty}</p>}
     </Dialog>
   );

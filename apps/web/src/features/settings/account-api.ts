@@ -1,5 +1,6 @@
 import {
   AuditListResponseSchema,
+  AdminAccess,
   RevokeOthersResponseSchema,
   SessionsListResponseSchema,
   SiteReport,
@@ -49,6 +50,12 @@ export async function listAudit(): Promise<AuditEvent[]> {
 }
 export function getSiteReport() {
   return signedIn(() => api.get('/analytics', SiteReport));
+}
+export function getAdminAccess() {
+  return signedIn(() => api.get('/admin/access', AdminAccess));
+}
+export function verifyAdminAccess(factor: { totp: string } | { backupCode: string }) {
+  return signedIn(() => api.post('/admin/access', factor, AdminAccess));
 }
 export function getOnlineReport() {
   return signedIn(() => api.get('/analytics/live', OnlineReport));

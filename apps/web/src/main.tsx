@@ -4,6 +4,7 @@ import './styles/app.css';
 import './styles/workspace.css';
 import { UpdatePrompt } from './shell/UpdatePrompt';
 import { App } from './App';
+import './styles/cabinet.css';
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {

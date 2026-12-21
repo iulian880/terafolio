@@ -1,0 +1,263 @@
+/* Help center and appointment walkthrough use the same palette as the app. */
+.lp-guide-wide {
+  max-width: 74rem;
+}
+.lp-guide .lp-actions {
+  margin-top: 2rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--color-border);
+}
+.lp-find-help {
+  margin-top: 1.25rem;
+}
+.lp-search {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-block: 1.75rem 1rem;
+  padding-inline: 1rem;
+  max-width: 38rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+.lp-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.4rem;
+  font-size: 1.1rem;
+  color: var(--color-ink);
+  outline: none;
+}
+.lp-search:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.lp-result-count {
+  color: var(--color-ink-muted);
+}
+.lp-service {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.lp-service h2 {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  color: var(--color-primary);
+  margin: 0 0 0.6rem;
+}
+.lp-service .dc-btn {
+  margin: 1rem 0 1.5rem;
+}
+.lp-service p + p {
+  margin-top: 0.75rem;
+}
+.lp-news section + section {
+  border-top: 1px solid var(--color-border);
+  margin-top: 1.25rem;
+}
+.lp-news .lp-link,
+.lp-service .lp-link {
+  margin-top: 0.5rem;
+}
+.lp-demo {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-lg);
+}
+.lp-demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--lp-weave), var(--color-rail);
+  color: var(--color-rail-text);
+}
+.lp-demo-bar [role='group'] {
+  display: flex;
+  gap: 0.25rem;
+}
+.lp-demo-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  min-height: 2.75rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-weight: 600;
+}
+.lp-demo-bar button:hover {
+  background: var(--color-rail-hover);
+}
+.lp-demo-bar button:focus-visible {
+  outline-color: var(--color-rail-accent);
+}
+.lp-demo-bar button[aria-pressed='true'] {
+  background: var(--lp-paper);
+  color: var(--lp-paper-ink);
+}
+.lp-demo-pane {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.lp-demo-pane h2 {
+  margin: 0;
+}
+.lp-demo-pane p {
+  font-size: 1.05rem;
+  line-height: 1.45;
+  margin: 0.55rem 0 1rem;
+  color: var(--color-ink-muted);
+}
+.lp-samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: center;
+  gap: clamp(0.55rem, 1.4vw, 1.5rem);
+  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(0.4rem, 2vw, 1.5rem) 0;
+  background: radial-gradient(ellipse at 50% 80%, #f6e0b8, #d6ad82);
+  border-bottom: 0.55rem solid #b77c40;
+  border-radius: 0.65rem;
+  box-shadow: inset 0 6px 12px rgb(75 44 14 / 0.2);
+}
+.lp-samples button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.18rem;
+  margin-top: 0.65rem;
+  padding: 0.8rem 0.12rem;
+  width: 100%;
+  min-height: clamp(5.5rem, 22vw, 8rem);
+  border-radius: 0.25rem 0.48rem 0.18rem 0.18rem;
+  color: #442b14;
+  background: linear-gradient(160deg, #fff1c8, #ffcb74);
+  box-shadow:
+    0 3px 6px rgb(72 38 14 / 0.3),
+    inset 0 1px #fff3da;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lp-samples button::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  width: 45%;
+  left: 0;
+  height: 0.6rem;
+  background: #f9cd7d;
+  border-radius: 0.42rem 0.9rem 0 0;
+  box-shadow: 2rem 0 #fef6e6;
+}
+.lp-samples strong {
+  font: 600 clamp(1.25rem, 5vw, 2rem)/1.2 var(--font-serif);
+}
+.lp-samples small {
+  font-weight: 500;
+}
+.lp-demo-notes {
+  display: grid;
+  gap: 0.75rem;
+}
+.lp-demo-notes .lp-q {
+  padding: 0.8rem;
+  border-left-width: 3px;
+}
+.lp-demo-notes textarea {
+  display: block;
+  width: 100%;
+  min-height: 3.5rem;
+  margin-top: 0.5rem;
+  padding: 0 0.2rem;
+  color: #1a2a3b;
+  background: repeating-linear-gradient(
+    transparent 0 calc(1.75rem - 1px),
+    rgb(38 54 87 / 0.24) calc(1.75rem - 1px) 1.75rem
+  );
+  font-size: 1rem;
+  line-height: 1.75rem;
+  font-weight: 400;
+  field-sizing: content;
+  resize: vertical;
+  outline-color: #1b3a5c;
+}
+.lp-demo-notes textarea::placeholder {
+  color: #535963;
+}
+.lp-demo-event {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+.lp-demo-event time {
+  font-family: var(--font-mono);
+}
+.lp-demo-event button {
+  padding: 0.65rem 0.8rem;
+  min-height: 2.75rem;
+  margin-left: auto;
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+}
+.lp-demo-event button:is(:hover, [aria-pressed='true']) {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+@media (max-width: 620px) {
+  .lp-demo-bar [role='group'] {
+    width: 100%;
+  }
+  .lp-demo-bar [role='group'] button {
+    flex-direction: column;
+    flex: 1;
+    gap: 0.3rem;
+    padding: 0.5rem 0.2rem;
+  }
+  .lp-demo-bar .lp-demo-reset {
+    padding: 0.25rem 0.65rem;
+    margin-inline: auto;
+    font-size: 0.94rem;
+  }
+  .lp-demo-bar {
+    gap: 0;
+    padding-bottom: 0;
+  }
+  .lp-demo-event {
+    gap: 0.5rem;
+  }
+  .lp-samples {
+    margin-inline: -0.5rem;
+  }
+  .lp-samples button {
+    font-size: 0.92rem;
+  }
+  .lp-samples button::before {
+    box-shadow: 1.3rem 0 #fef6e6;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-demo-pane {
+    animation: lp-pull 220ms ease-out;
+  }
+  .lp-samples button {
+    transition: transform 160ms ease-out;
+  }
+  .lp-samples button:is(:hover, :focus-visible) {
+    transform: translateY(-0.4rem);
+  }
+}

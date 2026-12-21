@@ -4,14 +4,35 @@ process.env.DC_E2E_ADMIN ??= randomBytes(32).toString('base64url');
 // DC_E2E_BASE_URL rulează testele pe o instanță deja pornită (de ex. containerul Docker);
 // atunci nu se mai pornește serverul local, iar emailurile se citesc din Mailpit (DC_E2E_MAILPIT).
 const external = process.env.DC_E2E_BASE_URL;
-const baseURL = external ?? 'http://localhost:8787';
+const localTls = !external && process.env.DC_WEBKIT === '1';
+const baseURL = external ?? (localTls ? 'https://localhost:8791' : 'http://localhost:8787');
 export default defineConfig({
   testDir: 'tests',
   workers: 1,
   timeout: 65000,
   expect: { timeout: 8000 },
-  use: { baseURL, trace: 'off', screenshot: 'off', video: 'off', actionTimeout: 9000 },
+  use: {
+    baseURL,
+    ignoreHTTPSErrors: localTls,
+    trace: 'off',
+    screenshot: 'off',
+    video: 'off',
+    actionTimeout: 9000,
+  },
   projects: [
+    ...(process.env.DC_WEBKIT === '1'
+      ? [
+          {
+            name: 'webkit-mobile',
+            use: {
+              browserName: 'webkit' as const,
+              viewport: { width: 375, height: 812 },
+              isMobile: true,
+              hasTouch: true,
+            },
+          },
+        ]
+      : []),
     {
       name: 'chromium-mobile',
       use: {
@@ -29,6 +50,7 @@ export default defineConfig({
   webServer: external
     ? undefined
     : {
+        ignoreHTTPSErrors: localTls,
         command: 'node server.mjs',
         url: baseURL + '/api/healthz',
         timeout: 45000,

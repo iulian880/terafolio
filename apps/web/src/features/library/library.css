@@ -102,7 +102,7 @@
 .dc-library-search-clear {
   right: 0;
 }
-.dc-library-master button:not(.dc-btn) {
+.dc-library-master button:not(.dc-btn, .today-count, .start-here button) {
   min-height: 44px;
   min-width: 44px;
   cursor: pointer;

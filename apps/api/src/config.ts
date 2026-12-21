@@ -20,6 +20,7 @@ export type Config = {
   };
   webDist: string;
   analyticsOwner?: string;
+  analyticsRequire2fa?: boolean;
 };
 
 export class ConfigError extends Error {
@@ -211,6 +212,11 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   }
 
   const webDist = env.WEB_DIST?.trim() ?? '';
+  const analyticsRequire2fa = parseBooleanFlag(
+    'ANALYTICS_REQUIRE_2FA',
+    env.ANALYTICS_REQUIRE_2FA,
+    errors,
+  );
 
   if (errors.length > 0) {
     throw new ConfigError(errors);
@@ -236,5 +242,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     mail,
     webDist,
     analyticsOwner: nonEmpty(env.ANALYTICS_OWNER),
+    analyticsRequire2fa,
   };
 }

@@ -16,7 +16,7 @@ import {
 import { api } from '../../api/client';
 import * as downloadMod from '../../lib/download';
 import { icsFilename } from '../../lib/ics-export';
-import { createAppointmentRecord } from '../../local/appointments';
+import { createAppointmentRecord, updateAppointmentOccurrence } from '../../local/appointments';
 import { localDb, wipeLocal } from '../../local/db';
 import {
   selectAllSessions,
@@ -30,6 +30,7 @@ import { vault } from '../../local/vault';
 import { fmtCount, t } from '../../text/ro';
 import { clearToasts, ToastRegion } from '../../ui';
 import { AppointmentSheet } from './AppointmentSheet';
+import { deleteWithUndo } from './delete-with-undo';
 import { IcsExportDialog } from './IcsExportDialog';
 
 function must<T>(value: T | null | undefined, label = 'value'): T {
@@ -121,6 +122,37 @@ describe('AppointmentSheet & IcsExportDialog', () => {
     await saveQueue.flush().catch(() => {});
     await vault.lock();
     await wipeLocal();
+  });
+
+  it('avertizează la suprapuneri, propune ore disponibile și permite salvarea la ora inițială', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    seedAppointment(client.id, { date: '2037-01-19', note: 'Detaliu privat' });
+    const close = vi.fn();
+    renderWithRouter(
+      <AppointmentSheet
+        isOpen
+        onOpenChange={close}
+        defaultClientId={client.id}
+        defaultDate="2037-01-12"
+      />,
+    );
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.queryByText('Suprapunere')).not.toBeInTheDocument();
+    await user.selectOptions(dialog.getByLabelText(t.calendar.recurrenceLabel), 'weekly');
+    expect(dialog.getByText('Suprapunere')).toBeVisible();
+    expect(dialog.queryByText('Detaliu privat')).not.toBeInTheDocument();
+    const times = within(dialog.getByRole('group', { name: 'Ore libere' }));
+    await user.click(times.getByRole('button', { name: '11:00' }));
+    expect(dialog.getByLabelText(t.calendar.fields.startTime)).toHaveValue('11:00');
+    expect(dialog.queryByText('Suprapunere')).not.toBeInTheDocument();
+    fireEvent.change(dialog.getByLabelText(t.calendar.fields.startTime), {
+      target: { value: '10:00' },
+    });
+    expect(dialog.getByText('Suprapunere')).toBeVisible();
+    await user.click(dialog.getByRole('button', { name: t.common.save }));
+    expect(close).toHaveBeenCalledWith(false);
+    expect(selectAppointments(useEntities.getState())).toHaveLength(2);
   });
 
   it('validates fields and creates a single appointment persisted in store and IndexedDB', async () => {
@@ -404,6 +436,77 @@ describe('AppointmentSheet & IcsExportDialog', () => {
     });
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
     expect(screen.getByRole('dialog')).toBeVisible();
+  });
+
+  it('anulează ștergerea unei excepții fără să piardă alte modificări din serie', async () => {
+    const client = seedClient();
+    const appt = seedAppointment(client.id, {
+      date: '2026-05-04',
+      series: { freq: 'weekly', until: null, count: 3 },
+    });
+    const first = '2026-05-04';
+    const second = '2026-05-11';
+    updateAppointmentOccurrence(appt.id, first, {
+      date: '2026-05-06',
+      startTime: '11:45',
+      note: 'Excepție',
+    });
+    await saveQueue.flush();
+    const before = must(selectAppointment(useEntities.getState(), appt.id));
+    const occ = must(
+      expandAppointmentOccurrences(appt.id, before.data, '2026-05-01', '2026-05-31')[0],
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<div />);
+    act(() => deleteWithUndo(occ));
+    expect(selectAppointment(useEntities.getState(), appt.id)?.data.overrides[first]?.deleted).toBe(
+      true,
+    );
+    act(() => updateAppointmentOccurrence(appt.id, second, { startTime: '15:00' }));
+    await user.click(screen.getByRole('button', { name: 'Anulează' }));
+    await saveQueue.flush();
+    const restored = must(selectAppointment(useEntities.getState(), appt.id));
+    expect(restored.data.overrides[first]).toEqual(before.data.overrides[first]);
+    expect(restored.data.overrides[second]?.startTime).toBe('15:00');
+    const encrypted = must((await localDb.records.get(appt.id))?.env);
+    expect((await vault.decrypt(appt.id, encrypted)).data).toEqual(restored.data);
+  });
+
+  it.each([false, true])('restabilește programarea cu același ID (serie %s)', async (series) => {
+    const client = seedClient();
+    const appt = seedAppointment(client.id, {
+      series: series ? { freq: 'weekly', until: null, count: 3 } : null,
+    });
+    const occ = must(
+      expandAppointmentOccurrences(appt.id, appt.data, appt.data.date, appt.data.date)[0],
+    );
+    renderWithRouter(<div />);
+    const user = userEvent.setup();
+    act(() => {
+      deleteWithUndo(occ, series);
+    });
+    expect(selectAppointment(useEntities.getState(), appt.id)).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: 'Anulează' }));
+    await saveQueue.flush();
+    expect(selectAppointment(useEntities.getState(), appt.id)).toEqual(appt);
+    expect((await localDb.records.get(appt.id))?.deleted).toBe(false);
+  });
+
+  it('confirmă ștergerea la blocare și închide opțiunea Anulează', async () => {
+    const client = seedClient();
+    const appt = seedAppointment(client.id);
+    await saveQueue.flush();
+    const occ = must(
+      expandAppointmentOccurrences(appt.id, appt.data, appt.data.date, appt.data.date)[0],
+    );
+    renderWithRouter(<div />);
+    act(() => {
+      deleteWithUndo(occ);
+    });
+    expect(screen.getByRole('button', { name: 'Anulează' })).toBeVisible();
+    await act(async () => vault.lock());
+    expect(screen.queryByRole('button', { name: 'Anulează' })).toBeNull();
+    expect((await localDb.records.get(appt.id))?.deleted).toBe(true);
   });
 
   it.each(['single', 'series'] as const)(

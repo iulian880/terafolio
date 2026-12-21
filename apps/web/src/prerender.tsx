@@ -1,10 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
-import { pageIds, PUBLIC_PAGES } from '@dc/shared';
+import { isResource, pageIds, PUBLIC_PAGES } from '@dc/shared';
 import { GuideScreen } from './features/landing/GuideScreen';
 import { LandingScreen } from './features/landing/LandingScreen';
 import { LegalScreen } from './features/legal/LegalScreen';
-import { guides } from './features/landing/guides';
 import { metadata } from './features/landing/metadata';
 
 // Substituted at startup from PUBLIC_ORIGIN, never from a request header.
@@ -31,7 +30,7 @@ export function prerender() {
         <StaticRouter location={PUBLIC_PAGES[id]}>
           {id === 'home' ? (
             <LandingScreen />
-          ) : id === 'protocol' || id === 'calendar' || id === 'offline' ? (
+          ) : isResource(id) ? (
             <GuideScreen id={id} />
           ) : (
             <LegalScreen />
@@ -45,7 +44,7 @@ export function prerender() {
           body,
           title,
           description,
-          css: id === 'home' || id in guides ? 'landing' : 'legal',
+          css: id === 'home' || isResource(id) ? 'landing' : 'legal',
         },
       ];
     }),

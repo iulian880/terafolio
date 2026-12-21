@@ -33,11 +33,13 @@ export type SessionInfo = {
   userId: string;
   stage: SessionStage;
   rememberDevice: RememberDevice | null;
+  adminVerifiedAt: Date | null;
 };
 
 export type AppEnv = {
   Variables: {
     session?: SessionInfo;
+    loginOutcome?: 'full' | 'challenge';
   };
 };
 
@@ -128,6 +130,7 @@ export async function createSession(
   meta: SessionMeta,
   now: Date,
   rememberDevice?: RememberDevice,
+  adminVerifiedAt?: Date,
 ): Promise<string> {
   const token = randomToken(32);
   const id = sha256(token);
@@ -139,6 +142,7 @@ export async function createSession(
     createdAt: now,
     lastSeenAt: now,
     rememberDevice: rememberDevice ?? null,
+    adminVerifiedAt,
     ...deadlines(now, stage === 'full' ? rememberDevice : null),
     ipTrunc: ipTrunc(meta.ip),
     userAgent: meta.ua.slice(0, 256),
@@ -184,6 +188,7 @@ export function requireSession(
         userId: sessions.userId,
         stage: sessions.stage,
         rememberDevice: sessions.rememberDevice,
+        adminVerifiedAt: sessions.adminVerifiedAt,
         revokedAt: sessions.revokedAt,
         idleExpiresAt: sessions.idleExpiresAt,
         absoluteExpiresAt: sessions.absoluteExpiresAt,
@@ -231,6 +236,7 @@ export function requireSession(
       userId: row.userId,
       stage: row.stage,
       rememberDevice: row.rememberDevice,
+      adminVerifiedAt: row.adminVerifiedAt,
     });
     // Automated updates must not keep an idle account signed in.
     if (options.passive) return next();

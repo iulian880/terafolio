@@ -72,6 +72,7 @@ export function MonthView({
                 data-today={isToday ? 'true' : undefined}
                 data-selected={isSelected ? 'true' : undefined}
                 aria-pressed={isSelected}
+                aria-current={isToday ? 'date' : undefined}
                 onClick={() => onSelectDate(dayIso)}
               >
                 <span className="dc-month-day-num" aria-hidden="true">

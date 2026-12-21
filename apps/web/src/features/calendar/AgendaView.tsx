@@ -3,7 +3,12 @@ import { AppointmentCard } from './AppointmentCard';
 import type { ClientRecord } from '../../local/entities';
 import { t } from '../../text/ro';
 import { Button, Icon } from '../../ui';
-import { formatRomanianDayHeading, groupOccurrencesByDate } from './calendar-utils';
+import {
+  formatRomanianDayHeading,
+  groupOccurrencesByDate,
+  isoWeekdayIndex,
+  parseIsoDateParts,
+} from './calendar-utils';
 
 export interface AgendaViewProps {
   occurrences: readonly ExpandedOccurrence[];
@@ -43,17 +48,31 @@ export function AgendaView({
     <div className="dc-agenda-list">
       {Array.from(grouped.entries()).map(([date, dayOccurrences]) => {
         const isToday = date === todayIso;
+        const [year, month, day] = parseIsoDateParts(date);
+        const heading = formatRomanianDayHeading(date, todayIso);
         return (
           <section key={date} className="dc-agenda-day" data-today={isToday ? 'true' : undefined}>
             <header className="dc-agenda-day-header">
-              <h2 className="dc-agenda-day-title">
-                <span>{formatRomanianDayHeading(date, todayIso)}</span>
+              <h2
+                className="dc-agenda-day-title"
+                aria-label={isToday ? heading + ' ' + t.calendar.todayBadge : heading}
+              >
+                <time dateTime={date} className="dc-agenda-stamp">
+                  {day}
+                </time>
+                <span className="dc-agenda-date">
+                  {t.calendar.weekdays[isoWeekdayIndex(date)]}
+                  <span>
+                    {t.calendar.months[month - 1]?.toLowerCase()}
+                    {date.slice(0, 4) !== todayIso.slice(0, 4) ? ' ' + year : ''}
+                  </span>
+                </span>
                 {isToday ? <span className="dc-today-badge">{t.calendar.todayBadge}</span> : null}
               </h2>
               <button
                 type="button"
                 className="dc-cal-day-add"
-                aria-label={`${t.calendar.newAppointment} — ${formatRomanianDayHeading(date, todayIso)}`}
+                aria-label={`${t.calendar.newAppointment} — ${heading}`}
                 onClick={() => onNewAppointment(date)}
               >
                 <Icon name="plus" className="dc-icon-sm" />

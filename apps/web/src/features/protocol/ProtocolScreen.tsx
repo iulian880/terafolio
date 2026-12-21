@@ -54,6 +54,7 @@ export function ProtocolScreen() {
   return <Protocol key={sessionId + '-' + vault.epoch} sessionId={sessionId} />;
 }
 function Protocol({ sessionId }: { sessionId: string }) {
+  const template = useEntities((s) => selectProfile(s).protocolTemplate);
   const session = useEntities((state) => selectSession(state, sessionId));
   const client = useEntities((state) => session && selectClient(state, session.data.clientId));
   const navigate = useNavigate();
@@ -346,6 +347,27 @@ function Protocol({ sessionId }: { sessionId: string }) {
               {t.revisions.button(data.revisions.length)}
             </Button>
           )}
+          {!focusMode &&
+            data.status === 'in_lucru' &&
+            template &&
+            accpiAnswers.some(({ field }) => template[field].trim() && !data[field].trim()) && (
+              <Button
+                size="sm"
+                isDisabled={busy}
+                onPress={() => {
+                  const live = selectSession(useEntities.getState(), sessionId);
+                  if (!live || live.data.status !== 'in_lucru' || !beforeMutate()) return;
+                  const patch: Partial<SessionData> = {};
+                  for (const { field } of accpiAnswers)
+                    if (template[field].trim() && !live.data[field].trim())
+                      patch[field] = template[field];
+                  if (Object.keys(patch).length)
+                    useEntities.getState().put('session', sessionId, patch);
+                }}
+              >
+                Aplică șablonul
+              </Button>
+            )}
         </div>
         <div className="dc-protocol-files">
           <Button

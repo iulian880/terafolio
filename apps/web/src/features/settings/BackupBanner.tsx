@@ -22,7 +22,9 @@ type State = { kind: 'hidden' } | { kind: 'never' } | { kind: 'stale' };
 
 /** Reminds the therapist to export a backup when the last one is older than 30 days. */
 export function BackupBanner() {
-  const hasClients = useEntities((s) => [...s.records.values()].some((r) => r.kind === 'client'));
+  const hasClients = useEntities((s) =>
+    [...s.records.values()].some((r) => r.kind === 'client' && r.deletedHlc === null),
+  );
   const [state, setState] = useState<State>({ kind: 'hidden' });
   // Re-read when a backup made on another device syncs into the profile.
   const syncedBackupAt = useEntities((s) => {

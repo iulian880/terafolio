@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Link } from 'react-router';
 import type { ClientRecord } from '../../local/entities';
 import { fmtCount, t } from '../../text/ro';
@@ -16,7 +17,7 @@ export interface BinderShelfProps {
   showNext: boolean;
 }
 
-export function BinderShelf({
+export const BinderShelf = memo(function BinderShelf({
   clients,
   sessionCounts,
   selectedClientId,
@@ -110,4 +111,4 @@ export function BinderShelf({
       </ul>
     </div>
   );
-}
+});

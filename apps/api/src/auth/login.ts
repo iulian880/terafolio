@@ -6,6 +6,7 @@ import { audit } from '../audit.js';
 import type { Db } from '../db/client.js';
 import { rateLimits, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { isSiteOwner } from '../site-owner.js';
 import { tplNewDevice } from '../mail/templates.js';
 import { emailRateKey, type RateLimitResult, rateLimit } from '../security/rate-limit.js';
 import { ipTrunc, normalizeEmail } from '../security/server-crypto.js';
@@ -97,6 +98,7 @@ export function handleLogin(deps: AppDeps) {
       .select({
         id: users.id,
         email: users.email,
+        createdAt: users.createdAt,
         authHash: users.authHash,
         wrappedDekPassword: users.wrappedDekPassword,
         totpEnabledAt: users.totpEnabledAt,
@@ -142,6 +144,7 @@ export function handleLogin(deps: AppDeps) {
     }
 
     if (!passwordOnly && body.totp === undefined && body.backupCode === undefined) {
+      c.set('loginOutcome', 'challenge');
       throw new HttpError(401, 'totp_required');
     }
 
@@ -179,9 +182,23 @@ export function handleLogin(deps: AppDeps) {
         .update(users)
         .set({ loginCount: sql`${users.loginCount} + 1` })
         .where(eq(users.id, user.id));
-      return createSession(tx, user.id, 'full', meta, now, body.rememberDevice);
+      const recentFactor =
+        deps.config.analyticsRequire2fa &&
+        !passwordOnly &&
+        current.totp?.getTime() === user.totpEnabledAt?.getTime() &&
+        isSiteOwner(deps.config, user);
+      return createSession(
+        tx,
+        user.id,
+        'full',
+        meta,
+        now,
+        body.rememberDevice,
+        recentFactor ? now : undefined,
+      );
     });
     setSessionCookie(c, token, body.rememberDevice);
+    c.set('loginOutcome', 'full');
     await audit(deps.db, user.id, 'login', meta, now);
 
     const rendered = tplNewDevice(now, meta.ua);

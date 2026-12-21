@@ -1,5 +1,5 @@
 import { ProtocolScreen } from './features/protocol/ProtocolScreen';
-import { PUBLIC_PAGES } from '@dc/shared';
+import { PUBLIC_PAGES, resourceIds } from '@dc/shared';
 import {
   NavLink,
   Navigate,
@@ -229,7 +229,7 @@ export const routes: RouteObject[] = [
         },
       },
       { path: 'autentificare', element: <LoginScreen /> },
-      ...(['protocol', 'calendar', 'offline'] as const).map((id) => ({
+      ...resourceIds.map((id) => ({
         path: PUBLIC_PAGES[id].slice(1),
         lazy: async () => {
           const { GuideScreen } = await import('./features/landing/GuideScreen');

@@ -36,6 +36,15 @@ export type ShelfSort = z.infer<typeof ShelfSortSchema>;
 export type Theme = z.infer<typeof ThemeSchema>;
 
 export const ProfileDataSchema = z.object({
+  protocolTemplate: z
+    .object({
+      q1: z.string().max(2000),
+      q2: z.string().max(2000),
+      q3: z.string().max(2000),
+      q4: z.string().max(2000),
+      q5: z.string().max(2000),
+    })
+    .optional(),
   therapistName: z.string().max(120),
   practiceName: z.string().max(120),
   autoLockMin: AutoLockMinSchema,

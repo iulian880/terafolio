@@ -89,6 +89,16 @@ test('named appointments: swipe targets a single date, respects vertical scrolli
   await confirm.getByRole('button', { name: 'Șterge', exact: true }).click();
   const remaining = before.filter((_, i) => i !== 1);
   await expect(dates).toHaveText(remaining);
+  const undo = page.getByRole('button', { name: 'Anulează', exact: true });
+  await undo.click();
+  await expect(dates).toHaveText(before);
+  await swipe(page, rail, isMobile);
+  await expect(remove).toBeInViewport({ ratio: 0.98 });
+  await remove.click();
+  await confirm.getByRole('button', { name: 'Șterge', exact: true }).click();
+  await expect(dates).toHaveText(remaining);
+  await expect(undo).toBeVisible();
+  await expect(undo).toBeHidden({ timeout: 12_000 });
   await synced(page);
   await page.reload();
   await field(page, 'PIN de deblocare').fill('124678');

@@ -1,24 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { PUBLIC_PAGES } from '@dc/shared';
-import { guideIds, guides, questions } from './guides';
+import { GuideList } from './GuideList';
 import { siteAction, useSiteView } from './site-events';
 import { Icon } from '../../ui';
 import { t } from '../../text/ro';
 import { BINDERS, LANDING, type BinderId } from './landing-text';
 import { BinderArt, Shelf, binderTabId } from './Shelf';
 import { ContactLinks } from '../contact/ContactLinks';
-import { LegalLinks } from '../legal/LegalLinks';
-import './landing.css';
-
-export function Brand() {
-  return (
-    <span className="lp-brand">
-      <img src="/icons/icon.svg" width="36" height="36" alt="" />
-      {t.app.name}
-    </span>
-  );
-}
+import { DemoLink, PublicFooter, PublicHeader } from './PublicChrome';
 
 /** First screen for a device that never had an account (design: „Raftul cu dosare”). */
 export function LandingScreen() {
@@ -37,12 +27,7 @@ export function LandingScreen() {
 
   return (
     <div className="lp">
-      <header className="lp-top">
-        <Brand />
-        <Link to="/autentificare" className="lp-link" onClick={() => siteAction('signin')}>
-          {LANDING.login}
-        </Link>
-      </header>
+      <PublicHeader />
 
       <main>
         <section className="lp-hero" aria-labelledby="lp-title">
@@ -64,19 +49,9 @@ export function LandingScreen() {
               >
                 {LANDING.cta}
               </Link>
-              <a href="#protectie" className="lp-link" onClick={() => siteAction('protection')}>
-                {LANDING.protectLink}
-              </a>
+              <DemoLink />
             </div>
             <p className="lp-beta">{LANDING.beta}</p>
-            <ul className="lp-guarantees">
-              {LANDING.guarantees.map((item) => (
-                <li key={item.lead}>
-                  <strong>{item.lead}</strong> {item.rest}
-                </li>
-              ))}
-              <li>{LANDING.author}</li>
-            </ul>
           </div>
           <div className="lp-cloth">
             <h2>{LANDING.shelfTitle}</h2>
@@ -88,6 +63,18 @@ export function LandingScreen() {
             />
             <p className="lp-cloth-hint">{LANDING.shelfHint}</p>
           </div>
+          <ul className="lp-guarantees">
+            {LANDING.guarantees.map((item) => (
+              <li key={item.lead}>
+                <strong>{item.lead}</strong> {item.rest}
+              </li>
+            ))}
+            <li>
+              <a href="#protectie" className="lp-link" onClick={() => siteAction('protection')}>
+                <Icon name="shield" /> {LANDING.protectLink}
+              </a>
+            </li>
+          </ul>
         </section>
 
         <section className="lp-band lp-features" aria-labelledby="lp-features">
@@ -132,31 +119,11 @@ export function LandingScreen() {
           </dl>
         </section>
 
-        <section className="lp-band lp-help" aria-label="Resurse pentru cabinet">
-          <div>
-            <h2>Ghiduri pentru cabinet</h2>
-            <nav aria-label="Ghiduri">
-              {guideIds.map((id) => (
-                <Link key={id} to={PUBLIC_PAGES[id]}>
-                  {guides[id].title} <Icon name="chevronRight" />
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <div>
-            <h2>Întrebări frecvente</h2>
-            {questions.map(([question, answer]) => (
-              <details
-                key={question}
-                onToggle={(e) => {
-                  if (e.currentTarget.open) siteAction('faq');
-                }}
-              >
-                <summary>{question}</summary>
-                <p>{answer}</p>
-              </details>
-            ))}
-          </div>
+        <section className="lp-band" aria-label="Resurse pentru cabinet">
+          <GuideList />
+          <Link to={PUBLIC_PAGES.help} className="lp-link lp-find-help">
+            <Icon name="search" /> Caută în centrul de ajutor
+          </Link>
         </section>
 
         <section className="lp-band lp-free" aria-labelledby="lp-free">
@@ -189,12 +156,7 @@ export function LandingScreen() {
         </section>
       </main>
 
-      <footer className="lp-foot">
-        <Brand />
-        <ContactLinks />
-        <LegalLinks />
-        <span>{LANDING.footer}</span>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

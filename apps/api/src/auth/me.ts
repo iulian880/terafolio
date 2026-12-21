@@ -51,7 +51,10 @@ export function handleMe(deps: AppDeps) {
 
     const response: MeResponse = {
       ...(session.stage === 'full' && isSiteOwner(deps.config, user)
-        ? { canViewAnalytics: true as const }
+        ? {
+            canViewAnalytics: true as const,
+            ...(deps.config.analyticsRequire2fa ? { analyticsStepUp: true as const } : {}),
+          }
         : {}),
       userId: user.id,
       email: user.email,

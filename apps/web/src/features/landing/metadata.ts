@@ -1,5 +1,5 @@
 import { PUBLIC_PAGES, type PageId } from '@dc/shared';
-import { guides, questions } from './guides';
+import { guides, questions, resources } from './guides';
 
 const copy = {
   home: {
@@ -8,6 +8,7 @@ const copy = {
       'Aplicație în română pentru psihoterapeuți. Dosare criptate, protocoale ACCPI, programări, plăți și scale clinice pe telefon și calculator. Gratuită în beta.',
   },
   ...guides,
+  ...resources,
   terms: {
     title: 'Termeni și condiții',
     description:
@@ -46,7 +47,13 @@ export function metadata(id: PageId, origin: string) {
       image,
       inLanguage: 'ro-RO',
       isPartOf: { '@id': site },
-      ...(guide ? { author: { '@type': 'Organization', name: 'Terafolio', url: home } } : {}),
+      ...(guide
+        ? {
+            author: { '@type': 'Organization', name: 'Terafolio', url: home },
+            articleSection: page.sections.map(([heading]) => heading),
+            about: { '@type': 'WebApplication', name: 'Terafolio', url: home },
+          }
+        : {}),
     },
   ];
   if (id === 'home') {
@@ -91,7 +98,8 @@ export function metadata(id: PageId, origin: string) {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Terafolio', item: home },
-        { '@type': 'ListItem', position: 2, name: page.title, item: url },
+        { '@type': 'ListItem', position: 2, name: 'Ajutor', item: origin + PUBLIC_PAGES.help },
+        { '@type': 'ListItem', position: 3, name: page.title, item: url },
       ],
     });
   return {

@@ -5,6 +5,7 @@ import { useSession } from '../auth/auth-state';
 import { getOnlineAccounts } from './account-api';
 import { useLiveSnapshot } from './useLiveSnapshot';
 import { AccountCount, AccountRows } from './ConnectedAccounts';
+import { AdminGate } from '../analytics/AdminGate';
 
 const time = new Intl.DateTimeFormat('ro-RO', {
   hour: '2-digit',
@@ -17,7 +18,9 @@ export function OnlineAccountsScreen() {
   if (!me?.canViewAnalytics) return <Navigate to="/setari/profil" replace />;
   return (
     <WorkspaceShell>
-      <Directory viewer={me.email} />
+      <AdminGate key={me.userId} required={!!me.analyticsStepUp}>
+        <Directory viewer={me.email} />
+      </AdminGate>
     </WorkspaceShell>
   );
 }

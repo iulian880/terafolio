@@ -23,7 +23,7 @@
 .dc-dossier-header .dc-btn-danger:hover:not(:disabled):not([data-disabled]) {
   background: var(--color-danger-soft);
 }
-.dc-dossier h2 {
+.dc-dossier :is(h1, h2) {
   margin: 0;
   font: 600 1.35rem/1.4 var(--font-serif);
   letter-spacing: -0.02em;

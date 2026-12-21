@@ -56,7 +56,7 @@ export function MonthBarChart({
     return (
       <section className="dc-chart-card" aria-label={title}>
         <div className="dc-chart-header">
-          <h3 className="dc-chart-title">{title}</h3>
+          <h2 className="dc-chart-title">{title}</h2>
         </div>
         <p className="muted">{emptyText}</p>
       </section>
@@ -81,7 +81,7 @@ export function MonthBarChart({
   return (
     <section className="dc-chart-card" aria-label={title}>
       <div className="dc-chart-header">
-        <h3 className="dc-chart-title">{title}</h3>
+        <h2 className="dc-chart-title">{title}</h2>
         {subtitle && <span className="dc-chart-subtitle">{subtitle}</span>}
       </div>
       <div className="dc-chart-svg-wrap">

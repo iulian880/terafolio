@@ -1,4 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Today, StartHere } from './Today';
+import { useNamesHidden, visibleClient } from '../../shell/discretion';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { PROFILE_ID, DEFAULT_APPOINTMENT_TZ, type ShelfSort } from '@dc/shared';
 import { pulse } from '../../ui/haptics';
 import { LibraryPreferences } from './LibraryPreferences';
@@ -20,6 +30,7 @@ import { BinderShelf } from './BinderShelf';
 import { ClientTable } from './ClientTable';
 import {
   clearFilters,
+  createClientSearch,
   matchesFilters,
   moveVisible,
   orderClients,
@@ -90,7 +101,11 @@ export function LibraryScreen() {
   }, [clientId, isDesktop]);
 
   const records = useEntities((s) => s.records);
-  const allClients = useMemo(() => selectClients({ records }), [records]);
+  const hidden = useNamesHidden();
+  const allClients = useMemo(
+    () => selectClients({ records }).map((c) => visibleClient(c, hidden)),
+    [records, hidden],
+  );
   const allSessions = useMemo(() => selectAllSessions({ records }), [records]);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -110,7 +125,10 @@ export function LibraryScreen() {
     [records, allSessions, today, at],
   );
   const sessionCounts = index.counts;
-  const todayAppointmentsCount = allClients.filter((c) => index.todayIds.has(c.id)).length;
+  const todayAppointmentsCount = useMemo(
+    () => allClients.filter((c) => index.todayIds.has(c.id)).length,
+    [allClients, index],
+  );
   const [filters, setFilters] = useState<Filters>(clearFilters);
   const [preferences, setPreferences] = useState(false);
   const customFilters = filters.schedule !== 'all' || filters.pinned || filters.drafts;
@@ -123,19 +141,30 @@ export function LibraryScreen() {
   const [supervisionOnly, setSupervisionOnly] = useState(false);
   const [newSheetOpen, setNewSheetOpen] = useState(false);
 
-  const viewMode: LibraryViewMode =
-    userViewMode ?? readLibraryViewMode(isDesktop, allClients.length);
+  const viewMode = useMemo(
+    () => userViewMode ?? readLibraryViewMode(isDesktop, allClients.length),
+    [userViewMode, isDesktop, allClients.length],
+  );
 
   const ordered = useMemo(
     () => orderClients(filterAndSortClients(allClients, '', 'toate'), sort, shelfOrder, index),
     [allClients, sort, shelfOrder, index],
   );
+  const [searchClients] = useState(createClientSearch);
+  const deferredQuery = useDeferredValue(query);
   const filteredClients = useMemo(() => {
-    const matches = new Set(
-      filterAndSortClients(allClients, query, statusFilter, supervisionOnly).map((c) => c.id),
-    );
-    return ordered.filter((c) => matches.has(c.id) && matchesFilters(c, filters, index));
-  }, [ordered, allClients, query, statusFilter, supervisionOnly, filters, index]);
+    const matches = searchClients(ordered, deferredQuery, statusFilter, supervisionOnly);
+    return customFilters ? matches.filter((c) => matchesFilters(c, filters, index)) : matches;
+  }, [
+    ordered,
+    searchClients,
+    deferredQuery,
+    statusFilter,
+    supervisionOnly,
+    customFilters,
+    filters,
+    index,
+  ]);
   const move = useCallback(
     (from: string, to: string) => {
       const shelfOrder = moveVisible(
@@ -163,10 +192,10 @@ export function LibraryScreen() {
     writeLibraryViewMode(mode);
   };
 
-  const handleTogglePin = (client: ClientRecord) => {
+  const handleTogglePin = useCallback((client: ClientRecord) => {
     pulse();
     useEntities.getState().put('client', client.id, { pinned: !client.data.pinned });
-  };
+  }, []);
 
   const handleResetFilters = () => {
     setQuery('');
@@ -205,6 +234,19 @@ export function LibraryScreen() {
         </Button>
       </header>
 
+      {!clientId && allClients.length > 0 && (
+        <Today
+          clients={allClients}
+          sessions={allSessions}
+          today={today}
+          index={index}
+          hidden={hidden}
+          drafts={() => {
+            handleResetFilters();
+            setFilters({ ...clearFilters, drafts: true });
+          }}
+        />
+      )}
       {allClients.length > 0 && (
         <div className="dc-library-controls">
           <div className="dc-library-toolbar">
@@ -348,6 +390,7 @@ export function LibraryScreen() {
           </div>
           <h2>{t.library.emptyTitle}</h2>
           <p className="muted">{t.library.emptyDescription}</p>
+          <StartHere start={() => setNewSheetOpen(true)} />
         </div>
       ) : filteredClients.length === 0 ? (
         <div className="dc-library-empty dc-page-card">

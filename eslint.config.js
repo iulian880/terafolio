@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/coverage/**',
       '**/.data/**',
       '.superpowers/**',
+      'dosare-clienti-server/**',
     ],
   },
   js.configs.recommended,

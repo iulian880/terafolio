@@ -18,6 +18,7 @@ import {
 } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
+import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { t } from '../../text/ro';
 import { Button, Icon, toast } from '../../ui';
@@ -96,16 +97,17 @@ export function CalendarScreen() {
   }, []);
 
   const records = useEntities((s) => s.records);
+  const hidden = useNamesHidden();
 
   const clientsById = useMemo(() => {
     const map = new Map<string, ClientRecord>();
     for (const client of selectClients({ records })) {
       if (client.deletedHlc === null) {
-        map.set(client.id, client);
+        map.set(client.id, visibleClient(client, hidden));
       }
     }
     return map;
-  }, [records]);
+  }, [records, hidden]);
 
   const appointments = useMemo(() => selectAppointments({ records }), [records]);
 
@@ -155,6 +157,7 @@ export function CalendarScreen() {
   }, [navState, navigate]);
 
   const handleViewModeChange = (nextMode: CalendarViewMode) => {
+    setAnchorDate(selectedDate);
     setViewMode(nextMode);
     writeCalendarViewMode(nextMode);
   };
@@ -204,7 +207,7 @@ export function CalendarScreen() {
       setAnchorDate(next);
       setSelectedDate(next);
     } else {
-      const next = addDaysIso(anchorDate, -30);
+      const next = addDaysIso(anchorDate, -31);
       setAnchorDate(next);
       setSelectedDate(next);
     }
@@ -220,7 +223,7 @@ export function CalendarScreen() {
       setAnchorDate(next);
       setSelectedDate(next);
     } else {
-      const next = addDaysIso(anchorDate, 30);
+      const next = addDaysIso(anchorDate, 31);
       setAnchorDate(next);
       setSelectedDate(next);
     }
@@ -277,12 +280,16 @@ export function CalendarScreen() {
         <header className="dc-cal-header">
           <div className="dc-cal-heading">
             <h1>{t.calendar.title}</h1>
-            <p className="dc-cal-period">{periodLabel}</p>
           </div>
           <div className="dc-cal-header-actions">
-            <Button variant="secondary" onPress={() => setIcsOpen(true)}>
+            <Button
+              variant="secondary"
+              className="dc-cal-export"
+              aria-label={t.calendar.exportIcs}
+              onPress={() => setIcsOpen(true)}
+            >
               <Icon name="download" className="dc-icon-sm" />
-              {t.calendar.exportIcs}
+              <span>{t.calendar.exportIcs}</span>
             </Button>
             <Button variant="primary" onPress={() => openNewSheet()}>
               {t.calendar.newAppointment}
@@ -291,11 +298,7 @@ export function CalendarScreen() {
         </header>
 
         <div className="dc-cal-toolbar">
-          <div
-            className="dc-cal-view-switch"
-            role="group"
-            aria-label={t.calendar.viewsLabel}
-          >
+          <div className="dc-cal-view-switch" role="group" aria-label={t.calendar.viewsLabel}>
             {VIEW_MODES.map(({ mode, label }) => (
               <button
                 key={mode}
@@ -310,6 +313,9 @@ export function CalendarScreen() {
           </div>
 
           <div className="dc-cal-nav">
+            <p className="dc-cal-period" aria-live="polite">
+              {periodLabel}
+            </p>
             <button
               type="button"
               className="dc-cal-nav-btn"
@@ -318,11 +324,7 @@ export function CalendarScreen() {
             >
               <Icon name="chevronLeft" className="dc-icon-sm" />
             </button>
-            <button
-              type="button"
-              className="dc-cal-nav-today"
-              onClick={handleToday}
-            >
+            <button type="button" className="dc-cal-nav-today" onClick={handleToday}>
               {t.calendar.today}
             </button>
             <button

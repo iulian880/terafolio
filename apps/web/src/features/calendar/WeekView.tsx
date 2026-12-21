@@ -49,6 +49,7 @@ export function WeekView({
                 </span>
                 <span className="dc-week-day-num">{dayNum}</span>
                 {isToday ? <span className="dc-week-today-pill">{t.calendar.today}</span> : null}
+                {!dayOccurrences.length && <span className="dc-week-free">Liber</span>}
               </div>
               <button
                 type="button"

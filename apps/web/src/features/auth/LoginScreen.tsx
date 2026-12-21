@@ -8,6 +8,8 @@ import { signIn } from './auth-state';
 import { Entry, Email, Form, useAction, FactorField, FormError, type Factor } from '../forms';
 import { t } from '../../text/ro';
 import { useOnIdle } from '../../lock/use-on-idle';
+import './entry.css';
+
 export function LoginScreen() {
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState('');
@@ -56,8 +58,10 @@ export function LoginScreen() {
               value={password}
               onChange={setPassword}
             />
-            <RememberDeviceField value={remember} onChange={setRemember} />
-            <Link to="/recuperare">{t.access.forgot}</Link>
+            <div className="entry-tools">
+              <RememberDeviceField value={remember} onChange={setRemember} />
+              <Link to="/recuperare">{t.access.forgot}</Link>
+            </div>
           </>
         )}
       </Form>

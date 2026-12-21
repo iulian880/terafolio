@@ -8,7 +8,18 @@ test('public HTML, robots, social preview and sitemap work without JavaScript', 
 }) => {
   const xml = await (await request.get('/sitemap.xml')).text();
   const links = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => String(m[1]));
-  expect(new Set(links).size).toBe(7);
+  expect(new Set(links).size).toBe(14);
+  for (const slug of [
+    'demo',
+    'ajutor',
+    'noutati',
+    'stare-serviciu',
+    'evidenta-plati-psihoterapie',
+    'scale-clinice-phq-9-gad-7',
+    'supervizare-psihoterapie',
+  ]) {
+    expect(links).toContain(baseURL + '/ghid/' + slug);
+  }
   for (const link of links) {
     expect(link.startsWith(baseURL + '/')).toBeTruthy();
     const res = await request.get(link);

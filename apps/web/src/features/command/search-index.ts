@@ -34,7 +34,8 @@ export type CommandItem = { label: string; detail?: string } & (
   | { group: 'appointments'; appointmentId: string; date: string }
 );
 
-export function searchCommandItems(query: string, ctx: Context): CommandItem[] {
+/** Scope this index to the open palette. Never keep its decrypted previews across a lock. */
+export function createCommandIndex(ctx: Context) {
   const actions: Action[] = ['newClient'];
   if (ctx.activeClientId) actions.push('newSession');
   actions.push('newAppointment');
@@ -97,16 +98,22 @@ export function searchCommandItems(query: string, ctx: Context): CommandItem[] {
     }
   }
 
-  const needle = normalizeSearch(query);
-  if (!needle) {
-    return [...items, ...appointmentItems.slice(0, DEFAULT_APPOINTMENT_LIMIT)];
-  }
-  const allItems: CommandItem[] = [...items, ...appointmentItems];
-  return allItems.filter((item) => {
-    const haystack =
+  const allItems = items.concat(appointmentItems);
+  const initial = allItems.slice(0, items.length + DEFAULT_APPOINTMENT_LIMIT);
+  const text = allItems.map((item) =>
+    normalizeSearch(
       item.group === 'appointments'
         ? `${item.label} ${item.date} ${item.detail ?? ''}`
-        : `${item.label} ${item.detail ?? ''}`;
-    return normalizeSearch(haystack).includes(needle);
-  });
+        : `${item.label} ${item.detail ?? ''}`,
+    ),
+  );
+  return (query: string) => {
+    const needle = normalizeSearch(query);
+    if (!needle) return initial;
+    return allItems.filter((_, i) => text[i]?.includes(needle));
+  };
+}
+
+export function searchCommandItems(query: string, ctx: Context): CommandItem[] {
+  return createCommandIndex(ctx)(query);
 }

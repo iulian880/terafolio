@@ -8,7 +8,7 @@ import { siteTotals } from './db/schema.js';
 import { HttpError } from './errors.js';
 import { log } from './log.js';
 import { readLimitedText } from './security/body-limit.js';
-import { requireSiteOwner } from './site-owner.js';
+import { registerAdminAccess, requireSiteOwner } from './site-owner.js';
 
 const dayFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest' });
 export const localDay = (date: Date) => dayFormat.format(date);
@@ -77,7 +77,13 @@ export class SiteCounters {
     const key = localDay(this.deps.clock.now()) + ':' + metric;
     this.pending.set(key, (this.pending.get(key) ?? 0) + n);
   }
-  private observe(req: Request, path: string, status: number, ms: number) {
+  private observe(
+    req: Request,
+    path: string,
+    status: number,
+    ms: number,
+    login: AppEnv['Variables']['loginOutcome'],
+  ) {
     if (req.headers.get('dnt') === '1' || req.headers.get('sec-gpc') === '1') return;
     if (req.method === 'GET' && status === 200) {
       const page = publicPage(path);
@@ -113,6 +119,7 @@ export class SiteCounters {
       path === '/api/analytics' ||
       path === '/api/analytics/live' ||
       path === '/api/admin/online-accounts' ||
+      path === '/api/admin/access' ||
       path === '/api/admin/registered-accounts' ||
       path === '/api/presence' ||
       path === '/api/site-event' ||
@@ -127,8 +134,10 @@ export class SiteCounters {
     else if (status === 429) this.add('limited');
     else if (status >= 400) this.add('rejected');
     const outcome = outcomes.get(req.method + ' ' + path);
-    if (outcome && status >= 200 && status < 300) this.add(outcome);
-    if (outcome === 'login' && status === 401) this.add('login_denied');
+    if (outcome === 'login') {
+      if (login === 'full') this.add('login');
+      else if (status === 401 && login !== 'challenge') this.add('login_denied');
+    } else if (outcome && status >= 200 && status < 300) this.add(outcome);
     if ((outcome === 'push' || outcome === 'pull') && status >= 400) this.add('sync_error');
   }
 
@@ -167,7 +176,13 @@ export class SiteCounters {
     app.use('*', async (c, next) => {
       const start = performance.now();
       await next();
-      this.observe(c.req.raw, c.req.path, c.res.status, performance.now() - start);
+      this.observe(
+        c.req.raw,
+        c.req.path,
+        c.res.status,
+        performance.now() - start,
+        c.get('loginOutcome'),
+      );
     });
     app.post('/api/site-event', async (c) => {
       const action = await readLimitedText(c.req.raw, 48);
@@ -192,6 +207,7 @@ export class SiteCounters {
       return c.body(null, 204);
     });
     const requireOwner = requireSiteOwner(deps);
+    registerAdminAccess(app, deps);
     registerPresence(app, deps, requireOwner, (ua) => robots.some(([, regex]) => regex.test(ua)));
     app.get('/api/analytics', requireSession(deps, 'full'), requireOwner, async (c) => {
       await this.flush();
@@ -199,19 +215,38 @@ export class SiteCounters {
       const today = localDay(now);
       const result = await deps.db.execute<SiteReport['accounts']>(sql`
      with last_activity as (
-       select user_id, max(last_seen_at) as seen from sessions where stage='full' group by user_id
+       select user_id, max(last_seen_at) as recent from sessions where stage='full' group by user_id
+     ), active_accounts as (
+       select email_verified_at, totp_enabled_at, last_visible_day,
+         greatest(users.last_session_at, last_activity.recent) as seen
+       from users left join last_activity on users.id=last_activity.user_id where disabled_at is null
      )
      select count(*)::int as total,
       count(email_verified_at)::int as verified, count(totp_enabled_at)::int as secured,
+      (count(*) filter (where last_visible_day = ${today}::date))::int as dau,
+      (count(*) filter (where last_visible_day between ${today}::date - 29 and ${today}::date))::int as mau,
       (count(*) filter (where seen >= ${now.toISOString()}::timestamptz - interval '24 hours'))::int as day,
       (count(*) filter (where seen >= ${now.toISOString()}::timestamptz - interval '7 days'))::int as week,
       (count(*) filter (where seen >= ${now.toISOString()}::timestamptz - interval '30 days'))::int as month
-     from users left join last_activity on users.id=last_activity.user_id where disabled_at is null`);
+     from active_accounts`);
       const rows = await deps.db.execute<{
         day: string | null;
         metrics: Record<string, number>;
       }>(sql`
-       select day::text, json_object_agg(metric,total) as metrics from site_totals
+       with confirmed as (
+         select (email_verified_at at time zone 'Europe/Bucharest')::date as day, first_visible_day
+         from users where disabled_at is null and email_verified_at is not null
+       ), cohorts as (
+         select day, count(*) as eligible,
+           count(*) filter (where first_visible_day between day and day + 6) as activated
+         from confirmed where day > (select min(day) from site_totals where metric = 'usage_started')
+         group by day
+       ), daily as (
+         select day, metric, total from site_totals
+         union all select day, 'usage_verified', eligible from cohorts
+         union all select day, 'usage_activated', activated from cohorts
+       )
+       select day::text, json_object_agg(metric,total) as metrics from daily
        where day <= ${today}::date group by day
        union all
        select null,coalesce(json_object_agg(metric,total),'{}'::json) from site_flow_history

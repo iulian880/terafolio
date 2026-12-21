@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ExpandedOccurrence } from '@dc/shared';
-import { deleteAppointmentOccurrence } from '../../local/appointments';
 import { selectClient, useEntities } from '../../local/entities';
+import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { fmtDate, t } from '../../text/ro';
-import { Button, Dialog, Icon, toast } from '../../ui';
+import { Button, Dialog, Icon } from '../../ui';
 import { pulse } from '../../ui/haptics';
 import { formatAppointmentClient } from './calendar-utils';
+import { deleteWithUndo } from './delete-with-undo';
 
 type Props = { occurrence: ExpandedOccurrence; children: ReactNode };
 
@@ -16,6 +17,7 @@ export function SwipeAppointment({ occurrence, children }: Props) {
   const [revealed, setRevealed] = useState(false);
   const [pending, setPending] = useState<ExpandedOccurrence | null>(null);
   const client = useEntities((state) => pending && selectClient(state, pending.clientId));
+  const hidden = useNamesHidden();
 
   function close() {
     row.current?.scrollTo({ left: 0 });
@@ -46,11 +48,7 @@ export function SwipeAppointment({ occurrence, children }: Props) {
 
   function confirm() {
     if (!pending) return;
-    if (deleteAppointmentOccurrence(pending)) {
-      toast(t.calendar.toasts.deleted, { tone: 'success' });
-    } else {
-      toast(t.calendar.toasts.changed, { tone: 'warning' });
-    }
+    deleteWithUndo(pending);
     dismiss();
   }
 
@@ -107,7 +105,7 @@ export function SwipeAppointment({ occurrence, children }: Props) {
           }
         >
           <p className="dc-appt-delete-details">
-            {client && <strong>{formatAppointmentClient(client)}</strong>}
+            {client && <strong>{formatAppointmentClient(visibleClient(client, hidden))}</strong>}
             <span>
               {fmtDate(pending.effectiveDate)} · {pending.startTime}–{pending.endTime}
             </span>

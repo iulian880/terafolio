@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { addDaysIso, CLIENT_DEFAULTS, DEFAULT_APPOINTMENT_TZ, uuid7 } from '@dc/shared';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -11,12 +11,16 @@ import {
   selectClients,
   selectSessionsForClient,
   useEntities,
+  type Payload,
 } from '../../local/entities';
 import { createSessionRecord, todayIsoDate } from '../../local/numbering';
+import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
+import { visibleClient } from '../../shell/discretion';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { t } from '../../text/ro';
 import { ProtocolScreen } from '../protocol/ProtocolScreen';
+import { createClientSearch, practiceIndex } from '../library/library-utils';
 import { searchCommandItems } from './search-index';
 
 const clientId = uuid7();
@@ -78,6 +82,68 @@ function open(path = '/biblioteca') {
 }
 const input = () => screen.getByRole('combobox');
 const shortcut = '{Control>}k{/Control}';
+it('caută în 1.000 de dosare și 10.000 de protocoale fără să reconstruiască previzualizările la tastare', async () => {
+  await saveQueue.flush();
+  const sampleClient = selectClients(useEntities.getState())[0];
+  const sampleSession = selectSessionsForClient(useEntities.getState(), clientId)[0];
+  if (!sampleClient || !sampleSession) throw Error('Missing sample');
+  const clients = Array.from({ length: 1_000 }, (_, i) => ({
+    ...sampleClient,
+    id: 'client-' + i,
+    data: {
+      ...sampleClient.data,
+      number: i + 1,
+      code: String(i + 1),
+      displayName: 'Șerban ' + (i + 1),
+      notes: 'Observații ' + (i + 1),
+    },
+  }));
+  let previews = 0;
+  const sessions = Array.from({ length: 10_000 }, (_, i) => ({
+    ...sampleSession,
+    id: 'session-' + i,
+    data: {
+      ...sampleSession.data,
+      clientId: 'client-' + (i % 1_000),
+      protocolNo: i + 1,
+      get q1() {
+        previews++;
+        return 'Ședință de probă ' + (i + 1);
+      },
+    },
+  }));
+  const records = new Map<string, Payload>();
+  for (const record of [...clients, ...sessions]) records.set(record.id, record);
+  useEntities.setState({ records });
+  const search = createClientSearch();
+  const index = practiceIndex([], sessions, '2026-03-01');
+  expect(index.counts.get('client-999')).toBe(10);
+  expect(search(clients, 'serban 1000', 'toate').map((c) => c.id)).toEqual(['client-999']);
+  expect(search(clients, 'observatii 1000', 'activ')).toHaveLength(1);
+  expect(
+    search(
+      clients.map((c) => visibleClient(c, true)),
+      'serban',
+      'toate',
+    ),
+  ).toHaveLength(0);
+  const user = open();
+  await user.keyboard(shortcut);
+  const combo = input();
+  const initialReads = previews;
+  expect(initialReads).toBeGreaterThanOrEqual(10_000);
+  expect(screen.getAllByRole('option')).toHaveLength(60);
+  await user.click(screen.getByRole('button', { name: 'Rezultatele următoare' }));
+  expect(combo).toHaveFocus();
+  expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-posinset', '61');
+  fireEvent.change(combo, { target: { value: 'sedinta de proba' } });
+  expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-setsize', '10000');
+  await user.keyboard('{ArrowUp}');
+  expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Protocol 10000');
+  fireEvent.change(combo, { target: { value: 'sedinta de proba 10000' } });
+  expect(screen.getByRole('option')).toHaveTextContent('Protocol 10000');
+  expect(previews).toBe(initialReads);
+});
 it('filters by label, reason, protocol, preview and action, then navigates with arrows', async () => {
   const user = open();
   await user.keyboard(shortcut);

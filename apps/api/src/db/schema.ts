@@ -49,6 +49,9 @@ export const users = pgTable('users', {
   lastSessionAt: timestamp('last_session_at', { withTimezone: true }),
   loginCount: bigint('login_count', { mode: 'number' }).notNull().default(0),
   visibleMs: bigint('visible_ms', { mode: 'number' }).notNull().default(0),
+  /** Calendar bounds for deduplicating anonymous totals. No page or visit history. */
+  firstVisibleDay: date('first_visible_day'),
+  lastVisibleDay: date('last_visible_day'),
   /** Versiunea documentelor legale acceptate în mod expres și momentul acceptării (dovada). */
   termsVersion: text('terms_version'),
   termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),
@@ -74,6 +77,7 @@ export const sessions = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     stage: text('stage').$type<'onboarding' | 'full'>().notNull(),
     rememberDevice: text('remember_device').$type<RememberDevice>(),
+    adminVerifiedAt: timestamp('admin_verified_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
     idleExpiresAt: timestamp('idle_expires_at', { withTimezone: true }).notNull(),

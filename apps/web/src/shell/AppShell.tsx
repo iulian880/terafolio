@@ -1,3 +1,4 @@
+import { useNamesHidden, toggleNames } from './discretion';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { NavLink } from 'react-router';
@@ -96,6 +97,24 @@ export function AppShell({
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
 
+  const hidden = useNamesHidden();
+  const namesText = hidden ? 'Arată numele pacienților' : 'Ascunde numele pacienților';
+  const namesButton = (
+    <button
+      type="button"
+      className={isDesktop ? 'dc-rail-lock dc-names' : 'dc-rail-icon-btn dc-names'}
+      data-hidden={hidden}
+      aria-label={namesText}
+      title={namesText}
+      onClick={() => {
+        toggleNames();
+        pulse();
+      }}
+    >
+      <Icon name={hidden ? 'eyeOff' : 'eye'} className="dc-icon-sm" />
+      {isDesktop && !collapsed && <span>{hidden ? 'Arată numele' : 'Ascunde numele'}</span>}
+    </button>
+  );
   const toggleSidebar = () => {
     setCollapsed((prev) => {
       const next = !prev;
@@ -175,6 +194,7 @@ export function AppShell({
 
           {onLockNow ? (
             <div className="dc-rail-footer">
+              {namesButton}
               <AriaButton
                 type="button"
                 className="dc-rail-lock"
@@ -210,6 +230,7 @@ export function AppShell({
 
               <div className="dc-mobile-header-actions">
                 {headerExtra}
+                {onLockNow && namesButton}
                 {onLockNow ? (
                   <AriaButton
                     type="button"

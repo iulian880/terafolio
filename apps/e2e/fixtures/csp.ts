@@ -23,7 +23,7 @@ export const test = base.extend<{ csp: (page: Page) => Promise<void> }>({
       } else if (!process.env.DC_E2E_BASE_URL) {
         const db = new pg.Client({
           host: '127.0.0.1',
-          port: 54330,
+          port: process.env.DC_WEBKIT === '1' ? 54339 : 54330,
           user: 'postgres',
           database: 'postgres',
           password: process.env.DC_E2E_ADMIN,

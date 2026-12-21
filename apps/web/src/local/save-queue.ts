@@ -10,6 +10,32 @@ import { t } from '../text/ro';
 const retry = new Map<string, { owner: string; deviceId: string; env: Envelope }>();
 const pending = new Map<string, Payload>();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
+// The UI can undo an appointment deletion only until its first write. Keep it
+// pending so sync cannot refresh over it. Forced saves still drain immediately.
+const appointmentUndos = new Map<string, () => void>();
+function finishAppointmentUndo(id: string) {
+  const finish = appointmentUndos.get(id);
+  appointmentUndos.delete(id);
+  finish?.();
+}
+function deferAppointmentDeletion(id: string, durationMs: number, onFinish: () => void) {
+  finishAppointmentUndo(id);
+  if (pending.get(id)?.kind !== 'appointment') {
+    onFinish();
+    return () => false;
+  }
+  appointmentUndos.set(id, onFinish);
+  clearTimeout(timers.get(id));
+  timers.set(
+    id,
+    setTimeout(() => void flush(id), durationMs),
+  );
+  return () => {
+    if (appointmentUndos.get(id) !== onFinish) return false;
+    finishAppointmentUndo(id);
+    return true;
+  };
+}
 let running: Promise<void> | undefined;
 let kick = () => {};
 let syncNow: (() => Promise<void>) | undefined;
@@ -21,8 +47,10 @@ export const useSaveStatus = create<{ state: 'ok' | 'error'; message?: string; p
   () => ({ state: 'ok', pending: 0 }),
 );
 function schedule(item: Payload, delay = 400) {
-  clearTimeout(timers.get(item.id));
   pending.set(item.id, item);
+  // Edits to another date of this series share the same bounded deadline.
+  if (appointmentUndos.has(item.id)) return;
+  clearTimeout(timers.get(item.id));
   timers.set(
     item.id,
     setTimeout(() => {
@@ -187,6 +215,7 @@ function flush(only?: string): Promise<void> {
     for (const [id, item] of [...pending]) {
       if (only && only !== id) continue;
       if (epoch !== vault.epoch || pending.get(id) !== item) continue;
+      finishAppointmentUndo(id);
       clearTimeout(timers.get(id));
       try {
         await write(id, item, epoch);
@@ -216,6 +245,7 @@ function flush(only?: string): Promise<void> {
 }
 export const saveQueue = {
   schedule,
+  deferAppointmentDeletion,
   syncNow: () => syncNow?.(),
   flush,
   entries: () => [...pending.values()],
@@ -232,6 +262,7 @@ export const saveQueue = {
     else useSaveStatus.setState({ state: 'ok', message: undefined, pending: 0 });
   },
   clear() {
+    for (const id of appointmentUndos.keys()) finishAppointmentUndo(id);
     if (pending.size) useSaveStatus.setState({ state: 'error', message: t.sync.failedSave });
     for (const handle of timers.values()) clearTimeout(handle);
     timers.clear();

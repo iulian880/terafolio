@@ -106,6 +106,7 @@ export type PendingTotpReset = z.infer<typeof PendingTotpResetSchema>;
 
 export const MeResponse = z.object({
   canViewAnalytics: z.literal(true).optional(),
+  analyticsStepUp: z.literal(true).optional(),
   userId: z.string().uuid(),
   email: EmailSchema,
   stage: AuthStageSchema,
@@ -119,6 +120,17 @@ export const MeResponse = z.object({
   termsVersion: z.string().nullable(),
 });
 export type MeResponse = z.infer<typeof MeResponse>;
+
+export const AdminFactor = z.union([
+  z.object({ totp: TotpCodeSchema }).strict(),
+  z.object({ backupCode: BackupCodeSchema }).strict(),
+]);
+export const AdminAccess = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('enroll') }),
+  z.object({ status: z.literal('verify') }),
+  z.object({ status: z.literal('granted'), validForMs: z.number().int().positive() }),
+]);
+export type AdminAccess = z.infer<typeof AdminAccess>;
 
 export const RecoveryRotateBody = z.object({
   dekProof: B64u32,

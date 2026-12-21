@@ -1,4 +1,4 @@
-name: Sync and offline editing
+name: Cabinet, calendar and offline editing
 on:
   push:
     branches: [main]
@@ -20,11 +20,12 @@ jobs:
           package-manager-cache: false
       - run: npm install --global pnpm@12.29.0
       - run: pnpm install --frozen-lockfile
-      - name: Test synchronization and conflict resolution
-        run: |
-          pnpm -F @dc/web exec vitest run src/sync
-          pnpm -F @dc/api exec vitest run test/sync.test.ts
+      - run: pnpm verify
       - run: pnpm build
-      - run: pnpm -F @dc/e2e exec playwright install --with-deps chromium --only-shell
-      - name: Reconcile offline records and combine edits on two devices
-        run: pnpm -F @dc/e2e test offline-provisional-conflict.spec.ts --timeout=150000
+      - run: pnpm -F @dc/e2e exec playwright install --with-deps chromium webkit --only-shell
+      - name: Cabinet, recovery and offline conflict checks
+        run: pnpm -F @dc/e2e test cabinet.spec.ts calendar-swipe.spec.ts settings-backup.spec.ts offline-provisional-conflict.spec.ts easy-access.spec.ts --timeout=150000
+      - name: Touch controls and writing on a narrow WebKit screen
+        env:
+          DC_WEBKIT: '1'
+        run: pnpm -F @dc/e2e test cabinet.spec.ts keyboard-scroll.spec.ts --project=webkit-mobile --timeout=150000

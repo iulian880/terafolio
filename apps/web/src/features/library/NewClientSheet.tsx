@@ -1,3 +1,4 @@
+import { useNamesHidden } from '../../shell/discretion';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   CLIENT_DEFAULTS,
@@ -52,6 +53,7 @@ export function NewClientSheet(props: NewClientSheetProps) {
 }
 
 function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientSheetProps) {
+  const hidden = useNamesHidden();
   const [code, setCode] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [status, setStatus] = useState<ClientStatus>('activ');
@@ -204,15 +206,17 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
     >
       <form className="dc-new-client-form" onSubmit={handleSubmit} noValidate>
         {submitError ? <Banner tone="danger">{submitError}</Banner> : null}
-        <TextField
-          label={t.dossier.fields.displayName}
-          value={displayName}
-          onChange={setDisplayName}
-          autoComplete="off"
-          maxLength={100}
-          isDisabled={submitting}
-          placeholder={t.common.optional}
-        />
+        {!hidden && (
+          <TextField
+            label={t.dossier.fields.displayName}
+            value={displayName}
+            onChange={setDisplayName}
+            autoComplete="off"
+            maxLength={100}
+            isDisabled={submitting}
+            placeholder={t.common.optional}
+          />
+        )}
 
         <div className="field-pair">
           <TextField

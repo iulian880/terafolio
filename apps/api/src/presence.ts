@@ -1,5 +1,5 @@
 import { PresenceSignal, type LivePage, type OnlineReport } from '@dc/shared';
-import { and, eq, exists, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
 import type { AppDeps } from './app.js';
@@ -190,20 +190,35 @@ class Presence {
   }
 
   private async addVisibleTime(userId: string, session: Buffer, elapsed: number) {
+    const now = this.deps.clock.now();
     const valid = this.deps.db
       .select({ id: sessions.id })
       .from(sessions)
-      .where(
-        and(
-          eq(sessions.id, session),
-          eq(sessions.userId, userId),
-          validSession(this.deps.clock.now()),
-        ),
-      );
-    await this.deps.db
-      .update(users)
-      .set({ visibleMs: sql`${users.visibleMs} + ${elapsed}` })
-      .where(and(eq(users.id, userId), exists(valid)));
+      .where(and(eq(sessions.id, session), eq(sessions.userId, userId), validSession(now)));
+    // Lock before reading the day boundaries, even across API instances.
+    // One daily count and (on a milestone) one anonymous cohort increment.
+    // Days use local calendar arithmetic, including 23/25-hour days.
+    await this.deps.db.execute(sql`
+      with prior as (
+        select id, last_visible_day, first_visible_day,
+          (${now.toISOString()}::timestamptz at time zone 'Europe/Bucharest')::date as today
+        from users where id = ${userId} and exists (${valid}) for update
+      ), updated as (
+        update users u set visible_ms = u.visible_ms + ${elapsed},
+          first_visible_day = coalesce(p.first_visible_day, p.today),
+          last_visible_day = greatest(p.last_visible_day, p.today)
+        from prior p where u.id = p.id
+        returning p.today, p.last_visible_day, u.first_visible_day as cohort
+      ), daily as (
+        select today, cohort, today - cohort as age from updated
+        where last_visible_day is null or last_visible_day < today
+      )
+      insert into site_totals(day, metric, total)
+        select today, 'usage_active', 1 from daily
+        union all
+        select cohort, 'usage_d' || age, 1 from daily where age in (0, 1, 7, 30)
+      on conflict (day, metric) do update set total = site_totals.total + excluded.total
+    `);
   }
 
   async report(viewer: string): Promise<OnlineReport> {

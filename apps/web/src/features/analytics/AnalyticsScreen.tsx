@@ -13,10 +13,12 @@ import {
   devices,
   discovery,
   engagement,
+  features,
   indicators,
   interests,
   pages,
   pipeline,
+  popularity,
   referrers,
   series,
   service,
@@ -31,6 +33,8 @@ import { Paths } from './Paths';
 import { LivePanel, OnlineAccountsPanel } from './LivePanel';
 import { RegisteredAccountsPanel } from './RegisteredAccountsPanel';
 import { monthly } from './metrics';
+import { Snapshot, Usage, percent } from './Usage';
+import { AdminGate } from './AdminGate';
 
 const number = new Intl.NumberFormat('ro-RO').format;
 const dayLabel = new Intl.DateTimeFormat('ro-RO', {
@@ -45,15 +49,15 @@ const fullDate = (day: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   });
-const percent = (n: number, total: number) =>
-  total ? ((100 * n) / total).toLocaleString('ro-RO', { maximumFractionDigits: 1 }) + '%' : '—';
 
 export function AnalyticsScreen() {
   const me = useSession((s) => s.me);
   if (!me?.canViewAnalytics) return <Navigate to="/setari/profil" replace />;
   return (
     <WorkspaceShell>
-      <PrivateAnalytics viewer={me.email} />
+      <AdminGate key={me.userId} required={!!me.analyticsStepUp}>
+        <PrivateAnalytics viewer={me.email} />
+      </AdminGate>
     </WorkspaceShell>
   );
 }
@@ -88,7 +92,7 @@ function PrivateAnalytics({ viewer }: { viewer: string }) {
         <Icon name="chevronLeft" />
         Profil
       </Link>
-      <div className="stats-title">
+      <div className="stats-title stats-heading">
         <h1>Statistici Terafolio</h1>
         <Button
           aria-label="Actualizează statisticile"
@@ -102,6 +106,7 @@ function PrivateAnalytics({ viewer }: { viewer: string }) {
           <Icon name="refresh" />
         </Button>
       </div>
+      {report && <Snapshot report={report} />}
       <LivePanel key={reload} />
       <OnlineAccountsPanel key={'accounts-' + reload} viewer={viewer} />
       <RegisteredAccountsPanel key={'registered-' + reload} />
@@ -131,6 +136,7 @@ function Trend({ rows: daily, metric }: { rows: Row[]; metric: Indicator }) {
   const [index, setIndex] = useState(rows.length - 1);
   const max = Math.max(1, ...rows.map((row) => row.metrics[metric] ?? 0));
   const step = 1000 / rows.length;
+  const width = Math.min(64, step * 0.76);
   const selected = rows[index];
   if (!selected) return null;
   const label = date(selected.day) + ' · ' + number(selected.metrics[metric] ?? 0);
@@ -155,8 +161,8 @@ function Trend({ rows: daily, metric }: { rows: Row[]; metric: Indicator }) {
             return (
               <rect
                 key={day}
-                x={(i + 0.12) * step}
-                width={step * 0.76}
+                x={(i + 0.5) * step - width / 2}
+                width={width}
                 y={136 - height}
                 height={height}
                 rx={2}
@@ -165,11 +171,13 @@ function Trend({ rows: daily, metric }: { rows: Row[]; metric: Indicator }) {
               />
             );
           })}
-          <path
-            d={'M' + (index + 0.5) * step + ' 0 v140'}
-            stroke="var(--color-brass)"
-            strokeWidth={2}
-          />
+          {rows.length > 1 && (
+            <path
+              d={'M' + (index + 0.5) * step + ' 0 v140'}
+              stroke="var(--color-brass)"
+              strokeWidth={2}
+            />
+          )}
         </svg>
         {rows.length > 1 && (
           <input
@@ -185,7 +193,7 @@ function Trend({ rows: daily, metric }: { rows: Row[]; metric: Indicator }) {
       </div>
       <div className="stats-title">
         <small>{date(rows[0]?.day ?? selected.day)}</small>
-        <small>{date(rows.at(-1)?.day ?? selected.day)}</small>
+        {rows.length > 1 && <small>{date(rows.at(-1)?.day ?? selected.day)}</small>}
       </div>
     </div>
   );
@@ -246,29 +254,31 @@ export function Report({ report }: { report: SiteReport }) {
   const start =
     report.days.find((r) => r.metrics.tracking_started)?.day ?? report.days[0]?.day ?? report.today;
   const firstDay = rows[0]?.day ?? report.today;
-  const chartRows = rows.filter(
-    (r) => r.day >= (metric === 'registered' ? (report.days[0]?.day ?? start) : start),
-  );
+  const usageSince = report.days.find((r) => r.metrics.usage_started)?.day;
+  function metricStart(key: Indicator) {
+    if (key === 'usage_active') return usageSince ?? report.today;
+    return key === 'registered' ? (report.days[0]?.day ?? start) : start;
+  }
+  const chartRows = rows.filter((r) => r.day >= metricStart(metric));
   const flows = length
     ? values
     : totals([
         { day: '', metrics: values },
         { day: '', metrics: report.olderFlows },
       ]);
-  const priorComplete = start && prevRows[0] && start <= prevRows[0].day;
   const a = report.accounts;
   const avg = values.requests
     ? number(Math.round((values.time_ms ?? 0) / values.requests)) + ' ms'
     : '—';
   function download() {
     downloadBlob(
-      new Blob([csv(rows, start)], { type: 'text/csv;charset=utf-8' }),
+      new Blob([csv(rows, start, usageSince)], { type: 'text/csv;charset=utf-8' }),
       'Terafolio-statistici-' + firstDay + '-' + report.today + '.csv',
     );
   }
   return (
     <>
-      <div className="stats-title stats-toolbar">
+      <div className="stats-title stats-toolbar" id="stats-report">
         <div className="stats-switch" role="group" aria-label="Perioada">
           {[7, 30, 90, 0].map((n) => (
             <button key={n} type="button" aria-pressed={length === n} onClick={() => setLength(n)}>
@@ -292,23 +302,36 @@ export function Report({ report }: { report: SiteReport }) {
                 onClick={() => setMetric(key)}
                 aria-pressed={metric === key}
               >
-                {indicators[key]}
-                <strong>{number(n)}</strong>
-                {priorComplete && (
-                  <small>
-                    {diff > 0 ? '+' : ''}
-                    {number(diff)} față de cele {length} zile anterioare
+                <span>{indicators[key]}</span>
+                <strong>{key === 'usage_active' && !usageSince ? '—' : number(n)}</strong>
+                {prevRows[0] && metricStart(key) <= prevRows[0].day && (
+                  <small className="stats-delta">
+                    {diff === 0 ? 'Fără variație' : (diff > 0 ? '+' : '') + number(diff)}
                   </small>
                 )}
               </button>
             );
           })}
         </div>
+        {prevRows[0] &&
+          (Object.keys(indicators) as Indicator[]).some(
+            (key) => metricStart(key) <= (prevRows[0]?.day ?? ''),
+          ) && (
+            <p className="stats-comparison">
+              Diferențe față de cele {length} zile anterioare, unde avem date complete.
+            </p>
+          )}
         <Trend
           key={length + '-' + metric + '-' + chartRows.length}
           rows={chartRows}
           metric={metric}
         />
+        {metric === 'usage_active' && (
+          <p>
+            Fiecare cont vizibil adaugă o zi de utilizare pe zi calendaristică, indiferent de
+            numărul dispozitivelor.
+          </p>
+        )}
         {(length === 0 || start > firstDay) && (
           <p>
             {length === 0 && (
@@ -322,7 +345,7 @@ export function Report({ report }: { report: SiteReport }) {
         )}
       </div>
       <div role="group" aria-label="Secțiunea raportului" className="stats-switch stats-sections">
-        {['Trafic', 'Trasee', 'Interes', 'Conturi', 'Serviciu'].map((tab) => (
+        {['Trafic', 'Utilizare', 'Trasee', 'Interes', 'Conturi', 'Serviciu'].map((tab) => (
           <button
             key={tab}
             type="button"
@@ -334,6 +357,28 @@ export function Report({ report }: { report: SiteReport }) {
         ))}
       </div>
       <div className="stats-groups">
+        {section === 'Utilizare' && (
+          <>
+            <Usage report={report} length={length} />
+            <Group
+              title="Popularitatea funcțiilor"
+              labels={features}
+              values={popularity(flows)}
+              rank
+              note="Apariții în secvențele de navigare. Același ecran poate apărea de mai multe ori."
+            />
+            <Group
+              title="Utilizare în perioadă"
+              labels={{
+                usage_active: 'Zile de utilizare',
+                usage_d0: 'Prime utilizări observate',
+                login: 'Autentificări reușite',
+              }}
+              values={values}
+              note="Un cont activ pe două dispozitive în aceeași zi contribuie cu o singură zi de utilizare."
+            />
+          </>
+        )}
         {section === 'Trafic' && (
           <>
             <Group
@@ -407,18 +452,18 @@ export function Report({ report }: { report: SiteReport }) {
                 verified: 'Email verificat',
                 secured: 'Cu 2FA activă',
               }}
-              values={a}
+              values={{ total: a.total, verified: a.verified, secured: a.secured }}
               note="Situația actuală, independent de perioadă."
             />
             <Group
-              title="Conturi active"
+              title="Conturi cu sesiuni active"
               labels={{
                 day: 'În ultimele 24 de ore',
                 week: 'În ultimele 7 zile',
                 month: 'În ultimele 30 de zile',
               }}
-              values={a}
-              note="Conturi distincte cu activitate în sesiunile complete păstrate pe server."
+              values={{ day: a.day, week: a.week, month: a.month }}
+              note="Ultimul contact autentificat, inclusiv sincronizarea în fundal. Include și sesiunile încheiate."
             />
             <Group
               title="Activitate în perioadă"
@@ -440,7 +485,9 @@ export function Report({ report }: { report: SiteReport }) {
               labels={status}
               values={values}
               note={
-                'Durată medie pe server · ' +
+                'Cereri cu eroare de server · ' +
+                percent(values.errors ?? 0, values.requests ?? 0) +
+                '. Durată medie pe server · ' +
                 avg +
                 '. Exclude verificările de sesiune, conexiunile continue și monitorizarea.'
               }

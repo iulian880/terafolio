@@ -45,8 +45,10 @@ export function practiceIndex(
 ) {
   const next = new Map<string, string>(),
     last = new Map<string, string>(),
+    counts = new Map<string, number>(),
     drafts = new Set<string>(),
     todayIds = new Set<string>();
+  const day: { id: string; start: string; end: string }[] = [];
   const horizon = addDaysIso(today, 89);
   for (const a of appointments) {
     if (a.deletedHlc !== null) continue;
@@ -55,6 +57,8 @@ export function practiceIndex(
       if (o.effectiveDate === today) todayIds.add(o.clientId);
       if (o.status !== 'programata' && o.status !== 'confirmata') continue;
       if (o.endDate === today && o.endTime <= at) continue;
+      if (o.effectiveDate === today)
+        day.push({ id: o.clientId, start: o.startTime, end: o.endTime });
       const when = o.effectiveDate + ' ' + o.startTime;
       if (when < (next.get(o.clientId) ?? '~')) next.set(o.clientId, when);
     }
@@ -62,16 +66,18 @@ export function practiceIndex(
   for (const s of sessions) {
     if (s.deletedHlc !== null) continue;
     const { clientId, date, status } = s.data;
+    counts.set(clientId, (counts.get(clientId) ?? 0) + 1);
     if (status === 'in_lucru') drafts.add(clientId);
     if (date > (last.get(clientId) ?? '')) last.set(clientId, date);
   }
   return {
+    day: day.sort((a, b) => a.start.localeCompare(b.start)),
     next,
     last,
     drafts,
     todayIds,
     weekEnd: addDaysIso(today, 6),
-    counts: countSessionsByClient(sessions),
+    counts,
   };
 }
 type Index = ReturnType<typeof practiceIndex>;
@@ -182,41 +188,46 @@ export function normalizeSearch(s: string): string {
     .trim();
 }
 
+// Scope normalized fields to one mounted library. New immutable records and
+// redacted clients never reuse an older version's text.
+export function createClientSearch() {
+  const cache = new WeakMap<ClientRecord, string[]>();
+  return (
+    clients: readonly ClientRecord[],
+    query: string,
+    status: LibraryStatusFilter,
+    supervisionOnly = false,
+  ) => {
+    const needle = normalizeSearch(query);
+    return clients.filter((client) => {
+      if (status !== 'toate' && client.data.status !== status) return false;
+      if (supervisionOnly && !client.data.supervision) return false;
+      if (!needle) return true;
+      let terms = cache.get(client);
+      if (!terms) {
+        const { code, displayName, reason, notes, number } = client.data;
+        terms = [
+          normalizeSearch(code),
+          normalizeSearch(displayName ?? ''),
+          normalizeSearch(reason),
+          normalizeSearch(notes),
+          formatDossierNumber(number).toLowerCase(),
+          '#' + number,
+        ];
+        cache.set(client, terms);
+      }
+      return terms.some((term) => term.includes(needle));
+    });
+  };
+}
+
 export function filterAndSortClients(
   clients: readonly ClientRecord[],
   query: string,
   status: LibraryStatusFilter,
   supervisionOnly = false,
 ): ClientRecord[] {
-  const normalizedQuery = normalizeSearch(query);
-
-  const filtered = clients.filter((client) => {
-    if (status !== 'toate' && client.data.status !== status) {
-      return false;
-    }
-    if (supervisionOnly && !client.data.supervision) {
-      return false;
-    }
-    if (!normalizedQuery) {
-      return true;
-    }
-
-    const dossierFormatted = formatDossierNumber(client.data.number).toLowerCase();
-    const rawNumber = String(client.data.number);
-    const hashRawNumber = `#${rawNumber}`;
-
-    return (
-      normalizeSearch(client.data.code).includes(normalizedQuery) ||
-      normalizeSearch(client.data.displayName ?? '').includes(normalizedQuery) ||
-      normalizeSearch(client.data.reason).includes(normalizedQuery) ||
-      normalizeSearch(client.data.notes).includes(normalizedQuery) ||
-      dossierFormatted.includes(normalizedQuery) ||
-      rawNumber.includes(normalizedQuery) ||
-      hashRawNumber.includes(normalizedQuery)
-    );
-  });
-
-  return filtered.sort((a, b) => {
+  return createClientSearch()(clients, query, status, supervisionOnly).sort((a, b) => {
     if (a.data.pinned !== b.data.pinned) {
       return a.data.pinned ? -1 : 1;
     }
