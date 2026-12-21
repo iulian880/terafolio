@@ -11,7 +11,7 @@ const time = new Intl.DateTimeFormat('ro-RO', {
   second: '2-digit',
 });
 
-function Duration({ seconds }: { seconds: number }) {
+export function Duration({ seconds, showHours = false }: { seconds: number; showHours?: boolean }) {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor(seconds / 60) % 60;
   const s = seconds % 60;
@@ -21,7 +21,7 @@ function Duration({ seconds }: { seconds: number }) {
       dateTime={'PT' + seconds + 'S'}
       aria-label={(h ? h + ' h ' : '') + m + ' min ' + s + ' s'}
     >
-      {h ? pad(h) + ':' : ''}
+      {h || showHours ? pad(h) + ':' : ''}
       {pad(m)}:{pad(s)}
     </time>
   );

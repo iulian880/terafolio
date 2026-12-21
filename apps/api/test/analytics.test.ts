@@ -196,7 +196,17 @@ it('paginates existing registrations once, including unconfirmed accounts, with 
   expect(await read({ query: ' TEST_ ', sort: 'email', page: 2 })).toEqual({
     page: 1,
     total: 1,
-    accounts: [{ email: address, createdAt: when.toISOString(), lastSeenAt: null }],
+    timingSince: null,
+    accounts: [
+      {
+        email: address,
+        createdAt: when.toISOString(),
+        lastSeenAt: null,
+        emailVerified: false,
+        loginCount: 0,
+        visibleSeconds: 0,
+      },
+    ],
   });
   expect((await read({ query: '%' })).total).toBe(0);
   expect((await read({ sort: 'active' })).accounts[0]?.email).toBe(email);
@@ -228,6 +238,9 @@ it('keeps only the latest full session contact after cleanup, even if an older d
     email: peer,
     createdAt: createdAt.toISOString(),
     lastSeenAt: activity.toISOString(),
+    emailVerified: true,
+    loginCount: 0,
+    visibleSeconds: 0,
   };
   expect(await read()).toEqual(expected);
   app.clock.advance(86_400_001);
@@ -239,6 +252,88 @@ it('keeps only the latest full session contact after cleanup, even if an older d
   expect(await read()).toEqual(expected);
   await login(userId);
   expect((await read())?.lastSeenAt).toBe(app.clock.now().toISOString());
+});
+
+it('sums only confirmed workspace intervals across devices and visits without storing page details', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: createdAt });
+  const viewer = await login(id);
+  const peer = 'visible@example.test';
+  const userId = await insertUser(app.db, {
+    email: peer,
+    emailVerifiedAt: createdAt,
+    loginCount: 4,
+  });
+  const a = await login(userId),
+    b = await login(userId);
+  const tab = randomUUID(),
+    other = randomUUID();
+  await app.db
+    .insert(siteTotals)
+    .values({ day: '2026-03-19', metric: 'app_time_started', total: 1 });
+  const read = async (sort = 'duration') =>
+    RegisteredAccounts.parse(
+      await (await app.post(directory, { ...firstPage, sort }, viewer)).json(),
+    );
+  const send = async (
+    key: string,
+    seq: number,
+    page: string | null,
+    headers: Record<string, string> = {},
+  ) => {
+    expect((await app.post('/api/presence', { tab: key, seq, page }, headers)).status).toBe(204);
+  };
+  await send(tab, 1, 'i', a);
+  app.clock.advance(5000);
+  await send(other, 1, 'k', b);
+  app.clock.advance(4000);
+  await Promise.all([send(tab, 2, 'l', a), send(other, 2, 'k', b)]);
+  app.clock.advance(3000);
+  await send(tab, 3, null);
+  await send(tab, 2, 'i', a);
+  app.clock.advance(3500);
+  await send(other, 3, null);
+  const snapshot = await read();
+  expect(snapshot.timingSince).toBe('2026-03-19');
+  expect(snapshot.accounts[0]).toMatchObject({
+    email: peer,
+    visibleSeconds: 15,
+    emailVerified: true,
+    loginCount: 4,
+  });
+  expect(snapshot.accounts[1]).toMatchObject({ email, visibleSeconds: 0, loginCount: 0 });
+  app.clock.advance(60000);
+  await send(tab, 4, 'profile', a);
+  app.clock.advance(2500);
+  await send(tab, 5, 'l', a);
+  app.clock.advance(41000);
+  await send(tab, 6, 'l', a);
+  expect((await read('logins')).accounts[0]?.visibleSeconds).toBe(18);
+  await app.db
+    .update(sessions)
+    .set({ revokedAt: app.clock.now() })
+    .where(eq(sessions.userId, userId));
+  app.clock.advance(15000);
+  await send(tab, 7, 'l', a);
+  await send(tab, 8, null);
+  expect((await read()).accounts[0]?.visibleSeconds).toBe(18);
+  const fresh = await login(userId);
+  for (const headers of [
+    { ...fresh, DNT: '1' },
+    { ...fresh, 'Sec-GPC': '1' },
+    { ...fresh, 'User-Agent': 'Googlebot' },
+  ]) {
+    const key = randomUUID();
+    await send(key, 1, 'i', headers);
+    app.clock.advance(10000);
+    await send(key, 2, 'i', headers);
+  }
+  await send(tab, 9, 'privacy', fresh);
+  app.clock.advance(10000);
+  await send(tab, 10, null);
+  expect((await read()).accounts[0]?.visibleSeconds).toBe(18);
+  expect(JSON.stringify(await read())).not.toContain('profile');
+  expect(await app.db.select().from(siteTotals)).toHaveLength(1);
 });
 
 it('counts active accounts once, shows only visible page types, and never prolongs sessions', async () => {

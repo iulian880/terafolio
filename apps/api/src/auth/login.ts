@@ -174,6 +174,11 @@ export function handleLogin(deps: AppDeps) {
         .for('update');
       if (!current || (passwordOnly && (!current.passwordOnly || current.totp)))
         throw new HttpError(401, 'invalid_credentials');
+      // Only a successful explicit login counts. Roll back with the new session on failure.
+      await tx
+        .update(users)
+        .set({ loginCount: sql`${users.loginCount} + 1` })
+        .where(eq(users.id, user.id));
       return createSession(tx, user.id, 'full', meta, now, body.rememberDevice);
     });
     setSessionCookie(c, token, body.rememberDevice);

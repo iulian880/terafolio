@@ -4,12 +4,25 @@ import { fmtDateTime } from '../../text/ro';
 import { Button, Icon } from '../../ui';
 import { getRegisteredAccounts } from '../settings/account-api';
 import { useLiveSnapshot } from '../settings/useLiveSnapshot';
-import { LiveCard } from './LivePanel';
+import { Duration, LiveCard } from './LivePanel';
 
-function AccountDates({ email, createdAt, lastSeenAt }: RegisteredAccounts['accounts'][number]) {
+function AccountRow({
+  email,
+  createdAt,
+  lastSeenAt,
+  emailVerified,
+  loginCount,
+  visibleSeconds,
+}: RegisteredAccounts['accounts'][number]) {
   return (
     <li>
-      <bdi dir="ltr">{email}</bdi>
+      <div className="registered-identity">
+        <bdi dir="ltr">{email}</bdi>
+        <span className={emailVerified ? 'email-confirmed' : 'email-pending'}>
+          <Icon name={emailVerified ? 'checkCircle' : 'clock'} className="dc-icon-sm" />
+          {emailVerified ? 'Confirmat' : 'Neconfirmat'}
+        </span>
+      </div>
       <div>
         <span>Data creării</span>
         <time dateTime={createdAt}>{fmtDateTime(createdAt)}</time>
@@ -21,6 +34,14 @@ function AccountDates({ email, createdAt, lastSeenAt }: RegisteredAccounts['acco
         ) : (
           <em>Fără date</em>
         )}
+      </div>
+      <div>
+        <span>Autentificări</span>
+        <strong>{loginCount.toLocaleString('ro-RO')}</strong>
+      </div>
+      <div>
+        <span>Timp total</span>
+        <Duration seconds={visibleSeconds} showHours />
       </div>
     </li>
   );
@@ -80,6 +101,8 @@ export function RegisteredAccountsPanel() {
         >
           <option value="created">Cele mai noi</option>
           <option value="active">Ultima activitate</option>
+          <option value="logins">Cele mai multe autentificări</option>
+          <option value="duration">Cel mai mult timp</option>
           <option value="email">Email A–Z</option>
         </select>
       </div>
@@ -90,14 +113,20 @@ export function RegisteredAccountsPanel() {
               <span>Email</span>
               <span>Data creării</span>
               <span>Ultima activitate</span>
+              <span>Autentificări</span>
+              <span>Timp total</span>
             </div>
             <ul aria-label="Conturi înregistrate">
               {data.accounts.map((account) => (
-                <AccountDates key={account.email} {...account} />
+                <AccountRow key={account.email} {...account} />
               ))}
             </ul>
             <footer>
-              <p>Ora României. Activitatea include sincronizarea în fundal.</p>
+              <p>
+                Timp cu aplicația vizibilă
+                {data.timingSince && ' din ' + data.timingSince.split('-').reverse().join('.')}.
+                Ultima activitate include sincronizarea în fundal. Ora României.
+              </p>
               {pages > 1 && (
                 <nav aria-label="Paginile conturilor">
                   <Button
@@ -108,7 +137,8 @@ export function RegisteredAccountsPanel() {
                     <Icon name="chevronLeft" />
                   </Button>
                   <span aria-live="polite">
-                    {data.page} / {pages}
+                    {(data.page - 1) * REGISTERED_PAGE_SIZE + 1}–
+                    {Math.min(data.page * REGISTERED_PAGE_SIZE, data.total)} din {data.total}
                   </span>
                   <Button
                     aria-label="Pagina următoare"

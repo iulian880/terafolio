@@ -22,7 +22,7 @@ export const RegisteredQuery = z
       .toLowerCase()
       .max(254)
       .refine((value) => !value.includes('\0')),
-    sort: z.enum(['created', 'active', 'email']),
+    sort: z.enum(['created', 'active', 'email', 'logins', 'duration']),
   })
   .strict();
 export type RegisteredQuery = z.infer<typeof RegisteredQuery>;
@@ -31,6 +31,7 @@ export const RegisteredAccounts = z
   .object({
     page: z.number().int().positive(),
     total: z.number().int().nonnegative(),
+    timingSince: z.string().date().nullable(),
     accounts: z
       .array(
         z
@@ -38,6 +39,9 @@ export const RegisteredAccounts = z
             email: EmailSchema,
             createdAt: z.string().datetime(),
             lastSeenAt: z.string().datetime().nullable(),
+            emailVerified: z.boolean(),
+            loginCount: z.number().int().nonnegative(),
+            visibleSeconds: z.number().int().nonnegative(),
           })
           .strict(),
       )

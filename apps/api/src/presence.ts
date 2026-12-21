@@ -1,5 +1,5 @@
 import { PresenceSignal, type LivePage, type OnlineReport } from '@dc/shared';
-import { and, eq, gt, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, exists, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
 import type { AppDeps } from './app.js';
@@ -28,12 +28,15 @@ const guestPages = new Set<LivePage>([
   'agreement',
 ]);
 type LiveRow = OnlineReport['online'][number];
+const isWorkspace = (page: LivePage) => page !== 'h' && !guestPages.has(page);
 type Span = { visible: number; since: number; elapsed: number };
 
 // Only accumulated durations and the start of the current, uninterrupted display.
 // Overlapping tabs on the same screen count as a single interval.
 class Visit {
   private readonly spans = new Map<LivePage, Span>();
+  private workspaceTabs = 0;
+  private confirmedThrough = 0;
   tabs = 0;
   constructor(
     readonly number: number,
@@ -41,6 +44,7 @@ class Visit {
   ) {}
 
   enter(page: LivePage, now: number) {
+    if (isWorkspace(page) && this.workspaceTabs++ === 0) this.confirmedThrough = now;
     const span = this.spans.get(page) ?? { visible: 0, since: now, elapsed: 0 };
     if (span.visible++ === 0) span.since = now;
     this.spans.set(page, span);
@@ -50,11 +54,20 @@ class Visit {
   leave(page: LivePage, now: number) {
     const span = this.spans.get(page);
     if (!span || !span.visible) return;
+    if (isWorkspace(page)) this.workspaceTabs--;
     if (--span.visible === 0) {
       span.elapsed += Math.max(0, now - span.since);
       span.since = 0;
     }
     this.tabs--;
+  }
+
+  // One clock per account, even for multiple devices on different screens.
+  // Advance synchronously before writing, so concurrent signals cannot overlap.
+  confirm(now: number) {
+    const elapsed = now - this.confirmedThrough;
+    this.confirmedThrough = Math.max(this.confirmedThrough, now);
+    return elapsed > 0 && elapsed < TTL ? elapsed : 0;
   }
 
   durations(now: number): LiveRow['durations'] {
@@ -83,8 +96,8 @@ function validSession(now: Date) {
   );
 }
 
-// One API process. No writes. A closed tab retains only a sequence guard to
-// reject late heartbeats. The last visible tab takes its visit totals with it.
+// Only the account-wide time counter survives. Page names, visit details and
+// sequence guards remain ephemeral in this single API process.
 class Presence {
   private readonly tabs = new Map<string, Tab>();
   private readonly visits = new Map<string, Visit>();
@@ -160,6 +173,37 @@ class Presence {
     }, TTL);
     timer.unref();
     this.tabs.set(key, { seq, expires: now + TTL, active, timer });
+
+    // Hide beacons omit cookies. Attribute the closing interval only to a still-valid
+    // session already bound to this tab. Timer expiry never credits an unseen tail.
+    const closing =
+      current &&
+      current.expires > now &&
+      before &&
+      isWorkspace(before.page) &&
+      (!page || before.visit === active?.visit);
+    const visible = active && isWorkspace(active.page) ? active : closing ? before : null;
+    if (visible?.session && visible.visit.userId) {
+      const elapsed = visible.visit.confirm(now);
+      if (elapsed) await this.addVisibleTime(visible.visit.userId, visible.session, elapsed);
+    }
+  }
+
+  private async addVisibleTime(userId: string, session: Buffer, elapsed: number) {
+    const valid = this.deps.db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.id, session),
+          eq(sessions.userId, userId),
+          validSession(this.deps.clock.now()),
+        ),
+      );
+    await this.deps.db
+      .update(users)
+      .set({ visibleMs: sql`${users.visibleMs} + ${elapsed}` })
+      .where(and(eq(users.id, userId), exists(valid)));
   }
 
   async report(viewer: string): Promise<OnlineReport> {

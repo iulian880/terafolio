@@ -29,6 +29,10 @@ Lista folosește conexiunile de sincronizare deja deschise, validate din nou la 
 
 Orele sunt afișate în fusul Europe/Bucharest. Ultima activitate este cea mai recentă cerere autentificată din sesiunile complete, inclusiv sincronizarea în fundal. La eliminarea sesiunilor, operația de întreținere păstrează pe cont o singură dată, cea mai recentă disponibilă. Ștergerea contului o elimină. Dacă nu există o sesiune completă sau dacă datele ei au fost șterse înainte de această versiune, apare „Fără date”. Nu se reconstruiesc date din jurnale sau din prezența pe pagini.
 
+**Confirmarea emailului** reflectă starea curentă a adresei. **Autentificări** numără conectările complete reușite cu parola, inclusiv cele cu al doilea factor. Crearea contului, deblocarea locală, reluarea sesiunii și încercările eșuate nu măresc totalul. La instalarea migrării 0014 se însumează doar evenimentele de autentificare reușită disponibile în jurnalul fiecărui cont. Cele eliminate anterior nu pot fi recuperate.
+
+**Timp total** însumează intervalele confirmate cu aplicația deblocată, online și vizibilă. Mai multe file sau dispozitive simultane folosesc un singur cronometru pe cont. Un semnal de ascundere încheie intervalul. Dacă semnalul lipsește, expirarea filei nu adaugă timp. Sunt excluse paginile publice, cererile cu Do Not Track sau Global Privacy Control și perioadele anterioare instalării contorului. Se păstrează doar suma, fără un istoric al vizitelor. Durata afișată în ore, minute și secunde poate depăși 24 de ore. Cele două totaluri se șterg împreună cu contul.
+
 ## Acum online
 
 Panoul se actualizează la 4 secunde cât timp este vizibilă pagina de statistici. Este independent de perioada aleasă și de exporturi. „Tu” este inclus în numărul de conturi dacă raportezi prezența. Un cont deblocat pe mai multe dispozitive apare o singură dată, cu toate tipurile de ecrane vizibile. Numerele de pe rânduri sunt temporare. Filele fără autentificare se numără separat și pot aparține aceleiași persoane.

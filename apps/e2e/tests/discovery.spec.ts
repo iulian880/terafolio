@@ -170,19 +170,39 @@ test('the stats link is private and the owner can inspect paths and download a r
     const createdAt = '2026-06-02T22:15:00.000Z';
     const lastSeenAt = '2026-12-20T23:04:00.000Z';
     const rows = [
-      { email: pending, createdAt, lastSeenAt: null },
-      { email: address, createdAt, lastSeenAt },
+      {
+        email: pending,
+        createdAt,
+        lastSeenAt: null,
+        emailVerified: false,
+        loginCount: 0,
+        visibleSeconds: 0,
+      },
+      {
+        email: address,
+        createdAt,
+        lastSeenAt,
+        emailVerified: true,
+        loginCount: 17,
+        visibleSeconds: 97265,
+      },
       ...Array.from({ length: 9 }, (_, i) => ({
         email: 'cabinet' + i + '@example.test',
         createdAt,
         lastSeenAt,
+        emailVerified: true,
+        loginCount: 100 - i,
+        visibleSeconds: i,
       })),
     ].filter((r) => r.email.includes(query.toLowerCase()));
     if (sort === 'active') rows.sort((a, b) => Number(!!b.lastSeenAt) - Number(!!a.lastSeenAt));
+    if (sort === 'logins') rows.sort((a, b) => b.loginCount - a.loginCount);
+    if (sort === 'duration') rows.sort((a, b) => b.visibleSeconds - a.visibleSeconds);
     return route.fulfill({
       json: {
         accounts: rows.slice((current - 1) * 10, current * 10),
         total: rows.length,
+        timingSince: '2026-12-21',
         page: current,
       },
     });
@@ -251,7 +271,15 @@ test('the stats link is private and the owner can inspect paths and download a r
   await expect(registered.locator('summary')).toContainText('11 conturi');
   await expect(registered.getByRole('listitem')).toHaveCount(10);
   const dates = registered.getByRole('listitem').filter({ hasText: address });
-  await expect(dates.locator('time')).toHaveText(['03.06.2026, 01:15', '21.12.2026, 01:04']);
+  await expect(dates.locator('time')).toHaveText([
+    '03.06.2026, 01:15',
+    '21.12.2026, 01:04',
+    '27:01:05',
+  ]);
+  await expect(dates.getByText('Confirmat', { exact: true })).toBeVisible();
+  await expect(dates.getByText('17', { exact: true })).toBeVisible();
+  await expect(registered.getByText('Neconfirmat', { exact: true })).toBeVisible();
+  await expect(registered.locator('footer')).toContainText('21.12.2026');
   await expect(registered.getByRole('listitem').filter({ hasText: pending })).toContainText(
     'Fără date',
   );
@@ -308,6 +336,10 @@ test('the stats link is private and the owner can inspect paths and download a r
   await expect(registered.getByText('cabinet8@example.test')).toBeVisible();
   await expect(registered.getByRole('button', { name: 'Pagina următoare' })).toBeDisabled();
   await registered.getByRole('combobox').selectOption('active');
+  await expect(registered.getByRole('listitem').first()).toContainText(address);
+  await registered.getByRole('combobox').selectOption('logins');
+  await expect(registered.getByRole('listitem').first()).toContainText('cabinet0@example.test');
+  await registered.getByRole('combobox').selectOption('duration');
   await expect(registered.getByRole('listitem').first()).toContainText(address);
   const search = registered.getByRole('searchbox');
   await search.fill('fara.confirmare');

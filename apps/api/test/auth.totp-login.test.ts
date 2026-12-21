@@ -166,6 +166,11 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     });
     const other = t.withJar();
     const creds = { email: body.email, authKey: body.authKey };
+    const logins = async () =>
+      (
+        await t.db.select({ count: users.loginCount }).from(users).where(eq(users.id, body.userId))
+      )[0]?.count;
+    expect(await logins()).toBe(0);
     expect(await (await other.post('/api/auth/login', creds)).json()).toMatchObject({
       stage: 'full',
       wrappedDekPassword: body.wrappedDekPassword,
@@ -192,6 +197,7 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
       401,
     );
     expect((await t.get('/api/auth/me')).status).toBe(200);
+    expect(await logins()).toBe(1);
   });
 
   it('login without TOTP is totp_required; with TOTP returns wrapped DEK', async () => {
@@ -243,6 +249,11 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
     // Audit 'login' recorded
     const events = await withUser(t.db, body.userId, (tx) => tx.select().from(auditEvents));
     expect(events.some((e) => e.type === 'login')).toBe(true);
+    expect(
+      (
+        await t.db.select({ count: users.loginCount }).from(users).where(eq(users.id, body.userId))
+      )[0]?.count,
+    ).toBe(1);
   });
 
   it('same TOTP token cannot be reused (afterCounter)', async () => {
