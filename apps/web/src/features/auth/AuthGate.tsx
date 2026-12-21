@@ -1,8 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { startCalendarSync } from '../calendar/bridge/service';
-import { Navigate, Outlet, useLocation } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigationType } from 'react-router';
 import { AUTO_LOCK_MINUTES, PROFILE_DEFAULTS, PROFILE_ID, publicPage } from '@dc/shared';
-import { useSession, boot, lock, refreshMeIfOnline, accountDeleted } from './auth-state';
+import {
+  useSession,
+  boot,
+  lock,
+  refreshMeIfOnline,
+  accountDeleted,
+  resumeRememberedDevice,
+  checkReturningSession,
+} from './auth-state';
 import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
 import { useEntities } from '../../local/entities';
@@ -40,8 +48,43 @@ function isWorkspacePath(pathname: string): boolean {
   );
 }
 export function AuthGate() {
-  const { route, epoch, signingOut } = useSession();
-  const { pathname, search, key } = useLocation();
+  const { route, epoch, signingOut, resumeDevice } = useSession();
+  const { pathname, search, key, state } = useLocation();
+  const navigation = useNavigationType();
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const switching =
+    path === '/autentificare' && navigation === 'PUSH' && state?.switchAccount === true;
+  const returning =
+    !switching && (path === '/autentificare' || path === '/login' || path === '/bun-venit');
+  const resume =
+    resumeDevice &&
+    route === '/deblocare' &&
+    !signingOut &&
+    (returning || path === '/' || path === '/deblocare' || isWorkspacePath(path));
+  useEffect(() => {
+    if (!resume) return;
+    const visible = () => {
+      if (!document.hidden) void resumeRememberedDevice();
+    };
+    document.addEventListener('visibilitychange', visible);
+    visible();
+    return () => document.removeEventListener('visibilitychange', visible);
+  }, [resume]);
+  useEffect(() => {
+    if (!returning || (route !== '/autentificare' && route !== '/bun-venit')) return;
+    const check = () => {
+      if (!document.hidden) void checkReturningSession();
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) check();
+    };
+    window.addEventListener('pageshow', restore);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('pageshow', restore);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [returning, route]);
   usePageMetadata(pathname);
   const cachedAutoLockMin = useRef<number | null>(null);
   useEffect(() => {
@@ -60,19 +103,19 @@ export function AuthGate() {
     };
   }, [route, epoch]);
   useEffect(() => {
+    const off = onRemoteLock(() => {
+      void lock(true).then(() => boot(false));
+    });
     if (!route) {
       void boot();
-      return;
+      return off;
     }
-    const off = onRemoteLock(() => {
-      void lock(true).then(boot);
-    });
     const expired = () => {
       // A request still in flight when the vault locked ends as a synthetic 401; with the vault
       // already locked there is nothing left to close, and booting again would empty the
       // sign-in form the person may already be typing into.
       if (!vault.isUnlocked()) return;
-      void lock().then(boot);
+      void lock().then(() => boot(false));
     };
     const online = () => {
       if (!vault.isUnlocked()) void boot();
@@ -111,7 +154,7 @@ export function AuthGate() {
       window.removeEventListener('online', online);
     };
   }, [route, epoch, pathname]);
-  if (!route || signingOut)
+  if (!route || signingOut || resume)
     return (
       <main className="dc-auth-page">
         <Spinner label={t.app.loading} />
@@ -130,15 +173,16 @@ export function AuthGate() {
   // remembered address opens the sign-in page directly ("default" = first load, no in-app history).
   // Arriving from the landing's "Am deja cont" link carries its own key, also across a reload.
   const freshLoginLoad =
-    (targetRoute === '/bun-venit' || targetRoute.startsWith('/deblocare')) &&
-    pathname === '/autentificare' &&
-    key === 'default';
+    targetRoute === '/bun-venit' && pathname === '/autentificare' && key === 'default';
+  // An old history entry, bookmark or welcome link is never a request to
+  // switch accounts. Only the explicit action on the unlock screen is.
+  const returnToUnlock = returning && targetRoute.startsWith('/deblocare');
   // The legal documents stay readable in every state, signed in or not.
   const allowed =
     (pathname.startsWith('/ghid/') && !!publicPage(pathname)) ||
     isLegalPath(pathname) ||
     (targetRoute === TERMS_UPDATE_ROUTE && termsUpdateExits.includes(pathname)) ||
-    (freshLoginLoad
+    (freshLoginLoad || returnToUnlock
       ? false
       : ready
         ? isWorkspacePath(pathname)

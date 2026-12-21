@@ -23,7 +23,7 @@ import { vault } from '../../local/vault';
 import { localDb, wipeLocal } from '../../local/db';
 import { forgetHadAccount, hadAccountHere, markHadAccount } from '../../local/had-account';
 import { hasPin } from '../../local/pin';
-import { skipPin } from '../../local/shortcut';
+import { skipPin, unlockDevice } from '../../local/shortcut';
 import { saveQueue, useSaveStatus } from '../../local/save-queue';
 import { loadAll } from '../../local/entities';
 import { createSyncEngine, type SyncEngine } from '../../sync/engine';
@@ -89,6 +89,7 @@ type Session = {
   epoch: number;
   engine?: SyncEngine;
   signingOut?: boolean;
+  resumeDevice?: boolean;
 };
 export const useSession = create<Session>(() => ({ route: '', me: null, epoch: 0 }));
 const set = useSession.setState;
@@ -120,9 +121,43 @@ export async function refreshMeIfOnline() {
     return null;
   }
 }
-export async function boot() {
+let bootId = 0;
+let starting: { id: number; task: Promise<void> } | undefined;
+export function boot(allowResume = true) {
+  if (useSession.getState().signingOut || vault.isUnlocked()) return Promise.resolve();
+  if (starting?.id === bootId) return starting.task;
+  const id = ++bootId;
+  const task = readSession(id, allowResume).finally(() => {
+    if (starting?.id === id) starting = undefined;
+  });
+  starting = { id, task };
+  return task;
+}
+
+// A sign-in page can be restored from browser history, or have been open
+// while the same browser signed in elsewhere. Do not clear an in-progress
+// form on focus unless the server actually has a complete session.
+export async function checkReturningSession() {
+  const before = useSession.getState();
+  if (
+    !navigator.onLine ||
+    before.me ||
+    before.signingOut ||
+    vault.isUnlocked() ||
+    (before.route !== '/autentificare' && before.route !== '/bun-venit')
+  )
+    return;
+  try {
+    const me = await api.get('/auth/me', MeResponse);
+    if (before === useSession.getState() && me.stage === 'full') await boot();
+  } catch {
+    // No active session, or temporarily offline. Keep the existing screen.
+  }
+}
+
+async function readSession(id: number, allowResume: boolean) {
   const epoch = vault.epoch;
-  set({ me: null, route: '' });
+  set({ me: null, route: '', resumeDevice: false });
   try {
     const owner = await localDb.meta.get('userId');
     const pin = await localDb.device.get('pin');
@@ -143,22 +178,70 @@ export async function boot() {
     const kitPending = targetUserId
       ? Boolean(await localDb.meta.get(checkpoint('kit', targetUserId)))
       : false;
+    const shortcut = userId ? await localDb.shortcut.get(userId) : undefined;
     const local = {
       userId,
       hadAccount: Boolean(userId) || hadAccountHere(),
       hasPin: !!pin && pin.userId === userId,
-      shortcut: !!userId && !!(await localDb.shortcut.get(userId)),
+      shortcut: !!shortcut,
       unlocked: vault.isUnlocked(),
       backupPending,
       kitPending,
     };
-    if (epoch !== vault.epoch || vault.isUnlocked()) return;
+    if (id !== bootId || epoch !== vault.epoch || vault.isUnlocked()) return;
     set({
       me: typeof me === 'object' ? me : null,
+      resumeDevice:
+        allowResume &&
+        typeof me === 'object' &&
+        me.stage === 'full' &&
+        me.rememberDevice === 'always' &&
+        me.userId === userId &&
+        me.emailVerified &&
+        me.recoverySet &&
+        !backupPending &&
+        !kitPending &&
+        !pin &&
+        !!shortcut &&
+        !shortcut.locked,
       route: decideRoute({ online: navigator.onLine, me, local }) ?? '/autentificare',
     });
   } catch {
-    if (epoch === vault.epoch) set({ route: '/indisponibil' });
+    if (id === bootId && epoch === vault.epoch) set({ route: '/indisponibil' });
+  }
+}
+
+// Only an online boot can arm this path. A stale tab, a manual lock or a
+// rejected session must never reopen the vault on the strength of a local flag.
+let resuming: number | undefined;
+export async function resumeRememberedDevice() {
+  const { me, route, resumeDevice, signingOut } = useSession.getState();
+  const id = bootId;
+  const epoch = vault.epoch;
+  if (
+    !resumeDevice ||
+    !me ||
+    signingOut ||
+    route !== '/deblocare' ||
+    me.rememberDevice !== 'always' ||
+    me.stage !== 'full' ||
+    vault.isUnlocked() ||
+    resuming === id
+  )
+    return;
+  const current = () => id === bootId && epoch === vault.epoch && !useSession.getState().signingOut;
+  resuming = id;
+  try {
+    if (!(await unlockDevice(me.userId, true))) return;
+    if (current() && vault.userId === me.userId) await enter();
+  } catch (e) {
+    if (!current()) return;
+    if (vault.isUnlocked()) await lock();
+    else if (e instanceof ApiError && e.status === 401) set({ me: null, route: '/autentificare' });
+    // Transient network errors leave the one-tap retry available.
+  } finally {
+    if (resuming === id) resuming = undefined;
+    if (current()) set({ resumeDevice: false });
   }
 }
 export async function openVault(userId: string, _email: string, dekRaw: Uint8Array) {
@@ -382,9 +465,15 @@ export async function accountDeleted(): Promise<boolean> {
   }
 }
 export async function lock(remote = false) {
+  ++bootId;
+  const userId = vault.userId;
+  const rememberLock =
+    !remote && userId
+      ? localDb.shortcut.update(userId, { locked: true }).catch(() => 0)
+      : undefined;
   invalidateRequests();
   if (!remote) broadcastLock();
-  await vault.lock();
+  await Promise.all([vault.lock(), rememberLock]);
 }
 vault.onLock(() => {
   const { engine, me, route } = useSession.getState();
@@ -402,6 +491,7 @@ vault.onLock(() => {
         : '/deblocare';
   set({
     route: nextRoute,
+    resumeDevice: false,
     engine: undefined,
     epoch: vault.epoch,
   });

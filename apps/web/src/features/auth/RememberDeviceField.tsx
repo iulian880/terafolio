@@ -31,9 +31,9 @@ export function RememberDeviceField({ value, onChange }: Props) {
             </select>
           </label>
           <p className="muted">
-            Doar pe dispozitive personale. Fără PIN, seiful se deschide cu o apăsare.
-            {value === 'always' &&
-              ' Sesiunea se reînnoiește la deschiderea online și expiră după un an fără utilizare.'}
+            {value === 'always'
+              ? 'Doar pe dispozitive personale. Fără PIN, intri automat în aplicație. Sesiunea se reînnoiește online și expiră după un an fără utilizare.'
+              : 'Doar pe dispozitive personale. Fără PIN, seiful se deschide cu o apăsare.'}
           </p>
         </>
       )}

@@ -208,7 +208,9 @@ export function UnlockScreen() {
           </Button>
         )}
         <Link to="/recuperare">{t.access.forgot}</Link>
-        <Link to="/autentificare">{t.access.other}</Link>
+        <Link to="/autentificare" state={{ switchAccount: true }}>
+          {t.access.other}
+        </Link>
       </div>
     </Entry>
   );

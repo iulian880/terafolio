@@ -107,8 +107,8 @@ export function ChangePinSheet({
       )}
       {remove ? (
         <p>
-          Fără PIN, oricine are acces la acest dispozitiv poate deschide seiful cu o apăsare cât
-          timp sesiunea este activă. Ai nevoie de internet.
+          Fără PIN, oricine folosește acest browser poate deschide seiful cât timp sesiunea este
+          activă. Cu „Mereu”, seiful se deschide automat. Ai nevoie de internet.
         </p>
       ) : (
         <>

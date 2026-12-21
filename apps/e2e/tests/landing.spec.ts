@@ -85,7 +85,10 @@ test('on a phone the leaning spine stays whole inside its row', async ({ page })
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/bun-venit');
   const row = page.locator('.lp-spines');
-  await row.scrollIntoViewIfNeeded();
+  // The static preview is replaced by the interactive shelf on startup.
+  await expect(async () => {
+    await row.scrollIntoViewIfNeeded();
+  }).toPass({ timeout: 8000 });
   const fit = await row.evaluate((el) => {
     const box = el.getBoundingClientRect();
     const spines = [...el.querySelectorAll('[role="tab"]')].map((s) => s.getBoundingClientRect());

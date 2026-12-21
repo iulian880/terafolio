@@ -105,6 +105,7 @@ export const PendingTotpResetSchema = z.object({
 export type PendingTotpReset = z.infer<typeof PendingTotpResetSchema>;
 
 export const MeResponse = z.object({
+  rememberDevice: RememberDeviceSchema.optional(),
   canViewAnalytics: z.literal(true).optional(),
   analyticsStepUp: z.literal(true).optional(),
   userId: z.string().uuid(),

@@ -32,7 +32,10 @@ export class LocalDb extends Dexie {
   declare records: Table<RecordRow, string>;
   declare meta: Table<{ key: string; value: string | number }, string>;
   declare device: Table<PinRow, string>;
-  declare shortcut: Table<{ userId: string; key: CryptoKey; wrapped: Envelope }, string>;
+  declare shortcut: Table<
+    { userId: string; key: CryptoKey; wrapped: Envelope; locked?: boolean },
+    string
+  >;
   declare blobs: Table<BlobRow, string>;
   constructor(name = 'dosare-clienti') {
     super(name);

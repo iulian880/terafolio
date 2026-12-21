@@ -18,7 +18,7 @@ import {
 import { readMail, codeFrom } from '../fixtures/mail';
 import { totpFresh } from '../fixtures/totp';
 
-async function optionalAccount(page: import('@playwright/test').Page) {
+async function optionalAccount(page: import('@playwright/test').Page, always = false) {
   const email = emailAddress(),
     password = randomUUID();
   await page.goto('/inregistrare');
@@ -26,6 +26,7 @@ async function optionalAccount(page: import('@playwright/test').Page) {
   await field(page, 'Parolă nouă').fill(password);
   await field(page, 'Confirmă parola').fill(password);
   await field(page, 'Ține minte acest dispozitiv').check();
+  if (always) await page.getByRole('combobox', { name: 'Durată' }).selectOption('always');
   await acceptLegal(page);
   await submit(page);
   await expect(page).toHaveURL(/verificare$/);
@@ -38,6 +39,87 @@ async function optionalAccount(page: import('@playwright/test').Page) {
   await button(page, 'Continuă fără PIN').click();
   return { email, password, recoveryCode };
 }
+test('Mereu survives a browser restart with the same profile and stops after logout', async ({
+  browser,
+  baseURL,
+  csp,
+}, info) => {
+  const start = () =>
+    browser.browserType().launchPersistentContext(info.outputPath('remembered'), {
+      baseURL,
+      viewport: info.project.use.viewport,
+      isMobile: info.project.use.isMobile,
+      hasTouch: info.project.use.hasTouch,
+      ignoreHTTPSErrors: info.project.use.ignoreHTTPSErrors,
+    });
+  let context = await start();
+  try {
+    const first = await context.newPage();
+    await csp(first);
+    await optionalAccount(first, true);
+    await createClient(first, 'PA');
+    await synced(first);
+    await context.close();
+    context = await start();
+    const second = await context.newPage();
+    await csp(second);
+    await second.goto('/autentificare');
+    await expect(second.locator('.dc-binder-code')).toHaveText('PA');
+    await profile(second);
+    await logout(second);
+    await context.close();
+    context = await start();
+    const third = await context.newPage();
+    await csp(third);
+    await third.goto('/autentificare');
+    await expect(field(third, 'Adresă de email')).toBeVisible();
+    await expect(third.locator('.dc-binder-code')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+test('Mereu restores the same account on reload and login links until explicit logout', async ({
+  page,
+}) => {
+  const { email, password } = await optionalAccount(page);
+  await createClient(page, 'ME');
+  await synced(page);
+  await profile(page);
+  await logout(page);
+  await field(page, 'Ține minte acest dispozitiv').check();
+  await page.getByRole('combobox', { name: 'Durată' }).selectOption('always');
+  await login(page, email, password);
+  await button(page, 'Continuă fără PIN').click();
+  const folder = page.locator('.dc-binder-code');
+  await expect(folder).toHaveText('ME');
+  await synced(page);
+  await page.reload();
+  await expect(folder).toHaveText('ME');
+  for (const url of ['/autentificare?din=link', '/bun-venit', '/login', '/']) {
+    await page.goto(url);
+    await expect(folder).toHaveText('ME');
+    await expect(page).toHaveURL(/biblioteca$/);
+  }
+  await page.goto('/calendar');
+  await expect(button(page, '+ Programare').first()).toBeVisible();
+  await page.reload();
+  await expect(button(page, '+ Programare').first()).toBeVisible();
+  await button(page, 'Blochează acum').click();
+  const open = button(page, 'Deschide seiful');
+  await expect(open).toBeVisible();
+  await page.goto('/autentificare');
+  await expect(open).toBeVisible();
+  await open.click();
+  await expect(folder).toHaveText('ME');
+  await page.goto('/autentificare');
+  await expect(folder).toHaveText('ME');
+  await profile(page);
+  await logout(page);
+  await page.goto('/');
+  await expect(field(page, 'Adresă de email')).toBeVisible();
+  await expect(folder).toHaveCount(0);
+});
+
 test('no PIN or 2FA: one tap reopens only a live session, then both can be enabled', async ({
   page,
 }) => {

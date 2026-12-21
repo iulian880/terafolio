@@ -137,6 +137,7 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
       t.clock.advance((days - 1) * 86400000);
       const me = await client.get('/api/auth/me');
       expect(me.status).toBe(200);
+      expect(await me.json()).toMatchObject({ rememberDevice });
       t.clock.advance(86400000);
       if (rememberDevice === 'always') {
         expect(me.headers.get('set-cookie')).toContain(ttl);

@@ -50,23 +50,33 @@ export async function skipPin(renew = false) {
   });
 }
 
-export async function unlockDevice(userId: string) {
+export async function unlockDevice(userId: string, automatic = false) {
   const epoch = vault.epoch;
   const row = await localDb.shortcut.get(userId);
-  if (!row) return false;
+  if (!row || (automatic && row.locked) || epoch !== vault.epoch) return false;
   const kek = await sessionKek(userId, row.key);
   let raw: Uint8Array | undefined;
   try {
     raw = await unwrapDek(kek, row.wrapped, aadWrap(userId, 'device'));
     const valid = await localDb.transaction(
-      'r',
+      'rw',
       localDb.meta,
       localDb.device,
       localDb.shortcut,
-      async () =>
-        (await localDb.meta.get('userId'))?.value === userId &&
-        !(await localDb.device.get('pin')) &&
-        (await localDb.shortcut.get(userId))?.wrapped.iv === row.wrapped.iv,
+      async () => {
+        const current = await localDb.shortcut.get(userId);
+        if (
+          !current ||
+          current.wrapped.iv !== row.wrapped.iv ||
+          (automatic && current.locked) ||
+          (await localDb.meta.get('userId'))?.value !== userId ||
+          (await localDb.device.get('pin')) ||
+          epoch !== vault.epoch
+        )
+          return false;
+        if (current.locked) await localDb.shortcut.update(userId, { locked: false });
+        return true;
+      },
     );
     if (!valid || epoch !== vault.epoch) return false;
     await vault.unlock({ userId, dekRaw: raw });

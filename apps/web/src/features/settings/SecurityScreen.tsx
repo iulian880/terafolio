@@ -131,6 +131,12 @@ export function SecurityScreen() {
   return (
     <section className="stack">
       <ul className="ledger">{rows(false)}</ul>
+      {action.error && <Banner tone="danger">{action.error}</Banner>}
+      <div className="actions ledger-exit">
+        <Button variant="danger" isDisabled={action.busy} onPress={() => void action.run(logout)}>
+          {t.settings.logout}
+        </Button>
+      </div>
       <SessionsPanel />
       <details className="dc-advanced">
         <summary>Recuperare și coduri de rezervă</summary>
@@ -145,12 +151,6 @@ export function SecurityScreen() {
         </p>
         <AuditLogPanel />
       </details>
-      {action.error && <Banner tone="danger">{action.error}</Banner>}
-      <div className="actions ledger-exit">
-        <Button variant="danger" isDisabled={action.busy} onPress={() => void action.run(logout)}>
-          {t.settings.logout}
-        </Button>
-      </div>
       {selected && (
         <Sheet
           isOpen

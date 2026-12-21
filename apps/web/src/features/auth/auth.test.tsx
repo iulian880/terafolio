@@ -6,6 +6,9 @@ import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from 
 import {
   advance,
   boot,
+  checkReturningSession,
+  lock,
+  resumeRememberedDevice,
   checkpoint,
   decideRoute,
   enter,
@@ -23,6 +26,7 @@ import { createAccountKeys } from '../../crypto/account';
 import { b64u, KDF_DEFAULT, LEGAL_VERSION, PROFILE_ID, type MeResponse } from '@dc/shared';
 import { localDb, wipeLocal } from '../../local/db';
 import { setPin } from '../../local/pin';
+import { skipPin, unlockDevice } from '../../local/shortcut';
 import { useEntities } from '../../local/entities';
 import { saveQueue } from '../../local/save-queue';
 import { forgetHadAccount, hadAccountHere, markHadAccount } from '../../local/had-account';
@@ -37,6 +41,92 @@ afterEach(async () => {
   forgetHadAccount();
 });
 const full = { stage: 'full', userId: 'u1' } as const;
+async function remembered() {
+  const userId = crypto.randomUUID();
+  const me: MeResponse = {
+    userId,
+    email: 'return@example.org',
+    stage: 'full',
+    emailVerified: true,
+    totpEnabled: false,
+    recoverySet: true,
+    kdfParams: KDF_DEFAULT,
+    kdfSalt: b64u.encode(new Uint8Array(16)),
+    pendingTotpReset: null,
+    termsVersion: LEGAL_VERSION,
+    rememberDevice: 'always',
+  };
+  await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  const post = vi
+    .spyOn(api, 'post')
+    .mockResolvedValue({ userId, salt: b64u.encode(crypto.getRandomValues(new Uint8Array(32))) });
+  await skipPin();
+  await vault.lock();
+  const get = vi.spyOn(api, 'get').mockResolvedValue(me);
+  post.mockClear();
+  return { me, get, post };
+}
+it('resumes only a complete always session for the shortcut owner and respects explicit locks', async () => {
+  const { me, get, post } = await remembered();
+  for (const change of [
+    { rememberDevice: undefined },
+    { rememberDevice: '30' },
+    { rememberDevice: '90' },
+    { userId: crypto.randomUUID() },
+    { recoverySet: false },
+    { stage: 'onboarding' },
+  ]) {
+    get.mockResolvedValueOnce({ ...me, ...change });
+    await boot();
+    expect(useSession.getState().resumeDevice).toBe(false);
+  }
+  await boot();
+  expect(useSession.getState().resumeDevice).toBe(true);
+  expect(post).not.toHaveBeenCalled();
+  await unlockDevice(me.userId);
+  await lock();
+  await boot();
+  expect(useSession.getState().resumeDevice).toBe(false);
+  expect(await unlockDevice(me.userId, true)).toBe(false);
+  expect(await unlockDevice(me.userId)).toBe(true);
+  await vault.lock();
+  await boot();
+  expect(useSession.getState().resumeDevice).toBe(true);
+});
+it('rechecks a restored login without discarding input, and stops if the session is revoked during resume', async () => {
+  const { get, post } = await remembered();
+  useSession.setState({ me: null, route: '/autentificare' });
+  const initial = useSession.getState();
+  get.mockRejectedValueOnce(new ApiError(401, 'unauthorized'));
+  await checkReturningSession();
+  expect(useSession.getState()).toBe(initial);
+  await checkReturningSession();
+  expect(useSession.getState().resumeDevice).toBe(true);
+  post.mockRejectedValueOnce(new ApiError(401, 'unauthorized'));
+  await Promise.all([resumeRememberedDevice(), resumeRememberedDevice()]);
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(vault.isUnlocked()).toBe(false);
+  expect(useSession.getState()).toMatchObject({
+    route: '/autentificare',
+    me: null,
+    resumeDevice: false,
+  });
+});
+it('redirects an existing login history entry to the PIN, leaving explicit account switching available', async () => {
+  const { me } = await remembered();
+  await vault.unlock({ userId: me.userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  await setPin('3412');
+  await vault.lock();
+  await boot();
+  const router = createMemoryRouter(routes, {
+    initialEntries: [{ pathname: '/autentificare', key: 'previous-login' }],
+  });
+  const view = render(<RouterProvider router={router} />);
+  expect(await screen.findByLabelText('PIN de deblocare')).toBeVisible();
+  fireEvent.click(screen.getByRole('link', { name: /alt cont/i }));
+  expect(await screen.findByLabelText('Adresă de email')).toBeVisible();
+  view.unmount();
+});
 it('offers one-tap unlock only in an online session for the shortcut owner', () => {
   const local = { userId: 'u1', hasPin: false, shortcut: true };
   expect(decideRoute({ online: true, me: full, local })).toBe('/deblocare');

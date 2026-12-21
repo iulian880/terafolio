@@ -50,6 +50,9 @@ export function handleMe(deps: AppDeps) {
     const pendingReset = resetRows[0];
 
     const response: MeResponse = {
+      ...(session.stage === 'full' && session.rememberDevice
+        ? { rememberDevice: session.rememberDevice }
+        : {}),
       ...(session.stage === 'full' && isSiteOwner(deps.config, user)
         ? {
             canViewAnalytics: true as const,

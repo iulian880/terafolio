@@ -27,19 +27,30 @@ export function UpdatePrompt() {
   useEffect(listenForInstall, []);
   const requested = useRef(false);
   const [activated, setActivated] = useState(false);
+  const handled = useRef<ServiceWorker | null>(null);
+  function onNeedReload() {
+    const worker = navigator.serviceWorker?.controller;
+    if (worker && worker === handled.current) return;
+    handled.current = worker ?? null;
+    // Another tab can activate the worker. Never reload this tab on its behalf.
+    if (requested.current && readyToReload()) window.location.reload();
+    else {
+      requested.current = false;
+      setActivated(true);
+    }
+  }
   const {
     needRefresh: [refresh, setRefresh],
     updateServiceWorker,
-  } = useRegisterSW({
-    onNeedReload() {
-      // Another tab can activate the worker. Never reload this tab on its behalf.
-      if (requested.current && readyToReload()) window.location.reload();
-      else {
-        requested.current = false;
-        setActivated(true);
-      }
-    },
-  });
+  } = useRegisterSW({ onNeedReload });
+  useEffect(() => {
+    // Workbox can classify a controller change in the initial installation
+    // tab as a first install, even after it prompted for a later version.
+    const sw = navigator.serviceWorker;
+    if (!refresh || !sw) return;
+    sw.addEventListener('controllerchange', onNeedReload);
+    return () => sw.removeEventListener('controllerchange', onNeedReload);
+  }, [refresh]);
   const { state, pending } = useSaveStatus();
   const sync = useSyncStatus();
   const running = useRef(false);
