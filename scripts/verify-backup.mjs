@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { join, basename, dirname, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-const source = 'dosare-clienti-postgres-1';
+const source = 'terafolio-postgres';
 const local = basename(dirname(fileURLToPath(import.meta.url))) === 'dosare-clienti-server';
 const dir = realpathSync(
   fileURLToPath(

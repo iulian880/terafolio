@@ -9,6 +9,7 @@
 #   de partajarea discului D: în Docker Desktop.
 services:
   postgres:
+    container_name: terafolio-postgres
     build:
       context: ./docker/postgres-init
       dockerfile_inline: |
@@ -19,12 +20,14 @@ services:
       - pgdata:/var/lib/postgresql/data
 
   api:
+    container_name: terafolio-api
     # Docker Desktop does not need access to the host directory containing secrets.
     # scripts/configure-google-calendar.mjs imports the validated OAuth file via stdin.
     volumes: !override
       - calendar_config:/run/terafolio/calendar:ro
 
   caddy:
+    container_name: terafolio-caddy
     build:
       context: ./deploy/funnel
       dockerfile_inline: |
@@ -37,6 +40,12 @@ services:
     volumes: !override
       - caddy_data:/data
       - caddy_config:/config
+
+  monitor:
+    container_name: terafolio-monitor
+
+  migrate:
+    container_name: terafolio-migrate
 
 volumes:
   calendar_config:

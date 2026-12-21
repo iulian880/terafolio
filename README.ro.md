@@ -85,6 +85,8 @@ Serviciul `migrate` aplică migrațiile noi înainte ca API-ul să pornească. D
 
 ## Producție pe calculatorul personal (Tailscale Funnel)
 
+În Docker Desktop, containerele se numesc `terafolio-api`, `terafolio-postgres`, `terafolio-caddy`, `terafolio-monitor` și `terafolio-migrate`. Păstrează `-p dosare-clienti` la actualizări pentru a reutiliza volumele existente.
+
 Varianta fără VPS și fără domeniu: serverul rulează în Docker Desktop pe Windows, iar Tailscale Funnel îi dă o adresă publică stabilă, `https://<calculator>.<rețea>.ts.net`, cu certificat automat și fără porturi deschise în router.
 
 - **Configurația:** `docker-compose.funnel.yml` (peste `docker-compose.prod.yml`) și `deploy/funnel/Caddyfile`.

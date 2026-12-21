@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const container = 'dosare-clienti-api-1';
+const container = 'terafolio-api';
 const volume = 'dosare-clienti_calendar_config';
 const path = '/run/terafolio/calendar';
 const filename = 'google-calendar.json';
