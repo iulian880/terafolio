@@ -18,6 +18,12 @@ services:
     volumes: !override
       - pgdata:/var/lib/postgresql/data
 
+  api:
+    # Docker Desktop does not need access to the host directory containing secrets.
+    # scripts/configure-google-calendar.mjs imports the validated OAuth file via stdin.
+    volumes: !override
+      - calendar_config:/run/terafolio/calendar:ro
+
   caddy:
     build:
       context: ./deploy/funnel
@@ -31,3 +37,6 @@ services:
     volumes: !override
       - caddy_data:/data
       - caddy_config:/config
+
+volumes:
+  calendar_config:

@@ -8,6 +8,8 @@
 4. Descarcă fișierul JSON al clientului web în `dosare-clienti-server/integrations/google-calendar.json`. Păstrează-l privat. Docker montează directorul doar pentru citire. Serverul recitește fișierul la fiecare conectare. Dacă lipsește ori adresa nu corespunde, Google rămâne indisponibil. Închide și redeschide panoul după configurare.
 5. În modul de testare pentru aplicații externe, autorizarea se poate opri după șapte zile. Pentru deschiderea către alți utilizatori, verifică publicul și statutul de publicare în [Google Auth Platform](https://developers.google.com/identity/protocols/oauth2).
 
+Pe Windows cu Docker Desktop și Funnel, rulează `node scripts/configure-google-calendar.mjs` din rădăcina proiectului după ce ai salvat sau ai înlocuit fișierul. Această instalare folosește un volum Docker privat, fără partajarea directorului Windows. Scriptul verifică adresa de redirecționare a serviciului activ înainte de a copia configurația. Redeschide panoul din aplicație după import.
+
 ## Conectarea terapeutului
 
 Din **Calendar → Sincronizare**, folosește un singur dispozitiv pentru fiecare conexiune. Începe cu un dosar fictiv și un cod discret. Conectarea pornește sincronizarea programărilor existente.
