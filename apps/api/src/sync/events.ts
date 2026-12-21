@@ -8,6 +8,7 @@ type ListenerEntry = {
   userId: string;
   cb: SyncEventListener;
   sessionId?: string;
+  excludeFromDirectory?: boolean;
   close?: () => void;
 };
 
@@ -65,6 +66,7 @@ export class SyncEvents implements SyncEventsLike {
     sessionId: string,
     cb: SyncEventListener,
     close: () => void,
+    excludeFromDirectory = false,
   ): (() => void) | null {
     const subs = this.listeners.get(userId);
     if (subs) {
@@ -78,7 +80,18 @@ export class SyncEvents implements SyncEventsLike {
         return null;
       }
     }
-    return this.addEntry({ userId, sessionId, cb, close });
+    return this.addEntry({ userId, sessionId, cb, close, excludeFromDirectory });
+  }
+
+  /** Count a shared session once, even with multiple browser tabs. */
+  connectedSessionIds(): string[] {
+    const connected = new Set<string>();
+    for (const entries of this.listeners.values()) {
+      for (const entry of entries) {
+        if (entry.sessionId && !entry.excludeFromDirectory) connected.add(entry.sessionId);
+      }
+    }
+    return [...connected];
   }
 
   disconnectSession(sessionId: string): void {

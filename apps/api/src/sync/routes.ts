@@ -98,6 +98,7 @@ export function createSyncRoutes(deps: SyncRouteDeps): Hono<AppEnv> {
         closedBeforeStart = true;
         onClose?.();
       },
+      c.req.header('dnt') === '1' || c.req.header('sec-gpc') === '1',
     );
 
     if (!unsubscribe) {

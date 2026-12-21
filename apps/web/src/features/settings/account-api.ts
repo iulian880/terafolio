@@ -4,6 +4,7 @@ import {
   SessionsListResponseSchema,
   SiteReport,
   OnlineReport,
+  OnlineAccounts,
   type AuditEvent,
   type SessionInfo,
 } from '@dc/shared';
@@ -49,4 +50,7 @@ export function getSiteReport() {
 }
 export function getOnlineReport() {
   return signedIn(() => api.get('/analytics/live', OnlineReport));
+}
+export function getOnlineAccounts() {
+  return signedIn(() => api.get('/admin/online-accounts', OnlineAccounts));
 }

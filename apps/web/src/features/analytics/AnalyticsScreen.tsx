@@ -83,10 +83,17 @@ function PrivateAnalytics() {
   }, [reload]);
   return (
     <section className="stats">
-      <Link to="/setari/profil" className="stats-back">
-        <Icon name="chevronLeft" />
-        Profil
-      </Link>
+      <div className="stats-title">
+        <Link to="/setari/profil" className="stats-back">
+          <Icon name="chevronLeft" />
+          Profil
+        </Link>
+        <Link to="/setari/conturi-online" className="stats-back">
+          <Icon name="user" />
+          Conturi online
+          <Icon name="chevronRight" className="dc-icon-sm" />
+        </Link>
+      </div>
       <div className="stats-title">
         <h1>Statistici Terafolio</h1>
         <Button

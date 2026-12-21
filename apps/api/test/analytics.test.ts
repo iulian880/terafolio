@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterEach, expect, it } from 'vitest';
-import { SiteReport, OnlineReport } from '@dc/shared';
+import { SiteReport, OnlineReport, OnlineAccounts } from '@dc/shared';
 import { createTestApp, type TestApp } from './helpers/test-app.js';
 import { insertUser } from './helpers/db.js';
 import { createSession, SESSION_COOKIE } from '../src/auth/session.js';
@@ -59,6 +59,70 @@ it('only the configured, verified full account gets the flag and report', async 
   expect(JSON.stringify(report)).not.toContain(id);
   await app.db.update(users).set({ createdAt: new Date() }).where(eq(users.id, id));
   expect((await app.get('/api/analytics', cookies)).status).toBe(403);
+});
+it('lists verified connected accounts only for the owner, independent of navigation data', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: new Date() });
+  const viewer = await login(id);
+  const peer = 'active@example.test';
+  const peerId = await insertUser(app.db, { email: peer, emailVerifiedAt: new Date() });
+  const a = await login(peerId),
+    b = await login(peerId);
+  const other = await login(
+    await insertUser(app.db, { email: 'dormant@example.test', emailVerifiedAt: new Date() }),
+  );
+  const path = '/api/admin/online-accounts';
+  expect((await app.get(path)).status).toBe(401);
+  expect((await app.get(path, a)).status).toBe(403);
+  expect((await app.get(path, await login(id, 'onboarding'))).status).toBe(403);
+  expect((await app.get(path, { ...viewer, 'X-DC-User': peerId })).status).toBe(401);
+  async function read() {
+    const res = await app.get(path, viewer);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(res.headers.get('X-Robots-Tag')).toContain('noindex');
+    const value = await res.json();
+    expect(Object.keys(value as object)).toEqual(['accounts']);
+    return OnlineAccounts.parse(value).accounts;
+  }
+  await app.post('/api/presence', { tab: randomUUID(), seq: 1, page: 'l' }, other);
+  expect(await read()).toEqual([]);
+  const readers: ReadableStreamDefaultReader<Uint8Array>[] = [];
+  async function connect(headers: Record<string, string>) {
+    const res = await app.get('/api/sync/events', headers);
+    expect(res.status).toBe(200);
+    const reader = res.body?.getReader();
+    if (!reader) throw Error('Missing stream');
+    readers.push(reader);
+    await reader.read();
+    return reader;
+  }
+  try {
+    await connect({ ...other, DNT: '1' });
+    await connect({ ...other, 'Sec-GPC': '1' });
+    await connect(viewer);
+    const first = await connect(a);
+    const tab = await connect(a);
+    await connect(b);
+    const initial = await app.db.select().from(sessions);
+    const me = { email, sessions: 1 };
+    app.clock.advance(5000);
+    expect(await read()).toEqual([{ email: peer, sessions: 2 }, me]);
+    expect(await app.db.select().from(sessions)).toEqual(initial);
+    await first.cancel();
+    expect(await read()).toEqual([{ email: peer, sessions: 2 }, me]);
+    await tab.cancel();
+    expect(await read()).toEqual([{ email: peer, sessions: 1 }, me]);
+    await app.db
+      .update(sessions)
+      .set({ revokedAt: app.clock.now() })
+      .where(eq(sessions.userId, peerId));
+    expect(await read()).toEqual([me]);
+    await app.db.update(users).set({ emailVerifiedAt: null }).where(eq(users.id, id));
+    expect((await app.get(path, viewer)).status).toBe(403);
+  } finally {
+    await Promise.all(readers.map((r) => r.cancel()));
+  }
 });
 it('counts active accounts once, shows only visible page types, and never prolongs sessions', async () => {
   app = await createTestApp({ analyticsOwner: owner });

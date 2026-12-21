@@ -17,6 +17,12 @@ WHERE lower(email) = lower(:'owner_email')
 
 Pune rezultatul în `ANALYTICS_OWNER` din fișierul local de configurare și recreează serviciul API. Valoarea goală dezactivează accesul la raport. Identitatea combină contul, momentul creării și adresa verificată. Recrearea contului nu transferă accesul. Autorizarea se verifică la fiecare citire, inclusiv pentru cererile directe. Actualizează pagina după schimbarea drepturilor.
 
+## Administrarea conturilor conectate
+
+În **Setări → Profil → Conturi online**, administratorul poate vedea adresele de email verificate și numărul sesiunilor conectate la sincronizare. Există și o scurtătură din Statistici Terafolio. Lista se actualizează la 4 secunde cât timp este deschisă. Căutarea după email se face local și apare de la 8 conturi.
+
+Lista folosește conexiunile de sincronizare deja deschise, validate din nou la fiecare citire. Mai multe file cu aceeași sesiune contează o singură dată. Un cont poate rămâne conectat în fundal. Nu sunt incluse conturi neconfirmate, dezactivate, sesiuni expirate sau revocate, vizitatori și conexiuni cu Do Not Track sau Global Privacy Control. Lista nu este salvată și nu conține pagini, durate, numere temporare sau informații clinice. Emailurile nu ajung în statisticile de navigare sau în exporturi.
+
 ## Acum online
 
 Panoul se actualizează la 4 secunde cât timp este vizibilă pagina de statistici. Este independent de perioada aleasă și de exporturi. „Tu” este inclus în numărul de conturi dacă raportezi prezența. Un cont deblocat pe mai multe dispozitive apare o singură dată, cu toate tipurile de ecrane vizibile. Numerele de pe rânduri sunt temporare. Filele fără autentificare se numără separat și pot aparține aceleiași persoane.

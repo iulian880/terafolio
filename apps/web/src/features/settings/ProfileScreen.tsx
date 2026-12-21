@@ -73,9 +73,14 @@ export function ProfileScreen() {
   return (
     <section className="preferences">
       {owner && (
-        <Link className="dc-btn dc-btn-secondary" to="/setari/statistici">
-          Statistici Terafolio
-        </Link>
+        <div className="actions">
+          <Link className="dc-btn dc-btn-secondary" to="/setari/statistici">
+            Statistici Terafolio
+          </Link>
+          <Link className="dc-btn dc-btn-secondary" to="/setari/conturi-online">
+            Conturi online
+          </Link>
+        </div>
       )}
       <div className="field-pair">
         <TextField

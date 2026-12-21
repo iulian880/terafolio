@@ -1,0 +1,115 @@
+.connected-accounts {
+  width: min(100%, 50rem);
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
+.connected-accounts nav,
+.connected-count,
+.connected-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+.connected-accounts nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.3rem;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.connected-accounts nav a:hover {
+  text-decoration: underline;
+}
+.connected-accounts h1 {
+  font: 600 clamp(1.43rem, 4vw, 2.1rem)/1.22 var(--font-serif);
+  margin: 1.1rem 0;
+}
+.connected-list {
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-surface);
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+.connected-count {
+  padding: 1rem 1.15rem;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+.connected-count strong {
+  font: 600 1.15rem/1.3 var(--font-serif);
+}
+.connected-count strong::before {
+  content: '';
+  display: inline-block;
+  width: 0.58rem;
+  height: 0.58rem;
+  margin: 0 0.7rem 0.12rem 0.2rem;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 14%, transparent);
+}
+.connected-list ul {
+  padding: 0 1.15rem;
+  margin: 0;
+  list-style: none;
+}
+.connected-list li {
+  padding: 0.88rem 0;
+  line-height: 1.35;
+}
+.connected-list li + li {
+  border-top: 1px solid var(--color-border);
+}
+.connected-email {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 600;
+}
+.connected-email bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.connected-email span {
+  font-size: 0.8rem;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  padding: 0.1rem 0.42rem;
+  border-radius: 0.4rem;
+  flex: none;
+}
+.connected-sessions,
+.connected-accounts p {
+  color: var(--color-ink-muted);
+  font-size: 0.92rem;
+}
+.connected-accounts p {
+  line-height: 1.45;
+  margin: 0.45rem 0;
+}
+.connected-list p {
+  margin: 1rem 1.15rem;
+}
+.connected-search {
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin: 1rem 1.15rem 0;
+}
+.connected-search svg {
+  position: absolute;
+  left: 0.85rem;
+  color: var(--color-ink-muted);
+  pointer-events: none;
+}
+.connected-search input.dc-input {
+  padding-inline-start: 2.5rem;
+  width: 100%;
+}

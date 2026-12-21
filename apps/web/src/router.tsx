@@ -267,6 +267,13 @@ export const routes: RouteObject[] = [
         element: <CalendarScreen />,
       },
       {
+        path: 'setari/conturi-online',
+        lazy: {
+          Component: async () =>
+            (await import('./features/settings/OnlineAccountsScreen')).OnlineAccountsScreen,
+        },
+      },
+      {
         path: 'setari/statistici',
         lazy: {
           Component: async () =>

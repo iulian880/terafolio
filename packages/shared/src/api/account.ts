@@ -1,7 +1,16 @@
 import { z } from 'zod';
 import { B64u32 } from '../envelope.js';
 import { isDeleteConfirmation } from '../domain/backup.js';
-import { RememberDeviceSchema } from './auth.js';
+import { EmailSchema, RememberDeviceSchema } from './auth.js';
+
+export const OnlineAccounts = z
+  .object({
+    accounts: z.array(
+      z.object({ email: EmailSchema, sessions: z.number().int().positive() }).strict(),
+    ),
+  })
+  .strict();
+export type OnlineAccounts = z.infer<typeof OnlineAccounts>;
 
 /** Single source of truth for audit event types (server writes them, client labels them). */
 export const AUDIT_EVENT_TYPES = [

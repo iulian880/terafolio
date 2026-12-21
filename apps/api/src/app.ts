@@ -29,7 +29,9 @@ export interface SyncEventsLike {
     sessionId: string,
     cb: (lastSeq: number) => void,
     close: () => void,
+    excludeFromDirectory?: boolean,
   ): (() => void) | null;
+  connectedSessionIds(): string[];
   disconnectSession(sessionId: string): void;
   disconnectUser(userId: string, exceptSessionId?: string): void;
 }
@@ -38,6 +40,7 @@ export const noopSyncEvents: SyncEventsLike = {
   publish: () => {},
   subscribe: () => () => {},
   tryConnect: () => () => {},
+  connectedSessionIds: () => [],
   disconnectSession: () => {},
   disconnectUser: () => {},
 };

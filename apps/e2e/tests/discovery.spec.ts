@@ -26,11 +26,13 @@ test('public HTML, robots, social preview and sitemap work without JavaScript', 
   expect(await (await request.get('/robots.txt')).text()).toContain('OAI-SearchBot');
   for (const path of [
     '/setari/statistici',
+    '/setari/conturi-online',
     '/autentificare',
     '/biblioteca/demo',
     '/protocoale/demo',
     '/api/analytics',
     '/api/analytics/live',
+    '/api/admin/online-accounts',
   ]) {
     expect((await request.get(path)).headers()['x-robots-tag']).toContain('noindex');
   }
@@ -119,6 +121,7 @@ test('the stats link is private and the owner can inspect paths and download a r
     0,
   );
   await expect(page.getByRole('link', { name: 'Statistici Terafolio' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Conturi online' })).toHaveCount(0);
   // Simulate only the view. Owner authorization is tested separately against PostgreSQL.
   await page.route('**/api/auth/me', async (route) => {
     const res = await route.fetch();
@@ -196,6 +199,10 @@ test('the stats link is private and the owner can inspect paths and download a r
   await page.context().setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await page.getByRole('link', { name: 'Statistici Terafolio' }).click();
+  await expect(page.getByRole('link', { name: 'Conturi online' })).toHaveAttribute(
+    'href',
+    '/setari/conturi-online',
+  );
   await expect(page.getByRole('heading', { name: 'Surse de trafic' })).toBeVisible();
   const live = page.locator('.stats-live');
   const counts = live.locator(':scope > summary');
@@ -252,4 +259,62 @@ test('the stats link is private and the owner can inspect paths and download a r
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBeTruthy();
   }
+});
+test('the owner can search connected accounts without joining emails to activity', async ({
+  page,
+}, testInfo) => {
+  const { email } = await onboard(page);
+  await profile(page);
+  const peer = 'psihoterapeut.cu.adresa.foarte.lunga.pentru.telefon@example.test';
+  let connected = true;
+  await page.route('**/api/auth/me', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), canViewAnalytics: true } });
+  });
+  await page.route('**/api/admin/online-accounts', (route) => {
+    expect(route.request().headers()['x-dc-user']).toBeTruthy();
+    return route.fulfill({
+      json: {
+        accounts: [
+          { email, sessions: 1 },
+          ...Array.from({ length: 6 }, (_, i) => ({
+            email: 'cabinet' + (i + 1) + '@example.test',
+            sessions: 1,
+          })),
+          ...(connected ? [{ email: peer, sessions: 2 }] : []),
+        ],
+      },
+    });
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.getByRole('link', { name: 'Conturi online' }).click();
+  await expect(page).toHaveURL(/setari\/conturi-online$/);
+  const list = page.locator('.connected-list');
+  await expect(list.getByRole('listitem')).toHaveCount(8);
+  await expect(list.getByText('9 sesiuni active')).toBeVisible();
+  await expect(list.getByText('Tu', { exact: true })).toBeVisible();
+  await expect(list.getByText(email, { exact: true })).toBeVisible();
+  await expect(page.locator('.stats-live')).toHaveCount(0);
+  expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  if (process.env.DC_ANALYTICS_PREVIEW)
+    await page.screenshot({
+      path: '../../.data/accounts-' + testInfo.project.name + '.png',
+      fullPage: true,
+    });
+  const search = list.getByRole('searchbox');
+  await search.fill('PSIHOTERAPEUT');
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(list.getByText(peer)).toBeVisible();
+  await expect(list.getByText('2 sesiuni', { exact: true })).toBeVisible();
+  connected = false;
+  await expect(list.getByText('Niciun email nu corespunde căutării.')).toBeVisible();
+  await search.clear();
+  await expect(list.getByRole('listitem')).toHaveCount(7);
+  await page.context().setOffline(true);
+  await expect(page.getByText('Conexiune întreruptă. Reîncercăm automat…')).toBeVisible();
+  await expect(list).toHaveCount(0);
+  await page.context().setOffline(false);
+  await expect(page.locator('.connected-list').getByRole('listitem')).toHaveCount(7);
+  await page.getByRole('link', { name: 'Profil', exact: true }).click();
+  await expect(page.locator('.connected-accounts')).toHaveCount(0);
 });
