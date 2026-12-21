@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { livePages, type OnlineReport } from '@dc/shared';
 import { Icon } from '../../ui';
-import { getOnlineReport } from '../settings/account-api';
+import { AccountCount, AccountRows } from '../settings/ConnectedAccounts';
+import { getOnlineAccounts, getOnlineReport } from '../settings/account-api';
 import { useLiveSnapshot } from '../settings/useLiveSnapshot';
 
 const time = new Intl.DateTimeFormat('ro-RO', {
@@ -68,6 +69,58 @@ function OnlineUser({ row, tick }: { row: OnlineReport['online'][number]; tick: 
   );
 }
 
+function LiveCard({
+  className,
+  title,
+  summary,
+  failed,
+  children,
+}: {
+  className: string;
+  title: string;
+  summary: ReactNode;
+  failed: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details className={'stats-live-card ' + className} open>
+      <summary>
+        <div>
+          <h2>
+            <span className={summary ? 'live-dot' : 'live-dot paused'} />
+            {title}
+          </h2>
+          <span aria-live="polite">
+            {summary ?? (failed ? 'Conexiune întreruptă. Reîncercăm…' : 'Se actualizează…')}
+          </span>
+        </div>
+        <Icon name="chevronRight" />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+export function OnlineAccountsPanel({ viewer }: { viewer: string }) {
+  const snapshot = useLiveSnapshot(getOnlineAccounts);
+  const accounts = snapshot && snapshot !== 'error' ? snapshot.report.accounts : null;
+  return (
+    <LiveCard
+      className="stats-accounts connected-list"
+      title="Conturi online"
+      failed={snapshot === 'error'}
+      summary={accounts && <AccountCount accounts={accounts} />}
+    >
+      {accounts && (
+        <>
+          <AccountRows accounts={accounts} viewer={viewer} />
+          {accounts.length > 0 && <p>Include și conturile care se sincronizează în fundal.</p>}
+        </>
+      )}
+    </LiveCard>
+  );
+}
+
 export function LivePanel() {
   const snapshot = useLiveSnapshot(getOnlineReport);
   const rows = snapshot && snapshot !== 'error' ? snapshot.report.online : null;
@@ -85,30 +138,19 @@ export function LivePanel() {
       ? Math.max(0, Math.floor((now - snapshot.at.getTime()) / 1000))
       : 0;
   return (
-    <details className="stats-live" open>
-      <summary>
-        <div>
-          <h2>
-            <span className={rows ? 'live-dot' : 'live-dot paused'} />
-            Acum online
-          </h2>
-          <span aria-live="polite">
-            {!rows ? (
-              snapshot === 'error' ? (
-                'Conexiune întreruptă. Reîncercăm…'
-              ) : (
-                'Se actualizează…'
-              )
-            ) : (
-              <>
-                <strong>{signed}</strong> {signed === 1 ? 'cont' : 'conturi'} ·{' '}
-                <strong>{publicTabs}</strong> {publicTabs === 1 ? 'filă publică' : 'file publice'}
-              </>
-            )}
-          </span>
-        </div>
-        <Icon name="chevronRight" />
-      </summary>
+    <LiveCard
+      className="stats-live"
+      title="Acum online"
+      failed={snapshot === 'error'}
+      summary={
+        rows && (
+          <>
+            <strong>{signed}</strong> {signed === 1 ? 'cont' : 'conturi'} ·{' '}
+            <strong>{publicTabs}</strong> {publicTabs === 1 ? 'filă publică' : 'file publice'}
+          </>
+        )
+      }
+    >
       {rows && snapshot && snapshot !== 'error' && (
         <>
           {rows.length ? (
@@ -126,6 +168,6 @@ export function LivePanel() {
           </p>
         </>
       )}
-    </details>
+    </LiveCard>
   );
 }

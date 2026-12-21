@@ -28,7 +28,7 @@ import {
 } from './metrics';
 import './analytics.css';
 import { Paths } from './Paths';
-import { LivePanel } from './LivePanel';
+import { LivePanel, OnlineAccountsPanel } from './LivePanel';
 import { monthly } from './metrics';
 
 const number = new Intl.NumberFormat('ro-RO').format;
@@ -48,16 +48,16 @@ const percent = (n: number, total: number) =>
   total ? ((100 * n) / total).toLocaleString('ro-RO', { maximumFractionDigits: 1 }) + '%' : '—';
 
 export function AnalyticsScreen() {
-  const owner = useSession((s) => s.me?.canViewAnalytics);
-  if (!owner) return <Navigate to="/setari/profil" replace />;
+  const me = useSession((s) => s.me);
+  if (!me?.canViewAnalytics) return <Navigate to="/setari/profil" replace />;
   return (
     <WorkspaceShell>
-      <PrivateAnalytics />
+      <PrivateAnalytics viewer={me.email} />
     </WorkspaceShell>
   );
 }
 
-function PrivateAnalytics() {
+function PrivateAnalytics({ viewer }: { viewer: string }) {
   const [report, setReport] = useState<SiteReport>();
   const [reload, setReload] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -83,17 +83,10 @@ function PrivateAnalytics() {
   }, [reload]);
   return (
     <section className="stats">
-      <div className="stats-title">
-        <Link to="/setari/profil" className="stats-back">
-          <Icon name="chevronLeft" />
-          Profil
-        </Link>
-        <Link to="/setari/conturi-online" className="stats-back">
-          <Icon name="user" />
-          Conturi online
-          <Icon name="chevronRight" className="dc-icon-sm" />
-        </Link>
-      </div>
+      <Link to="/setari/profil" className="stats-back">
+        <Icon name="chevronLeft" />
+        Profil
+      </Link>
       <div className="stats-title">
         <h1>Statistici Terafolio</h1>
         <Button
@@ -109,6 +102,7 @@ function PrivateAnalytics() {
         </Button>
       </div>
       <LivePanel key={reload} />
+      <OnlineAccountsPanel key={'accounts-' + reload} viewer={viewer} />
       {failed && (
         <Banner tone="danger">
           Nu am putut încărca statisticile. Verifică accesul la internet și reîncearcă.

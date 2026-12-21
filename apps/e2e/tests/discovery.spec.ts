@@ -112,7 +112,7 @@ test('the stats link is private and the owner can inspect paths and download a r
     expect(Object.keys(body).sort()).toEqual(['page', 'seq', 'tab']);
     signedSignals.push(body.page);
   });
-  await onboard(page);
+  const { email: ownerEmail } = await onboard(page);
   await expect.poll(() => signedSignals.at(-1)).toBe('i');
   await expect(page.locator('.dc-shell-banner')).toBeEmpty();
   await profile(page);
@@ -159,6 +159,17 @@ test('the stats link is private and the owner can inspect paths and download a r
   );
   let changed = false;
   const peer = 'Utilizator 2';
+  const address = 'psihoterapeut.cu.adresa.foarte.lunga.pentru.telefon@example.test';
+  await page.route('**/api/admin/online-accounts', (route) =>
+    route.fulfill({
+      json: {
+        accounts: [
+          { email: ownerEmail, sessions: 1 },
+          ...(changed ? [] : [{ email: address, sessions: 2 }]),
+        ],
+      },
+    }),
+  );
   const screen = (page: string, currentSeconds: number | null, totalSeconds = currentSeconds) => ({
     page,
     currentSeconds,
@@ -199,12 +210,19 @@ test('the stats link is private and the owner can inspect paths and download a r
   await page.context().setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await page.getByRole('link', { name: 'Statistici Terafolio' }).click();
-  await expect(page.getByRole('link', { name: 'Conturi online' })).toHaveAttribute(
-    'href',
-    '/setari/conturi-online',
-  );
+  await expect(page).toHaveURL(/setari\/statistici$/);
   await expect(page.getByRole('heading', { name: 'Surse de trafic' })).toBeVisible();
   const live = page.locator('.stats-live');
+  const accounts = page.locator('.stats-live + .stats-accounts');
+  const accountHeader = accounts.locator(':scope > summary');
+  await expect(accountHeader).toContainText('Conturi online');
+  await expect(accountHeader).toContainText('3 sesiuni active');
+  await expect(accounts.getByRole('listitem')).toHaveCount(2);
+  await expect(accounts.getByText(address, { exact: true })).toBeVisible();
+  await expect(accounts.getByText(ownerEmail, { exact: true })).toBeVisible();
+  await expect(accounts.getByText('Tu', { exact: true })).toBeVisible();
+  await expect(accounts.locator('time, .live-user, .live-screen')).toHaveCount(0);
+  expect(await accounts.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
   const counts = live.locator(':scope > summary');
   await expect(counts).toContainText('2 conturi · 1 filă publică');
   await expect(live.getByRole('listitem')).toHaveCount(3);
@@ -215,6 +233,12 @@ test('the stats link is private and the owner can inspect paths and download a r
   await expect(row.locator('.live-current')).toContainText('Calendar');
   await expect(live.locator('.live-current').getByText('Ghid ACCPI')).toBeVisible();
   await expect(live.getByText('Tu', { exact: true })).toBeVisible();
+  if (process.env.DC_ANALYTICS_PREVIEW)
+    await page.screenshot({ path: '../../.data/inline-' + testInfo.project.name + '.png' });
+  await accountHeader.click();
+  await expect(accounts.getByRole('list')).toBeHidden();
+  await expect(live.getByRole('list')).toBeVisible();
+  await accountHeader.click();
   await row.locator('summary').click();
   await expect(row.locator('dd').first()).toHaveText(/^01:01:5\d$/);
   expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
@@ -233,8 +257,11 @@ test('the stats link is private and the owner can inspect paths and download a r
   await expect(row.locator('dd').last()).toHaveText('01:05');
   await expect(counts).toContainText('2 conturi · 0 file publice');
   await expect(live.getByRole('listitem')).toHaveCount(2);
+  await expect(accounts.getByRole('listitem')).toHaveCount(1);
+  await expect(accounts.getByText(address)).toHaveCount(0);
   await counts.click();
   await expect(live.getByRole('list')).toBeHidden();
+  await expect(accounts.getByText(ownerEmail, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Trasee' }).click();
   await expect(page.getByRole('heading', { name: 'Ordinea ecranelor' })).toBeVisible();
   await page.locator('.stats-paths select').selectOption('k');

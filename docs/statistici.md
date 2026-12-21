@@ -19,7 +19,7 @@ Pune rezultatul în `ANALYTICS_OWNER` din fișierul local de configurare și rec
 
 ## Administrarea conturilor conectate
 
-În **Setări → Profil → Conturi online**, administratorul poate vedea adresele de email verificate și numărul sesiunilor conectate la sincronizare. Există și o scurtătură din Statistici Terafolio. Lista se actualizează la 4 secunde cât timp este deschisă. Căutarea după email se face local și apare de la 8 conturi.
+În **Setări → Profil → Conturi online**, administratorul poate vedea adresele de email verificate și numărul sesiunilor conectate la sincronizare. În **Statistici Terafolio**, aceeași listă apare într-o casetă separată, imediat sub **Acum online**. Cele două casete se pot restrânge independent. Lista se actualizează la 4 secunde cât timp este deschisă. Căutarea după email se face local și apare de la 8 conturi.
 
 Lista folosește conexiunile de sincronizare deja deschise, validate din nou la fiecare citire. Mai multe file cu aceeași sesiune contează o singură dată. Un cont poate rămâne conectat în fundal. Nu sunt incluse conturi neconfirmate, dezactivate, sesiuni expirate sau revocate, vizitatori și conexiuni cu Do Not Track sau Global Privacy Control. Lista nu este salvată și nu conține pagini, durate, numere temporare sau informații clinice. Emailurile nu ajung în statisticile de navigare sau în exporturi.
 
