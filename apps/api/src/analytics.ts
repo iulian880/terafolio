@@ -137,6 +137,8 @@ export class SiteCounters {
       path === '/api/admin/experiments' ||
       path === '/api/feedback' ||
       path === '/api/admin/registered-accounts' ||
+      path.startsWith('/api/portal/') ||
+      path.startsWith('/api/calendar/') ||
       path === '/api/presence' ||
       path === '/api/site-event' ||
       path === '/api/sync/events' ||

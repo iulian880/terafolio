@@ -10,6 +10,8 @@ import type { Clock } from './clock.js';
 import type { Latency } from './security/latency.js';
 import type { Config } from './config.js';
 import { createCounterRoutes } from './counters/routes.js';
+import { registerCalendar } from './calendar/routes.js';
+import { registerPortal } from './portal/routes.js';
 import type { Db } from './db/client.js';
 import { HttpError } from './errors.js';
 import { extractSqlState, log } from './log.js';
@@ -73,7 +75,17 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('*', async (c, next) => {
     const startedAt = performance.now();
     await next();
-    if (['/api/site-event', '/api/presence', '/api/analytics/live'].includes(c.req.path)) return;
+    if (
+      [
+        '/api/site-event',
+        '/api/presence',
+        '/api/analytics/live',
+        '/api/portal/guest',
+        '/api/portal/owner',
+        '/api/calendar/sync',
+      ].includes(c.req.path)
+    )
+      return;
     const durationMs = Math.round((performance.now() - startedAt) * 100) / 100;
     log('http_request', {
       method: c.req.method,
@@ -105,6 +117,8 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     handleRecoveryRotate(resolvedDeps),
   );
   registerAccountRoutes(app, resolvedDeps);
+  registerCalendar(app, resolvedDeps);
+  registerPortal(app, resolvedDeps);
   app.route('/api/sync', createSyncRoutes(resolvedDeps));
   app.route('/api/counters', createCounterRoutes(resolvedDeps));
   app.route(

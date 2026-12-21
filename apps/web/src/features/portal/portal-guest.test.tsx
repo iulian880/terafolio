@@ -1,0 +1,393 @@
+import { StrictMode } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openPatient, readInvite, type Access } from './access';
+import { PatientReply, type PatientSession } from './model';
+import { PortalPage } from './PortalPage';
+
+vi.mock('./access', () => ({ readInvite: vi.fn(), openPatient: vi.fn() }));
+const secret = 'a'.repeat(43);
+const key = 'b'.repeat(43);
+const code = '01234567';
+const page = {
+  visits: [
+    { key, date: '2097-01-05', time: '23:40', duration: 50, confirmed: false },
+    { key: 'c'.repeat(43), date: '2001-01-01', time: '11:00', duration: 30, confirmed: false },
+  ],
+  publishedAt: '2026-01-02T00:00:00.123Z',
+  message: 'Un mesaj de test.',
+  worksheet: { title: 'Jurnal', body: 'Ce ai observat astăzi?' },
+};
+const reply: PatientReply = {
+  note: 'Primul mesaj',
+  work: 'Prima fișă',
+  answers: [{ key, status: 'reschedule' }],
+  publishedAt: page.publishedAt,
+  sentAt: '2026-01-02T10:00:00.456Z',
+};
+function service(overrides: Partial<PatientSession> = {}): Access {
+  const session: PatientSession = {
+    page,
+    reply: null,
+    revision: 1,
+    expiresAt: '2097-01-04T00:00:00.000Z',
+    ...overrides,
+  };
+  const api: Access = {
+    session,
+    refresh: vi.fn(async () => api),
+    send: vi.fn(async (next: PatientReply) =>
+      service({ ...session, reply: PatientReply.parse(next), revision: session.revision + 1 }),
+    ),
+  };
+  return api;
+}
+const button = (name: string) => screen.getByRole('button', { name });
+const note = () => screen.getByLabelText('Mesaj pentru terapeut');
+const work = () => screen.getByLabelText('Răspuns la fișă');
+const codeInput = () => screen.getByLabelText('Cod de acces');
+const change = (input: HTMLElement, value: string) =>
+  fireEvent.change(input, { target: { value } });
+async function submit(input: HTMLElement) {
+  const form = input.closest('form');
+  if (!form) throw Error('Formular absent');
+  await act(async () => {
+    fireEvent.submit(form);
+  });
+}
+async function open(api: Access) {
+  vi.mocked(openPatient).mockResolvedValue(api);
+  render(
+    <StrictMode>
+      <PortalPage />
+    </StrictMode>,
+  );
+  change(codeInput(), code);
+  await submit(codeInput());
+}
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(readInvite).mockReturnValue(secret);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('Portalul invitatului', () => {
+  it('nu face cereri pentru un link incomplet', () => {
+    vi.mocked(readInvite).mockReturnValue(null);
+    render(<PortalPage />);
+    expect(screen.getByText('Ai nevoie de o invitație')).toBeVisible();
+    expect(screen.queryByLabelText('Cod de acces')).toBeNull();
+    expect(openPatient).not.toHaveBeenCalled();
+  });
+
+  it('citește invitația o singură dată în StrictMode, permite lipirea, golește codul la eșec și permite reîncercarea', async () => {
+    const user = userEvent.setup();
+    vi.mocked(openPatient).mockRejectedValueOnce(Error('denied')).mockResolvedValueOnce(service());
+    render(
+      <StrictMode>
+        <PortalPage />
+      </StrictMode>,
+    );
+    expect(readInvite).toHaveBeenCalledTimes(1);
+    expect(codeInput()).toHaveAttribute('type', 'password');
+    await user.click(codeInput());
+    await user.paste('0123 4567');
+    expect(openPatient).not.toHaveBeenCalled();
+    await user.click(button('Deschide portalul'));
+    expect(openPatient).toHaveBeenCalledWith(secret, code);
+    expect(screen.getByRole('alert')).toHaveTextContent('Verifică linkul');
+    expect(codeInput()).toHaveValue('');
+    await user.type(codeInput(), code + '{Enter}');
+    expect(await screen.findByText(page.message)).toBeVisible();
+    expect(document.body.innerHTML).not.toContain(secret);
+    expect(document.body.innerHTML).not.toContain(code);
+  });
+
+  it('afișează numai programările viitoare la ora României și trimite un singur răspuns explicit', async () => {
+    const api = service();
+    const user = userEvent.setup();
+    await open(api);
+    expect(screen.getByText('23:40–00:30 (+1 zi)')).toBeVisible();
+    expect(screen.queryByText(/11:00/)).toBeNull();
+    expect(button('Trimite răspunsul')).toBeDisabled();
+    await user.click(button('Confirm'));
+    expect(button('Confirm')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(button('Cer anularea'));
+    expect(button('Confirm')).toHaveAttribute('aria-pressed', 'false');
+    await user.type(note(), 'Mulțumesc!');
+    await user.type(work(), 'Observație');
+    expect(api.send).not.toHaveBeenCalled();
+    await user.click(button('Trimite răspunsul'));
+    expect(api.send).toHaveBeenCalledExactlyOnceWith({
+      answers: [{ key, status: 'cancel' }],
+      note: 'Mulțumesc!',
+      work: 'Observație',
+      sentAt: expect.any(String),
+      publishedAt: page.publishedAt,
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Răspuns trimis');
+    expect(button('Actualizează răspunsul')).toBeDisabled();
+  });
+
+  it('păstrează fișa și mesajul trimise anterior când se modifică numai o opțiune', async () => {
+    const api = service({ reply });
+    await open(api);
+    expect(note()).toHaveValue(reply.note);
+    expect(work()).toHaveValue(reply.work);
+    expect(button('Schimbă data')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(button('Confirm'));
+    await submit(note());
+    expect(api.send).toHaveBeenCalledExactlyOnceWith({
+      ...reply,
+      sentAt: expect.any(String),
+      answers: [{ key, status: 'confirmed' }],
+    });
+  });
+
+  it('nu reutilizează automat răspunsuri din altă versiune sau dintr-o fișă retrasă', async () => {
+    const api = service({
+      reply,
+      page: { ...page, publishedAt: '2026-01-05T00:00:00.000Z', worksheet: null },
+    });
+    await open(api);
+    expect(note()).toHaveValue('');
+    expect(screen.queryByLabelText('Răspuns la fișă')).toBeNull();
+    expect(button('Schimbă data')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByText(/Ultimul răspuns/));
+    expect(screen.getByText(reply.work)).toBeVisible();
+    expect(screen.getByText('Cerere de reprogramare')).toBeVisible();
+    change(note(), 'Mesaj nou');
+    await submit(note());
+    expect(api.send).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        note: 'Mesaj nou',
+        work: '',
+        answers: [],
+        publishedAt: api.session.page.publishedAt,
+      }),
+    );
+  });
+
+  it('nu trimite o versiune veche și păstrează separat textul încă netrimis la revizuire', async () => {
+    const api = service();
+    const latest = service({ revision: 2, reply });
+    vi.mocked(api.refresh).mockResolvedValue(latest);
+    await open(api);
+    change(note(), 'Textul meu');
+    await submit(note());
+    expect(api.send).not.toHaveBeenCalled();
+    expect(latest.send).not.toHaveBeenCalled();
+    expect(note()).toHaveAttribute('readonly');
+    expect(note()).toHaveValue('Textul meu');
+    await userEvent.setup().click(button('Vezi versiunea nouă'));
+    expect(note()).toHaveValue(reply.note);
+    fireEvent.click(screen.getByText('Text netrimis din versiunea anterioară'));
+    expect(screen.getByText('Textul meu')).toBeVisible();
+    expect(latest.send).not.toHaveBeenCalled();
+  });
+
+  it('ține textul după eroare de rețea și nu retrimite automat după conflict', async () => {
+    const api = service();
+    vi.mocked(api.refresh).mockRejectedValueOnce(Error('network'));
+    vi.mocked(api.send).mockRejectedValue(Error('stale'));
+    await open(api);
+    change(note(), 'Păstrează');
+    await submit(note());
+    expect(screen.getByText(/Verifică internetul/)).toBeVisible();
+    expect(note()).toHaveValue('Păstrează');
+    await userEvent.setup().click(button('Reîncearcă'));
+    expect(api.send).not.toHaveBeenCalled();
+    await submit(note());
+    expect(screen.getByText('Portalul s-a actualizat')).toBeVisible();
+    await submit(note());
+    expect(api.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('nu își reia sesiunea după închidere în timpul salvării', async () => {
+    const api = service();
+    let resolve!: (next: Access) => void;
+    vi.mocked(api.send).mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    await open(api);
+    change(note(), 'Nesalvat');
+    await submit(note());
+    await submit(note());
+    expect(api.send).toHaveBeenCalledTimes(1);
+    await userEvent.setup().click(button('Închide portalul'));
+    await act(async () => {
+      resolve(service({ reply }));
+    });
+    expect(screen.getByText('Portal închis')).toBeVisible();
+    expect(screen.queryByText(page.message)).toBeNull();
+    expect(screen.queryByLabelText('Cod de acces')).toBeNull();
+    expect(document.body.innerHTML).not.toContain('Nesalvat');
+  });
+
+  it('maschează pagina în fundal și verifică revocarea la revenire', async () => {
+    const api = service();
+    vi.mocked(api.refresh).mockRejectedValue(Error('denied'));
+    await open(api);
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    fireEvent(document, new Event('visibilitychange'));
+    expect(screen.getByText(page.message)).not.toBeVisible();
+    expect(api.refresh).not.toHaveBeenCalled();
+    hidden.mockReturnValue(false);
+    await act(async () => {
+      fireEvent(document, new Event('visibilitychange'));
+    });
+    expect(screen.getByText('Acces încheiat')).toBeVisible();
+    expect(screen.queryByText(page.message)).toBeNull();
+  });
+
+  it('ține conținutul ascuns la revenire până la o verificare reușită și recuperează ciorna', async () => {
+    const api = service();
+    let reject!: (error: Error) => void;
+    vi.mocked(api.refresh).mockReturnValueOnce(
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+    );
+    await open(api);
+    change(note(), 'Text local');
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    fireEvent(document, new Event('visibilitychange'));
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event('visibilitychange'));
+    expect(screen.getByText('Se verifică accesul…')).toBeVisible();
+    expect(screen.queryByText(page.message)).toBeNull();
+    await act(async () => reject(Error('network')));
+    expect(screen.queryByText(page.worksheet.body)).toBeNull();
+    expect(document.body.innerHTML).not.toContain('Text local');
+    await userEvent.setup().click(button('Reîncearcă'));
+    expect(screen.getByText(page.message)).toBeVisible();
+    expect(note()).toHaveValue('Text local');
+    expect(api.send).not.toHaveBeenCalled();
+  });
+
+  it('nu dezvăluie date pe baza unei verificări începute înainte de ascunderea filei', async () => {
+    const api = service();
+    let resolve!: (value: Access) => void;
+    vi.mocked(api.refresh)
+      .mockReturnValueOnce(
+        new Promise((done) => {
+          resolve = done;
+        }),
+      )
+      .mockRejectedValueOnce(Error('denied'));
+    await open(api);
+    change(note(), 'Netrimis');
+    await submit(note());
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    fireEvent(document, new Event('visibilitychange'));
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event('visibilitychange'));
+    await act(async () => resolve(api));
+    expect(api.refresh).toHaveBeenCalledTimes(2);
+    expect(api.send).not.toHaveBeenCalled();
+    expect(screen.getByText('Acces încheiat')).toBeVisible();
+    expect(screen.queryByText(page.message)).toBeNull();
+  });
+
+  it('ascunde imediat o fișă retrasă fără a pierde textul netrimis la revizuire', async () => {
+    const api = service();
+    const replacement = service({
+      revision: 2,
+      page: {
+        ...page,
+        visits: [],
+        message: 'Mesaj nou',
+        worksheet: null,
+        publishedAt: '2026-01-03T00:00:00.001Z',
+      },
+    });
+    vi.mocked(api.refresh).mockResolvedValue(replacement);
+    await open(api);
+    change(work(), 'Ciorna mea');
+    await submit(note());
+    expect(screen.queryByText(page.worksheet.body)).toBeNull();
+    expect(screen.queryByText(page.message)).toBeNull();
+    expect(screen.queryByText('23:40–00:30 (+1 zi)')).toBeNull();
+    await userEvent.setup().click(button('Vezi versiunea nouă'));
+    expect(screen.getByText('Mesaj nou')).toBeVisible();
+    fireEvent.click(screen.getByText('Text netrimis din versiunea anterioară'));
+    expect(screen.getByText('Ciorna mea')).toBeVisible();
+    expect(api.send).not.toHaveBeenCalled();
+  });
+
+  it('înlocuiește invitația prin hashchange fără să păstreze date sau să reia o deschidere veche', async () => {
+    const api = service();
+    await open(api);
+    change(note(), 'Nesalvat');
+    const next = 'x'.repeat(43);
+    vi.mocked(readInvite).mockReturnValue(next);
+    fireEvent(window, new Event('hashchange'));
+    expect(codeInput()).toHaveValue('');
+    expect(document.body.innerHTML).not.toContain('Nesalvat');
+    expect(screen.queryByText(page.message)).toBeNull();
+    let resolve!: (access: Access) => void;
+    vi.mocked(openPatient).mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    change(codeInput(), code);
+    await submit(codeInput());
+    expect(openPatient).toHaveBeenLastCalledWith(next, code);
+    // Reopening even the same invitation must invalidate the old request.
+    fireEvent(window, new Event('hashchange'));
+    await act(async () => {
+      resolve(api);
+    });
+    expect(codeInput()).toHaveValue('');
+    expect(screen.queryByText(page.message)).toBeNull();
+    change(codeInput(), code);
+    await submit(codeInput());
+    expect(note()).toHaveValue('');
+    expect(readInvite).toHaveBeenCalledTimes(3);
+  });
+
+  it('blochează după cinci minute de inactivitate, șterge ciorna și cere din nou codul', async () => {
+    vi.useFakeTimers();
+    const api = service();
+    await open(api);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2 * 60_000);
+    });
+    expect(api.refresh).toHaveBeenCalledTimes(2);
+    change(note(), 'Mesaj privat');
+    fireEvent.keyDown(note(), { key: 'a' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(299_999);
+    });
+    expect(note()).toHaveValue('Mesaj privat');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(screen.getByText('Portal blocat')).toBeVisible();
+    expect(codeInput()).toHaveValue('');
+    expect(document.body.innerHTML).not.toContain('Mesaj privat');
+    change(codeInput(), code);
+    await submit(codeInput());
+    expect(note()).toHaveValue('');
+    expect(openPatient).toHaveBeenCalledTimes(2);
+    expect(readInvite).toHaveBeenCalledTimes(1);
+  });
+
+  it('blochează accesul exact la termen chiar dacă timpul de inactivitate nu a trecut', async () => {
+    vi.useFakeTimers();
+    await open(service({ expiresAt: new Date(Date.now() + 1234).toISOString() }));
+    expect(screen.getByText(page.message)).toBeVisible();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1234);
+    });
+    expect(screen.getByText('Acces încheiat')).toBeVisible();
+    expect(screen.queryByLabelText('Cod de acces')).toBeNull();
+  });
+});

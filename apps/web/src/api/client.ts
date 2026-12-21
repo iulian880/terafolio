@@ -28,6 +28,7 @@ async function request<T>(
   body?: unknown,
   headers?: RequestHeaders,
   method: 'GET' | 'POST' | 'DELETE' = body === undefined ? 'GET' : 'POST',
+  signal?: AbortSignal,
 ): Promise<T> {
   const before = generation;
   const owner = scope();
@@ -41,11 +42,20 @@ async function request<T>(
   }
   let response: Response;
   let raw: string;
+  const timeout = AbortSignal.timeout(30000);
+  const interrupt = signal ? new AbortController() : undefined;
+  const abort = () => interrupt?.abort();
   try {
+    if (signal && interrupt) {
+      if (signal.aborted) abort();
+      else signal.addEventListener('abort', abort, { once: true });
+      timeout.addEventListener('abort', abort, { once: true });
+    }
     response = await fetch('/api' + path, {
       credentials: 'same-origin',
       cache: 'no-store',
-      signal: AbortSignal.timeout(30000),
+      signal: interrupt?.signal ?? timeout,
+      ...(signal ? { redirect: 'error' as const } : {}),
       ...(body === undefined
         ? { method, headers }
         : {
@@ -57,6 +67,9 @@ async function request<T>(
     raw = await response.text();
   } catch {
     throw new NetworkError();
+  } finally {
+    signal?.removeEventListener('abort', abort);
+    if (interrupt) timeout.removeEventListener('abort', abort);
   }
   if (before !== generation) throw new ApiError(401, 'unauthorized');
   let value: unknown;
@@ -79,8 +92,13 @@ async function request<T>(
 export const api = {
   get: <T>(path: string, schema: z.ZodType<T>, headers?: RequestHeaders) =>
     request(path, schema, undefined, headers),
-  post: <T>(path: string, body: unknown, schema: z.ZodType<T>, headers?: RequestHeaders) =>
-    request(path, schema, body, headers),
+  post: <T>(
+    path: string,
+    body: unknown,
+    schema: z.ZodType<T>,
+    headers?: RequestHeaders,
+    signal?: AbortSignal,
+  ) => request(path, schema, body, headers, undefined, signal),
   /**
    * Live change notifications. `onLost` fires when the stream drops: the server closes it when
    * the session is revoked or the account deleted, and the browser's retry then fails silently.

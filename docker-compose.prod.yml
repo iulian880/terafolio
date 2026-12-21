@@ -73,12 +73,15 @@ services:
     init: true
     # backend: Postgres; edge: Caddy și ieșirea spre SMTP.
     networks: [backend, edge]
+    volumes:
+      - ./dosare-clienti-server/integrations:/run/terafolio/calendar:ro
     tmpfs:
       - /tmp
     environment:
       NODE_ENV: production
       PORT: '8787'
       PUBLIC_ORIGIN: https://${DC_DOMAIN:?Completează DC_DOMAIN în .env}
+      GOOGLE_CALENDAR_CONFIG: /run/terafolio/calendar/google-calendar.json
       # Corect doar pentru că API-ul e accesibil exclusiv prin Caddy, care suprascrie antetele.
       TRUST_PROXY: 'true'
       DATABASE_URL: postgresql://dc_app:${DC_APP_PASSWORD}@postgres:5432/postgres

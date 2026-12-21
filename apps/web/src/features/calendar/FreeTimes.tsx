@@ -14,8 +14,10 @@ import { formatRomanianDayHeading, isoWeekdayIndex } from './calendar-utils';
 import { CopyAction } from './CopyAction';
 import { MAX_PROPOSALS, proposalLink } from './proposal';
 import { readBusyCalendar, withoutExternalConflicts } from './external-calendar';
+import { useBridge } from './bridge/service';
 
 export type Slot = { date: string; startTime?: string; durationMin?: number; clientId?: string };
+const currentTime = () => ({ ...calendarNow(), timestamp: Date.now() });
 
 export function FreeTimes({
   start,
@@ -33,12 +35,24 @@ export function FreeTimes({
   const records = useEntities((state) => state.records);
   const profile = selectProfile({ records });
   const calendar = profile.calendar ?? DEFAULT_CALENDAR;
-  const [now, setNow] = useState(() => calendarNow());
+  const [now, setNow] = useState(currentTime);
   const [from, setFrom] = useState(start < now.day ? now.day : start);
   const [duration, setDuration] = useState(String(profile.defaultDurationMin));
   const [proposing, setProposing] = useState(false);
   const [choices, setChoices] = useState<string[]>([]);
   const [external, setExternal] = useState<ReturnType<typeof readBusyCalendar>>();
+  const bridge = useBridge();
+  const google = bridge.google.result;
+  const apple = bridge.apple.result;
+  const unchecked = Object.values(bridge).some(
+    (entry) =>
+      entry.connected &&
+      (entry.error ||
+        !entry.result ||
+        !entry.syncedAt ||
+        now.timestamp - entry.syncedAt > 300000 ||
+        from > addDaysIso(now.day, 54)),
+  );
   const [fileError, setFileError] = useState(false);
   const [loading, setLoading] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -62,7 +76,7 @@ export function FreeTimes({
   const client = clientId ? clients.get(clientId) : undefined;
   const stale = Boolean(clientId && (!client?.data.waiting || client.data.status === 'incheiat'));
   useEffect(() => {
-    const update = () => setNow(calendarNow());
+    const update = () => setNow(currentTime());
     const timer = window.setInterval(update, 60000);
     document.addEventListener('visibilitychange', update);
     return () => {
@@ -73,6 +87,13 @@ export function FreeTimes({
   const days = useMemo(() => {
     if (!validDate || !validDuration) return [];
     const bookings = selectAppointments({ records }).filter((a) => clients.has(a.data.clientId));
+    // Both the original time and a proposed move are reserved until reviewed.
+    const busy = [...(external?.intervals ?? [])];
+    for (const result of [google, apple]) {
+      if (!result) continue;
+      busy.push(...result.busy);
+      for (const item of result.suggestions) if (item.remote) busy.push(item.remote);
+    }
     return Array.from({ length: 7 }, (_, i) => {
       const date = addDaysIso(from, i);
       const hours = calendar.days[isoWeekdayIndex(date)];
@@ -97,15 +118,27 @@ export function FreeTimes({
         date,
         durationMin,
         calendar.bufferMin,
-        external?.intervals ?? [],
+        busy,
       );
       return { date, hours, slots };
     });
-  }, [validDate, validDuration, records, clients, calendar, from, durationMin, now, external]);
+  }, [
+    validDate,
+    validDuration,
+    records,
+    clients,
+    calendar,
+    from,
+    durationMin,
+    now,
+    external,
+    google,
+    apple,
+  ]);
   const active = choices.filter((value) =>
     days.some((day) => day.date === value.slice(0, 10) && day.slots.includes(value.slice(11))),
   );
-  const link = proposing ? proposalLink(active, durationMin) : '';
+  const link = proposing && !unchecked ? proposalLink(active, durationMin) : '';
   const [selected, setSelected] = useState<string>();
   const current =
     days.find((day) => day.date === selected && day.slots.length) ??
@@ -140,6 +173,12 @@ export function FreeTimes({
     >
       <div className="dc-schedule">
         {client && <AppointmentClient client={client} />}
+        {unchecked && (
+          <p role="alert">
+            Unele ore nu au putut fi verificate. Sincronizează calendarele și alege o săptămână din
+            următoarele 60 de zile înainte de a trimite propunerea.
+          </p>
+        )}
         {stale && <p role="alert">Lista de așteptare s-a schimbat. Redeschide lista.</p>}
         <div className="dc-planner-fields">
           <TextField
@@ -211,7 +250,7 @@ export function FreeTimes({
             locuri. Confirmă apoi programarea în calendar.
           </p>
         )}
-        {proposing && active.length > 0 && !link && (
+        {proposing && active.length > 0 && !link && !unchecked && (
           <p role="alert">
             Un interval a trecut sau coincide cu schimbarea orei. Alege alt interval.
           </p>

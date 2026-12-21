@@ -6,6 +6,7 @@ import {
   check,
   customType,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -130,6 +131,37 @@ export const records = pgTable(
   (table) => [
     primaryKey({ columns: [table.userId, table.id] }),
     index('records_user_seq_idx').on(table.userId, table.seq),
+  ],
+);
+
+// The linked record is opaque. The API can verify its owner and liveness but
+// cannot distinguish dossier data from other kinds of encrypted records.
+export const portals = pgTable(
+  'patient_portals',
+  {
+    userId: uuid('user_id').notNull(),
+    recordId: uuid('record_id').notNull(),
+    locator: text('locator').notNull().unique(),
+    proofHash: bytea('proof_hash').notNull(),
+    wrap: jsonb('wrap').$type<Envelope>().notNull(),
+    page: jsonb('page').$type<Envelope>().notNull(),
+    reply: jsonb('reply').$type<Envelope>(),
+    revision: integer('revision').notNull().default(1),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.recordId] }),
+    foreignKey({
+      columns: [table.userId, table.recordId],
+      foreignColumns: [records.userId, records.id],
+    }).onDelete('cascade'),
+    index('patient_portals_expiry_idx').on(table.userId, table.expiresAt),
+    check('patient_portals_locator', sql`${table.locator} ~ '^[A-Za-z0-9_-]{43}$'`),
+    check('patient_portals_proof', sql`octet_length(${table.proofHash}) = 32`),
+    check('patient_portals_revision', sql`${table.revision} > 0`),
+    check('patient_portals_wrap', sql`octet_length(${table.wrap}->>'ct') between 22 and 2048`),
+    check('patient_portals_page', sql`octet_length(${table.page}->>'ct') between 22 and 65536`),
+    check('patient_portals_reply', sql`octet_length(${table.reply}->>'ct') between 22 and 32768`),
   ],
 );
 

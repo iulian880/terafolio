@@ -19,6 +19,7 @@ export type Config = {
     fileDir?: string;
   };
   webDist: string;
+  googleCalendarConfig?: string;
   analyticsOwner?: string;
   analyticsRequire2fa?: boolean;
 };
@@ -241,6 +242,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     minKdfMemory,
     mail,
     webDist,
+    googleCalendarConfig: nonEmpty(env.GOOGLE_CALENDAR_CONFIG),
     analyticsOwner: nonEmpty(env.ANALYTICS_OWNER),
     analyticsRequire2fa,
   };

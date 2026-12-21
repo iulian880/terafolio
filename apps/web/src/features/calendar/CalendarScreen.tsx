@@ -37,6 +37,7 @@ import {
 } from './calendar-utils';
 import { IcsExportDialog } from './IcsExportDialog';
 import { FreeTimes, type Slot } from './FreeTimes';
+import { BridgeControl } from './bridge/BridgeControl';
 import { WaitingList } from './WaitingList';
 import { WorkingHours } from './WorkingHours';
 import { MonthView } from './MonthView';
@@ -330,6 +331,7 @@ export function CalendarScreen() {
             <button type="button" aria-label="Program de lucru" onClick={() => setPanel('hours')}>
               <Icon name="tune" className="dc-icon-sm" /> Program
             </button>
+            <BridgeControl />
           </div>
         </header>
         <div className="dc-cal-toolbar">

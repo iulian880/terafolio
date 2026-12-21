@@ -1,0 +1,133 @@
+.bridge-view,
+.bridge-detail,
+.bridge-form,
+.bridge-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  min-width: 0;
+}
+.bridge-view {
+  overflow-wrap: anywhere;
+  container: bridge / inline-size;
+}
+.bridge-view p {
+  line-height: 1.5;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.bridge-intro,
+.bridge-review {
+  padding: 1rem;
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-md);
+}
+.bridge-intro strong {
+  font-size: 1.24rem;
+  font-family: var(--font-serif);
+  color: var(--color-primary);
+  display: block;
+  margin-bottom: 0.3rem;
+}
+.bridge-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: var(--radius-md);
+  padding: 4px;
+  background: var(--color-surface-alt);
+}
+.bridge-tabs button {
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  cursor: pointer;
+  color: inherit;
+}
+.bridge-tabs button[aria-pressed='true'] {
+  color: var(--color-primary-contrast);
+  background: var(--color-primary);
+}
+.bridge-name,
+.bridge-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.bridge-form label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.bridge-form input {
+  width: 100%;
+  min-width: 0;
+}
+.bridge-name span,
+.bridge-view details p {
+  font-size: 0.875rem;
+}
+.bridge-error {
+  color: var(--color-danger);
+}
+.bridge-view details {
+  border-top: 1px solid var(--color-border);
+}
+.bridge-view details p {
+  margin-bottom: 0.7rem;
+}
+.bridge-view summary {
+  padding-block: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bridge-actions .dc-btn,
+.bridge-review .dc-btn,
+.bridge-detail .dc-btn {
+  white-space: normal;
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+}
+.bridge-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.bridge-review p {
+  font-variant-numeric: tabular-nums;
+}
+@container bridge (max-width: 24rem) {
+  .bridge-view > *,
+  .bridge-detail,
+  .bridge-form {
+    gap: 0.65rem;
+  }
+  .bridge-intro,
+  .bridge-review {
+    padding: 0.75rem;
+  }
+  .bridge-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bridge-view p {
+    line-height: 1.42;
+    font-size: 0.925rem;
+  }
+}
+@container calendar (max-width: 51.999rem) {
+  .dc-calendar .dc-cal-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .dc-cal-tools button {
+    padding-inline: 3px;
+    min-width: 0;
+  }
+}

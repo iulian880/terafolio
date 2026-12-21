@@ -7,7 +7,7 @@ import { App } from './App';
 import { installAppMonitoring } from './features/analytics/monitoring';
 import './styles/cabinet.css';
 
-const proposal = /^\/calendar\/propunere\/*$/i.test(location.pathname);
+const proposal = /^\/(?:calendar\/(?:propunere|google)|portal)\/*$/i.test(location.pathname);
 if (!proposal) installAppMonitoring();
 const rootEl = document.getElementById('root');
 if (!rootEl) {

@@ -10,6 +10,8 @@ export * from './api/blobs.js';
 export * from './api/sync.js';
 export * from './api/counters.js';
 export * from './api/account.js';
+export * from './api/calendar.js';
+export * from './api/portal.js';
 export * from './domain/record.js';
 export * from './domain/profile.js';
 export * from './domain/client.js';

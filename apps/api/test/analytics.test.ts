@@ -746,6 +746,11 @@ it('aggregates broad device classes and fixed release codes, honors opt-outs and
   const ua = { 'User-Agent': 'Android Tablet' };
   await app.get('/api/synthetic', ua);
   await app.get('/api/synthetic', { ...ua, DNT: '1' });
+  // The tablet should have just one counted request, despite these calls.
+  await app.post('/api/portal/guest', {}, ua);
+  await app.post('/api/portal/owner', {}, ua);
+  await app.post('/api/calendar/sync', {}, ua);
+  await app.get('/api/calendar/config', ua);
   const post = (body: string, headers: Record<string, string> = {}) =>
     app.post('/api/site-event', body, { 'User-Agent': 'iPhone Mobile', ...headers });
   const key = 'app_' + RELEASE + '_runtime';

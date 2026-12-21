@@ -1,0 +1,159 @@
+import {
+  addDaysIso,
+  b64u,
+  PortalOwnerResult,
+  type PortalOwnerView,
+  type PortalOwnerCommand,
+  type ExpandedOccurrence,
+} from '@dc/shared';
+import { api, ApiError } from '../../api/client';
+import { vault } from '../../local/vault';
+import { saveQueue } from '../../local/save-queue';
+import {
+  selectAppointmentsForClient,
+  selectClient,
+  useEntities,
+  type EntitiesState,
+} from '../../local/entities';
+import { calendarNow } from '../calendar/availability';
+import { collectOccurrencesInRange } from '../calendar/calendar-utils';
+import { deriveAccess, encodeContent, generateInvite, Invitation, readPage } from './access';
+import type { PatientSession, PublishedPage } from './model';
+
+export interface OwnerInfo {
+  wire: PortalOwnerView;
+  access?: { invite: Invitation; session: PatientSession; invalidReply: boolean };
+}
+export function managerProblem(e: unknown) {
+  if (e instanceof ApiError) {
+    if (e.status === 409)
+      return 'Portalul s-a modificat. Reîncarcă pentru a vedea ultima versiune înainte de a continua.';
+    if (e.status === 404)
+      return 'Accesul a expirat sau dosarul nu s-a sincronizat încă. Reîncarcă portalul.';
+    if (e.status === 429)
+      return 'Ai făcut prea multe încercări. Încearcă din nou în câteva minute.';
+  }
+  if (e instanceof Error && e.message === 'limit')
+    return 'Conținutul este prea mare. Scurtează fișa de lucru.';
+  if (e instanceof Error && e.message === 'stale')
+    return 'Datele s-au schimbat. Verifică selecția și reîncearcă.';
+  return 'Nu am putut verifica portalul. Verifică internetul și reîncarcă pagina.';
+}
+export function upcoming(state: EntitiesState, clientId: string) {
+  const client = selectClient(state, clientId);
+  if (!client || client.deletedHlc) return [];
+  const { day, minute } = calendarNow();
+  const allowed = selectAppointmentsForClient(state, clientId).filter((a) => !a.conflicts.length);
+  return collectOccurrencesInRange(
+    allowed,
+    new Map([[client.id, client]]),
+    day,
+    addDaysIso(day, 90),
+  ).filter(
+    (o) =>
+      (o.status === 'programata' || o.status === 'confirmata') &&
+      (o.effectiveDate > day ||
+        Number(o.startTime.slice(0, 2)) * 60 + Number(o.startTime.slice(3)) > minute),
+  );
+}
+export function visitId(o: ExpandedOccurrence) {
+  return [o.appointmentId, o.originalDate, o.effectiveDate, o.startTime, o.durationMin].join('/');
+}
+export async function publishedVisit(o: ExpandedOccurrence) {
+  const key = b64u.encode(
+    new Uint8Array(
+      await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tf/visit/v1/' + visitId(o))),
+    ),
+  );
+  return {
+    key,
+    date: o.effectiveDate,
+    time: o.startTime,
+    duration: o.durationMin,
+    confirmed: o.status === 'confirmata',
+  };
+}
+function purpose(id: string, locator: string) {
+  return 'portal:' + id + ':' + locator;
+}
+async function request(command: PortalOwnerCommand, active: () => boolean) {
+  if (!active() || !vault.userId) throw Error('expired');
+  const { portal: wire } = await api
+    .post('/portal/owner', command, PortalOwnerResult, {
+      'X-DC-User': vault.userId,
+    })
+    .catch((error: unknown) => {
+      // A previous account's late response must never lock a different vault.
+      if (error instanceof ApiError && error.code === 'unauthorized' && active())
+        window.dispatchEvent(new Event('dc-unauthorized'));
+      throw error;
+    });
+  if (!active()) throw Error('expired');
+  if (!wire) return null;
+  if (wire.recordId !== command.recordId) throw Error('invalid');
+  const info: OwnerInfo = { wire };
+  try {
+    const invite = Invitation.parse(
+      await vault.openPrivate(purpose(wire.recordId, wire.locator), wire.wrap),
+    );
+    const keys = await deriveAccess(invite);
+    let invalidReply = false;
+    const session = await readPage(keys, wire).catch(async () => {
+      invalidReply = true;
+      return readPage(keys, { ...wire, reply: null });
+    });
+    if (active()) info.access = { invite, session, invalidReply };
+  } catch {
+    // Preserve the owner's ability to revoke an unreadable invitation.
+  }
+  if (!active()) throw Error('expired');
+  return info;
+}
+export async function getPortal(recordId: string, active: () => boolean) {
+  return request({ recordId, op: 'read' }, active);
+}
+export function revokePortal(
+  { recordId, locator, revision }: PortalOwnerView,
+  active: () => boolean,
+) {
+  return request({ recordId, locator, revision, op: 'revoke' }, active);
+}
+export async function publishPage(
+  recordId: string,
+  previous: OwnerInfo | null,
+  data: PublishedPage,
+  days: 7 | 30 | 90,
+  active: () => boolean,
+) {
+  if (!active()) throw Error('expired');
+  if (previous && !previous.access) throw Error('invalid');
+  await saveQueue.flush();
+  if (!active() || saveQueue.has(recordId)) throw Error('stale');
+  const invite = previous?.access?.invite ?? generateInvite();
+  const keys = await deriveAccess(invite);
+  const page = await encodeContent(keys, 'page', data);
+  if (!active()) throw Error('expired');
+  const wrap =
+    previous?.wire.wrap ?? (await vault.sealPrivate(purpose(recordId, keys.locator), invite));
+  // Verify exactly the same patient, schedule and material before releasing them.
+  const snapshot = useEntities.getState();
+  const owner = selectClient(snapshot, recordId);
+  if (!owner || owner.deletedHlc || owner.conflicts.length) throw Error('stale');
+  const options = await Promise.all(upcoming(snapshot, recordId).map(publishedVisit));
+  if (
+    !active() ||
+    snapshot.records !== useEntities.getState().records ||
+    data.visits.some((v) => !options.some((o) => o.key === v.key && o.confirmed === v.confirmed)) ||
+    (data.worksheet &&
+      (data.worksheet.body !== owner.data.worksheet ||
+        data.worksheet.title !== owner.data.worksheetTitle))
+  )
+    throw Error('stale');
+  const locator = keys.locator;
+  return request(
+    previous
+      ? { op: 'publish', recordId, revision: previous.wire.revision, page, locator }
+      : { op: 'create', recordId, page, days, wrap, locator, proof: keys.proof },
+    active,
+  );
+}

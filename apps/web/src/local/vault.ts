@@ -155,6 +155,37 @@ class Vault {
   dekProof() {
     return this.withDekRaw(dekProof);
   }
+  async sealPrivate(purpose: string, value: unknown) {
+    if (!this.isUnlocked() || !this.key || !this.userId) throw Error('locked');
+    const epoch = this.epoch;
+    const bytes = utf8(JSON.stringify(value));
+    try {
+      const envelope = await seal(
+        this.key,
+        bytes,
+        'terafolio:private:v1:' + this.userId + ':' + purpose,
+      );
+      if (this.epoch !== epoch || !this.isUnlocked()) throw Error('expired');
+      return envelope;
+    } finally {
+      bytes.fill(0);
+    }
+  }
+  async openPrivate(purpose: string, envelope: Envelope): Promise<unknown> {
+    if (!this.isUnlocked() || !this.key || !this.userId) throw Error('locked');
+    const epoch = this.epoch;
+    const bytes = await open(
+      this.key,
+      envelope,
+      'terafolio:private:v1:' + this.userId + ':' + purpose,
+    );
+    try {
+      if (this.epoch !== epoch || !this.isUnlocked()) throw Error('expired');
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } finally {
+      bytes.fill(0);
+    }
+  }
   async encrypt(id: string, payload: Payload) {
     if (!this.key || !this.userId || id !== payload.id) throw Error('locked');
     const bytes = utf8(JSON.stringify(schema.parse(payload)));

@@ -1,4 +1,4 @@
-import { and, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, lte, sql } from 'drizzle-orm';
 import { localDay } from './analytics.js';
 import type { AppDeps } from './app.js';
 import { audit } from './audit.js';
@@ -7,6 +7,7 @@ import { withUser } from './db/client.js';
 import {
   auditEvents,
   emailCodes,
+  portals,
   rateLimits,
   totpBackupCodes,
   totpResetRequests,
@@ -30,6 +31,7 @@ export type MaintenanceReport = {
   deletedExpiredSessions: number;
   deletedExpiredRateLimits: number;
   deletedOldAuditEvents: number;
+  deletedExpiredPortals: number;
   remindersSent: number;
   totpResetsCompleted: number;
 };
@@ -102,14 +104,19 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
 
   // 3. Șterge audit_events mai vechi de 90 de zile iterând utilizatorii cu withUser (Ruling 5 — FORCE RLS).
   let deletedOldAuditEvents = 0;
+  let deletedExpiredPortals = 0;
   const allUsers = await deps.db.select({ id: users.id }).from(users);
   for (const u of allUsers) {
-    const deleted = await withUser(deps.db, u.id, (tx) =>
-      tx
+    const deleted = await withUser(deps.db, u.id, async (tx) => {
+      const expired = await tx
+        .delete(portals)
+        .where(and(eq(portals.userId, u.id), lte(portals.expiresAt, now)));
+      deletedExpiredPortals += expired.rowCount ?? 0;
+      return tx
         .delete(auditEvents)
         .where(and(eq(auditEvents.userId, u.id), lt(auditEvents.createdAt, auditCutoff)))
-        .returning({ id: auditEvents.id }),
-    );
+        .returning({ id: auditEvents.id });
+    });
     deletedOldAuditEvents += deleted.length;
   }
 
@@ -253,6 +260,7 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
     deletedExpiredSessions,
     deletedExpiredRateLimits,
     deletedOldAuditEvents,
+    deletedExpiredPortals,
     remindersSent,
     totpResetsCompleted,
   };

@@ -245,6 +245,9 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      saxes:
+        specifier: 6.0.0
+        version: 6.0.0
       zod:
         specifier: ^3.25.76
         version: 3.25.76
@@ -7278,6 +7281,7 @@ snapshots:
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
+    optional: true
 
   jsesc@3.1.0: {}
 

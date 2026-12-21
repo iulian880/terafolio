@@ -55,6 +55,7 @@ export function mountStatic(app: Hono<AppEnv>, root: string): void {
     return files(c, async () => {
       // Avoid soft 404s for arbitrary URLs. Only known client-side routes get the app shell.
       if (
+        !/^\/portal\/?$/.test(path) &&
         !/^\/(?:autentificare|inregistrare|recuperare|2fa-pierdut|deblocare|offline-prima-autentificare|indisponibil|documente-actualizate|biblioteca|dosare|protocoale|calendar|rapoarte|financiar|setari)(?:\/|$)/.test(
           path,
         )

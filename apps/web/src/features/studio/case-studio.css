@@ -2,7 +2,7 @@
   .case-studio,
   .case-columns {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.5rem;
     margin-block: 0 0.2rem;
   }
@@ -159,9 +159,11 @@
     font-size: 0.87rem;
   }
   @media (max-width: 680px) {
+    .case-studio {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .case-studio button {
-      flex-direction: column;
-      font-size: 0.83rem;
+      font-size: 0.875rem;
       padding-inline: 0.1rem;
     }
   }

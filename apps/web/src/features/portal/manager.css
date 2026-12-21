@@ -1,0 +1,73 @@
+.portal-manager .portal-response,
+.portal-delivery,
+.portal-choices {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+.portal-manager .portal-response {
+  background: var(--color-primary-soft);
+}
+.portal-manager .portal-delivery .dc-btn {
+  width: 100%;
+}
+.portal-manager .dc-input {
+  min-width: 0;
+  width: 100%;
+}
+.portal-manager .portal-choices {
+  gap: 0;
+  max-height: 14rem;
+  overflow: auto;
+  padding-block: 0.3rem;
+}
+.portal-manager .case-check input {
+  flex-shrink: 0;
+}
+.portal-manager .portal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.portal-manager details[open] > *:not(summary) {
+  padding-block: 0.5rem;
+}
+.portal-delivery output {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  font-size: 1.55rem;
+}
+.portal-manager .portal-response .dc-btn {
+  margin-top: 0.55rem;
+}
+.portal-manager [role='alert'] {
+  color: var(--color-danger);
+}
+@media (max-width: 40rem) {
+  .case-flow.portal-manager {
+    gap: 0.6rem;
+  }
+  .portal-manager .case-feature {
+    padding: 0.75rem 1rem;
+  }
+  .portal-manager .case-actions .dc-btn-primary {
+    flex: 1;
+  }
+  .portal-manager .portal-duration {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .portal-manager .portal-duration select {
+    width: 7.5rem;
+    flex-shrink: 0;
+  }
+}

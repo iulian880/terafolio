@@ -11,14 +11,16 @@ import { fmtDate } from '../../text/ro';
 import { Icon, Sheet } from '../../ui';
 import { Family } from './Family';
 import { Materials } from './Materials';
+import { PortalManager } from '../portal/PortalManager';
 import './case-studio.css';
 
 export type ClientProps = { client: ClientRecord; save: (patch: Partial<ClientData>) => void };
-const tools = ['Parcurs', 'Genogramă', 'Fișe de lucru'] as const;
+const tools = ['Parcurs', 'Genogramă', 'Fișe de lucru', 'Portal pacient'] as const;
 const paths = [
   'M5 5h14M5 12h14M5 19h14M9 3v4m6 3v4m-5 3v4',
   'M9 2h6v5H9zM3 16h6v6H3zm12 0h6v6h-6zM12 7v5m-6 4v-4h12v4',
   'M5 2h10l4 4v16H5zM9 11h6m-6 4h4M14 2v5h5',
+  'M4 21V5l12-3v19M2 21h20M16 5h4v16M12 12v1',
 ];
 type Props = ClientProps & { sessions: readonly SessionRecord[] };
 export function CaseStudio({ client, sessions, save }: Props) {
@@ -53,7 +55,9 @@ export function CaseStudio({ client, sessions, save }: Props) {
             if (!v) setActive(undefined);
           }}
         >
-          {active === 'Genogramă' ? (
+          {active === 'Portal pacient' ? (
+            <PortalManager key={client.id} client={client} />
+          ) : active === 'Genogramă' ? (
             <Family client={client} save={save} />
           ) : active === 'Fișe de lucru' ? (
             <Materials client={client} save={save} />

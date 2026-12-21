@@ -1,0 +1,263 @@
+import { test, expect } from '../fixtures/csp';
+import { button, createClient, field, onboard, synced } from '../fixtures/flow';
+import type { Page } from '@playwright/test';
+
+const width = async (page: Page) => {
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+    .toBeLessThanOrEqual(1);
+};
+async function schedule(page: Page) {
+  await page.getByRole('link', { name: 'Calendar', exact: true }).click();
+  await button(page, '+ Programare').first().click();
+  await field(page, 'Client').selectOption({ label: '#001 · AX7' });
+  const day = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Bucharest',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(Date.now() + 86400000);
+  await page.getByRole('dialog').locator('input[type=date]').first().fill(day);
+  await field(page, 'Ora de început').fill('10:00');
+  await field(page, 'Notițe programare').fill('Exemplu privat din calendar');
+  await button(page, 'Salvează').click();
+  await expect(page.locator('.dc-agenda-day').first()).toContainText('10:00');
+  await synced(page);
+}
+async function capture(page: Page, name: string) {
+  if (process.env.DC_CP_PREVIEW && test.info().project.name.startsWith('chromium')) {
+    await page.waitForTimeout(300);
+    await page.screenshot({
+      path: '../../.data/cp-' + name + '-' + test.info().project.name + '.png',
+    });
+  }
+}
+test('patient opens only published data, replies, therapist confirms and revokes across browsers', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const requests: string[] = [];
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value: string) => {
+          (window as Window & { sample?: string }).sample = value;
+        },
+      },
+    }),
+  );
+  await onboard(page);
+  await createClient(page, 'AX7');
+  await field(page, 'Observații generale').fill('Observație privată din dosar');
+  await button(page, 'Fișe de lucru').click();
+  await button(page, 'Jurnal de observație').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Închide', exact: true }).click();
+  await schedule(page);
+  await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
+  await page.getByTestId('binder-shelf').getByRole('link').first().click();
+  page.on('request', (req) => {
+    if (req.url().includes('/api/portal/')) requests.push(req.postData() ?? '');
+  });
+  await button(page, 'Portal pacient').click();
+  const pane = page.getByRole('dialog');
+  await pane.getByRole('checkbox', { name: /10:00/ }).check();
+  await pane.getByRole('checkbox', { name: /Include fișa/ }).check();
+  await field(page, 'Mesaj pentru pacient').fill('Exemplu de mesaj partajat');
+  await width(page);
+  await capture(page, 'owner');
+  await button(page, 'Creează invitația').click();
+  await button(page, 'Copiază linkul').click();
+  await button(page, 'Arată codul de acces').click();
+  const link = await page.evaluate(() => (window as Window & { sample?: string }).sample);
+  if (!link || !link.startsWith(baseURL + '/portal#v1.')) throw Error('Missing local invitation');
+  const code = await pane.locator('output').innerText();
+  expect(code).toMatch(/^\d{8}$/);
+  const guest = await browser.newPage({
+    baseURL,
+    ignoreHTTPSErrors: true,
+    viewport: page.viewportSize(),
+  });
+  const endpoints = new Set<string>();
+  guest.on('request', (req) => {
+    const url = new URL(req.url());
+    if (url.pathname.startsWith('/api/')) {
+      endpoints.add(url.pathname);
+      requests.push(req.postData() ?? '');
+    }
+  });
+  try {
+    await guest.goto(link);
+    await expect(guest).toHaveURL(/\/portal$/);
+    await width(guest);
+    await capture(guest, 'login');
+    const enter = async (value: string) => {
+      await field(guest, 'Cod de acces').fill(value);
+      await button(guest, 'Deschide portalul').click();
+    };
+    await enter(code === '12345678' ? '87654321' : '12345678');
+    await expect(guest.getByRole('alert')).toContainText('Verifică linkul');
+    await enter(code);
+    await expect(guest.getByText('Exemplu de mesaj partajat')).toBeVisible();
+    await expect(guest.locator('body')).not.toContainText('privat');
+    await expect(guest.locator('body')).not.toContainText('AX7');
+    await button(guest, 'Confirm').click();
+    await width(guest);
+    await capture(guest, 'guest');
+    await field(guest, 'Răspuns la fișă').fill('Răspuns din fișa pacientului');
+    await field(guest, 'Mesaj pentru terapeut').fill('Am confirmat vizita');
+    await button(guest, 'Trimite răspunsul').click();
+    await expect(button(guest, 'Actualizează răspunsul')).toBeVisible();
+    await button(page, 'Reîncarcă').click();
+    await expect(pane).toContainText('Răspuns din fișa pacientului');
+    await expect(pane).toContainText('Am confirmat vizita');
+    await button(page, 'Confirmă în calendar').click();
+    await expect(button(page, 'Confirmă în calendar')).toHaveCount(0);
+    await button(page, 'Retrage accesul').click();
+    await button(page, 'Confirmă retragerea').click();
+    await expect(button(page, 'Creează invitația')).toBeVisible();
+    await guest.goto('about:blank');
+    await guest.goto(link);
+    await expect(guest).toHaveURL(/\/portal$/);
+    await enter(code);
+    await expect(guest.getByRole('alert')).toContainText('Verifică linkul');
+    expect([...endpoints]).toEqual(['/api/portal/guest']);
+    for (const text of [
+      'Exemplu de mesaj partajat',
+      'Răspuns din fișa pacientului',
+      'Am confirmat vizita',
+      'privat',
+      new URL(link).hash.slice(1),
+      code,
+    ]) {
+      expect(requests.some((req) => req.includes(text))).toBe(false);
+    }
+  } finally {
+    await guest.close();
+  }
+});
+
+test('calendar sync sends only code and time, previews incoming moves before accepting', async ({
+  page,
+}) => {
+  await onboard(page);
+  await createClient(page, 'AX7');
+  await schedule(page);
+  // Mock before requests reach a service worker, even when WebKit controls the page.
+  await page.evaluate(() => {
+    const original = window.fetch.bind(window);
+    const events: Array<{ key: string; start: string; end: string; etag: string }> = [];
+    window.fetch = async (input, init) => {
+      if (!String(input).includes('/api/calendar/sync')) return original(input, init);
+      const data = JSON.parse(String(init?.body));
+      const a = data.action;
+      if (data.op === 'connect') return Response.json({ kind: 'connected', calendar: 'dedicated' });
+      if (a.op === 'list') return Response.json({ kind: 'list', events, busy: [] });
+      if (
+        Object.keys(a).sort().join(',') !== 'clientCode,end,etag,key,op,start' ||
+        a.clientCode !== 'AX7' ||
+        events.length
+      )
+        throw Error('invalid outbound event');
+      const event = { key: a.key, start: a.start, end: a.end, etag: '"version1"' };
+      events.push(event);
+      const result = Response.json({ kind: 'put', event });
+      event.start = new Date(Date.parse(event.start) + 3600000).toISOString();
+      event.end = new Date(Date.parse(event.end) + 3600000).toISOString();
+      event.etag = '"version2"';
+      document.body.dataset.pushed = a.clientCode;
+      return result;
+    };
+  });
+  await button(page, 'Sincronizare Google și Apple Calendar').click();
+  await button(page, 'Apple').click();
+  await field(page, 'Adresa contului Apple').fill('exemplu@example.test');
+  await field(page, 'Parolă specifică aplicației').fill('aaaa-bbbb-cccc-dddd');
+  await width(page);
+  await capture(page, 'calendar');
+  await button(page, 'Conectează iCloud').click();
+  await expect(page.locator('body')).toHaveAttribute('data-pushed', 'AX7');
+  await button(page, 'Sincronizează acum').click();
+  await expect(page.getByRole('dialog')).toContainText('11:00');
+  await width(page);
+  await capture(page, 'review');
+  await expect(page.locator('.dc-agenda-day').first()).toContainText('10:00');
+  await button(page, 'Aplică ora propusă').click();
+  await expect(page.locator('.dc-agenda-day').first()).toContainText('11:00');
+});
+
+test('Google connection returns through the isolated callback tab and stops on revoked access', async ({
+  page,
+}) => {
+  await onboard(page);
+  await page.getByRole('link', { name: 'Calendar', exact: true }).click();
+  await page.evaluate(() => {
+    const clientId = '123-test.apps.googleusercontent.com';
+    const original = window.fetch.bind(window);
+    const open = window.open.bind(window);
+    let challenge = '';
+    window.open = () => {
+      const popup = open('about:blank', '_blank');
+      if (!popup) return null;
+      return {
+        set opener(value: null) {
+          popup.opener = value;
+        },
+        close: () => popup.close(),
+        location: {
+          replace: (target: string) => {
+            const url = new URL(target);
+            const p = url.searchParams;
+            if (
+              url.origin !== 'https://accounts.google.com' ||
+              p.get('client_id') !== clientId ||
+              p.get('scope') !== 'https://www.googleapis.com/auth/calendar.app.created' ||
+              p.get('redirect_uri') !== location.origin + '/calendar/google' ||
+              p.get('code_challenge_method') !== 'S256'
+            )
+              throw Error('OAuth');
+            challenge = p.get('code_challenge') ?? '';
+            popup.location.replace(
+              '/calendar/google?state=' + p.get('state') + '&code=test-authorization',
+            );
+          },
+        },
+      } as unknown as Window;
+    };
+    window.fetch = async (input, init) => {
+      if (String(input).includes('/api/calendar/config')) return Response.json({ clientId });
+      if (!String(input).includes('/api/calendar/sync')) return original(input, init);
+      const data = JSON.parse(String(init?.body));
+      if (data.provider !== 'google') throw Error('provider');
+      if (data.op === 'connect') {
+        const digest = await crypto.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode(data.verifier),
+        );
+        const proof = btoa(String.fromCharCode(...new Uint8Array(digest)))
+          .replaceAll('+', '-')
+          .replaceAll('/', '_')
+          .replaceAll('=', '');
+        if (proof !== challenge || data.code !== 'test-authorization') throw Error('proof');
+        return Response.json({
+          kind: 'connected',
+          calendar: 'dedicated',
+          refreshToken: 'test-refresh-token',
+        });
+      }
+      if (data.refreshToken !== 'test-refresh-token' || data.action.op !== 'list')
+        throw Error('grant');
+      if (document.body.dataset.revoked) return Response.json({ kind: 'failure', reason: 'auth' });
+      return Response.json({ kind: 'list', events: [], busy: [] });
+    };
+  });
+  await button(page, 'Sincronizare Google și Apple Calendar').click();
+  await button(page, 'Continuă cu Google').click();
+  await expect(page.getByRole('dialog')).toContainText('Ultima sincronizare', { timeout: 15000 });
+  await page.evaluate(() => {
+    document.body.dataset.revoked = 'true';
+  });
+  await button(page, 'Sincronizează acum').click();
+  await expect(page.getByRole('dialog')).toContainText('Acces suspendat');
+  await expect(button(page, 'Sincronizează acum')).toHaveCount(0);
+});

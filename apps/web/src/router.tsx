@@ -222,6 +222,16 @@ function RouteError() {
 }
 export const routes: RouteObject[] = [
   {
+    path: '/portal',
+    lazy: async () => ({ Component: (await import('./features/portal/PortalPage')).PortalPage }),
+  },
+  {
+    path: '/calendar/google',
+    lazy: async () => ({
+      Component: (await import('./features/calendar/bridge/GoogleReturn')).GoogleReturn,
+    }),
+  },
+  {
     path: '/calendar/propunere',
     lazy: async () => ({
       Component: (await import('./features/calendar/AppointmentProposal')).AppointmentProposal,
