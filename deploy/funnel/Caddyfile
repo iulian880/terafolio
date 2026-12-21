@@ -31,7 +31,8 @@
 		header_down -Server
 	}
 
-	log_skip /api/site-event
+	@metrics path /api/site-event /api/presence /api/analytics/live
+	log_skip @metrics
 	log {
 		output stdout
 		format filter {

@@ -70,7 +70,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('*', async (c, next) => {
     const startedAt = performance.now();
     await next();
-    if (c.req.path === '/api/site-event') return;
+    if (['/api/site-event', '/api/presence', '/api/analytics/live'].includes(c.req.path)) return;
     const durationMs = Math.round((performance.now() - startedAt) * 100) / 100;
     log('http_request', {
       method: c.req.method,

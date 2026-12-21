@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterEach, expect, it } from 'vitest';
-import { SiteReport } from '@dc/shared';
+import { SiteReport, OnlineReport } from '@dc/shared';
 import { createTestApp, type TestApp } from './helpers/test-app.js';
 import { insertUser } from './helpers/db.js';
 import { createSession, SESSION_COOKIE } from '../src/auth/session.js';
-import { siteTotals, users } from '../src/db/schema.js';
+import { siteTotals, users, sessions } from '../src/db/schema.js';
 import { runMaintenance } from '../src/jobs.js';
 import { localDay, referral } from '../src/analytics.js';
 
@@ -31,6 +31,9 @@ it('only the configured, verified full account gets the flag and report', async 
   await insertUser(app.db, { id, email, createdAt });
   const cookies = await login(id);
   const other = await login(await insertUser(app.db, { emailVerifiedAt: new Date() }));
+  expect((await app.get('/api/analytics/live')).status).toBe(401);
+  expect((await app.get('/api/analytics/live', other)).status).toBe(403);
+  expect((await app.get('/api/analytics/live', cookies)).status).toBe(403);
   expect((await app.get('/api/analytics')).status).toBe(401);
   expect((await app.get('/api/analytics', cookies)).status).toBe(403);
   await app.db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, id));
@@ -56,6 +59,85 @@ it('only the configured, verified full account gets the flag and report', async 
   expect(JSON.stringify(report)).not.toContain(id);
   await app.db.update(users).set({ createdAt: new Date() }).where(eq(users.id, id));
   expect((await app.get('/api/analytics', cookies)).status).toBe(403);
+});
+it('counts active accounts once, shows only visible page types, and never prolongs sessions', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: new Date() });
+  const viewer = await login(id);
+  const otherId = await insertUser(app.db, { emailVerifiedAt: new Date() });
+  const a = await login(otherId);
+  const b = await login(otherId);
+  const initial = await app.db.select().from(sessions);
+  const read = async () => {
+    const res = await app.get('/api/analytics/live', viewer);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(res.headers.get('X-Robots-Tag')).toContain('noindex');
+    const text = await res.text();
+    for (const secret of [email, id, otherId, a.Cookie, b.Cookie])
+      expect(text).not.toContain(secret);
+    return OnlineReport.parse(JSON.parse(text)).online;
+  };
+  const tab = randomUUID();
+  const post = async (
+    tab: string,
+    seq: number,
+    page: string | null,
+    headers: Record<string, string> = {},
+  ) => {
+    const res = await app.post('/api/presence', { tab, seq, page }, headers);
+    expect(res.status).toBe(204);
+  };
+  await post(tab, 1, 'i', a);
+  await post(randomUUID(), 1, 'profile', b);
+  await post(randomUUID(), 1, 'analytics', viewer);
+  const guest = randomUUID();
+  await post(guest, 1, 'a');
+  await post(randomUUID(), 1, 'i');
+  await post(randomUUID(), 1, 'a', { DNT: '1' });
+  await post(randomUUID(), 1, 'a', { 'Sec-GPC': '1' });
+  await post(randomUUID(), 1, 'a', { 'User-Agent': 'Googlebot' });
+  expect(
+    (await app.post('/api/presence', { tab, seq: 4, page: '/biblioteca/patient' })).status,
+  ).toBe(400);
+  expect(
+    (await app.post('/api/presence', { tab, seq: 4, page: 'i', name: 'secret' }, a)).status,
+  ).toBe(400);
+  expect(
+    (
+      await app.post(
+        '/api/presence',
+        { tab, seq: 5, page: 'a' },
+        { Origin: 'https://invalid.test' },
+      )
+    ).status,
+  ).toBe(403);
+  app.clock.advance(5000);
+  const rows = await read();
+  expect(rows).toMatchObject([
+    { kind: 'account', pages: ['i', 'profile'] },
+    { kind: 'self', pages: ['analytics'] },
+    { kind: 'guest', pages: ['a'] },
+  ]);
+  expect(JSON.stringify(rows)).not.toContain(tab);
+  await post(tab, 3, 'l', a);
+  await post(tab, 2, 'j', a);
+  await post(guest, 3, null);
+  await post(guest, 2, 'a');
+  expect(await read()).toMatchObject([
+    { number: rows[0]?.number, kind: 'account', pages: ['l', 'profile'] },
+    { kind: 'self' },
+  ]);
+  expect(await app.db.select().from(sessions)).toEqual(initial);
+  await app.db
+    .update(sessions)
+    .set({ revokedAt: app.clock.now() })
+    .where(eq(sessions.userId, otherId));
+  expect(await read()).toMatchObject([{ kind: 'self' }]);
+  app.clock.advance(41_000);
+  expect(await read()).toEqual([]);
+  await app.get('/api/analytics', viewer);
+  expect(await app.db.select().from(siteTotals)).toEqual([]);
 });
 it('only accepts fixed, same-origin public actions, with no free-form data', async () => {
   app = await createTestApp({ analyticsOwner: owner });

@@ -6,7 +6,7 @@ export function siteAction(action: SiteAction) {
   if (publicPage(location.pathname)) sendCount(action);
 }
 
-function enabled() {
+export function metricsEnabled() {
   return (
     import.meta.env.PROD &&
     navigator.onLine &&
@@ -15,7 +15,7 @@ function enabled() {
   );
 }
 function sendCount(action: string) {
-  if (!enabled()) return;
+  if (!metricsEnabled()) return;
   void fetch('/api/site-event', {
     method: 'POST',
     credentials: 'omit',
@@ -76,7 +76,7 @@ export function useNavigationCounts(path: string) {
     };
   }, []);
   useEffect(() => {
-    if (!enabled()) {
+    if (!metricsEnabled()) {
       steps.current = '';
       return;
     }

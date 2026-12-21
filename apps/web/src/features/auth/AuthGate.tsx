@@ -12,6 +12,7 @@ import { t } from '../../text/ro';
 import { isLegalPath, TERMS_UPDATE_ROUTE } from '../legal/legal-meta';
 import { usePageMetadata } from '../landing/usePageMetadata';
 import { useNavigationCounts } from '../landing/site-events';
+import { usePresence } from '../analytics/usePresence';
 
 const publicPaths = [
   '/bun-venit',
@@ -146,10 +147,11 @@ export function AuthGate() {
             targetRoute.startsWith('/deblocare')) &&
             publicPaths.includes(pathname)));
   if (!allowed) return <Navigate to={targetRoute} replace />;
-  return <VisiblePage key={epoch} path={pathname} />;
+  return <VisiblePage key={epoch} path={pathname} signedIn={ready} />;
 }
 
-function VisiblePage({ path }: { path: string }) {
+function VisiblePage({ path, signedIn }: { path: string; signedIn: boolean }) {
   useNavigationCounts(path);
+  usePresence(path, signedIn);
   return <Outlet />;
 }

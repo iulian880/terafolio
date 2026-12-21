@@ -77,6 +77,44 @@ export const screens = {
   q: 'Recuperare',
 } as const;
 export type ScreenCode = keyof typeof screens;
+
+// Separate from the historical flow vocabulary. Only these page labels can be shown live.
+export const livePages = {
+  ...screens,
+  protocolGuide: 'Ghid ACCPI',
+  calendarGuide: 'Ghid programări',
+  offlineGuide: 'Ghid offline',
+  terms: 'Termeni și condiții',
+  privacy: 'Confidențialitate',
+  agreement: 'Acord de prelucrare',
+  profile: 'Profil',
+  security: 'Securitate',
+  account: 'Cont',
+  server: 'Ce vede serverul',
+  analytics: 'Statistici Terafolio',
+} as const;
+export type LivePage = keyof typeof livePages;
+const livePage = z.custom<LivePage>(
+  (value) => typeof value === 'string' && Object.hasOwn(livePages, value),
+);
+export const PresenceSignal = z
+  .object({
+    tab: z.string().uuid(),
+    seq: z.number().int().positive().safe(),
+    page: livePage.nullable(),
+  })
+  .strict();
+export type PresenceSignal = z.infer<typeof PresenceSignal>;
+export const OnlineReport = z.object({
+  online: z.array(
+    z.object({
+      number: z.number().int().positive(),
+      kind: z.enum(['self', 'account', 'guest']),
+      pages: z.array(livePage).nonempty(),
+    }),
+  ),
+});
+export type OnlineReport = z.infer<typeof OnlineReport>;
 export function validFlow(value: string) {
   if (!value.startsWith('flow_') || value.length < 7 || value.length > 11) return false;
   const steps = value.slice(5);

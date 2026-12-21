@@ -179,7 +179,9 @@ function SettingsContact() {
       <p>{t.contact.hint}</p>
       <ContactLinks />
       <p>
-        Terafolio numără trasee scurte între ecrane, fără a le lega de cont.{' '}
+        Terafolio numără trasee scurte între ecrane, fără a le lega de cont. În timp real,
+        administratorul vede ce ecrane folosește fiecare cont sub un număr temporar. Poți opri
+        raportarea din browser prin Do Not Track sau Global Privacy Control.{' '}
         <NavLink to="/confidentialitate">Cum folosim statisticile</NavLink>
       </p>
       <LegalLinks />

@@ -30,6 +30,7 @@ test('public HTML, robots, social preview and sitemap work without JavaScript', 
     '/biblioteca/demo',
     '/protocoale/demo',
     '/api/analytics',
+    '/api/analytics/live',
   ]) {
     expect((await request.get(path)).headers()['x-robots-tag']).toContain('noindex');
   }
@@ -37,11 +38,20 @@ test('public HTML, robots, social preview and sitemap work without JavaScript', 
     expect((await request.get(path)).status()).toBe(404);
   }
 });
-test('public to private navigation drops metadata and never sends identifiers', async ({
+test('public navigation reports only the current screen and clears it on pagehide', async ({
   page,
 }) => {
   const events: string[] = [];
+  const pages: Array<string | null> = [];
   page.on('request', (req) => {
+    if (req.url().endsWith('/api/presence')) {
+      expect(req.headers()['referer']).toBeFalsy();
+      expect(req.headers()['x-dc-user']).toBeUndefined();
+      const body = req.postDataJSON();
+      expect(Object.keys(body).sort()).toEqual(['page', 'seq', 'tab']);
+      expect(body.tab).toMatch(/^[a-f0-9-]{36}$/);
+      pages.push(body.page);
+    }
     if (req.url().endsWith('/api/site-event')) {
       events.push(req.postData() ?? '');
       expect(req.headers()['referer']).toBeFalsy();
@@ -56,12 +66,33 @@ test('public to private navigation drops metadata and never sends identifiers', 
     /ghid\/protocol-accpi$/,
   );
   await expect.poll(() => events).toContain('view_protocol');
+  await expect.poll(() => pages.at(-1)).toBe('protocolGuide');
+  expect(pages).toContain('a');
   await page.getByRole('link', { name: 'Am deja cont' }).click();
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
   await expect(page.locator('link[rel=canonical]')).toHaveCount(0);
   await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
   await expect.poll(() => events).toContain('flow_abd');
+  await expect.poll(() => pages.at(-1)).toBe('d');
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+  await expect.poll(() => pages.at(-1)).toBeNull();
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow')));
+  await expect.poll(() => pages.at(-1)).toBe('d');
   expect(events.join(',')).not.toContain('private');
+});
+test('privacy controls stop live updates and navigation metrics', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'globalPrivacyControl', { value: true }),
+  );
+  const hits: string[] = [];
+  page.on('request', (req) => {
+    if (/\/api\/(site-event|presence)$/.test(req.url())) hits.push(req.url());
+  });
+  await page.goto('/bun-venit');
+  await page.getByRole('link', { name: /Cum completezi/ }).click();
+  await expect(page).toHaveTitle(/ACCPI de ședință/);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+  expect(hits).toEqual([]);
 });
 test('the stats link is private and the owner can inspect paths and download a report', async ({
   page,
@@ -104,15 +135,39 @@ test('the stats link is private and the owner can inspect paths and download a r
       },
     }),
   );
+  let changed = false;
+  await page.route('**/api/analytics/live', (route) =>
+    route.fulfill({
+      json: {
+        online: [
+          { kind: 'self', number: 1, pages: ['analytics'] },
+          { kind: 'account', number: 2, pages: changed ? ['k'] : ['i', 'l'] },
+          ...(changed ? [] : [{ kind: 'guest', number: 3, pages: ['protocolGuide'] }]),
+        ],
+      },
+    }),
+  );
   await page.context().setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await page.getByRole('link', { name: 'Statistici Terafolio' }).click();
   await expect(page.getByRole('heading', { name: 'Surse de trafic' })).toBeVisible();
+  const live = page.locator('.stats-live');
+  await expect(live.locator('summary')).toContainText('2 conturi · 1 filă publică');
+  await expect(live.getByRole('listitem')).toHaveCount(3);
+  await expect(live.getByText('Bibliotecă · Calendar')).toBeVisible();
+  await expect(live.getByText('Ghid ACCPI')).toBeVisible();
+  await expect(live.getByText('Tu', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Din asistenți AI/ })).toContainText('90');
   await page.getByRole('button', { name: '7 zile' }).click();
   await expect(page.getByRole('button', { name: /Din asistenți AI/ })).toContainText('21');
   if (process.env.DC_ANALYTICS_PREVIEW)
     await page.screenshot({ path: '../../.data/panel-' + testInfo.project.name + '.png' });
+  changed = true;
+  await expect(live.getByText('Protocol', { exact: true })).toBeVisible();
+  await expect(live.locator('summary')).toContainText('2 conturi · 0 file publice');
+  await expect(live.getByRole('listitem')).toHaveCount(2);
+  await live.locator('summary').click();
+  await expect(live.getByRole('list')).toBeHidden();
   await page.getByRole('button', { name: 'Trasee' }).click();
   await expect(page.getByRole('heading', { name: 'Ordinea ecranelor' })).toBeVisible();
   await page.locator('.stats-paths select').selectOption('k');

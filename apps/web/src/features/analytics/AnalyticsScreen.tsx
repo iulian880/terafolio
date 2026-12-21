@@ -28,6 +28,7 @@ import {
 } from './metrics';
 import './analytics.css';
 import { Paths } from './Paths';
+import { LivePanel } from './LivePanel';
 import { monthly } from './metrics';
 
 const number = new Intl.NumberFormat('ro-RO').format;
@@ -100,6 +101,7 @@ function PrivateAnalytics() {
           <Icon name="refresh" />
         </Button>
       </div>
+      <LivePanel key={reload} />
       {failed && (
         <Banner tone="danger">
           Nu am putut încărca statisticile. Verifică accesul la internet și reîncearcă.

@@ -169,6 +169,7 @@ export function clearSessionCookie(c: Context): void {
 export function requireSession(
   deps: SessionDeps,
   stage: 'onboarding' | 'full' | 'any',
+  options: { passive?: boolean } = {},
 ): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const token = getCookie(c, SESSION_COOKIE);
@@ -225,6 +226,14 @@ export function requireSession(
       throw new HttpError(403, 'forbidden');
     }
 
+    c.set('session', {
+      id: row.id,
+      userId: row.userId,
+      stage: row.stage,
+      rememberDevice: row.rememberDevice,
+    });
+    // Automated updates must not keep an idle account signed in.
+    if (options.passive) return next();
     const nextIdleMs = Math.min(nowMs + SESSION_IDLE_TTL_MS, row.absoluteExpiresAt.getTime());
     const remember = row.stage === 'full' ? row.rememberDevice : null;
     // Refresh on return to the app only. A background sync must not keep a device signed in.
@@ -240,13 +249,6 @@ export function requireSession(
             : { idleExpiresAt: new Date(nextIdleMs) }),
       })
       .where(eq(sessions.id, row.id));
-
-    c.set('session', {
-      id: row.id,
-      userId: row.userId,
-      stage: row.stage,
-      rememberDevice: row.rememberDevice,
-    });
 
     await next();
     if (renew && c.res.ok) setSessionCookie(c, token, 'always');

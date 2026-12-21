@@ -1,6 +1,7 @@
 import { pageIds, publicPage, siteActions, validFlow, type SiteReport } from '@dc/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import type { Hono } from 'hono';
+import type { Hono, MiddlewareHandler } from 'hono';
+import { registerPresence } from './presence.js';
 import type { AppDeps } from './app.js';
 import { type AppEnv, getSession, requireSession } from './auth/session.js';
 import { siteTotals, users } from './db/schema.js';
@@ -110,6 +111,8 @@ export class SiteCounters {
       !path.startsWith('/api/') ||
       path === '/api/healthz' ||
       path === '/api/analytics' ||
+      path === '/api/analytics/live' ||
+      path === '/api/presence' ||
       path === '/api/site-event' ||
       path === '/api/sync/events' ||
       path === '/api/auth/me'
@@ -186,7 +189,7 @@ export class SiteCounters {
       }
       return c.body(null, 204);
     });
-    app.get('/api/analytics', requireSession(deps, 'full'), async (c) => {
+    const requireOwner: MiddlewareHandler<AppEnv> = async (c, next) => {
       const [user] = await deps.db
         .select({
           id: users.id,
@@ -198,6 +201,10 @@ export class SiteCounters {
         .where(and(eq(users.id, getSession(c).userId), isNull(users.disabledAt)))
         .limit(1);
       if (!user || !isSiteOwner(deps.config, user)) throw new HttpError(403, 'forbidden');
+      await next();
+    };
+    registerPresence(app, deps, requireOwner, (ua) => robots.some(([, regex]) => regex.test(ua)));
+    app.get('/api/analytics', requireSession(deps, 'full'), requireOwner, async (c) => {
       await this.flush();
       const now = deps.clock.now();
       const today = localDay(now);

@@ -17,6 +17,14 @@ WHERE lower(email) = lower(:'owner_email')
 
 Pune rezultatul în `ANALYTICS_OWNER` din fișierul local de configurare și recreează serviciul API. Valoarea goală dezactivează accesul la raport. Identitatea combină contul, momentul creării și adresa verificată. Recrearea contului nu transferă accesul. Autorizarea se verifică la fiecare citire, inclusiv pentru cererile directe. Actualizează pagina după schimbarea drepturilor.
 
+## Acum online
+
+Panoul se actualizează la 4 secunde cât timp este vizibilă pagina de statistici. Este independent de perioada aleasă și de exporturi. „Tu” este inclus în numărul de conturi dacă raportezi prezența. Un cont deblocat pe mai multe dispozitive apare o singură dată, cu toate tipurile de ecrane vizibile. Numerele de pe rânduri sunt temporare. Filele fără autentificare se numără separat și pot aparține aceleiași persoane. O pagină vizibilă nu înseamnă neapărat că persoana interacționează cu ea.
+
+Aplicația semnalează ecranul la navigare, la revenire și la fiecare 15 secunde. Ascunderea filei sau blocarea seifului anunță ieșirea. Dacă semnalul se pierde, intrarea expiră după 40 de secunde. Pot lipsi utilizatorii offline, cei cu Do Not Track sau Global Privacy Control și cei cu versiuni vechi. Categoriile admise exclud adresele și datele din dosare.
+
+Doar procesul API ține în memorie ultima stare a fiecărei file. Verifică sesiunile existente la citirea panoului, fără să le prelungească. Nici prezența, nici numerele temporare nu se salvează în baza de date. După o repornire lista se reface din semnalele următoare. Implementarea este pentru o singură instanță API, cu cel mult 2.000 de file în memorie, inclusiv marcajele temporare de ieșire. La scalarea pe mai multe instanțe va fi necesară o stare comună cu expirare.
+
 ## Interpretare
 
 - **Trafic** numără separat cererile de pagini HTML și afișările din aplicație. O pagină servită din cache poate avea o afișare fără o cerere HTML. Accesările de la asistenți sunt clasificate după domeniul sursă sau `utm_source` dintr-o listă fixă. O sursă absentă nu poate fi atribuită unui asistent. Clasificarea roboților se bazează pe agentul declarat și nu dovedește citări.
