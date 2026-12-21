@@ -87,3 +87,31 @@ test('today preferences, family members, reusable worksheets and PDF export', as
   await dialog.getByRole('link', { name: /L77/ }).click();
   await expect(q1(page)).toHaveValue('Exemplu de test');
 });
+
+test('the new session button stays in place while the dossier syncs', async ({ page }) => {
+  await onboard(page);
+  await synced(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/sync/push', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await createClient(page, 'M21');
+  const badge = page.locator('.dc-dossier-header .save-badge');
+  const newSession = button(page, '+ Ședință nouă');
+  const widths = [320, 375, 390, 768];
+  const positions = async () => {
+    const tops: number[] = [];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 844 });
+      tops.push(Math.round(await newSession.evaluate((el) => el.getBoundingClientRect().y)));
+    }
+    return tops;
+  };
+  await expect(badge).toHaveText('Salvat local · se sincronizează…');
+  const syncing = await positions();
+  release();
+  await expect(badge).toHaveText('Salvat local și sincronizat');
+  expect(await positions()).toEqual(syncing);
+});

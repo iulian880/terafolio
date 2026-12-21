@@ -371,6 +371,24 @@
     padding: 0.1rem 0.5rem;
     margin-inline-start: auto;
   }
+  /* The badge text changes while syncing. On narrow cards it keeps its own line, so a longer
+     message never wraps the row and moves the buttons below it under the finger. */
+  @container (max-width: 34rem) {
+    .dc-shell .dc-dossier-row:has(> .save-badge) {
+      row-gap: 0.15rem;
+    }
+    .dc-shell .dc-dossier-row:has(> .save-badge)::after {
+      content: '';
+      flex-basis: 100%;
+      order: 1;
+    }
+    .dc-shell .dc-dossier-row .save-badge {
+      order: 2;
+      min-height: 1.6rem;
+      max-width: 100%;
+      margin-inline-start: 0;
+    }
+  }
   .dc-shell .dc-dossier-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
