@@ -1,4 +1,5 @@
 import { ProtocolScreen } from './features/protocol/ProtocolScreen';
+import { PUBLIC_PAGES } from '@dc/shared';
 import {
   NavLink,
   Navigate,
@@ -177,6 +178,10 @@ function SettingsContact() {
       <h2 id="settings-contact-title">{t.contact.title}</h2>
       <p>{t.contact.hint}</p>
       <ContactLinks />
+      <p>
+        Terafolio numără trasee scurte între ecrane, fără a le lega de cont.{' '}
+        <NavLink to="/confidentialitate">Cum folosim statisticile</NavLink>
+      </p>
       <LegalLinks />
     </section>
   );
@@ -222,6 +227,13 @@ export const routes: RouteObject[] = [
         },
       },
       { path: 'autentificare', element: <LoginScreen /> },
+      ...(['protocol', 'calendar', 'offline'] as const).map((id) => ({
+        path: PUBLIC_PAGES[id].slice(1),
+        lazy: async () => {
+          const { GuideScreen } = await import('./features/landing/GuideScreen');
+          return { element: <GuideScreen id={id} /> };
+        },
+      })),
       { path: 'inregistrare', element: <RegisterScreen /> },
       { path: 'inregistrare/verificare', element: <VerifyEmailScreen /> },
       { path: 'inregistrare/2fa', element: <Setup2faScreen /> },
@@ -251,6 +263,13 @@ export const routes: RouteObject[] = [
       {
         path: 'calendar',
         element: <CalendarScreen />,
+      },
+      {
+        path: 'setari/statistici',
+        lazy: {
+          Component: async () =>
+            (await import('./features/analytics/AnalyticsScreen')).AnalyticsScreen,
+        },
       },
       {
         path: 'rapoarte',

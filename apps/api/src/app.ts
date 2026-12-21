@@ -18,6 +18,7 @@ import { limitContentLength, MAX_AUTH_BODY_BYTES } from './security/body-limit.j
 import { applySecurityHeaders, securityHeaders } from './security/headers.js';
 import { requireSameOrigin } from './security/origin.js';
 import { SyncEvents } from './sync/events.js';
+import { SiteCounters } from './analytics.js';
 import { createSyncRoutes } from './sync/routes.js';
 
 export interface SyncEventsLike {
@@ -48,6 +49,7 @@ export type AppDeps = {
   clock: Clock;
   events?: SyncEventsLike;
   blobQuotaBytes?: number;
+  counters?: SiteCounters;
   /** Time source for anti-enumeration latency floors (default: real time). */
   latency?: Latency;
 };
@@ -68,6 +70,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('*', async (c, next) => {
     const startedAt = performance.now();
     await next();
+    if (c.req.path === '/api/site-event') return;
     const durationMs = Math.round((performance.now() - startedAt) * 100) / 100;
     log('http_request', {
       method: c.req.method,
@@ -83,6 +86,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   });
 
   app.use('/api/*', requireSameOrigin(deps.config));
+  (deps.counters ?? new SiteCounters(deps)).register(app, deps);
 
   app.get('/api/healthz', (c) => c.json({ ok: true }, 200));
 

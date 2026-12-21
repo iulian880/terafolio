@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { PUBLIC_PAGES } from '@dc/shared';
+import { guideIds, guides, questions } from './guides';
+import { siteAction, useSiteView } from './site-events';
 import { Icon } from '../../ui';
 import { t } from '../../text/ro';
 import { BINDERS, LANDING, type BinderId } from './landing-text';
@@ -8,7 +11,7 @@ import { ContactLinks } from '../contact/ContactLinks';
 import { LegalLinks } from '../legal/LegalLinks';
 import './landing.css';
 
-function Brand() {
+export function Brand() {
   return (
     <span className="lp-brand">
       <img src="/icons/icon.svg" width="36" height="36" alt="" />
@@ -19,10 +22,15 @@ function Brand() {
 
 /** First screen for a device that never had an account (design: „Raftul cu dosare”). */
 export function LandingScreen() {
+  useSiteView();
   const [selected, setSelected] = useState<BinderId>('protocol');
   const spine = (id: BinderId) => BINDERS.find((b) => b.id === id)?.spine ?? '';
-  function openFromContents(id: BinderId) {
+  function choose(id: BinderId) {
     setSelected(id);
+    siteAction(`binder_${id}`);
+  }
+  function openFromContents(id: BinderId) {
+    choose(id);
     // Focus moves to the binder's spine, which also brings the shelf into view.
     requestAnimationFrame(() => document.getElementById(binderTabId(id))?.focus());
   }
@@ -31,7 +39,7 @@ export function LandingScreen() {
     <div className="lp">
       <header className="lp-top">
         <Brand />
-        <Link to="/autentificare" className="lp-link">
+        <Link to="/autentificare" className="lp-link" onClick={() => siteAction('signin')}>
           {LANDING.login}
         </Link>
       </header>
@@ -39,6 +47,7 @@ export function LandingScreen() {
       <main>
         <section className="lp-hero" aria-labelledby="lp-title">
           <div className="lp-copy">
+            <p className="lp-kicker">Aplicație pentru psihoterapeuți</p>
             <h1 id="lp-title">
               {LANDING.headlineLead}{' '}
               <em>
@@ -48,10 +57,14 @@ export function LandingScreen() {
             </h1>
             <p className="lp-lead">{LANDING.lead}</p>
             <div className="lp-actions">
-              <Link to="/inregistrare" className="dc-btn dc-btn-primary dc-btn-lg lp-cta">
+              <Link
+                to="/inregistrare"
+                className="dc-btn dc-btn-primary dc-btn-lg lp-cta"
+                onClick={() => siteAction('start_top')}
+              >
                 {LANDING.cta}
               </Link>
-              <a href="#protectie" className="lp-link">
+              <a href="#protectie" className="lp-link" onClick={() => siteAction('protection')}>
                 {LANDING.protectLink}
               </a>
             </div>
@@ -71,7 +84,7 @@ export function LandingScreen() {
               binders={BINDERS}
               label={LANDING.shelfLabel}
               selected={selected}
-              onSelect={setSelected}
+              onSelect={choose}
             />
             <p className="lp-cloth-hint">{LANDING.shelfHint}</p>
           </div>
@@ -119,6 +132,33 @@ export function LandingScreen() {
           </dl>
         </section>
 
+        <section className="lp-band lp-help" aria-label="Resurse pentru cabinet">
+          <div>
+            <h2>Ghiduri pentru cabinet</h2>
+            <nav aria-label="Ghiduri">
+              {guideIds.map((id) => (
+                <Link key={id} to={PUBLIC_PAGES[id]}>
+                  {guides[id].title} <Icon name="chevronRight" />
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <div>
+            <h2>Întrebări frecvente</h2>
+            {questions.map(([question, answer]) => (
+              <details
+                key={question}
+                onToggle={(e) => {
+                  if (e.currentTarget.open) siteAction('faq');
+                }}
+              >
+                <summary>{question}</summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
         <section className="lp-band lp-free" aria-labelledby="lp-free">
           <div className="lp-sheet lp-note">
             <h2 id="lp-free">{LANDING.free.title}</h2>
@@ -134,10 +174,14 @@ export function LandingScreen() {
           <h2 id="lp-closing">{LANDING.closing.title}</h2>
           <p>{LANDING.closing.body}</p>
           <div className="lp-actions">
-            <Link to="/inregistrare" className="dc-btn dc-btn-primary dc-btn-lg lp-cta">
+            <Link
+              to="/inregistrare"
+              className="dc-btn dc-btn-primary dc-btn-lg lp-cta"
+              onClick={() => siteAction('start_bottom')}
+            >
               {LANDING.cta}
             </Link>
-            <Link to="/autentificare" className="lp-link">
+            <Link to="/autentificare" className="lp-link" onClick={() => siteAction('signin')}>
               {LANDING.login}
             </Link>
           </div>

@@ -84,6 +84,7 @@ services:
       DATABASE_URL: postgresql://dc_app:${DC_APP_PASSWORD}@postgres:5432/postgres
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?Completează APP_ENCRYPTION_KEY în .env}
       SERVER_HMAC_SECRET: ${SERVER_HMAC_SECRET:?Completează SERVER_HMAC_SECRET în .env}
+      ANALYTICS_OWNER: ${ANALYTICS_OWNER:-}
       MIN_KDF_MEMORY: '65536'
       MAIL_TRANSPORT: smtp
       SMTP_URL: ${SMTP_URL:?Completează SMTP_URL în .env}

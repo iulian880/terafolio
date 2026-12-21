@@ -5,6 +5,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -192,4 +193,19 @@ export const blobs = pgTable(
 export const deletedSessions = pgTable('deleted_sessions', {
   id: bytea('id').primaryKey(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
+export const siteTotals = pgTable(
+  'site_totals',
+  {
+    day: date('day').notNull(),
+    metric: text('metric').notNull(),
+    total: bigint('total', { mode: 'number' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.metric] })],
+);
+
+export const flowHistory = pgTable('site_flow_history', {
+  metric: text('metric').primaryKey(),
+  total: bigint('total', { mode: 'number' }).notNull(),
 });

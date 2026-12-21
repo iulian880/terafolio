@@ -30,6 +30,87 @@
 }
 
 /* Header */
+.lp-kicker {
+  font-size: 0.85rem;
+  letter-spacing: 0.075em;
+  font-weight: 650;
+  text-transform: uppercase;
+  color: var(--color-primary);
+  margin-bottom: 1.15rem;
+}
+.lp-help {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: clamp(2.5rem, 6vw, 6rem);
+}
+.lp-help h2 {
+  margin-bottom: 1.6rem;
+}
+.lp-help :is(a, summary) {
+  padding-block: 1rem;
+  font-size: 1.13rem;
+  line-height: 1.4;
+  font-weight: 600;
+  cursor: pointer;
+  border-top: 1px solid var(--color-border);
+}
+.lp-help a {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.25rem;
+  color: var(--color-primary);
+  align-items: center;
+}
+.lp-help a:hover {
+  text-decoration: underline;
+}
+.lp-help summary::marker {
+  color: var(--color-primary);
+}
+.lp-help details p {
+  margin: 0 0 1.25rem;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
+}
+.lp-guide {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 6vw, 5rem) 1.25rem;
+}
+.lp-guide h1,
+.lp-guide h2 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  text-wrap: balance;
+  line-height: 1.15;
+}
+.lp-guide h1 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  outline: none;
+}
+.lp-guide h2 {
+  margin: 2rem 0 0.8rem;
+  font-size: clamp(1.3rem, 3vw, 1.65rem);
+}
+.lp-guide h2 span {
+  margin-right: 0.9rem;
+  font: 600 0.95rem var(--font-mono);
+  color: var(--color-primary);
+}
+.lp-guide .lp-lead {
+  max-width: none;
+  margin-bottom: 2rem;
+}
+.lp-guide section p {
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+.lp-guide nav {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+  display: grid;
+}
 .lp-top {
   display: flex;
   align-items: center;

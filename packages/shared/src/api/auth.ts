@@ -105,6 +105,7 @@ export const PendingTotpResetSchema = z.object({
 export type PendingTotpReset = z.infer<typeof PendingTotpResetSchema>;
 
 export const MeResponse = z.object({
+  canViewAnalytics: z.literal(true).optional(),
   userId: z.string().uuid(),
   email: EmailSchema,
   stage: AuthStageSchema,

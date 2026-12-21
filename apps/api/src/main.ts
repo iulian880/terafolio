@@ -7,8 +7,10 @@ import { createDb } from './db/client.js';
 import { createMailer, SmtpMailer } from './mail/mailer.js';
 import { startJobs } from './jobs.js';
 import { mountStatic } from './static.js';
+import { mountDiscovery } from './discovery.js';
 import { SyncEvents } from './sync/events.js';
 import { log } from './log.js';
+import { SiteCounters } from './analytics.js';
 
 async function main() {
   const config = loadConfig(process.env);
@@ -20,8 +22,14 @@ async function main() {
   const mailer = createMailer(runtimeConfig.mail);
   const events = new SyncEvents();
   const deps = { config: runtimeConfig, db, mailer, clock: systemClock, events };
-  const app = createApp(deps);
-  if (runtimeConfig.webDist) mountStatic(app, runtimeConfig.webDist);
+  const counters = new SiteCounters(deps);
+  const app = createApp({ ...deps, counters });
+  const flush = setInterval(() => void counters.flush(), 15000);
+  flush.unref();
+  if (runtimeConfig.webDist) {
+    mountDiscovery(app, runtimeConfig.webDist, runtimeConfig.publicOrigin);
+    mountStatic(app, runtimeConfig.webDist);
+  }
   const server = serve(
     {
       fetch: app.fetch,
@@ -36,9 +44,13 @@ async function main() {
     if (closing) return;
     closing = true;
     stop();
+    clearInterval(flush);
     server.close(() => {
       if (mailer instanceof SmtpMailer) mailer.close();
-      void pool.end();
+      void counters
+        .flush()
+        .then(() => counters.flush())
+        .finally(() => pool.end());
     });
     // SSE connections can otherwise keep the process alive indefinitely.
     setTimeout(() => {

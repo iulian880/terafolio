@@ -1,11 +1,13 @@
 import { z } from 'zod';
 
 /**
- * Versiunea în vigoare a documentelor legale: termenii și condițiile, politica de confidențialitate
+ * Versiunea în vigoare a celor două documente acceptate: termenii și condițiile
  * și acordul de prelucrare a datelor. Se schimbă la fiecare modificare a lor; conturile care au
  * acceptat o versiune mai veche sunt rugate să o accepte pe cea nouă înainte să continue.
  */
 export const LEGAL_VERSION = '2026-12-17';
+/** The privacy notice is informational and dated separately from the agreements. */
+export const PRIVACY_NOTICE_VERSION = '2026-12-21';
 
 export const LegalVersionSchema = z.string().min(1).max(32);
 

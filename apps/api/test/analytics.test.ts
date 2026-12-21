@@ -1,0 +1,131 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { afterEach, expect, it } from 'vitest';
+import { SiteReport } from '@dc/shared';
+import { createTestApp, type TestApp } from './helpers/test-app.js';
+import { insertUser } from './helpers/db.js';
+import { createSession, SESSION_COOKIE } from '../src/auth/session.js';
+import { siteTotals, users } from '../src/db/schema.js';
+import { runMaintenance } from '../src/jobs.js';
+import { localDay, referral } from '../src/analytics.js';
+
+let app: TestApp;
+afterEach(async () => app?.close());
+const id = randomUUID();
+const email = 'owner@example.test';
+const createdAt = new Date('2026-01-02T03:04:05.123Z');
+const owner = createHash('sha256').update([id, createdAt.getTime(), email].join(':')).digest('hex');
+async function login(userId: string, stage: 'full' | 'onboarding' = 'full') {
+  const token = await createSession(
+    app.db,
+    userId,
+    stage,
+    { ip: '127.0.0.1', ua: 'example' },
+    app.clock.now(),
+  );
+  return { Cookie: SESSION_COOKIE + '=' + token };
+}
+
+it('only the configured, verified full account gets the flag and report', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt });
+  const cookies = await login(id);
+  const other = await login(await insertUser(app.db, { emailVerifiedAt: new Date() }));
+  expect((await app.get('/api/analytics')).status).toBe(401);
+  expect((await app.get('/api/analytics', cookies)).status).toBe(403);
+  await app.db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, id));
+  expect((await app.get('/api/analytics', await login(id, 'onboarding'))).status).toBe(403);
+  expect((await app.get('/api/analytics', other)).status).toBe(403);
+  expect(await (await app.get('/api/auth/me', other)).json()).not.toHaveProperty(
+    'canViewAnalytics',
+  );
+  expect(await (await app.get('/api/auth/me', cookies)).json()).toHaveProperty(
+    'canViewAnalytics',
+    true,
+  );
+  expect((await app.get('/api/analytics', { ...cookies, 'X-DC-User': randomUUID() })).status).toBe(
+    401,
+  );
+  const res = await app.get('/api/analytics', cookies);
+  expect(res.status).toBe(200);
+  expect(res.headers.get('Cache-Control')).toBe('no-store');
+  expect(res.headers.get('X-Robots-Tag')).toContain('noindex');
+  const report = SiteReport.parse(await res.json());
+  expect(report.accounts).toMatchObject({ total: 2, verified: 2, day: 2 });
+  expect(JSON.stringify(report)).not.toContain(email);
+  expect(JSON.stringify(report)).not.toContain(id);
+  await app.db.update(users).set({ createdAt: new Date() }).where(eq(users.id, id));
+  expect((await app.get('/api/analytics', cookies)).status).toBe(403);
+});
+it('only accepts fixed, same-origin public actions, with no free-form data', async () => {
+  app = await createTestApp({ analyticsOwner: owner });
+  await insertUser(app.db, { id, email, createdAt, emailVerifiedAt: new Date() });
+  const cookies = await login(id);
+  const post = (body: string, h?: Record<string, string>) => app.post('/api/site-event', body, h);
+  app.app.get('/bun-venit', (c) => c.html('<h1>Test</h1>'));
+  expect((await post('view_home', { Origin: 'https://others.example' })).status).toBe(403);
+  expect((await post('secret-value')).status).toBe(400);
+  expect((await post('x'.repeat(49))).status).toBe(413);
+  expect((await post('view_home')).status).toBe(204);
+  await post('view_home', { DNT: '1' });
+  await post('view_home', { 'Sec-GPC': '1' });
+  expect((await post('flow_ijka')).status).toBe(204);
+  expect((await post('flow_ijka', { DNT: '1' })).status).toBe(204);
+  for (const invalid of [
+    'flow_ii',
+    'flow_xx',
+    'flow_abcdefg',
+    'flow_a',
+    'flow_foo/',
+    'flow_12345',
+  ]) {
+    expect((await post(invalid)).status).toBe(400);
+  }
+  await app.get('/bun-venit', {
+    Referer: 'https://chatgpt.com/private?q=secret-value',
+    'user-agent': 'Mobile',
+  });
+  await app.get('/bun-venit', { 'user-agent': 'OAI-SearchBot/1.2' });
+  await app.get('/bun-venit?utm_source=secret-value');
+  await app.get('/bun-venit?utm_source=gemini', { DNT: '1' });
+  await app.get('/api/analytics', cookies);
+  await post('view_home');
+  const report = SiteReport.parse(await (await app.get('/api/analytics', cookies)).json());
+  expect(report.days[0]?.metrics).toEqual({
+    view_home: 2,
+    source_chatgpt: 1,
+    source_other: 1,
+    device_phone: 1,
+    device_other: 1,
+    html: 2,
+    bot_openai: 1,
+    flow_ijka: 1,
+  });
+  expect(JSON.stringify(await app.db.select().from(siteTotals))).not.toContain('secret-value');
+  await app.db.insert(siteTotals).values({ day: '2001-01-01', metric: 'html', total: 3 });
+  await runMaintenance(app);
+  expect(
+    await app.db.select().from(siteTotals).where(eq(siteTotals.day, '2001-01-01')),
+  ).toHaveLength(1);
+  app.clock.advance(91 * 86400_000);
+  await runMaintenance(app);
+  await runMaintenance(app);
+  const full = SiteReport.parse(await (await app.get('/api/analytics', await login(id))).json());
+  expect(full.olderFlows).toEqual({ flow_ijka: 1 });
+  expect(full.days[0]?.metrics).toEqual({ html: 3 });
+  expect(
+    await app.db.select().from(siteTotals).where(eq(siteTotals.metric, 'flow_ijka')),
+  ).toHaveLength(0);
+  expect(
+    await app.db.select().from(siteTotals).where(eq(siteTotals.metric, 'view_home')),
+  ).toHaveLength(1);
+});
+it('uses Romanian dates and exact referrer hosts', () => {
+  expect(localDay(new Date('2026-06-01T21:15:00Z'))).toBe('2026-06-02');
+  expect(referral(new URL('https://example.org/'), 'https://chatgpt.com.evil.example')).toBe(
+    'other',
+  );
+  expect(referral(new URL('https://example.org/?utm_source=perplexity.ai'), null)).toBe(
+    'perplexity',
+  );
+});

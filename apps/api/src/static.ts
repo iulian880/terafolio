@@ -18,6 +18,7 @@ async function staysInsideRoot(rootReal: string, root: string, urlPath: string):
   } catch {
     return false;
   }
+  if (decoded.split(/[/\\]/).some((part) => part.toLowerCase() === '.vite')) return false;
   const candidate = resolve(join(root, decoded));
   let real: string;
   try {
@@ -52,6 +53,16 @@ export function mountStatic(app: Hono<AppEnv>, root: string): void {
       return c.text('Not Found', 404);
     }
     return files(c, async () => {
+      // Avoid soft 404s for arbitrary URLs. Only known client-side routes get the app shell.
+      if (
+        !/^\/(?:autentificare|inregistrare|recuperare|2fa-pierdut|deblocare|offline-prima-autentificare|indisponibil|documente-actualizate|biblioteca|dosare|protocoale|calendar|rapoarte|financiar|setari)(?:\/|$)/.test(
+          path,
+        )
+      ) {
+        c.header('Cache-Control', 'no-store');
+        c.res = c.text('Pagina nu a fost găsită.', 404);
+        return;
+      }
       const result = await index(c, next);
       if (result) c.res = result;
     });

@@ -10,6 +10,8 @@ import { useMediaQuery } from '../../shell/useMediaQuery';
 import { useSaveStatus } from '../../local/save-queue';
 import { PracticeLogoField } from './PracticeLogoField';
 import { AppearanceSettings } from './AppearanceSettings';
+import { Link } from 'react-router';
+import { useSession } from '../auth/auth-state';
 const s = t.settings;
 function update(patch: Partial<ProfileData>) {
   useEntities.getState().put('profile', PROFILE_ID, patch);
@@ -67,8 +69,14 @@ export function usePreferences() {
 }
 export function ProfileScreen() {
   const p = useEntities(selectProfile);
+  const owner = useSession((s) => s.me?.canViewAnalytics);
   return (
     <section className="preferences">
+      {owner && (
+        <Link className="dc-btn dc-btn-secondary" to="/setari/statistici">
+          Statistici Terafolio
+        </Link>
+      )}
       <div className="field-pair">
         <TextField
           label={s.therapistName}

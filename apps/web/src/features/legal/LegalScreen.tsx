@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { PRIVACY_NOTICE_VERSION } from '@dc/shared';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { t } from '../../text/ro';
 import { Icon } from '../../ui';
@@ -8,9 +9,11 @@ import { LegalLinks } from './LegalLinks';
 import { LEGAL_DOCS, type LegalBlock, type LegalDoc, type LegalSection } from './legal-docs';
 import { legalDocAt, legalVersionLabel, type LegalDocId } from './legal-meta';
 import './legal.css';
+import { useSiteView } from '../landing/site-events';
 
 /** A legal document, the same page for visitors and for an unlocked workspace. */
 export function LegalScreen() {
+  useSiteView();
   const id = legalDocAt(useLocation().pathname) ?? 'termeni';
   return <LegalDocument key={id} id={id} />;
 }
@@ -55,7 +58,11 @@ function LegalDocument({ id }: { id: LegalDocId }) {
             <h1 id="legal-title" ref={heading} tabIndex={-1}>
               {doc.title}
             </h1>
-            <p className="legal-version">{t.legal.version(legalVersionLabel())}</p>
+            <p className="legal-version">
+              {t.legal.version(
+                legalVersionLabel(id === 'confidentialitate' ? PRIVACY_NOTICE_VERSION : undefined),
+              )}
+            </p>
             {doc.intro.map((paragraph) => (
               <p key={paragraph} className="legal-intro">
                 {paragraph}

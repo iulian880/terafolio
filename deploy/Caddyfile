@@ -22,6 +22,7 @@
 		header_down -Server
 	}
 
+	log_skip /api/site-event
 	log {
 		output stdout
 		format filter {

@@ -4,6 +4,7 @@ import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';
 import { totpResetRequests, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { isSiteOwner } from '../site-owner.js';
 import { type AppEnv, clearSessionCookie, getSession, revokeSessionById } from './session.js';
 
 export function handleMe(deps: AppDeps) {
@@ -14,6 +15,7 @@ export function handleMe(deps: AppDeps) {
       .select({
         id: users.id,
         email: users.email,
+        createdAt: users.createdAt,
         emailVerifiedAt: users.emailVerifiedAt,
         totpEnabledAt: users.totpEnabledAt,
         recoverySetAt: users.recoverySetAt,
@@ -48,6 +50,9 @@ export function handleMe(deps: AppDeps) {
     const pendingReset = resetRows[0];
 
     const response: MeResponse = {
+      ...(session.stage === 'full' && isSiteOwner(deps.config, user)
+        ? { canViewAnalytics: true as const }
+        : {}),
       userId: user.id,
       email: user.email,
       stage: session.stage,

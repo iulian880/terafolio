@@ -1,4 +1,5 @@
-import { and, eq, isNull, lt, or } from 'drizzle-orm';
+import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
+import { localDay } from './analytics.js';
 import type { AppDeps } from './app.js';
 import { audit } from './audit.js';
 import { revokeSessions } from './auth/session.js';
@@ -229,6 +230,16 @@ export async function runMaintenance(deps: AppDeps): Promise<MaintenanceReport> 
     }
   }
 
+  // Move, rather than duplicate, counters in a single transaction-safe statement.
+  await deps.db.execute(sql`
+    with aged as (
+      delete from site_totals where day < ${localDay(now)}::date - 89 and left(metric,5)='flow_'
+      returning metric,total
+    )
+    insert into site_flow_history(metric,total)
+    select metric,sum(total)::bigint from aged group by metric
+    on conflict(metric) do update set total=site_flow_history.total+excluded.total
+  `);
   return {
     deletedUnverifiedUsers,
     deletedExpiredCodes,

@@ -19,6 +19,7 @@ export type Config = {
     fileDir?: string;
   };
   webDist: string;
+  analyticsOwner?: string;
 };
 
 export class ConfigError extends Error {
@@ -53,7 +54,9 @@ function parseOrigin(raw: string | undefined, errors: string[]): string {
   try {
     const parsed = new URL(val);
     if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.origin !== val) {
-      errors.push('PUBLIC_ORIGIN: trebuie să fie o origine HTTP/HTTPS validă fără cale (ex. http://localhost:8787)');
+      errors.push(
+        'PUBLIC_ORIGIN: trebuie să fie o origine HTTP/HTTPS validă fără cale (ex. http://localhost:8787)',
+      );
       return '';
     }
     return parsed.origin;
@@ -232,5 +235,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     minKdfMemory,
     mail,
     webDist,
+    analyticsOwner: nonEmpty(env.ANALYTICS_OWNER),
   };
 }

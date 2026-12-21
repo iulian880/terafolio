@@ -2,6 +2,7 @@ import {
   AuditListResponseSchema,
   RevokeOthersResponseSchema,
   SessionsListResponseSchema,
+  SiteReport,
   type AuditEvent,
   type SessionInfo,
 } from '@dc/shared';
@@ -41,4 +42,7 @@ export async function revokeOtherSessions(): Promise<number> {
 
 export async function listAudit(): Promise<AuditEvent[]> {
   return signedIn(async () => (await api.get('/audit', AuditListResponseSchema)).events);
+}
+export function getSiteReport() {
+  return signedIn(() => api.get('/analytics', SiteReport));
 }

@@ -71,7 +71,11 @@ describe('legal documents', () => {
     const title = TITLES[id as keyof typeof TITLES];
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeVisible();
     expect(router.state.location.pathname).toBe(path);
-    expect(screen.getByText(t.legal.version(legalVersionLabel()))).toBeVisible();
+    expect(
+      screen.getByText(
+        t.legal.version(id === 'confidentialitate' ? '21 decembrie 2026' : legalVersionLabel()),
+      ),
+    ).toBeVisible();
   });
 
   it('stays readable from inside the workspace', async () => {

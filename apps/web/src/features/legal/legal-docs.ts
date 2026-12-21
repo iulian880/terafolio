@@ -258,7 +258,11 @@ const privacy: LegalDoc = {
         { sub: 'După ștergerea contului' },
         'Datele contului se șterg imediat de pe server. Păstrăm doar amprentele sesiunilor șterse, fără email sau alt identificator, timp de 90 de zile sau până la expirarea sesiunii „Mereu” dacă aceasta este mai lungă (cel mult 365 de zile), ca celelalte dispozitive ale tale să afle că trebuie să își golească datele. Din copiile de siguranță, datele dispar în cel mult 30 de zile.',
         { sub: 'Vizitatori' },
-        'Dacă doar vizitezi site-ul, fără cont, prelucrăm numai datele din jurnalele tehnice de mai sus.',
+        'Pe paginile publice, pe lângă jurnalele tehnice, numărăm afișările, apăsările pe butoanele de prezentare, tipurile de dispozitive, sursele de trafic și cererile roboților de căutare.',
+        { sub: 'Statistici de utilizare' },
+        'Pentru a înțelege cum se navighează în aplicație, numărăm secvențe de două până la șase ecrane, de exemplu Bibliotecă → Dosar → Calendar. Browserul trimite doar categoriile ecranelor, fără cookie-uri sau identificator de sesiune. Nu păstrăm ordinea dintre secvențe și nu le asociem unui cont. După 90 de zile, păstrăm doar frecvența cumulată a fiecărei secvențe, fără dată.',
+        'Pentru a îmbunătăți aplicația, urmărim și totalurile înregistrărilor, conectărilor, sincronizărilor și erorilor, precum și timpul de răspuns. Pe durata serviciului păstrăm totaluri statistice, fără identificatori de vizitator sau de cont, IP-uri, adrese complete de pagini ori informații din dosare. Calculăm numărul conturilor active din sesiunile existente. Numai administratorul vede aceste statistici. Nu trimitem date către servicii externe de analiză.',
+        'Dacă browserul transmite Do Not Track sau Global Privacy Control, excludem cererile din contoarele statistice. Jurnalele tehnice și datele de sesiune necesare funcționării serviciului rămân separate.',
       ],
     },
     {

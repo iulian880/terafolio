@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { AUTO_LOCK_MINUTES, PROFILE_DEFAULTS, PROFILE_ID } from '@dc/shared';
+import { AUTO_LOCK_MINUTES, PROFILE_DEFAULTS, PROFILE_ID, publicPage } from '@dc/shared';
 import { useSession, boot, lock, refreshMeIfOnline, accountDeleted } from './auth-state';
 import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
@@ -10,6 +10,8 @@ import { IDLE_EVENT, startIdleLock } from '../../lock/idle';
 import { Spinner, toast } from '../../ui';
 import { t } from '../../text/ro';
 import { isLegalPath, TERMS_UPDATE_ROUTE } from '../legal/legal-meta';
+import { usePageMetadata } from '../landing/usePageMetadata';
+import { useNavigationCounts } from '../landing/site-events';
 
 const publicPaths = [
   '/bun-venit',
@@ -38,6 +40,7 @@ function isWorkspacePath(pathname: string): boolean {
 export function AuthGate() {
   const { route, epoch, signingOut } = useSession();
   const { pathname, search, key } = useLocation();
+  usePageMetadata(pathname);
   const cachedAutoLockMin = useRef<number | null>(null);
   useEffect(() => {
     let live = true;
@@ -130,6 +133,7 @@ export function AuthGate() {
     key === 'default';
   // The legal documents stay readable in every state, signed in or not.
   const allowed =
+    (pathname.startsWith('/ghid/') && !!publicPage(pathname)) ||
     isLegalPath(pathname) ||
     (targetRoute === TERMS_UPDATE_ROUTE && termsUpdateExits.includes(pathname)) ||
     (freshLoginLoad
@@ -142,5 +146,10 @@ export function AuthGate() {
             targetRoute.startsWith('/deblocare')) &&
             publicPaths.includes(pathname)));
   if (!allowed) return <Navigate to={targetRoute} replace />;
-  return <Outlet key={epoch} />;
+  return <VisiblePage key={epoch} path={pathname} />;
+}
+
+function VisiblePage({ path }: { path: string }) {
+  useNavigationCounts(path);
+  return <Outlet />;
 }

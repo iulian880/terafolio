@@ -1,0 +1,140 @@
+import { test, expect } from '../fixtures/csp';
+import { onboard, profile } from '../fixtures/flow';
+
+test('public HTML, robots, social preview and sitemap work without JavaScript', async ({
+  request,
+  baseURL,
+}) => {
+  const xml = await (await request.get('/sitemap.xml')).text();
+  const links = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => String(m[1]));
+  expect(new Set(links).size).toBe(7);
+  for (const link of links) {
+    expect(link.startsWith(baseURL + '/')).toBeTruthy();
+    const res = await request.get(link);
+    expect(res.status()).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('rel="canonical" href="' + link + '"');
+    expect(html).toContain('<h1');
+    expect(html).not.toContain('noindex');
+    expect(html).not.toContain('terafolio.invalid');
+    expect(
+      JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)?.[1] ?? 'null'),
+    ).toHaveProperty('@graph');
+  }
+  expect((await request.get('/preview.png')).headers()['content-type']).toContain('image/png');
+  expect(await (await request.get('/llms.txt')).text()).toContain('/ghid/protocol-accpi');
+  expect(await (await request.get('/robots.txt')).text()).toContain('OAI-SearchBot');
+  for (const path of [
+    '/setari/statistici',
+    '/autentificare',
+    '/biblioteca/demo',
+    '/protocoale/demo',
+    '/api/analytics',
+  ]) {
+    expect((await request.get(path)).headers()['x-robots-tag']).toContain('noindex');
+  }
+  for (const path of ['/ghid/absent', '/.vite/terafolio.json', '/cale-inexistenta']) {
+    expect((await request.get(path)).status()).toBe(404);
+  }
+});
+test('public to private navigation drops metadata and never sends identifiers', async ({
+  page,
+}) => {
+  const events: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().endsWith('/api/site-event')) {
+      events.push(req.postData() ?? '');
+      expect(req.headers()['referer']).toBeFalsy();
+      expect(req.headers()['x-dc-user']).toBeUndefined();
+    }
+  });
+  await page.goto('/bun-venit?utm_source=private');
+  await page.getByRole('link', { name: /Cum completezi/ }).click();
+  await expect(page).toHaveTitle(/ACCPI de ședință/);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+    'href',
+    /ghid\/protocol-accpi$/,
+  );
+  await expect.poll(() => events).toContain('view_protocol');
+  await page.getByRole('link', { name: 'Am deja cont' }).click();
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  await expect(page.locator('link[rel=canonical]')).toHaveCount(0);
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+  await expect.poll(() => events).toContain('flow_abd');
+  expect(events.join(',')).not.toContain('private');
+});
+test('the stats link is private and the owner can inspect paths and download a report', async ({
+  page,
+}, testInfo) => {
+  await onboard(page);
+  await profile(page);
+  await expect(page.getByRole('link', { name: 'Statistici Terafolio' })).toHaveCount(0);
+  // Simulate only the view. Owner authorization is tested separately against PostgreSQL.
+  await page.route('**/api/auth/me', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), canViewAnalytics: true } });
+  });
+  await page.route('**/api/analytics', (route) =>
+    route.fulfill({
+      json: {
+        today: '2026-12-21',
+        olderFlows: { flow_ijk: 3 },
+        accounts: { total: 42, verified: 39, secured: 31, day: 7, week: 21, month: 31 },
+        days: Array.from({ length: 30 }, (_, i) => ({
+          day: new Date(Date.UTC(2026, 11, 21 - i)).toISOString().slice(0, 10),
+          metrics: {
+            view_home: ((i * 17) % 53) + 12,
+            view_calendar: 2,
+            source_google: 10,
+            source_chatgpt: 2,
+            source_direct: 9,
+            source_social: 5,
+            source_perplexity: 1,
+            source_github: 2,
+            start_top: 4,
+            registered: 2,
+            verified: 1,
+            flow_ijk: 2,
+            flow_ijilo: 1,
+            flow_ae: 1,
+            flow_abh: 1,
+            flow_hijikj: 1,
+          },
+        })).reverse(),
+      },
+    }),
+  );
+  await page.context().setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.getByRole('link', { name: 'Statistici Terafolio' }).click();
+  await expect(page.getByRole('heading', { name: 'Surse de trafic' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Din asistenți AI/ })).toContainText('90');
+  await page.getByRole('button', { name: '7 zile' }).click();
+  await expect(page.getByRole('button', { name: /Din asistenți AI/ })).toContainText('21');
+  if (process.env.DC_ANALYTICS_PREVIEW)
+    await page.screenshot({ path: '../../.data/panel-' + testInfo.project.name + '.png' });
+  await page.getByRole('button', { name: 'Trasee' }).click();
+  await expect(page.getByRole('heading', { name: 'Ordinea ecranelor' })).toBeVisible();
+  await page.locator('.stats-paths select').selectOption('k');
+  await expect(page.locator('.stats-paths li')).toHaveCount(2);
+  if (process.env.DC_ANALYTICS_PREVIEW)
+    await page.screenshot({
+      path: '../../.data/paths-' + testInfo.project.name + '.png',
+      fullPage: true,
+    });
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'CSV trasee' }).click();
+  expect((await downloaded).suggestedFilename()).toContain('7-zile');
+  await page.getByRole('button', { name: 'Toată perioada' }).click();
+  await expect(page.getByRole('button', { name: /Din asistenți AI/ })).toContainText('90');
+  await expect(page.locator('.stats-paths li').first()).toContainText('63×');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBeTruthy();
+  for (const tab of ['Conturi', 'Interes', 'Serviciu', 'Trafic']) {
+    await page.getByRole('button', { name: tab, exact: true }).click();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBeTruthy();
+  }
+});
