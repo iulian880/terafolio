@@ -1,6 +1,6 @@
 # Mediu complet pentru dezvoltare și verificare locală: PostgreSQL, Mailpit și API-ul cu aplicația web.
 # Pornire: cp .env.example .env (completează cele patru secrete), apoi docker compose up --build
-name: dosare-clienti
+name: terafolio-dev
 
 services:
   postgres:

@@ -47,7 +47,7 @@ docker compose up --build
 - Rolul `dc_app`, supus RLS, se creează o singură dată, la inițializarea volumului `pgdata`, prin `docker/postgres-init/01-roles.sh`. Dacă schimbi ulterior `DC_APP_PASSWORD`, actualizează rolul manual (`ALTER ROLE dc_app PASSWORD '…'`) sau recreează volumul.
 - Porturile sunt legate doar la `127.0.0.1`. Acest compose e pentru dezvoltare și verificare locală. Pentru producție, vezi secțiunea următoare.
 - Verificare rapidă: `node scripts/smoke-docker.mjs http://localhost:8787` afișează `OK`.
-- E2E pe containere: `DC_E2E_BASE_URL=http://localhost:8787 DC_E2E_MAILPIT=http://localhost:8025 DC_E2E_PG_CONTAINER=dosare-clienti-postgres-1 pnpm -F @dc/e2e test` (ultima variabilă golește limitele de rată între teste prin `docker exec`).
+- E2E pe containere: `DC_E2E_BASE_URL=http://localhost:8787 DC_E2E_MAILPIT=http://localhost:8025 DC_E2E_PG_CONTAINER=terafolio-dev-postgres-1 pnpm -F @dc/e2e test` (ultima variabilă golește limitele de rată între teste prin `docker exec`).
 
 Imaginea se construiește din `apps/api/Dockerfile`. Rulează ca utilizatorul neprivilegiat `node` și servește API-ul și aplicația web construită de pe același port.
 
@@ -85,7 +85,7 @@ Serviciul `migrate` aplică migrațiile noi înainte ca API-ul să pornească. D
 
 ## Producție pe calculatorul personal (Tailscale Funnel)
 
-În Docker Desktop, containerele se numesc `terafolio-api`, `terafolio-postgres`, `terafolio-caddy`, `terafolio-monitor` și `terafolio-migrate`. Păstrează `-p dosare-clienti` la actualizări pentru a reutiliza volumele existente.
+În Docker Desktop, containerele se numesc `terafolio-api`, `terafolio-postgres`, `terafolio-caddy`, `terafolio-monitor` și `terafolio-migrate`. Grupul `terafolio` folosește volume externe existente. Dacă lipsește un volum, pornirea se oprește. Verifică mai întâi conexiunea la Docker și copiile de siguranță.
 
 Varianta fără VPS și fără domeniu: serverul rulează în Docker Desktop pe Windows, iar Tailscale Funnel îi dă o adresă publică stabilă, `https://<calculator>.<rețea>.ts.net`, cu certificat automat și fără porturi deschise în router.
 
@@ -94,14 +94,15 @@ Varianta fără VPS și fără domeniu: serverul rulează în Docker Desktop pe 
   - Primește IP-ul real al vizitatorului prin protocolul PROXY v2.
   - Fișierele de configurare intră în imagini, deci nu depind de partajarea discului în Docker Desktop.
 - **Secretele și backup-urile** stau în `dosare-clienti-server/` (exclus din git): `.env`, generat ca `deploy/.env.prod.example`, cu `DC_DOMAIN=<calculator>.<rețea>.ts.net`.
+- **Doar la instalarea pe un sistem nou**, creează volumele cu `docker volume create NUME` pentru fiecare dintre `dosare-clienti_pgdata`, `dosare-clienti_caddy_data`, `dosare-clienti_caddy_config` și `dosare-clienti_calendar_config`.
 - **Pornire:**
   ```sh
   docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml \
-    --env-file dosare-clienti-server/.env -p dosare-clienti up -d --build
+    --env-file dosare-clienti-server/.env -p terafolio up -d --build
   tailscale funnel --bg --proxy-protocol=2 --tls-terminated-tcp=443 tcp://127.0.0.1:8080
   ```
   Funnel cere o singură dată activarea în consola Tailscale (HTTPS + Funnel). Cu `--bg`, setarea rămâne și după repornire.
-- **Oprire:** `docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml --env-file dosare-clienti-server/.env -p dosare-clienti down` (fără `-v`, care ar șterge baza de date). Funnel se oprește cu `tailscale funnel --tls-terminated-tcp=443 off`.
+- **Oprire:** `docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml --env-file dosare-clienti-server/.env -p terafolio down` (volumele externe se păstrează). Funnel se oprește cu `tailscale funnel --tls-terminated-tcp=443 off`.
 - **Calculatorul trebuie să fie pornit și treaz** pentru sincronizare. Când e oprit, aplicația merge offline pe celelalte dispozitive și se sincronizează la repornire.
 
 ## Teste și verificări

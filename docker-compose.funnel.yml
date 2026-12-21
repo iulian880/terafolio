@@ -1,12 +1,14 @@
 # Mod „calculator personal” (Windows + Docker Desktop + Tailscale Funnel), peste docker-compose.prod.yml:
 #   docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml \
-#     --env-file dosare-clienti-server/.env -p dosare-clienti up -d --build
+#     --env-file dosare-clienti-server/.env -p terafolio up -d --build
 #   tailscale funnel --bg --proxy-protocol=2 --tls-terminated-tcp=443 tcp://127.0.0.1:8080
 # Diferențe față de producția pe VPS:
 # - Caddy nu emite certificate și nu publică 80/443: TLS-ul îl termină Tailscale, iar Caddy ascultă
 #   doar pe 127.0.0.1:8080 și primește IP-ul real prin protocolul PROXY;
 # - fișierele de configurare intră în imagini (COPY), nu prin montări din disc, ca să nu depindă
 #   de partajarea discului D: în Docker Desktop.
+name: terafolio
+
 services:
   postgres:
     container_name: terafolio-postgres
@@ -48,4 +50,15 @@ services:
     container_name: terafolio-migrate
 
 volumes:
+  pgdata:
+    external: true
+    name: dosare-clienti_pgdata
+  caddy_data:
+    external: true
+    name: dosare-clienti_caddy_data
+  caddy_config:
+    external: true
+    name: dosare-clienti_caddy_config
   calendar_config:
+    external: true
+    name: dosare-clienti_calendar_config
