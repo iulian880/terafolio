@@ -259,7 +259,11 @@ export function ForgotPasswordScreen() {
             <>
               <p>{t.security.rotateHint}</p>
               <NewPassword value={password} onChange={setPassword} />
-              <EmailCodeChoice checked={emailCode} onChange={setEmailCode} />
+              <EmailCodeChoice
+                checked={emailCode}
+                isDisabled={action.busy}
+                onChange={setEmailCode}
+              />
             </>
           )}
         </Form>

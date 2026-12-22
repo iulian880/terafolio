@@ -193,6 +193,38 @@ it('recovery sends the new code for the email when the box is ticked', async () 
   expect(screen.getByText(t.access.kitSent)).toBeVisible();
   expect(JSON.parse(firstBody('recovery/complete'))).toMatchObject({ newRecoveryCode: code });
 });
+it.each([
+  ['new kit', '/api/recovery-code/rotate'],
+  ['recovery', '/api/auth/recovery/complete'],
+])('the email choice cannot change while the code is being saved: %s', async (screenName, path) => {
+  const answer = globalThis.fetch;
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (url === path) await held;
+    return answer(url, init);
+  });
+  // Derivation is slow on a phone, so the choice must lock before the request leaves.
+  const derive = vi.spyOn(dek, 'dekProof');
+  if (screenName === 'new kit') {
+    await vault.unlock({ userId: me.userId, dekRaw: raw });
+    render(<GenerateKit email={me.email} onDone={vi.fn()} />);
+    await press(t.access.newKit);
+  } else {
+    derive.mockImplementationOnce(async () => {
+      await held;
+      return new Uint8Array(32);
+    });
+    await start();
+    await newPassword(t.recovery.submit);
+  }
+  const box = screen.getByRole('checkbox', { name: t.access.emailCode });
+  expect(box).toBeDisabled();
+  await userEvent.click(box);
+  release();
+  await shownCode();
+  expect(screen.getByText(t.access.kitNotSent)).toBeVisible();
+});
 it.each([false, true])('a new kit is emailed only on request (%s)', async (ticked) => {
   await vault.unlock({ userId: me.userId, dekRaw: raw });
   render(<GenerateKit email={me.email} onDone={vi.fn()} />);
