@@ -283,3 +283,25 @@ test('a lock left by a process that no longer runs does not delay the recovery',
   await writeFile(lock, String(spawnSync(process.execPath, ['-e', '0']).pid));
   assert.equal(await withLock(lock, () => 'ran'), 'ran');
 });
+
+test('notices a file added by hand while the publish is running', async () => {
+  const addedAfter = (part) => {
+    const pc = computer();
+    const { run } = pc.deps;
+    pc.deps.run = (command, args, timeout) =>
+      args[0] === 'status' && at(pc.calls, part) >= 0
+        ? { status: 0, stdout: '?? apps/web/public/draft.png\n' }
+        : run(command, args, timeout);
+    return pc;
+  };
+  const duringBackup = addedAfter('backup.ps1');
+  assert.equal(await autoPublish(duringBackup.deps), 'skipped');
+  assert.equal(at(duringBackup.calls, 'git merge --ff-only'), -1);
+  assert.deepEqual(duringBackup.saved(), {});
+
+  const duringBuild = addedAfter(' build');
+  assert.equal(await autoPublish(duringBuild.deps), 'rolled-back');
+  assert.equal(duringBuild.head(), OLD);
+  const start = at(duringBuild.calls, ' up -d');
+  assert.ok(start > at(duringBuild.calls, `docker tag ${image('1')} dosare-clienti-api:prod`));
+});

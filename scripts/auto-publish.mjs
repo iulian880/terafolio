@@ -112,10 +112,13 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     if (!dryRun) state.write(known);
   }
   // Untracked files count too: the image is built from the whole folder.
-  if (git('citirea stării', 'status', '--porcelain', '--untracked-files=normal') !== '') {
+  const hasLocalChanges = () =>
+    git('citirea stării', 'status', '--porcelain', '--untracked-files=normal') !== '';
+  const skipLocalChanges = () => {
     log('Sar peste: există modificări locale nesalvate sau fișiere noi.');
     return 'skipped';
-  }
+  };
+  if (hasLocalChanges()) return skipLocalChanges();
   git('git fetch', 'fetch', '--no-tags', 'origin', 'main');
   const target = git('citirea main', 'rev-parse', 'refs/remotes/origin/main');
   const before = git('citirea versiunii locale', 'rev-parse', 'HEAD');
@@ -182,6 +185,8 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     15 * MINUTE,
   );
   log('Backup făcut și verificat.');
+  // The backup takes a while, and somebody may work in this folder meanwhile.
+  if (hasLocalChanges()) return skipLocalChanges();
   for (const { id, tag } of running)
     must('păstrarea imaginii', 'docker', ['tag', id, previous(tag)]);
 
@@ -192,6 +197,7 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     git('git merge', 'merge', '--ff-only', target);
     // The site stays up while the images are built.
     must('construirea', 'docker', [...COMPOSE, 'build'], 30 * MINUTE);
+    if (hasLocalChanges()) throw new StepError('construire: folderul s-a schimbat între timp');
     must('pornirea', 'docker', [...COMPOSE, 'up', '-d', '--no-build'], 10 * MINUTE);
     await smoke(origin);
     state.write({ published: target });
