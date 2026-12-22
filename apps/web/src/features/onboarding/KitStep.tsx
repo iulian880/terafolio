@@ -60,7 +60,7 @@ export function GenerateKit({
     <Form action={action} submit={generate} label={t.access.newKit}>
       <p>{t.access.newKitInfo}</p>
       <p className="muted">{t.kit.warning}</p>
-      <EmailCodeChoice checked={emailCode} onChange={setEmailCode} />
+      <EmailCodeChoice checked={emailCode} isDisabled={action.busy} onChange={setEmailCode} />
     </Form>
   );
 }
