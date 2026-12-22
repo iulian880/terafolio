@@ -137,7 +137,8 @@ export const RecoveryRotateBody = z.object({
   dekProof: B64u32,
   recoverySalt: B64u16,
   wrappedDekRecovery: WrappedDekEnvelopeSchema,
-  recoveryCode: RecoveryCodeSchema,
+  /** Present only when the user asked for the code by email; otherwise it stays on the device. */
+  recoveryCode: RecoveryCodeSchema.optional(),
 });
 export type RecoveryRotateBody = z.infer<typeof RecoveryRotateBody>;
 
@@ -182,7 +183,8 @@ export const RecoveryCompleteBody = z.object({
   newWrappedDekPassword: WrappedDekEnvelopeSchema,
   newRecoverySalt: B64u16,
   newWrappedDekRecovery: WrappedDekEnvelopeSchema,
-  newRecoveryCode: RecoveryCodeSchema,
+  /** Present only when the user asked for the code by email; otherwise it stays on the device. */
+  newRecoveryCode: RecoveryCodeSchema.optional(),
 });
 export type RecoveryCompleteBody = z.infer<typeof RecoveryCompleteBody>;
 

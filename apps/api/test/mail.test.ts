@@ -97,6 +97,9 @@ describe('Mail templates & transports', () => {
     expect(kit.subject).toContain('Kitul tău de recuperare');
     expect(kit.text).toContain('ABCD-EFGH-JKLM-NPQR-STVW-XYZ2');
     expect(kit.html).toContain('ABCD-EFGH-JKLM-NPQR-STVW-XYZ2');
+    // Sent only on request, so it says why it came and what to do with it.
+    for (const body of [kit.text, kit.html])
+      expect(body).toMatch(/ai cerut[^]*șterge acest mesaj[^]*doi pași/);
 
     expect(newDevice.html).not.toContain('<script>');
     expect(newDevice.html).toContain('&lt;script&gt;');

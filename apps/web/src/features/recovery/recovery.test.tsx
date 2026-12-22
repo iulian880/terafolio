@@ -50,8 +50,10 @@ const requests: { path: string; body: string }[] = [];
 const bodies = (path: string) =>
   requests.filter((r) => r.path === '/api/auth/' + path).map((r) => r.body);
 const firstBody = (path: string) => bodies(path)[0] ?? '';
-const firstBodyCode = () =>
-  RecoveryCompleteBody.parse(JSON.parse(firstBody('recovery/complete'))).newRecoveryCode;
+const shownCode = async () => {
+  await screen.findByText(t.access.getKit);
+  return document.querySelector('code.secret')?.textContent ?? '';
+};
 let raw: Uint8Array;
 let bundle: Awaited<ReturnType<typeof newRecoveryBundle>>;
 let failures: number;
@@ -164,13 +166,46 @@ it('retries complete with the same body, requestId and recovery key', async () =
   const body = RecoveryCompleteBody.parse(JSON.parse(first ?? ''));
   expect(body.dekProof).toBe(b64u.encode(await dek.dekProof(raw)));
   const kek = await recoveryKek(
-    parseRecoveryCode(body.newRecoveryCode),
+    parseRecoveryCode(await shownCode()),
     b64u.decode(body.newRecoverySalt),
   );
   expect(
     await dek.unwrapDek(kek, body.newWrappedDekRecovery, aadWrap(me.userId, 'recovery')),
   ).toEqual(raw);
-  expect(screen.getByText(body.newRecoveryCode)).toBeVisible();
+});
+it('recovery keeps the new code away from the server unless the box is ticked', async () => {
+  await start();
+  await screen.findByLabelText(t.auth.newPasswordLabel);
+  expect(screen.getByRole('checkbox', { name: t.access.emailCode })).not.toBeChecked();
+  expect(screen.getByText(t.access.emailCodeRisk)).toBeVisible();
+  await newPassword(t.recovery.submit);
+  const code = await shownCode();
+  expect(parseRecoveryCode(code)).toHaveLength(20);
+  expect(screen.getByText(t.access.kitNotSent)).toBeVisible();
+  expect(requests.map((r) => r.body).join('\n')).not.toContain(code);
+  expect(JSON.parse(firstBody('recovery/complete'))).not.toHaveProperty('newRecoveryCode');
+});
+it('recovery sends the new code for the email when the box is ticked', async () => {
+  await start();
+  await userEvent.click(await screen.findByRole('checkbox', { name: t.access.emailCode }));
+  await newPassword(t.recovery.submit);
+  const code = await shownCode();
+  expect(screen.getByText(t.access.kitSent)).toBeVisible();
+  expect(JSON.parse(firstBody('recovery/complete'))).toMatchObject({ newRecoveryCode: code });
+});
+it.each([false, true])('a new kit is emailed only on request (%s)', async (ticked) => {
+  await vault.unlock({ userId: me.userId, dekRaw: raw });
+  render(<GenerateKit email={me.email} onDone={vi.fn()} />);
+  const box = screen.getByRole('checkbox', { name: t.access.emailCode });
+  expect(box).not.toBeChecked();
+  expect(screen.getByText(t.access.emailCodeRisk)).toBeVisible();
+  if (ticked) await userEvent.click(box);
+  await press(t.access.newKit);
+  const code = await shownCode();
+  const [body] = requests.filter((r) => r.path === '/api/recovery-code/rotate');
+  expect(body?.body.includes(code)).toBe(ticked);
+  expect('recoveryCode' in JSON.parse(body?.body ?? '{}')).toBe(ticked);
+  expect(screen.getByText(ticked ? t.access.kitSent : t.access.kitNotSent)).toBeVisible();
 });
 it('caps automatic retries at three and manual retry reuses the pending body', async () => {
   failures = 4;
@@ -234,11 +269,12 @@ it('retrying the kit step after a failed vault open still unlocks with the real 
 it('a lock during recovery clears the secrets and restarts the flow with an explanation', async () => {
   await start();
   await newPassword(t.recovery.submit);
-  await screen.findByText(t.access.getKit);
+  const code = await shownCode();
+  expect(code).not.toBe('');
   await act(() => vault.lock());
   expect(await screen.findByText(t.security.interrupted)).toBeVisible();
   expect(screen.getByLabelText(t.auth.emailLabel)).toBeVisible();
-  expect(screen.queryByText(firstBodyCode())).toBeNull();
+  expect(screen.queryByText(code)).toBeNull();
 });
 it.each(['unmount', 'lock'])('clears the pending DEK on %s', async (action) => {
   const spy = vi.spyOn(dek, 'unwrapDek');

@@ -6,10 +6,12 @@ import { useAction, Form } from '../forms';
 export function RecoveryKitScreen({
   email,
   display,
+  emailed,
   onDone,
 }: {
   email: string;
   display: string;
+  emailed: boolean;
   onDone: () => void | Promise<void>;
 }) {
   const [saved, setSaved] = useState(false),
@@ -27,7 +29,7 @@ export function RecoveryKitScreen({
   }
   return (
     <Form action={action} submit={async () => onDone()} disabled={!saved || !downloaded}>
-      <p>{t.access.kitSent}</p>
+      <p>{emailed ? t.access.kitSent : t.access.kitNotSent}</p>
       <code className="secret">{display}</code>
       <p className="muted">{t.kit.warning}</p>
       <Button isDisabled={action.busy} onPress={() => void action.run(download)}>

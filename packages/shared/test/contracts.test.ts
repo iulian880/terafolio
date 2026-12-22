@@ -200,6 +200,28 @@ describe('auth API schemas', () => {
     expect(PreloginBody.safeParse({ email: longEmail }).success).toBe(false);
   });
 
+  it('accepts a new recovery code without sending it to the server', () => {
+    const rotate = RecoveryRotateBody.parse({
+      dekProof: b32,
+      recoverySalt: b16,
+      wrappedDekRecovery: validEnvelope,
+    });
+    expect(rotate).not.toHaveProperty('recoveryCode');
+    const complete = RecoveryCompleteBody.parse({
+      email: 'ana@example.com',
+      code: '87654321',
+      requestId: crypto.randomUUID(),
+      dekProof: b32,
+      newAuthKey: b32,
+      newKdfSalt: b16,
+      newKdfParams: KDF_DEFAULT,
+      newWrappedDekPassword: validEnvelope,
+      newRecoverySalt: b16,
+      newWrappedDekRecovery: validEnvelope,
+    });
+    expect(complete).not.toHaveProperty('newRecoveryCode');
+  });
+
   it('recovery code format is 8 groups of 4', () => {
     expect(RecoveryRotateBody.shape.recoveryCode.safeParse(validRecoveryCode).success).toBe(true);
     expect(

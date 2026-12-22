@@ -376,12 +376,14 @@ export function handleRecoveryComplete(deps: AppDeps) {
 
     deps.events?.disconnectUser(user.id, sha256(outcome.token).toString('hex'));
 
-    const kitMail = tplRecoveryKit(body.newRecoveryCode);
-    await deps.mailer.send({
-      to: user.email,
-      ...kitMail,
-      tag: 'recovery_kit',
-    });
+    if (body.newRecoveryCode !== undefined) {
+      const kitMail = tplRecoveryKit(body.newRecoveryCode);
+      await deps.mailer.send({
+        to: user.email,
+        ...kitMail,
+        tag: 'recovery_kit',
+      });
+    }
 
     const pwdMail = tplPasswordChanged(now);
     await deps.mailer.send({

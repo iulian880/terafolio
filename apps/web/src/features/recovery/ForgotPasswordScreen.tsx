@@ -27,11 +27,14 @@ import {
   useAction,
   type Factor,
 } from '../forms';
+import { EmailCodeChoice } from '../onboarding/EmailCodeChoice';
 import { RecoveryKitScreen } from '../onboarding/RecoveryKitScreen';
 import { passwordUpdate } from './password';
 import { RequestCode } from './RequestCode';
 
 type Verified = { userId: string; code: string };
+/** The request, plus the new recovery code, which is in the body only when it goes by email. */
+type Pending = { body: RecoveryCompleteBody; recoveryCode: string };
 
 /** 4xx other than timeout and rate limiting: retrying the same body cannot succeed. */
 function isPermanentRejection(e: unknown): boolean {
@@ -121,7 +124,8 @@ export function ForgotPasswordScreen() {
   const [verified, setVerified] = useState<Verified>();
   const [password, setPassword] = useState('');
   // Holds the pending request (new authKey, wrapped keys and R) so a retry resends the same body.
-  const [pending, setPending] = useState<RecoveryCompleteBody>();
+  const [pending, setPending] = useState<Pending>();
+  const [emailCode, setEmailCode] = useState(false);
   const [display, setDisplay] = useState('');
   const [interrupted, setInterrupted] = useState(false);
   const action = useAction();
@@ -144,6 +148,7 @@ export function ForgotPasswordScreen() {
       setVerified(undefined);
       setPassword('');
       setPending(undefined);
+      setEmailCode(false);
       setDisplay('');
       action.setError('');
       setInterrupted(true);
@@ -167,31 +172,32 @@ export function ForgotPasswordScreen() {
     const id = flow.current;
     const raw = key.current;
     if (!verified || !raw) return;
-    let body = pending;
-    if (!body) {
+    let request = pending;
+    if (!request) {
       const update = await passwordUpdate(verified.userId, raw, password);
       if (!live(id)) return;
       const bundle = await newRecoveryBundle(verified.userId, raw);
       if (!live(id)) return;
-      body = {
+      const body: RecoveryCompleteBody = {
         email,
         code: verified.code,
         requestId: crypto.randomUUID(),
         ...update,
         newRecoverySalt: b64u.encode(bundle.recoverySalt),
         newWrappedDekRecovery: bundle.wrappedDekRecovery,
-        newRecoveryCode: bundle.display,
+        ...(emailCode ? { newRecoveryCode: bundle.display } : {}),
       };
+      request = { body, recoveryCode: bundle.display };
       setPassword('');
-      setPending(body);
+      setPending(request);
     }
     for (let attempt = 0; live(id); attempt++) {
       try {
-        const result = await api.post('/auth/recovery/complete', body, LoginResponse);
+        const result = await api.post('/auth/recovery/complete', request.body, LoginResponse);
         if (result.userId !== verified.userId) throw new FormError(t.errors.unauthorized);
         if (live(id)) {
           setPending(undefined);
-          setDisplay(body.newRecoveryCode);
+          setDisplay(request.recoveryCode);
         }
         return;
       } catch (e) {
@@ -221,7 +227,7 @@ export function ForgotPasswordScreen() {
   if (display)
     return (
       <Entry title={t.onboarding.recoveryStepTitle}>
-        <RecoveryKitScreen email={email} display={display} onDone={finish} />
+        <RecoveryKitScreen email={email} display={display} emailed={emailCode} onDone={finish} />
       </Entry>
     );
   const id = flow.current;
@@ -253,6 +259,7 @@ export function ForgotPasswordScreen() {
             <>
               <p>{t.security.rotateHint}</p>
               <NewPassword value={password} onChange={setPassword} />
+              <EmailCodeChoice checked={emailCode} onChange={setEmailCode} />
             </>
           )}
         </Form>

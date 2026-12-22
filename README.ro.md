@@ -30,7 +30,7 @@ pnpm dev
 - Aplicația: <http://localhost:5173>. API-ul: <http://localhost:8787/api/healthz>.
 - La prima rulare se generează `.env.development` cu secrete aleatorii. Fișierul nu se publică.
 - Datele PostgreSQL stau în `.data/pg` (port 54320).
-- Emailurile (codurile de verificare și kitul de recuperare) se scriu în `.data/mail/`. Consola afișează calea fiecărui email salvat.
+- Emailurile (codurile de verificare și, dacă îl ceri, codul de recuperare) se scriu în `.data/mail/`. Consola afișează calea fiecărui email salvat.
 
 ## Docker Compose
 

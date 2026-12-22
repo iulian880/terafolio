@@ -29,7 +29,7 @@ export const t = {
       'Valoarea contoarelor de protocoale și de dosare, adică numărul lor.',
       'Pentru fiecare invitație în portalul pacientului: dosarul criptat de care ține, data expirării, numărul modificărilor și dacă există un răspuns. Pagina și răspunsul sunt criptate, iar serverul nu cunoaște linkul sau codul de acces.',
       'Dacă îți conectezi calendarul Google sau Apple: ora, durata și codul clientului din fiecare programare, orele din calendarul „Terafolio” și datele de conectare (autorizarea Google sau adresa contului Apple și parola specifică aplicației), doar cât durează sincronizarea. Nu le păstrăm.',
-      'Codul de recuperare, doar cât durează trimiterea lui pe email, la înregistrare și de fiecare dată când se generează unul nou. Nu îl păstrăm, dar rămâne în căsuța ta de email: după ce salvezi kitul, șterge mesajul.',
+      'Codul de recuperare, numai dacă bifezi să îl primești și pe email, la înregistrare sau când se generează unul nou, și doar cât durează trimiterea. Nu îl păstrăm, dar rămâne în căsuța ta de email: după ce salvezi kitul, șterge mesajul. Dacă nu bifezi, codul nu ajunge la server.',
       'IP-ul trunchiat și browserul: pentru fiecare sesiune, până expiră sau o zi după ce o închizi; pentru evenimentele de securitate, 90 de zile.',
       'Contoare care limitează încercările repetate, legate de IP-ul trunchiat, de o amprentă a emailului, de cont sau de sesiune, șterse în cel mult două zile.',
       'Versiunea documentelor legale pe care le-ai acceptat și momentul acceptării.',
@@ -172,7 +172,7 @@ export const t = {
     interrupted:
       'Recuperarea a fost întreruptă pentru că aplicația s-a blocat sau te-ai deconectat în alt tab. Dacă ai trimis deja parola nouă, intră în cont cu ea și generează un cod de recuperare nou din Setări → Securitate. Altfel, începe din nou.',
     totalLoss:
-      'Fără parolă, fără codul de recuperare din email sau PDF și fără un dispozitiv autentificat, datele nu pot fi recuperate.',
+      'Fără parolă, fără codul de recuperare din kit și fără un dispozitiv autentificat, datele nu pot fi recuperate.',
   },
   preferences: {
     default: 'implicit',
@@ -219,9 +219,14 @@ export const t = {
     savedKit: 'Am salvat codul',
     getKit: 'Descarcă kitul PDF',
     kitSent:
-      'Ți-am trimis codul și prin email. Descarcă documentul și păstrează-l separat de parolă.',
+      'Ți-am trimis codul și prin email. Descarcă documentul, păstrează-l separat de parolă, apoi șterge mesajul.',
+    kitNotSent:
+      'Codul apare numai aici și nu a ajuns la server. Descarcă documentul și păstrează-l separat de parolă.',
+    emailCode: 'Trimite-mi codul și pe email',
+    emailCodeRisk:
+      'Codul trece prin server și rămâne în căsuța ta de email. Fără autentificarea în doi pași, cine îți poate citi emailul îți poate deschide contul. Dacă nu bifezi, codul nu ajunge la server.',
     newKit: 'Generează kitul de recuperare',
-    newKitInfo: 'Vei primi un cod pe email și un PDF. Ai nevoie de cod dacă uiți parola.',
+    newKitInfo: 'Vei primi un cod și un PDF. Ai nevoie de cod dacă uiți parola.',
     pinAgain: 'Confirmă PIN-ul',
     pinMismatch: 'PIN-urile trebuie să coincidă și să conțină între 4 și 12 cifre.',
     cooldown: (s: number) => 'PIN blocat. Încearcă din nou peste ' + s + ' s.',
@@ -245,7 +250,7 @@ export const t = {
     title: 'Kit de recuperare — Terafolio',
     how: 'Cum recuperezi accesul',
     instructions:
-      'În aplicație, alege „Am uitat parola”. Introdu adresa de email, codul primit prin email, codul de recuperare de mai sus și, dacă ai activat 2FA, un cod din aplicația de autentificare sau de rezervă. Alege o parolă nouă și salvează noul kit. Acest cod va expira după recuperare.',
+      'În aplicație, alege „Am uitat parola”. Introdu adresa de email, codul de confirmare primit prin email, codul de recuperare de mai sus și, dacă ai activat 2FA, un cod din aplicația de autentificare sau de rezervă. Alege o parolă nouă și salvează noul kit. Acest cod va expira după recuperare.',
     keep: 'Păstrează documentul într-un loc sigur, separat de parolă. Nu trimite codul altei persoane.',
     warning:
       'Fără parolă, fără acest cod și fără un dispozitiv autentificat, datele nu pot fi recuperate.',
@@ -323,7 +328,7 @@ export const t = {
         'Dacă îți conectezi calendarul Google sau Apple, ora, durata și codul clientului trec necriptate prin server. Nu le păstrăm.',
         'Informează-ți clienții despre portal, mementouri și calendarul conectat, dacă le folosești.',
         'Administratorul vede câte autentificări are contul și cât timp este folosit în total. Te poți opune.',
-        'Codul de recuperare ajunge și pe email. După ce salvezi kitul, șterge mesajul.',
+        'Codul de recuperare ajunge pe email numai dacă bifezi asta când generezi kitul. Altfel, nu ajunge la server.',
       ],
       submit: 'Accept și continui',
       declineTitle: 'Nu ești de acord?',

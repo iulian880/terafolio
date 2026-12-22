@@ -34,8 +34,10 @@ async function optionalAccount(page: Page, always = false) {
   await expect(field(page, 'Activează autentificarea în doi pași')).not.toBeChecked();
   await digits(page, codeFrom((await readMail('verify', email)).text, 8));
   await submit(page);
+  const sent = page.waitForRequest((request) => request.url().endsWith('/recovery-code/rotate'));
   await button(page, 'Generează kitul de recuperare').click();
   const recoveryCode = await page.locator('code.secret').innerText();
+  expect((await sent).postData()).not.toContain(recoveryCode);
   await kit(page);
   await button(page, 'Continuă fără PIN').click();
   return { email, password, recoveryCode };
@@ -200,7 +202,10 @@ test('optional account survives session expiry and recovery without a TOTP', asy
   const next = randomUUID();
   await field(page, 'Parolă nouă').fill(next);
   await field(page, 'Confirmă parola').fill(next);
+  const sent = page.waitForRequest((request) => request.url().endsWith('/recovery/complete'));
   await button(page, 'Resetează parola').click();
+  const newCode = await page.locator('code.secret').innerText();
+  expect((await sent).postData()).not.toContain(newCode);
   await kit(page);
   await button(page, 'Continuă fără PIN').click();
   await expect(recent(page)).toHaveText('DS');

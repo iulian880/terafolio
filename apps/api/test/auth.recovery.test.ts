@@ -588,6 +588,54 @@ describe('Auth: cod de recuperare, schimbare parolă, recuperare prin email, res
     expect(events.some((e) => e.type === 'cod_recuperare_regenerat')).toBe(true);
   });
 
+  it('a new code that stays on the device is saved without any recovery_kit mail', async () => {
+    const t = await makeApp();
+    const { body } = await onboardFull(t, 'no-kit-mail@example.com');
+    const kits = () => t.mailer.sent.filter((m) => m.tag === 'recovery_kit');
+
+    // Registration and Settings share this route.
+    const recoverySalt = b64u.encode(randomBytes(16));
+    const wrappedDekRecovery = fakeEnvelope();
+    expect(
+      (
+        await t.post('/api/recovery-code/rotate', {
+          dekProof: body.dekProof,
+          recoverySalt,
+          wrappedDekRecovery,
+        })
+      ).status,
+    ).toBe(204);
+    expect(kits()).toHaveLength(0);
+    expect(MeResponse.parse(await (await t.get('/api/auth/me')).json()).recoverySet).toBe(true);
+
+    // Recovery with the emailed one-time code, then a new recovery code that is not sent either.
+    const visitor = t.withJar();
+    await visitor.post('/api/auth/recovery/request', { email: body.email });
+    const code = lastCode(t.mailer, 'recovery_code');
+    await t.db.update(users).set({ totpEnabledAt: null, passwordOnly: true });
+    const start = await visitor.post('/api/auth/recovery/start', { email: body.email, code });
+    expect(RecoveryStartResponse.parse(await start.json())).toEqual({
+      userId: body.userId,
+      recoverySalt,
+      wrappedDekRecovery,
+    });
+    const complete = await visitor.post('/api/auth/recovery/complete', {
+      email: body.email,
+      code,
+      requestId: randomUUID(),
+      dekProof: body.dekProof,
+      newAuthKey: b64u.encode(randomBytes(32)),
+      newKdfSalt: b64u.encode(randomBytes(16)),
+      newKdfParams: { ...KDF_DEFAULT },
+      newWrappedDekPassword: fakeEnvelope(),
+      newRecoverySalt: b64u.encode(randomBytes(16)),
+      newWrappedDekRecovery: fakeEnvelope(),
+    });
+    expect(complete.status).toBe(200);
+    expect(kits()).toHaveLength(0);
+    expect(t.mailer.sent.some((m) => m.tag === 'password_changed')).toBe(true);
+  });
+
   it('device reset requires email code and dekProof, not the old password', async () => {
     const t = await makeApp();
     const { body, totpSecret } = await onboardFull(t, 'device-reset@example.com');
