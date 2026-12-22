@@ -182,8 +182,13 @@ Textul anunțului pentru titularii de cont este în [anunt-2026-12-23.md](anunt-
   din Google și Apple, votul, deblocarea cu amprenta sau fața, dreptul de opoziție, secțiunea pentru
   clientul care primește un link.
 
-### De făcut înainte de publicare
+### Rămase de făcut
 
+Versiunea intră pe site odată cu aplicația, fără preavizul de 30 de zile. Titularii de cont văd
+„Ce este nou” și acceptă la prima conectare.
+
+- [ ] **Anunțul** trimis titularilor de cont în ziua publicării. De întrebat juristul dacă toate
+      schimbările sunt clarificări care se pot aplica fără preaviz (termenii, secțiunea 15).
 - [ ] **Verificarea unui jurist.** Întrebările principale: rolul Google și Apple (destinatari aleși de
       terapeut sau subprocesatori); temeiul pentru A13; limitarea răspunderii la 500 de lei; dacă
       Regulamentul (UE) 2023/2854 (Data Act, art. 23–31) se aplică unui serviciu gratuit în beta și
@@ -196,6 +201,3 @@ Textul anunțului pentru titularii de cont este în [anunt-2026-12-23.md](anunt-
       datele numai pentru sincronizare; de recitit la fiecare schimbare a integrării.
 - [ ] **Limba engleză** la punctul de contact (termenii, secțiunea 1): se păstrează numai dacă
       furnizorul răspunde și în engleză.
-- [ ] **Data versiunii.** `LEGAL_VERSION` și `PRIVACY_NOTICE_VERSION` se schimbă în ziua publicării,
-      dacă aceasta nu este 23 decembrie 2026. La fel, denumirea anunțului și această secțiune.
-- [ ] **Anunțul** trimis titularilor de cont cu cel puțin 30 de zile înainte de publicare.

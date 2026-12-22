@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // Keep the newest release first. Only these client versions can write metrics.
-export const CLIENT_RELEASES = ['20261221b'] as const;
+export const CLIENT_RELEASES = ['20261223a', '20261221b'] as const;
 export const RELEASE = CLIENT_RELEASES[0];
 export const BROWSER_COUNTERS = ['boot', 'runtime', 'resource', 'promise', 'render'] as const;
 export type BrowserCounter = (typeof BROWSER_COUNTERS)[number];
