@@ -80,6 +80,9 @@ export async function onboard(
   await field(page, 'Le-am salvat').check();
   await submit(page);
   const kitStart = Date.now();
+  // The account with 2FA asks for the code by email; the one in easy-access.spec.ts does not.
+  await expect(field(page, 'Trimite-mi codul și pe email')).not.toBeChecked();
+  await field(page, 'Trimite-mi codul și pe email').check();
   await button(page, 'Generează kitul de recuperare').click();
   const recoveryCode = recoveryCodeFrom((await readMail('recovery_kit', email, kitStart)).text);
   if ((await page.locator('code.secret').innerText()) !== recoveryCode)

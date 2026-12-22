@@ -33,7 +33,7 @@ corectează amândouă în același commit.
 | A3  | Sincronizarea conținutului          | păstrarea și sincronizarea datelor criptate între dispozitive                               | lit. b)                  | titularii de cont (conținutul privește clienții lor, vezi partea B) | înregistrări și documente criptate, mărime, momentul modificării, contoarele de dosare și protocoale                                                                                                         | —                   | cât timp există contul                                                                                                    |
 | A4  | Sesiuni și evenimente de securitate | dispozitive conectate, istoric de securitate, prevenirea accesului neautorizat              | lit. b), f)              | titularii de cont                                                   | IP trunchiat, browser și sistem de operare, momentele evenimentelor, durata aleasă pentru sesiune                                                                                                                                          | —                   | sesiuni: la expirare (implicit 30 de zile de inactivitate, cel mult 90 de zile, opțional 30 sau 90 de zile fixe ori 365 de zile cu reînnoire la acces) sau la o zi după închidere; evenimente: 90 de zile |
 | A5  | Limitarea încercărilor              | prevenirea ghicirii parolelor și a abuzurilor                                               | lit. f)                  | titulari de cont și vizitatori                                      | contoare legate de IP trunchiat, de o amprentă a emailului, de cont sau de sesiune                                                                                                                                                | —                   | cel mult 2 zile                                                                                                           |
-| A6  | Emailuri despre cont                | coduri, codul de recuperare (la înregistrare și la fiecare cod nou), anunțuri de securitate (inclusiv la fiecare conectare, cu tipul browserului), de serviciu și despre documentele legale | lit. b), f)              | titularii de cont                                                   | email, conținutul emailului (codurile de unică folosință; codul de recuperare doar în tranzit)                                                                                                               | Brevo               | coduri: la o zi după expirare; codul de recuperare nu se păstrează; la Brevo, potrivit termenului setat în contul Brevo (vezi „De făcut înainte de publicare”)                  |
+| A6  | Emailuri despre cont                | coduri, codul de recuperare (numai dacă titularul bifează opțiunea, la înregistrare sau la un cod nou), anunțuri de securitate (inclusiv la fiecare conectare, cu tipul browserului), de serviciu și despre documentele legale | lit. b), f)              | titularii de cont                                                   | email, conținutul emailului (codurile de unică folosință; codul de recuperare doar în tranzit și numai la cerere; altfel nu ajunge la server)                                                                                                               | Brevo               | coduri: la o zi după expirare; codul de recuperare nu se păstrează; la Brevo, potrivit termenului setat în contul Brevo (vezi „De făcut înainte de publicare”)                  |
 | A7  | Jurnale tehnice                     | funcționarea și securitatea serviciului, investigarea erorilor                              | lit. f)                  | titulari de cont și vizitatori                                      | Caddy: IP trunchiat (/24, /48), data și ora, adresa fără parametri, rezultatul, antetele fără cookie, autentificare, Referer sau Origin (rămâne browserul); API: metoda, adresa, rezultatul, durata          | —                   | rotație Docker `json-file`: 3 × 10 MB pentru fiecare container                                                            |
 | A8  | Corespondență                       | răspunsul la mesaje                                                                         | lit. b), f)              | cei care ne scriu sau ne sună                                       | email sau telefon, conținutul mesajului                                                                                                                                                                      | Apple (iCloud Mail) | cel mult 2 ani de la ultimul mesaj, cu excepția apărării unui drept                                                       |
 | A9  | Copii de siguranță                  | refacerea serviciului după un incident                                                      | lit. f)                  | toate de mai sus                                                    | baza de date în aceeași formă ca pe server (conținutul rămâne criptat)                                                                                                                                       | —                   | 30 de zile (`dosare-clienti-server/backup.ps1`, sarcina programată „Dosare clienti - backup zilnic”)                      |
@@ -109,7 +109,8 @@ acordului și cu această evidență (art. 28 alin. (3) lit. f)).
   jurnalizează.
 - **Subprocesatori:** Tailscale Inc. (SUA), doar pentru datele de conexiune, cu clauzele contractuale
   standard. Brevo nu primește date ale clienților, dar trimite emailul cu codul de recuperare al
-  contului. Google și Apple nu sunt subprocesatori: terapeutul îi alege și folosește contul lui.
+  contului, dacă terapeutul îl cere. Google și Apple nu sunt subprocesatori: terapeutul îi alege și
+  folosește contul lui.
 - **Transferuri:** datele criptate sunt stocate în România. Conexiunea trece prin Tailscale (SUA). La
   cererea terapeutului, programările ajung la Google sau Apple, posibil și în afara SEE.
 - **Măsuri de securitate:** Anexa 2 a acordului, plus:
@@ -173,13 +174,13 @@ potrivit acordului.
 Textul anunțului pentru titularii de cont este în [anunt-2026-12-23.md](anunt-2026-12-23.md).
 
 - **Termeni:** portalul nu este un canal pentru urgențe; ce trebuie să le spună terapeutul clienților;
-  excepția de la criptare pentru calendar; codul de recuperare din email; exportul și plecarea la alt
-  serviciu; punctul de contact, sesizările și contestarea unei suspendări (Regulamentul (UE)
+  excepția de la criptare pentru calendar; codul de recuperare, trimis pe email numai la cerere;
+  exportul și plecarea la alt serviciu; punctul de contact, sesizările și contestarea unei suspendări (Regulamentul (UE)
   2022/2065, art. 11, 12, 14, 16 și 17); modelul de acord terapeutic.
 - **Acordul de prelucrare:** portalul și calendarul, la operațiuni, durată, date, instrucțiuni,
-  subprocesatori, încălcări, ștergere și transferuri; codul de recuperare în anexe.
-- **Politica de confidențialitate:** folosirea contului (A13), contoarele, emailurile, ce se citește
-  din Google și Apple, votul, deblocarea cu amprenta sau fața, dreptul de opoziție, secțiunea pentru
+  subprocesatori, încălcări, ștergere și transferuri; codul de recuperare, numai la cerere, în anexe.
+- **Politica de confidențialitate:** folosirea contului (A13), contoarele, emailurile
+  (codul de recuperare numai la cerere), ce se citește din Google și Apple, votul, deblocarea cu amprenta sau fața, dreptul de opoziție, secțiunea pentru
   clientul care primește un link.
 
 ### Rămase de făcut
@@ -196,7 +197,8 @@ Versiunea intră pe site odată cu aplicația, fără preavizul de 30 de zile. T
 - [ ] **Domiciliul sau sediul furnizorului.** Legea 365/2002, art. 5 alin. (1) lit. b) îl cere printre
       datele afișate. Textele publicate au numele, emailul și telefonul, dar nu și adresa.
 - [ ] **Termenul de păstrare din Brevo.** De verificat în contul Brevo cât se păstrează jurnalele și
-      conținutul emailurilor și de ales cel mai scurt termen: un email conține codul de recuperare.
+      conținutul emailurilor și de ales cel mai scurt termen: unele emailuri conțin codul de recuperare,
+      la cererea titularului.
 - [ ] **Declarația către Google.** Politica spune că respectăm cerințele „Limited Use”. Codul folosește
       datele numai pentru sincronizare; de recitit la fiecare schimbare a integrării.
 - [ ] **Limba engleză** la punctul de contact (termenii, secțiunea 1): se păstrează numai dacă

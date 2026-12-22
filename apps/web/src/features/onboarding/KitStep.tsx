@@ -7,6 +7,7 @@ import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
 import { Entry, Form, useAction } from '../forms';
 import { advance, useSession, markPending } from '../auth/auth-state';
+import { EmailCodeChoice } from './EmailCodeChoice';
 import { RecoveryKitScreen } from './RecoveryKitScreen';
 export function GenerateKit({
   email,
@@ -19,6 +20,7 @@ export function GenerateKit({
 }) {
   const action = useAction();
   const [display, setDisplay] = useState('');
+  const [emailCode, setEmailCode] = useState(false);
   useEffect(() => {
     onLockChange?.(Boolean(display));
     return () => onLockChange?.(false);
@@ -31,7 +33,7 @@ export function GenerateKit({
     try {
       await markPending('kit', true);
       await submit('/recovery-code/rotate', {
-        recoveryCode: bundle.display,
+        ...(emailCode ? { recoveryCode: bundle.display } : {}),
         dekProof: b64u.encode(proof),
         recoverySalt: b64u.encode(bundle.recoverySalt),
         wrappedDekRecovery: bundle.wrappedDekRecovery,
@@ -48,6 +50,7 @@ export function GenerateKit({
     <RecoveryKitScreen
       email={email}
       display={display}
+      emailed={emailCode}
       onDone={async () => {
         await markPending('kit', false);
         await onDone();
@@ -57,6 +60,7 @@ export function GenerateKit({
     <Form action={action} submit={generate} label={t.access.newKit}>
       <p>{t.access.newKitInfo}</p>
       <p className="muted">{t.kit.warning}</p>
+      <EmailCodeChoice checked={emailCode} onChange={setEmailCode} />
     </Form>
   );
 }

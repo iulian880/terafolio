@@ -65,18 +65,18 @@ export function tplRecoveryKit(display: string): RenderedMail {
   const text = [
     'Bună,',
     '',
-    'Acesta este kitul tău de recuperare pentru contul Terafolio.',
-    'Cheia de recuperare:',
+    `Primești codul de recuperare al contului ${APP_NAME} pentru că ai cerut să îl trimitem și pe email:`,
     '',
     display,
     '',
-    'Păstrează această cheie într-un loc sigur, offline (de exemplu tipărită sau într-un manager de parole).',
-    'Fără parolă și fără această cheie, datele criptate nu pot fi recuperate.',
+    'Păstrează codul într-un loc sigur, separat de parolă (de exemplu tipărit sau într-un manager de parole), apoi șterge acest mesaj.',
+    'Dacă nu folosești autentificarea în doi pași, cine îți poate citi emailul poate deschide contul cu acest cod.',
+    'Fără parolă, fără acest cod și fără un dispozitiv autentificat, datele criptate nu pot fi recuperate.',
   ].join('\n');
 
   const html = wrapHtml(
     'Kitul tău de recuperare',
-    `<p>Aceasta este cheia ta de recuperare pentru contul ${escapeHtml(APP_NAME)}:</p><pre><strong>${escapeHtml(display)}</strong></pre><p>Păstrează această cheie într-un loc sigur, offline. Fără parolă și fără această cheie, datele criptate nu pot fi recuperate.</p>`,
+    `<p>Primești codul de recuperare al contului ${escapeHtml(APP_NAME)} pentru că ai cerut să îl trimitem și pe email:</p><pre><strong>${escapeHtml(display)}</strong></pre><p>Păstrează codul într-un loc sigur, separat de parolă, apoi șterge acest mesaj.</p><p>Dacă nu folosești autentificarea în doi pași, cine îți poate citi emailul poate deschide contul cu acest cod. Fără parolă, fără acest cod și fără un dispozitiv autentificat, datele criptate nu pot fi recuperate.</p>`,
   );
 
   return { subject, text, html };
@@ -92,13 +92,13 @@ export function tplRecoveryCode(code: string): RenderedMail {
     '',
     code,
     '',
-    'Introdu acest cod direct în aplicație împreună cu cheia ta de recuperare.',
+    'Introdu acest cod direct în aplicație împreună cu codul de recuperare din kit.',
     'Dacă nu ai inițiat această operațiune, ignoră acest mesaj și verifică securitatea contului.',
   ].join('\n');
 
   const html = wrapHtml(
     'Cod pentru recuperarea contului',
-    `<p>A fost solicitată recuperarea accesului la contul tău. Codul de confirmare este:</p><p><strong><code>${escapeHtml(code)}</code></strong></p><p>Introdu acest cod direct în aplicație împreună cu cheia ta de recuperare. Dacă nu ai inițiat această operațiune, ignoră acest mesaj.</p>`,
+    `<p>A fost solicitată recuperarea accesului la contul tău. Codul de confirmare este:</p><p><strong><code>${escapeHtml(code)}</code></strong></p><p>Introdu acest cod direct în aplicație împreună cu codul de recuperare din kit. Dacă nu ai inițiat această operațiune, ignoră acest mesaj.</p>`,
   );
 
   return { subject, text, html };

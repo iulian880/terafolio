@@ -211,12 +211,12 @@ describe('legal documents', () => {
         'date',
         /votezi[^]*totalul pe zi și categorie/,
       ],
-      // recovery.ts, recovery-rotate: the code is emailed every time it changes.
+      // recovery-code.ts, recovery.ts: the code is emailed only when the box is ticked.
       [
-        'every email with the recovery code',
+        'when the recovery code is emailed',
         'confidentialitate',
         'date',
-        /la înregistrare și de fiecare dată când se generează unul nou/,
+        /numai dacă bifezi[^]*la înregistrare[^]*din Setări sau după recuperarea contului[^]*Dacă nu bifezi, codul nu ajunge la noi/,
       ],
       ['the notice of every sign-in', 'confidentialitate', 'date', /fiecare conectare/],
       // google.ts, apple.ts
@@ -261,7 +261,7 @@ describe('legal documents', () => {
         'the recovery code in the mailbox',
         'termeni',
         'cont',
-        /prin email[^]*nu îl păstrăm[^]*șterge mesajul/,
+        /prin email numai dacă bifezi[^]*nu îl păstrăm[^]*șterge mesajul[^]*Dacă nu bifezi opțiunea, codul nu ajunge la noi/,
       ],
       [
         'what clients must be told about',
@@ -326,16 +326,16 @@ describe('legal documents', () => {
         /Google sau Apple[^]*SEE/,
       ],
       [
-        'that one email carries the recovery code',
+        'that an email carries the recovery code only on request',
         'acord-prelucrare',
         'anexa-1',
-        /codul de recuperare[^]*Brevo nu are acces la datele criptate/,
+        /Numai dacă Operatorul bifează[^]*codul de recuperare[^]*Brevo nu are acces la datele criptate/,
       ],
       [
-        'that the code passes through',
+        'that the code passes through only on request',
         'acord-prelucrare',
         'anexa-2',
-        /doar cât durează trimiterea/,
+        /nu ajunge la server decât dacă Operatorul cere[^]*doar cât durează trimiterea/,
       ],
     ])('and say %s (%s, %s)', (_, id, section, said) => {
       expect(part(id, section)).toMatch(said);

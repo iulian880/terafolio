@@ -62,7 +62,7 @@ const terms: LegalDoc = {
       title: 'Contul, parola și cheile de criptare',
       blocks: [
         'Conținutul dosarelor se criptează pe dispozitivul tău, cu chei protejate de parola ta. Nu cunoaștem parola, cheile sau conținutul dosarelor și nu le putem recupera în locul tău.',
-        'Îți trimitem codul de recuperare și prin email, la înregistrare și de fiecare dată când se generează unul nou. Codul trece prin server doar cât durează trimiterea; nu îl păstrăm. Dacă nu folosești autentificarea în doi pași, cine îți poate citi emailul poate deschide contul cu acest cod. Salvează kitul de recuperare, apoi șterge mesajul din căsuța de email.',
+        'Codul de recuperare se generează pe dispozitivul tău și îl primești în kitul de recuperare. Ți-l trimitem și prin email numai dacă bifezi această opțiune, la înregistrare sau când se generează un cod nou. În acest caz, codul trece prin server doar cât durează trimiterea; nu îl păstrăm. Dacă nu folosești autentificarea în doi pași, cine îți poate citi emailul poate deschide contul cu acest cod. Salvează kitul de recuperare, apoi șterge mesajul din căsuța de email. Dacă nu bifezi opțiunea, codul nu ajunge la noi.',
         'Păstrează în siguranță parola, codul de recuperare, codurile de rezervă și dispozitivul pe care ai configurat autentificarea în doi pași (2FA). Dacă pierzi atât parola, cât și codul de recuperare, datele criptate nu mai pot fi deschise de nimeni, nici de noi.',
         'Pe dispozitivele tale, datele sunt descifrate cât timp aplicația este deblocată, așa că siguranța acestor dispozitive este în grija ta: folosește parole unice, ține sistemul și browserul actualizate și blochează dispozitivele când nu le folosești.',
         'Dacă bănuiești că cineva ți-a aflat parola sau a avut acces la cont, schimbă parola, închide celelalte sesiuni din Setări › Securitate și anunță-ne.',
@@ -280,8 +280,8 @@ const privacy: LegalDoc = {
         'Pentru fiecare sesiune și pentru evenimentele de securitate (autentificări, schimbarea parolei, a 2FA sau a codurilor, închiderea sesiunilor) păstrăm adresa IP trunchiată, fără ultima parte, și tipul de browser și de sistem de operare. Le folosim ca să îți arătăm dispozitivele conectate și istoricul de securitate și ca să prevenim accesul neautorizat (art. 6 alin. (1) lit. b) și f) din GDPR). În mod obișnuit, sesiunile expiră după 30 de zile de inactivitate sau după cel mult 90 de zile. Dacă alegi să ținem minte dispozitivul, păstrăm opțiunea pentru acea sesiune. Sesiunea expiră după 30 sau 90 de zile de la autentificare, în funcție de alegere. Pentru „Mereu”, termenul este de 365 de zile și se reînnoiește când redeschizi aplicația online. Sesiunile se șterg la expirare sau la o zi după ce le închizi. Evenimentele de securitate se șterg după 90 de zile.',
         'Ca să limităm încercările repetate, de exemplu de ghicire a parolei, păstrăm temporar contoare legate de IP-ul trunchiat, de o amprentă a adresei de email, de cont sau de sesiune (art. 6 alin. (1) lit. f) din GDPR). Se șterg automat în cel mult două zile.',
         { sub: 'Emailuri despre cont' },
-        'Îți trimitem doar emailuri legate de cont: codul de confirmare, codul de recuperare din kit, coduri pentru recuperarea contului sau resetarea unui dispozitiv, anunțuri de securitate (parolă schimbată, fiecare conectare, împreună cu tipul browserului, resetarea 2FA) și anunțuri despre serviciu și despre documentele legale. Le trimitem prin Brevo (art. 6 alin. (1) lit. b) și f) din GDPR). Codurile de unică folosință expiră și se șterg automat.',
-        'Codul de recuperare ți-l trimitem la înregistrare și de fiecare dată când se generează unul nou, din Setări sau după recuperarea contului. Trece prin server doar cât durează trimiterea și nu îl păstrăm. Rămâne însă în căsuța ta de email și poate rămâne o vreme și în jurnalele Brevo. Salvează kitul, apoi șterge mesajul: dacă nu folosești 2FA, cine îți poate citi emailul poate deschide contul cu acest cod.',
+        'Îți trimitem doar emailuri legate de cont: codul de confirmare, codul de recuperare din kit (numai dacă bifezi această opțiune), coduri pentru recuperarea contului sau resetarea unui dispozitiv, anunțuri de securitate (parolă schimbată, fiecare conectare, împreună cu tipul browserului, resetarea 2FA) și anunțuri despre serviciu și despre documentele legale. Le trimitem prin Brevo (art. 6 alin. (1) lit. b) și f) din GDPR). Codurile de unică folosință expiră și se șterg automat.',
+        'Codul de recuperare ți-l trimitem numai dacă bifezi această opțiune, la înregistrare sau când se generează unul nou, din Setări sau după recuperarea contului. Trece prin server doar cât durează trimiterea și nu îl păstrăm. Rămâne însă în căsuța ta de email și poate rămâne o vreme și în jurnalele Brevo. Salvează kitul, apoi șterge mesajul: dacă nu folosești 2FA, cine îți poate citi emailul poate deschide contul cu acest cod. Dacă nu bifezi, codul nu ajunge la noi și nici la Brevo.',
         { sub: 'Jurnale tehnice' },
         'Serverul web înregistrează, pentru fiecare cerere, adresa IP trunchiată, data și ora, adresa cererii fără parametri, rezultatul și tipul de browser. Aplicația înregistrează adresa, rezultatul și durata cererilor, fără IP sau email. Le folosim ca să asigurăm funcționarea și securitatea serviciului și ca să investigăm erorile (art. 6 alin. (1) lit. f) din GDPR). Jurnalele se rotesc automat: se păstrează cel mult 30 MB pentru fiecare componentă, iar înregistrările mai vechi se șterg.',
         { sub: 'Mesajele pe care ni le trimiți' },
@@ -330,7 +330,7 @@ const privacy: LegalDoc = {
         'Nu vindem și nu închiriem date. Le transmitem doar:',
         {
           list: [
-            'către Brevo (Sendinblue SAS, 9-17 rue Salneuve, 75017 Paris, Franța), care trimite emailurile despre cont în numele nostru și primește adresa ta de email și conținutul acestor emailuri, inclusiv codul de recuperare;',
+            'către Brevo (Sendinblue SAS, 9-17 rue Salneuve, 75017 Paris, Franța), care trimite emailurile despre cont în numele nostru și primește adresa ta de email și conținutul acestor emailuri, inclusiv codul de recuperare, dacă ai cerut să îl primești pe email;',
             'către Tailscale Inc. (SUA), prin a cărei rețea serverul este accesibil pe internet; Tailscale vede adresa IP și date tehnice despre conexiune, dar nu și conținutul, care rămâne criptat (TLS) până la server;',
             'către Apple (iCloud Mail), care ne găzduiește căsuța de email și primește mesajele pe care ni le trimiți pe email;',
             'către Google sau Apple, numai dacă îți conectezi calendarul: ora, durata și codul clientului din fiecare programare; acolo se aplică condițiile contului tău de la acel furnizor;',
@@ -518,7 +518,7 @@ const dpa: LegalDoc = {
       blocks: [
         'Persoana împuternicită îl notifică pe Operator fără întârzieri nejustificate, dacă este posibil în cel mult 48 de ore de la constatarea unei încălcări a securității datelor care îl privesc, ca Operatorul să își poată îndeplini obligațiile prevăzute la art. 33 și 34 din GDPR.',
         'Notificarea descrie, în măsura în care informațiile sunt disponibile, natura încălcării, categoriile și numărul aproximativ al persoanelor și al înregistrărilor afectate, consecințele probabile și măsurile luate sau propuse. Informațiile care nu sunt disponibile imediat se transmit ulterior, pe etape.',
-        'Datele clienților stocate pe server sunt criptate cu chei pe care Persoana împuternicită nu le păstrează, așa că accesul neautorizat la ele nu le dezvăluie, în sine, conținutul. Fac excepție datele aflate în tranzit în acel moment: programările sincronizate cu Google sau Apple și codul de recuperare trimis Operatorului pe email. Notificarea precizează dacă au fost afectate și acestea.',
+        'Datele clienților stocate pe server sunt criptate cu chei pe care Persoana împuternicită nu le păstrează, așa că accesul neautorizat la ele nu le dezvăluie, în sine, conținutul. Fac excepție datele aflate în tranzit în acel moment: programările sincronizate cu Google sau Apple și codul de recuperare, dacă Operatorul a cerut să îl primească pe email. Notificarea precizează dacă au fost afectate și acestea.',
       ],
     },
     {
@@ -566,7 +566,7 @@ const dpa: LegalDoc = {
           ],
         },
         'Brevo (Sendinblue SAS, Franța) trimite doar emailurile despre contul Operatorului, precum codurile de confirmare și anunțurile de securitate. Aceste emailuri nu conțin date ale clienților, așa că Brevo nu este subprocesator pentru datele din acest acord; prelucrarea lor este descrisă în Politica de confidențialitate.',
-        'Unul dintre aceste emailuri conține codul de recuperare al contului. Brevo nu are acces la datele criptate, dar codul rămâne în căsuța de email a Operatorului. Operatorul își protejează căsuța de email și șterge mesajul după ce salvează kitul de recuperare.',
+        'Numai dacă Operatorul bifează această opțiune, unul dintre emailuri conține codul de recuperare al contului. Brevo nu are acces la datele criptate, dar codul rămâne în căsuța de email a Operatorului. Operatorul își protejează căsuța de email și șterge mesajul după ce salvează kitul de recuperare.',
       ],
     },
     {
@@ -576,7 +576,7 @@ const dpa: LegalDoc = {
         {
           list: [
             'Criptare de la un capăt la altul: conținutul se criptează pe dispozitivul Operatorului cu AES-256-GCM; cheia datelor este protejată de parolă prin Argon2id (cu cel puțin 64 MiB de memorie) și, separat, de codul de recuperare. Persoana împuternicită nu păstrează cheile.',
-            'Codul de recuperare trece prin server doar cât durează trimiterea lui pe email și nu se păstrează.',
+            'Codul de recuperare se generează pe dispozitivul Operatorului și nu ajunge la server decât dacă Operatorul cere să îl primească pe email. Atunci trece prin server doar cât durează trimiterea și nu se păstrează.',
             'Portal: pagina și răspunsul se criptează cu o cheie derivată din link și din codul de acces, pe care serverul nu le primește. Încercările sunt limitate, iar invitațiile expiră.',
             'Autentificare în doi pași opțională la înregistrare, coduri de rezervă păstrate doar ca amprente, sesiuni cu expirare (implicit după 30 de zile de inactivitate, cel mult 90 de zile, sau, la cerere, după 30 ori 90 de zile fixe sau 365 de zile cu reînnoire la acces) și închiderea sesiunilor de pe alte dispozitive.',
             'Conexiuni criptate prin TLS, cookie de sesiune protejat (Secure, HttpOnly) și reguli stricte de securitate a conținutului în browser.',

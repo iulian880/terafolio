@@ -49,8 +49,17 @@ it('requires backup confirmation', async () => {
   await userEvent.click(screen.getByRole('button', { name: t.access.backupFile }));
   expect(go).toBeEnabled();
 });
+it.each([
+  [true, t.access.kitSent],
+  [false, t.access.kitNotSent],
+])('says where the code went when emailed is %s', (emailed, text) => {
+  render(
+    <RecoveryKitScreen display="ABCD-1234" email="a@b.ro" emailed={emailed} onDone={vi.fn()} />,
+  );
+  expect(screen.getByText(text)).toBeVisible();
+});
 it('requires a new kit download and explicit confirmation', async () => {
-  render(<RecoveryKitScreen display="ABCD-1234" email="a@b.ro" onDone={vi.fn()} />);
+  render(<RecoveryKitScreen display="ABCD-1234" email="a@b.ro" emailed={false} onDone={vi.fn()} />);
   const go = screen.getByRole('button', { name: t.common.continue });
   expect(go).toBeDisabled();
   await userEvent.click(screen.getByRole('checkbox'));

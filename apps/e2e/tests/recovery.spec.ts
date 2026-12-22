@@ -34,6 +34,7 @@ test('recovers the account with email code, recovery code and TOTP without losin
   const password = randomUUID();
   await field(page, 'Parolă nouă').fill(password);
   await field(page, 'Confirmă parola').fill(password);
+  await field(page, 'Trimite-mi codul și pe email').check();
   const since = Date.now();
   await button(page, 'Resetează parola').click();
   const newCode = await page.locator('code.secret').innerText();

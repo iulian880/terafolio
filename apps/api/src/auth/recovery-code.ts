@@ -96,12 +96,14 @@ export function handleRecoveryRotate(deps: AppDeps) {
       })
       .where(eq(users.id, session.userId));
 
-    const rendered = tplRecoveryKit(body.recoveryCode);
-    await deps.mailer.send({
-      to: user.email,
-      ...rendered,
-      tag: 'recovery_kit',
-    });
+    if (body.recoveryCode !== undefined) {
+      const rendered = tplRecoveryKit(body.recoveryCode);
+      await deps.mailer.send({
+        to: user.email,
+        ...rendered,
+        tag: 'recovery_kit',
+      });
+    }
 
     await audit(deps.db, session.userId, 'cod_recuperare_regenerat', meta, now);
 

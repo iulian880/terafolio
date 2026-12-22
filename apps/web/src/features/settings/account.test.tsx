@@ -202,7 +202,8 @@ describe('ServerViewScreen', () => {
     expect(use).toContain('spațiul ocupat');
     expect(use).toContain('Administratorul');
     const code = t.serverView.items.find((item) => item.startsWith('Codul de recuperare'));
-    expect(code).toContain('de fiecare dată când se generează unul nou');
+    expect(code).toContain('numai dacă bifezi');
+    expect(code).toContain('Dacă nu bifezi, codul nu ajunge la server');
   });
 
   it('is not contradicted by the help page, which leads to the part about these data', () => {
