@@ -106,6 +106,7 @@ Varianta fără VPS și fără domeniu: serverul rulează în Docker Desktop pe 
 - **Publicarea automată (opțional):** `scripts/auto-publish.mjs` verifică `main` și publică un commit nou numai dacă CI-ul lui a trecut pe `main`.
   - Ordinea: backup cu restaurare de probă, păstrarea imaginilor sub numele `:inainte`, construire, pornire, smoke test pe adresa publică.
   - Dacă un pas de după backup eșuează, revine la imaginile și la commitul de dinainte și nu mai încearcă același commit. Baza de date nu se restaurează automat: o migrare deja aplicată rămâne.
+  - Dacă PC-ul se oprește în timpul publicării, următoarea verificare revine singură la versiunea veche.
   - Nu face nimic dacă folderul are modificări nesalvate, fișiere noi sau nu este pe `main`.
   - Jurnalul este `dosare-clienti-server/logs/auto-publish.log`. Conține pași, commituri și coduri de ieșire, fără rezultatul comenzilor.
   - Probă, fără nicio schimbare: `node scripts/auto-publish.mjs --dry-run`.

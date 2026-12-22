@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -191,8 +192,8 @@ test('returns to the old version even when the log and the state cannot be writt
   assert.equal(await autoPublish(pc.deps), 'rolled-back');
   assert.equal(pc.head(), OLD);
   assert.ok(pc.calls.includes(`docker tag ${image('1')} dosare-clienti-api:prod`));
-  // Remembered before the first change, so the same commit is not tried every 15 minutes.
-  assert.equal(pc.saved().failed, NEW);
+  // Still recorded as unfinished, so the next check repeats the rollback instead of publishing.
+  assert.equal(pc.saved().pending.target, NEW);
 });
 
 test('changes nothing when the attempt cannot be remembered', async () => {
@@ -205,14 +206,80 @@ test('changes nothing when the attempt cannot be remembered', async () => {
   assert.equal(at(pc.calls, ' up -d'), -1);
 });
 
-test('a version that works stays published when the state cannot be updated', async () => {
+test('goes back when a finished publish cannot be recorded, instead of losing track of it', async () => {
   const pc = computer();
   const { write } = pc.deps.state;
-  let writes = 0;
   pc.deps.state.write = (value) => {
-    if (++writes > 1) throw Object.assign(new Error('locked'), { code: 'EBUSY' });
+    if (value.published === NEW) throw Object.assign(new Error('locked'), { code: 'EBUSY' });
     write(value);
   };
-  assert.equal(await autoPublish(pc.deps), 'published');
-  assert.equal(pc.head(), NEW);
+  assert.equal(await autoPublish(pc.deps), 'rolled-back');
+  assert.equal(pc.head(), OLD);
+  assert.deepEqual(pc.saved(), { failed: NEW });
+});
+
+/** The computer stops (power cut, shutdown) when it reaches the named command. */
+async function interrupted(part) {
+  const pc = computer();
+  const { run } = pc.deps;
+  let on = true;
+  pc.deps.run = (command, args, timeout) => {
+    if (on && args.join(' ').includes(part)) on = false;
+    if (!on) throw new Error('power cut');
+    return run(command, args, timeout);
+  };
+  const { write } = pc.deps.state;
+  pc.deps.state.write = (value) => on && write(value);
+  await autoPublish(pc.deps).catch(() => {});
+  pc.deps.run = run;
+  pc.deps.state.write = write;
+  pc.calls.length = 0;
+  return pc;
+}
+
+for (const part of ['--ff-only', 'build', '--no-build'])
+  test('the next check undoes a publish interrupted at ' + part, async () => {
+    const pc = await interrupted(part);
+    assert.equal(pc.saved().pending.target, NEW);
+    assert.equal(await autoPublish(pc.deps), 'rolled-back');
+    assert.equal(pc.head(), OLD);
+    assert.ok(pc.calls.includes(`docker tag ${image('1')} dosare-clienti-api:prod`));
+    assert.match(pc.calls.at(-1), /smoke-docker/);
+    assert.deepEqual(pc.saved(), { failed: NEW });
+    assert.equal(await autoPublish(pc.deps), 'failed-before');
+  });
+
+test('a rollback that fails, for example before Docker starts, is tried again', async () => {
+  let docker = true;
+  const pc = computer({ fail: (line) => line.includes(' up -d') && !docker });
+  docker = false;
+  assert.equal(await autoPublish(pc.deps), 'rollback-failed');
+  assert.equal(await autoPublish(pc.deps), 'rollback-failed');
+  docker = true;
+  assert.equal(await autoPublish(pc.deps), 'rolled-back');
+  assert.deepEqual(pc.saved(), { failed: NEW });
+});
+
+test('does not undo a version that was changed by hand after an interruption', async () => {
+  const pc = await interrupted('--no-build');
+  pc.deps.run('git', ['merge', '--ff-only', 'c'.repeat(40)]);
+  pc.calls.length = 0;
+  await autoPublish(pc.deps);
+  assert.equal(at(pc.calls, 'git reset'), -1);
+  assert.equal(at(pc.calls, `docker tag ${image('1')} dosare-clienti-api:prod`), -1);
+});
+
+test('a dry run does not undo anything either', async () => {
+  const pc = await interrupted('--no-build');
+  assert.equal(await autoPublish(pc.deps, { dryRun: true }), 'would-roll-back');
+  assert.equal(at(pc.calls, 'docker'), -1);
+  assert.equal(pc.saved().pending.target, NEW);
+});
+
+test('a lock left by a process that no longer runs does not delay the recovery', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'dc-lock-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const lock = join(dir, 'lock');
+  await writeFile(lock, String(spawnSync(process.execPath, ['-e', '0']).pid));
+  assert.equal(await withLock(lock, () => 'ran'), 'ran');
 });

@@ -71,6 +71,46 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     log('Sar peste: folderul nu este pe ramura main.');
     return 'skipped';
   }
+
+  const smoke = async (origin) => {
+    for (let tries = 1; ; tries++) {
+      const result = attempt(process.execPath, ['scripts/smoke-docker.mjs', origin], MINUTE);
+      if (result.status === 0) return;
+      if (tries === 6) throw new StepError('smoke test');
+      await wait(10_000);
+    }
+  };
+  /** Undoes an attempt. It stays recorded until this works, so the next check can repeat it. */
+  const rollBack = async ({ pending, ...rest }) => {
+    const { target, before, images, origin } = pending;
+    try {
+      for (const { id, tag } of images) must('refacerea imaginii', 'docker', ['tag', id, tag]);
+      // --keep refuses instead of losing local changes.
+      git('revenirea codului', 'reset', '--keep', before);
+      must('repornirea', 'docker', [...COMPOSE, 'up', '-d', '--no-build'], 10 * MINUTE);
+      await smoke(origin);
+    } catch (error) {
+      log(
+        `ATENȚIE: revenirea a eșuat la ${reason(error)}. Încerc din nou la verificarea următoare.`,
+      );
+      return 'rollback-failed';
+    }
+    optional(() => state.write({ ...rest, failed: target }));
+    log(`Versiunea ${before.slice(0, 7)} funcționează din nou. Baza de date nu a fost restaurată.`);
+    return 'rolled-back';
+  };
+
+  // The computer stopped during a publish, or the rollback did not work last time.
+  const { pending, ...known } = state.read();
+  if (pending) {
+    const now = git('citirea versiunii locale', 'rev-parse', 'HEAD');
+    if (now === pending.target || now === pending.before) {
+      log(`Publicarea versiunii ${pending.target.slice(0, 7)} a rămas neterminată. Revin.`);
+      return dryRun ? 'would-roll-back' : rollBack({ ...known, pending });
+    }
+    log('Publicarea neterminată a fost rezolvată manual între timp.');
+    if (!dryRun) state.write(known);
+  }
   // Untracked files count too: the image is built from the whole folder.
   if (git('citirea stării', 'status', '--porcelain', '--untracked-files=normal') !== '') {
     log('Sar peste: există modificări locale nesalvate sau fișiere noi.');
@@ -81,7 +121,6 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
   const before = git('citirea versiunii locale', 'rev-parse', 'HEAD');
   if (!COMMIT.test(target) || !COMMIT.test(before)) throw new StepError('commit nevalid');
 
-  const known = state.read();
   if (target === known.published) return 'current';
   // A commit that failed once is not tried again; the next commit is.
   if (target === known.failed) return 'failed-before';
@@ -146,40 +185,20 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
   for (const { id, tag } of running)
     must('păstrarea imaginii', 'docker', ['tag', id, previous(tag)]);
 
-  // Before the first change, so even a power cut leaves a record and this commit is not repeated.
-  state.write({ ...known, failed: target });
-
-  const smoke = async () => {
-    for (let tries = 1; ; tries++) {
-      const result = attempt(process.execPath, ['scripts/smoke-docker.mjs', origin], MINUTE);
-      if (result.status === 0) return;
-      if (tries === 6) throw new StepError('smoke test');
-      await wait(10_000);
-    }
-  };
-
+  // Before the first change, so a power cut from here on is undone by the next check.
+  const started = { ...known, pending: { target, before, images: running, origin } };
+  state.write(started);
   try {
     git('git merge', 'merge', '--ff-only', target);
     // The site stays up while the images are built.
     must('construirea', 'docker', [...COMPOSE, 'build'], 30 * MINUTE);
     must('pornirea', 'docker', [...COMPOSE, 'up', '-d', '--no-build'], 10 * MINUTE);
-    await smoke();
+    await smoke(origin);
+    state.write({ published: target });
   } catch (error) {
     log(`Eroare la ${reason(error)}. Revin la ${before.slice(0, 7)}.`);
-    try {
-      for (const { id, tag } of running) must('refacerea imaginii', 'docker', ['tag', id, tag]);
-      // --keep refuses instead of losing local changes.
-      git('revenirea codului', 'reset', '--keep', before);
-      must('repornirea', 'docker', [...COMPOSE, 'up', '-d', '--no-build'], 10 * MINUTE);
-      await smoke();
-    } catch (rollback) {
-      log(`ATENȚIE: revenirea a eșuat la ${reason(rollback)}. Verifică site-ul.`);
-      return 'rollback-failed';
-    }
-    log(`Versiunea ${before.slice(0, 7)} funcționează din nou. Baza de date nu a fost restaurată.`);
-    return 'rolled-back';
+    return rollBack(started);
   }
-  optional(() => state.write({ published: target }));
   log(`Publicat: ${target.slice(0, 7)}. Smoke testul a trecut.`);
   return 'published';
 }
@@ -215,7 +234,11 @@ function systemDeps(root) {
     },
     state: {
       read: () => (existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : {}),
-      write: (value) => writeFileSync(stateFile, JSON.stringify(value, null, 2) + '\n'),
+      // Renamed into place, so a power cut cannot leave half a file.
+      write(value) {
+        writeFileSync(stateFile + '.tmp', JSON.stringify(value, null, 2) + '\n', { flush: true });
+        renameSync(stateFile + '.tmp', stateFile);
+      },
     },
     log(message) {
       if (existsSync(logFile) && statSync(logFile).size > LOG_LIMIT)
@@ -228,9 +251,22 @@ function systemDeps(root) {
   };
 }
 
-/** One check at a time. A lock left by a crash expires after two hours. */
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0); // Signal 0 only asks whether the process exists.
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
+  }
+}
+
+/** One check at a time. A lock left by a crash is ignored, at the latest after two hours. */
 export async function withLock(file, work) {
-  if (existsSync(file) && Date.now() - statSync(file).mtimeMs > LOCK_MAX_AGE) rmSync(file);
+  if (existsSync(file)) {
+    const pid = Number(readFileSync(file, 'utf8'));
+    const isOld = Date.now() - statSync(file).mtimeMs > LOCK_MAX_AGE;
+    if (isOld || (pid > 0 && !isRunning(pid))) rmSync(file);
+  }
   try {
     writeFileSync(file, String(process.pid), { flag: 'wx' });
   } catch (error) {
