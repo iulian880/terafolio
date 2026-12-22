@@ -92,6 +92,17 @@ describe('Portalul invitatului', () => {
     expect(openPatient).not.toHaveBeenCalled();
   });
 
+  it('spune cine poate citi răspunsurile înainte să ceară ceva, fără să închidă portalul', () => {
+    render(<PortalPage />);
+    expect(screen.getByText(/se criptează pe acest dispozitiv/)).toHaveTextContent(
+      'terapeutul tău și cine are atât linkul, cât și codul',
+    );
+    const more = screen.getByRole('link', { name: /Cum sunt folosite datele tale/ });
+    expect(more).toHaveAttribute('href', '/confidentialitate#pacienti');
+    expect(more).toHaveAttribute('target', '_blank');
+    expect(more).toHaveAttribute('rel', 'noopener');
+  });
+
   it('citește invitația o singură dată în StrictMode, permite lipirea, golește codul la eșec și permite reîncercarea', async () => {
     const user = userEvent.setup();
     vi.mocked(openPatient).mockRejectedValueOnce(Error('denied')).mockResolvedValueOnce(service());

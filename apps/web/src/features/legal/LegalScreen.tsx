@@ -30,6 +30,8 @@ function LegalDocument({ id }: { id: LegalDocId }) {
   useEffect(() => {
     // Opened from another page of the app: start at the title and announce the new page.
     if (cameFromApp && !hash) heading.current?.focus();
+    // The page is drawn after the browser has looked for the section named in the address.
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.();
   }, [cameFromApp, hash]);
 
   return (

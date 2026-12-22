@@ -33,6 +33,7 @@ describe('the original text of the agreement', () => {
     ['temeiul facturilor', /art\. 6 alin\. \(1\) lit\. c\)/],
     ['interesul legitim', /interesul meu legitim/],
     ['destinatarii', /Contabilul[^]*nu îl poate citi[^]*Autoritățile/],
+    ['calendarul extern', /calendarul Google sau Apple[^]*numai ora, durata și un cod, fără nume/],
     ['transferurile', /Spațiului Economic European/],
     ['durata păstrării', /cel puțin 10 ani de la încheierea terapiei/],
     ['drepturile', /copie[^]*corectarea[^]*ștergerea[^]*limitarea[^]*transferul[^]*opune/],

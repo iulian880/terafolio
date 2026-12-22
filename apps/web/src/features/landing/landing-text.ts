@@ -16,7 +16,7 @@ export const BINDERS: readonly { id: BinderId; spine: string; title: string; bod
     id: 'programari',
     spine: 'Programări',
     title: 'Săptămâna ta, dintr-o privire',
-    body: 'Programări pe zi, săptămână și lună, inclusiv cele care se repetă. Le poți trimite în calendarul telefonului, fără codurile clienților.',
+    body: 'Programări pe zi, săptămână și lună, inclusiv cele care se repetă. Le poți trimite în calendarul telefonului, fără numele clienților.',
   },
   {
     id: 'plati',
@@ -40,7 +40,7 @@ export const BINDERS: readonly { id: BinderId; spine: string; title: string; bod
     id: 'securitate',
     spine: 'Securitate',
     title: 'Doar tu poți citi ce scrii',
-    body: 'Dosarele se criptează pe dispozitivul tău înainte să plece spre server, iar serverul nu le poate citi. Știe doar emailul contului și câteva date tehnice.',
+    body: 'Dosarele se criptează pe dispozitivul tău înainte să plece spre server, iar serverul nu le poate citi. Știe emailul contului și câteva date despre folosirea lui.',
   },
 ];
 
@@ -101,7 +101,7 @@ export const LANDING = {
       },
       {
         title: 'Serverul nu poate citi dosarele',
-        body: 'Le păstrează doar criptate. Știe doar emailul contului și câteva date tehnice, pe care aplicația ți le arată.',
+        body: 'Le păstrează doar criptate. Știe emailul contului și câteva date despre folosirea lui, pe care aplicația ți le arată.',
       },
       {
         title: 'Poți lucra doar cu un cod',

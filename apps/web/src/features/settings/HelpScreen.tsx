@@ -36,10 +36,13 @@ export function HelpScreen() {
       <QuickFeedback />
       <div className="help-legal">
         <p>
-          Terafolio numără trasee scurte între ecrane, fără a le lega de cont. În timp real,
-          administratorul vede ce ecrane folosește fiecare cont sub un număr temporar. Poți opri
-          raportarea din browser prin Do Not Track sau Global Privacy Control.{' '}
-          <Link to={PUBLIC_PAGES.privacy}>Cum folosim statisticile</Link>
+          Păstrăm câte autentificări are contul tău și cât timp folosești aplicația, în total.
+          Numărăm și trasee scurte între ecrane, fără a le lega de cont. În timp real,
+          administratorul vede ecranele deschise de fiecare cont, sub un număr temporar. Poți opri
+          măsurarea timpului și raportarea din browser prin Do Not Track sau Global Privacy Control.
+        </p>
+        <p>
+          <Link to={PUBLIC_PAGES.privacy + '#date'}>Cum folosim aceste date</Link>
         </p>
         <LegalLinks />
       </div>

@@ -808,6 +808,20 @@
   flex: none;
   margin: 0.15rem 0 0;
 }
+/* What is new, read before the documents themselves. */
+.legal-changes h2 {
+  font: 600 var(--text-body)/1.35 var(--font-serif);
+  margin: 0 0 0.35rem;
+}
+.legal-changes ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 1.25rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
 .legal-decline {
   margin-top: 1.75rem;
   padding-top: 1.25rem;

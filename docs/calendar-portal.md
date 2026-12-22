@@ -36,6 +36,8 @@ Din **Calendar → Sincronizare**, folosește un singur dispozitiv pentru fiecar
 
 Serverul păstrează conținutul publicat și răspunsul criptate separat de dosar. Accesul pacientului nu oferă acces la seiful terapeutului. Linkul include un secret în fragmentul de după `#`, șters din bara de adrese la deschidere. Nu copia invitațiile sau codurile în jurnale ori solicitări de suport.
 
+Înainte să introducă codul, pacientul citește că răspunsurile se criptează pe dispozitivul lui și că le pot citi terapeutul și cine are atât linkul, cât și codul. Un link deschide, într-o filă nouă, secțiunea pentru pacienți din Politica de confidențialitate. Tu rămâi operatorul datelor: spune-i dinainte că folosești portalul, de exemplu prin acordul terapeutic.
+
 ### PHQ-9 și GAD-7 în portal
 
 - Pacientul vede textul oficial, neschimbat ([sursa](reference/scale-phq9-gad7-ro.md)). Poate trimite un chestionar doar dacă a răspuns la toate întrebările lui. Nu vede scorul.

@@ -99,6 +99,15 @@ test('patient opens only published data, replies, therapist confirms and revokes
     await expect(guest).toHaveURL(/\/portal$/);
     await width(guest);
     await capture(guest, 'login');
+    // Who can read the answers is said before anything is asked, without losing the invitation.
+    const [privacy] = await Promise.all([
+      guest.waitForEvent('popup'),
+      guest.getByRole('link', { name: 'Cum sunt folosite datele tale' }).click(),
+    ]);
+    await expect(
+      privacy.getByRole('heading', { name: 'Dacă ai primit un link de la terapeutul tău' }),
+    ).toBeInViewport();
+    await privacy.close();
     const enter = async (value: string) => {
       await field(guest, 'Cod de acces').fill(value);
       await button(guest, 'Deschide portalul').click();

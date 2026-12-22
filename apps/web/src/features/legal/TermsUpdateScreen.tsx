@@ -17,6 +17,14 @@ export function TermsUpdateScreen() {
       hint={t.legal.update.hint(legalVersionLabel())}
       legal={false}
     >
+      <section className="legal-changes" aria-labelledby="legal-changes-title">
+        <h2 id="legal-changes-title">{t.legal.update.changesTitle}</h2>
+        <ul>
+          {t.legal.update.changes.map((change) => (
+            <li key={change}>{change}</li>
+          ))}
+        </ul>
+      </section>
       <Form
         action={action}
         submit={acceptTerms}

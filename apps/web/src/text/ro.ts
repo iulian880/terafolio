@@ -8,7 +8,7 @@ export const t = {
     title: 'Șterge contul',
     warningTitle: 'Ștergerea este definitivă',
     consequences:
-      'Se șterg imediat toate dosarele, documentele și setările contului de pe server și de pe acest dispozitiv. Backup-urile bazei de date ale operatorului expiră în 30 de zile.',
+      'Se șterg imediat toate dosarele, documentele și setările contului de pe server și de pe acest dispozitiv. Backup-urile bazei de date ale operatorului expiră în 30 de zile. Ședințele deja trimise în calendarul Google sau Apple rămân acolo.',
     backupHint: 'Dacă vrei să păstrezi datele, exportă mai întâi un backup criptat.',
     backupLink: 'Mergi la Backup',
     passwordLabel: 'Parola contului',
@@ -20,16 +20,18 @@ export const t = {
   serverView: {
     title: 'Ce vede serverul',
     intro:
-      'Conținutul clinic este criptat pe dispozitivele tale înainte să plece. Serverul păstrează doar următoarele date tehnice:',
+      'Conținutul clinic este criptat pe dispozitivele tale înainte să plece. Serverul vede doar următoarele:',
     items: [
       'Emailul contului și datele contului: creare, verificare, ultima autentificare.',
+      'Cum este folosit contul: numărul autentificărilor, timpul total cu aplicația deblocată și vizibilă, prima și ultima zi de folosire, ultima activitate și spațiul ocupat. Administratorul vede lângă emailul contului autentificările, timpul total și ultima activitate, precum și ce conturi sunt conectate acum.',
       'Amprenta cheii de autentificare, cheia datelor împachetată (criptată), amprenta dovezii de cheie, saltul și parametrii de derivare, secretul 2FA criptat.',
       'Numărul, mărimea și momentul modificării înregistrărilor și documentelor criptate, fără tipul sau conținutul lor.',
       'Valoarea contoarelor de protocoale și de dosare, adică numărul lor.',
       'Pentru fiecare invitație în portalul pacientului: dosarul criptat de care ține, data expirării, numărul modificărilor și dacă există un răspuns. Pagina și răspunsul sunt criptate, iar serverul nu cunoaște linkul sau codul de acces.',
-      'Dacă îți conectezi calendarul Google sau Apple: ora, durata și codul clientului din fiecare programare, împreună cu autorizarea pentru acel calendar, doar cât durează sincronizarea. Nu le păstrăm.',
-      'Codul de recuperare, doar în tranzit, cât durează trimiterea emailului; nu este stocat.',
-      'IP-ul trunchiat și browserul la autentificări și la evenimentele de securitate, păstrate 90 de zile.',
+      'Dacă îți conectezi calendarul Google sau Apple: ora, durata și codul clientului din fiecare programare, orele din calendarul „Terafolio” și datele de conectare (autorizarea Google sau adresa contului Apple și parola specifică aplicației), doar cât durează sincronizarea. Nu le păstrăm.',
+      'Codul de recuperare, doar cât durează trimiterea lui pe email, la înregistrare și de fiecare dată când se generează unul nou. Nu îl păstrăm, dar rămâne în căsuța ta de email: după ce salvezi kitul, șterge mesajul.',
+      'IP-ul trunchiat și browserul: pentru fiecare sesiune, până expiră sau o zi după ce o închizi; pentru evenimentele de securitate, 90 de zile.',
+      'Contoare care limitează încercările repetate, legate de IP-ul trunchiat, de o amprentă a emailului, de cont sau de sesiune, șterse în cel mult două zile.',
       'Versiunea documentelor legale pe care le-ai acceptat și momentul acceptării.',
       'Jurnalele tehnice ale serverului web: IP-ul trunchiat, browserul, adresa cererii fără parametri și rezultatul ei, cu rotație automată (cel mult 30 MB pentru fiecare componentă).',
       'După ștergerea contului: doar amprentele sesiunilor șterse, fără email sau alt identificator, timp de 90 de zile sau până la expirarea sesiunii „Mereu” dacă aceasta este mai lungă (cel mult 365 de zile), ca celelalte dispozitive să afle că trebuie să-și golească datele.',
@@ -314,7 +316,15 @@ export const t = {
     update: {
       title: 'Am actualizat documentele legale',
       hint: (date: string) =>
-        `Versiunea din ${date} a termenilor, a acordului de prelucrare a datelor și a politicii de confidențialitate se aplică de acum contului tău. Citește documentele și acceptă-le ca să continui.`,
+        `Termenii și Acordul de prelucrare a datelor au o versiune nouă, din ${date}. Citește-le și acceptă-le ca să continui. Am actualizat și Politica de confidențialitate, care te informează și nu cere acceptare.`,
+      changesTitle: 'Ce este nou',
+      changes: [
+        'Portalul nu este un canal pentru urgențe: răspunsurile apar numai când deschizi aplicația.',
+        'Dacă îți conectezi calendarul Google sau Apple, ora, durata și codul clientului trec necriptate prin server. Nu le păstrăm.',
+        'Informează-ți clienții despre portal, mementouri și calendarul conectat, dacă le folosești.',
+        'Administratorul vede câte autentificări are contul și cât timp este folosit în total. Te poți opune.',
+        'Codul de recuperare ajunge și pe email. După ce salvezi kitul, șterge mesajul.',
+      ],
       submit: 'Accept și continui',
       declineTitle: 'Nu ești de acord?',
       decline:

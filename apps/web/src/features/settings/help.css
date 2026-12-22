@@ -28,7 +28,7 @@
 .help-legal > p > a {
   display: block;
   width: fit-content;
-  padding-block: 0.6rem;
+  padding-block: 0.75rem;
   color: var(--color-primary);
   font-weight: 600;
   text-decoration: underline;

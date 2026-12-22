@@ -122,9 +122,11 @@ describe('LandingScreen', () => {
   it('says exactly what the server keeps', () => {
     renderLanding();
     const text = document.body.textContent ?? '';
-    // The server also keeps the account email and a few technical details, in plain text.
+    // The server also keeps the account email and how much the account is used, in plain text.
     expect(text).not.toContain('doar date pe care nu le poate citi');
-    expect(text).toContain('Știe doar emailul contului');
+    expect(text).toContain('Știe emailul contului și câteva date despre folosirea lui');
+    // An exported file has the number of the dossier; a connected calendar receives the code.
+    expect(text).not.toContain('fără codurile clienților');
   });
 
   it('links to the terms, the privacy notice and the processing agreement', () => {
