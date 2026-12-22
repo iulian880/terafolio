@@ -245,7 +245,8 @@
   .day-row + .day-row {
     border-top: 1px solid var(--color-border);
   }
-  .day-row:hover strong,
+  :is(a, button).day-row:hover strong,
+  .day-row a:not(.dc-btn):hover strong,
   .day-heading a:hover,
   .day-track a:hover strong {
     text-decoration: underline;
@@ -288,15 +289,56 @@
     font-weight: 600;
     color: var(--color-primary);
   }
-  .day-owed {
+  .day-owed,
+  .day-reminders {
     padding: 0.35rem 1rem;
   }
-  .day-owed .day-heading {
-    border-bottom: 1px solid var(--color-border);
+  .day-heading + .day-row {
+    border-top: 1px solid var(--color-border);
   }
   .day-owed .day-heading strong {
     font-size: var(--text-lead);
     font-variant-numeric: tabular-nums;
+  }
+  .day-reminders .day-heading :is(strong, button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    color: var(--color-ink-muted);
+    font: 600 var(--text-small)/1.3 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .day-reminders .day-heading button {
+    padding: 0 0 0 0.75rem;
+    border: 0;
+    background: transparent;
+    color: var(--color-primary);
+    cursor: pointer;
+  }
+  .day-reminders .day-row {
+    min-height: 56px;
+    gap: 0.35rem;
+  }
+  .day-reminders .muted {
+    padding-block: 0.35rem 0.6rem;
+    font-size: var(--text-small);
+  }
+  .day-copy {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+  }
+  .day-copy:hover {
+    background: var(--color-surface-alt);
+    color: var(--color-ink);
   }
   .day-owed .day-row > a {
     flex: 1;

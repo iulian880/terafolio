@@ -184,6 +184,24 @@ export function updateAppointmentOccurrence(
   });
 }
 
+const announced = (o: ExpandedOccurrence) => o.effectiveDate + ' ' + o.startTime;
+
+/** Was the message for this very day and hour already prepared, on any device? */
+export function hasReminder(row: AppointmentRecord | undefined, o: ExpandedOccurrence) {
+  return row?.data.reminders?.[o.originalDate] === announced(o);
+}
+
+export function markReminder(o: ExpandedOccurrence, today: string): void {
+  if (!vault.isUnlocked()) throw Error('locked');
+  const state = useEntities.getState();
+  const row = selectAppointment(state, o.appointmentId);
+  if (!row || hasReminder(row, o)) return;
+  const ahead = Object.entries(row.data.reminders ?? {}).filter(([, at]) => at >= today);
+  state.put('appointment', row.id, {
+    reminders: { ...Object.fromEntries(ahead), [o.originalDate]: announced(o) },
+  });
+}
+
 export function cancelAppointment(
   id: string,
   scope: 'occurrence' | 'series',

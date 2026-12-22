@@ -199,6 +199,20 @@ test('a reply reaches the first screen by itself and is settled there', async ({
     // Nothing else to read, so the row leaves with the confirmation.
     await button(page, 'Gata').click();
     await expect(waiting).toHaveCount(0);
+    const reminders = page.getByRole('region', { name: 'Mementouri pentru mâine' });
+    await expect(reminders).toContainText('confirmată');
+    await page
+      .context()
+      .route('https://wa.me/**', (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<title>WhatsApp</title>' }),
+      );
+    const opened = page.waitForEvent('popup');
+    await reminders.getByRole('link', { name: /WhatsApp · AX7, 10:00/ }).click();
+    const target = new URL((await opened).url());
+    expect(target.searchParams.get('text')).toMatch(/^Bună ziua! .* la ora 10:00\.$/);
+    expect(target.href).not.toContain('AX7');
+    await (await opened).close();
+    await expect(reminders).toContainText('1 din 1');
     await field(guest, 'Mesaj pentru terapeut').fill('Ajung cu zece minute mai târziu');
     await button(guest, 'Actualizează răspunsul').click();
     await expect(waiting).toBeVisible({ timeout: 45_000 });

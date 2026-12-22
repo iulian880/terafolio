@@ -323,6 +323,14 @@ describe('Astăzi în cabinet', () => {
     expect(screen.getByRole('button', { name: /^MX Răspuns nou/ })).toBeVisible();
   });
 
+  it('are la îndemână mementourile pentru ședințele de mâine', () => {
+    const client = seedClient();
+    appointment(client.id, { date: '2027-01-06', startTime: '11:00' });
+    mount(true);
+    const region = screen.getByRole('region', { name: 'Mementouri pentru mâine' });
+    expect(within(region).getByRole('link', { name: /WhatsApp · MX, 11:00/ })).toBeVisible();
+  });
+
   it('arată concluzia ultimei ședințe finalizate, nu și când numele sunt ascunse', async () => {
     const user = userEvent.setup();
     const client = seedClient();

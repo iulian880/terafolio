@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { expandAppointmentOccurrences, type ExpandedOccurrence } from '@dc/shared';
 import { downloadBlob } from '../../lib/download';
 import { buildCalendarIcs } from '../../lib/ics-export';
+import { markReminder } from '../../local/appointments';
 import { selectAppointment, selectClient, useEntities } from '../../local/entities';
+import { todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { fmtDate, t } from '../../text/ro';
 import { Button, Icon, toast } from '../../ui';
@@ -13,6 +15,8 @@ export function reminderText(date: string, startTime: string) {
     'Bună ziua! Vă reamintesc de programarea din ' + fmtDate(date) + ', la ora ' + startTime + '.'
   );
 }
+export const whatsAppLink = (message: string) =>
+  'https://wa.me/?text=' + encodeURIComponent(message);
 
 export function AppointmentExtras({
   occurrence,
@@ -80,9 +84,10 @@ export function AppointmentExtras({
               target="_blank"
               rel="noopener noreferrer"
               referrerPolicy="no-referrer"
-              href={'https://wa.me/?text=' + encodeURIComponent(message)}
+              href={whatsAppLink(message)}
               onClick={(event) => {
-                if (!current()) event.preventDefault();
+                if (current()) markReminder(occurrence, todayIsoDate());
+                else event.preventDefault();
               }}
             >
               Deschide WhatsApp <Icon name="externalLink" className="dc-icon-sm" />
