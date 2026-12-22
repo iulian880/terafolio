@@ -571,7 +571,7 @@ test('capture every Phase 5 surface', async ({ page }, info) => {
   await settings(page, 'Securitate');
   await expect(page.getByRole('list', { name: 'Sesiuni active' })).toBeVisible();
   await shot('security-sessions');
-  await page.getByText('Jurnal de securitate', { exact: true }).click();
+  await page.locator('summary', { hasText: 'Jurnal de securitate' }).click();
   const journal = page.getByRole('region', { name: 'Jurnal de securitate' });
   await journal.scrollIntoViewIfNeeded();
   await expect(journal.getByRole('listitem').first()).toBeVisible();
