@@ -125,6 +125,7 @@
   }
   .day-track,
   .day-recent,
+  .day-replies,
   .day-side > :is(section, a, .day-recall) {
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -189,6 +190,35 @@
     min-height: 44px;
     font-weight: 600;
     color: var(--color-primary);
+  }
+  /* A patient waits for an answer: the only tinted card on the page. */
+  .day-replies {
+    padding: 0.85rem 1rem 0.35rem;
+    border-color: color-mix(in srgb, var(--color-primary), transparent 65%);
+    background: var(--color-primary-soft);
+  }
+  .day-replies .day-row {
+    width: 100%;
+    min-height: 56px;
+    padding: 0.4rem 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .day-replies .day-row + .day-row {
+    border-top: 1px solid color-mix(in srgb, var(--color-primary), transparent 80%);
+  }
+  .day-replies .day-row:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+  .day-replies time {
+    font-size: var(--text-small);
+    color: var(--color-ink-muted);
+    white-space: nowrap;
   }
   .day-side {
     display: grid;
@@ -294,11 +324,28 @@
       grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
       gap: 1.25rem;
     }
-    .day-desk > :is(.day-scene, p) {
+    .day-desk > :is(.day-scene, .day-replies, p) {
       grid-column: 1 / -1;
     }
     .day-agenda + .day-side {
       padding-top: 44px;
+    }
+    /* Side by side, so the agenda stays in sight. */
+    .day-replies {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+      gap: 0.6rem;
+      padding: 0.85rem 1rem 1rem;
+    }
+    .day-replies h2 {
+      grid-column: 1 / -1;
+    }
+    .day-replies .day-row,
+    .day-replies .day-row + .day-row {
+      padding: 0.5rem 0.85rem;
+      border: 1px solid color-mix(in srgb, var(--color-primary), transparent 80%);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
     }
     .day-scene {
       min-height: 19rem;

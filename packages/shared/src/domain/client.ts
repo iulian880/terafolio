@@ -75,6 +75,8 @@ export const ClientDataSchema = z.object({
   worksheet: z.string().max(16000).optional(),
   folderColor: z.enum(FOLDER_COLORS).optional(),
   noteHistory: z.array(NoteSnapshotSchema).max(NOTE_HISTORY_LIMIT).optional(),
+  // The last portal reply that was read, named by its IV. Every device then hides the same one.
+  seenReply: z.string().max(16).optional(),
   planGoals: z.string().max(10000),
   planApproach: z.string().max(10000),
   planEvolution: z.string().max(10000),

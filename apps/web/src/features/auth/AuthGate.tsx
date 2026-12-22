@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { startCalendarSync } from '../calendar/bridge/service';
+import { startInbox } from '../portal/inbox';
 import { Navigate, Outlet, useLocation, useNavigationType } from 'react-router';
 import { AUTO_LOCK_MINUTES, PROFILE_DEFAULTS, PROFILE_ID, publicPage } from '@dc/shared';
 import {
@@ -207,6 +208,7 @@ export function AuthGate() {
 
 function VisiblePage({ path, signedIn }: { path: string; signedIn: boolean }) {
   useEffect(() => (signedIn ? startCalendarSync() : undefined), [signedIn]);
+  useEffect(() => (signedIn ? startInbox() : undefined), [signedIn]);
   useNavigationCounts(path);
   usePresence(path, signedIn);
   return <Outlet />;

@@ -50,7 +50,23 @@
 .portal-manager [role='alert'] {
   color: var(--color-danger);
 }
+.portal-brief {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.portal-brief .portal-brief-main {
+  min-width: 9rem;
+  margin-right: auto;
+}
 @media (max-width: 40rem) {
+  .portal-brief .dc-btn {
+    flex: 1;
+  }
+  .portal-brief .portal-brief-main {
+    flex-basis: 100%;
+  }
   .case-flow.portal-manager {
     gap: 0.6rem;
   }

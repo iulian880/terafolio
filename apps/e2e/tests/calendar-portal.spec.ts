@@ -137,6 +137,84 @@ test('patient opens only published data, replies, therapist confirms and revokes
   }
 });
 
+test('a reply reaches the first screen by itself and is settled there', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value: string) => {
+          (window as Window & { sample?: string }).sample = value;
+        },
+      },
+    }),
+  );
+  await onboard(page);
+  await createClient(page, 'AX7');
+  await schedule(page);
+  await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
+  await page.getByTestId('binder-shelf').getByRole('link').first().click();
+  await more(page, 'Portal pacient');
+  const pane = page.getByRole('dialog');
+  await pane.getByRole('checkbox', { name: /10:00/ }).check();
+  await button(page, 'Creează invitația').click();
+  await button(page, 'Copiază linkul').click();
+  await button(page, 'Arată codul de acces').click();
+  const link = await page.evaluate(() => (window as Window & { sample?: string }).sample);
+  if (!link) throw Error('Missing local invitation');
+  const code = await pane.locator('output').innerText();
+  await pane.getByRole('button', { name: 'Închide', exact: true }).click();
+  await page.getByRole('link', { name: 'Astăzi', exact: true }).click();
+  const waiting = page.getByRole('region', { name: 'Răspunsuri de la pacienți (1)' });
+  await expect(page.getByRole('region', { name: 'Astăzi' })).toBeVisible();
+  await expect(waiting).toHaveCount(0);
+  const guest = await browser.newPage({
+    baseURL,
+    ignoreHTTPSErrors: true,
+    viewport: page.viewportSize(),
+  });
+  try {
+    await guest.goto(link);
+    await field(guest, 'Cod de acces').fill(code);
+    await button(guest, 'Deschide portalul').click();
+    await button(guest, 'Confirm').click();
+    const listed = page.waitForResponse(
+      async (res) =>
+        res.url().endsWith('/api/portal/replies') && (await res.text()).includes('recordId'),
+      { timeout: 45_000 },
+    );
+    await button(guest, 'Trimite răspunsul').click();
+    // The server only says which dossier has an answer, never what the answer is.
+    const { replies } = await (await listed).json();
+    expect(replies.map((row: object) => Object.keys(row).sort())).toEqual([
+      ['expiresAt', 'iv', 'recordId'],
+    ]);
+    await expect(waiting).toBeVisible();
+    await width(page);
+    await capture(page, 'first-screen');
+    await waiting.getByRole('button', { name: /AX7.*Confirmă programarea/ }).click();
+    await button(page, 'Confirmă în calendar').click();
+    // Nothing else to read, so the row leaves with the confirmation.
+    await button(page, 'Gata').click();
+    await expect(waiting).toHaveCount(0);
+    await field(guest, 'Mesaj pentru terapeut').fill('Ajung cu zece minute mai târziu');
+    await button(guest, 'Actualizează răspunsul').click();
+    await expect(waiting).toBeVisible({ timeout: 45_000 });
+    await expect(waiting).not.toContainText('zece minute');
+    await waiting.getByRole('button', { name: /AX7/ }).click();
+    await expect(page.getByRole('dialog')).toContainText('Ajung cu zece minute mai târziu');
+    await width(page);
+    await capture(page, 'first-screen-reply');
+    await button(page, 'Am citit').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(waiting).toHaveCount(0);
+  } finally {
+    await guest.close();
+  }
+});
+
 test('calendar sync sends only code and time, previews incoming moves before accepting', async ({
   page,
 }) => {

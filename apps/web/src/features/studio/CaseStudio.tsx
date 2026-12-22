@@ -11,6 +11,7 @@ import { fmtDate } from '../../text/ro';
 import { Icon, Sheet } from '../../ui';
 import { Family } from './Family';
 import { Materials } from './Materials';
+import { useWaitingReplies } from '../portal/inbox';
 import { PortalManager } from '../portal/PortalManager';
 import './case-studio.css';
 
@@ -25,6 +26,7 @@ const paths = [
 type Props = ClientProps & { sessions: readonly SessionRecord[] };
 export function CaseStudio({ client, sessions, save }: Props) {
   const [active, setActive] = useState<(typeof tools)[number]>();
+  const answered = useWaitingReplies().some((reply) => reply.recordId === client.id);
   return (
     <>
       <div className="more-list" role="group" aria-label="Instrumente de lucru">
@@ -45,6 +47,12 @@ export function CaseStudio({ client, sessions, save }: Props) {
               <path d={paths[i]} />
             </svg>
             <span>{label}</span>
+            {label === 'Portal pacient' && answered && (
+              <>
+                {' '}
+                <small>răspuns nou</small>
+              </>
+            )}
             <Icon name="chevronRight" />
           </button>
         ))}

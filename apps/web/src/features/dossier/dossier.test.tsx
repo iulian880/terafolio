@@ -20,6 +20,7 @@ import { openMore } from '../../test-dossier';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
 import { clearToasts, ToastRegion } from '../../ui';
+import { useInbox } from '../portal/inbox';
 import { DossierScreen } from './DossierScreen';
 
 const id = uuid7();
@@ -579,4 +580,17 @@ it('opens on a summary with the next session, the draft and what the last sessio
     expect(screen.getByRole('button', { name: /^Înapoi la „Mai multe”/ })).toHaveFocus(),
   );
   expect(screen.getByRole('region', { name: 'Următoarele' })).toBeVisible();
+});
+it('semnalează lângă „Portal pacient” un răspuns încă necitit', async () => {
+  const user = open();
+  await user.click(screen.getByRole('tab', { name: 'Mai multe' }));
+  expect(screen.getByRole('button', { name: 'Portal pacient' })).toBeVisible();
+  act(() =>
+    useInbox.setState({
+      items: [{ recordId: id, iv: 'm'.repeat(16), expiresAt: '2097-01-01T00:00:00.000Z' }],
+    }),
+  );
+  expect(screen.getByRole('button', { name: 'Portal pacient răspuns nou' })).toBeVisible();
+  act(() => useEntities.getState().put('client', id, { seenReply: 'm'.repeat(16) }));
+  expect(screen.getByRole('button', { name: 'Portal pacient' })).toBeVisible();
 });
