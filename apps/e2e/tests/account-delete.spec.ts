@@ -8,6 +8,7 @@ import {
   login,
   onboard,
   pin,
+  settings,
   submit,
   signInOnNewDevice,
 } from '../fixtures/flow';
@@ -44,12 +45,9 @@ function localRows(page: Page) {
   );
 }
 
-async function securitySettings(page: Page) {
-  await page.getByRole('link', { name: 'Setări', exact: true }).click();
-  await page
-    .getByRole('link', { name: /^Securitate/ })
-    .first()
-    .click();
+async function deletionPage(page: Page) {
+  await settings(page, 'Securitate');
+  await page.getByRole('link', { name: 'Ștergerea contului' }).click();
 }
 
 test('revoking a session signs the other device out, and deleting the account wipes it', async ({
@@ -74,7 +72,7 @@ test('revoking a session signs the other device out, and deleting the account wi
     await submit(b);
     await pin(b);
 
-    await securitySettings(a);
+    await settings(a, 'Securitate');
     const revoke = a.getByRole('button', { name: /^Revocă sesiunea/ });
     await expect(revoke).toHaveCount(1);
     await revoke.click();
@@ -83,17 +81,13 @@ test('revoking a session signs the other device out, and deleting the account wi
     await expect(revoke).toHaveCount(0);
 
     // The revoked device learns it on its next request.
-    await securitySettings(b);
+    await settings(b, 'Securitate');
     await expect(b).toHaveURL(/autentificare$/, { timeout: 20000 });
   } finally {
     await deviceB.close();
   }
 
-  await a.getByRole('link', { name: 'Setări', exact: true }).click();
-  await a
-    .getByRole('link', { name: /^(Cont|Ștergerea contului)/ })
-    .first()
-    .click();
+  await deletionPage(a);
   const remove = button(a, 'Șterge definitiv contul');
   await field(a, 'Parola contului').fill(account.password);
   await field(a, 'Confirmare').fill('STERGE');
@@ -133,11 +127,7 @@ test('deleting the account wipes a second device that is open at the same time',
     await expect(b.getByText('DL08').first()).toBeVisible({ timeout: 20000 });
     expect(await localRows(b)).toBeGreaterThan(0);
 
-    await a.getByRole('link', { name: 'Setări', exact: true }).click();
-    await a
-      .getByRole('link', { name: /^(Cont|Ștergerea contului)/ })
-      .first()
-      .click();
+    await deletionPage(a);
     await field(a, 'Parola contului').fill(account.password);
     await field(a, 'Confirmare').fill('ȘTERG');
     await button(a, 'Șterge definitiv contul').click();

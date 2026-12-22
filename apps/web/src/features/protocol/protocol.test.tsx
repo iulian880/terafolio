@@ -38,6 +38,15 @@ function open() {
   );
   return userEvent.setup();
 }
+/** Everything rarer than writing lives behind one button in the session bar. */
+async function openMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: p.menu }));
+  return within(screen.getByRole('dialog', { name: p.menu }));
+}
+async function tool(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click((await openMenu(user)).getByRole('button', { name }));
+}
+const back = () => screen.getByRole('link', { name: p.backToDossier });
 function edit(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
@@ -96,7 +105,7 @@ it('retains a header-only draft without changing its allocated numbers or client
   edit(p.numberLabel, 'A-042');
   edit(p.meta.clientId, 'Cod extern');
   edit(p.meta.sessionNo, '07');
-  await user.click(screen.getByText(p.saveAndClose));
+  await user.click(back());
   expect(await screen.findByText('Dosar')).toBeVisible();
   const row = await localDb.records.get(id);
   if (!row?.env) throw Error('Missing encrypted protocol');
@@ -112,15 +121,22 @@ it('retains a header-only draft without changing its allocated numbers or client
     },
   });
 });
-it('finalizes once and opens the next numbered session', async () => {
+it('ends the session once, with its payment, and returns to the dossier', async () => {
   const user = open();
-  await user.dblClick(screen.getByText(p.finalizeAndNext));
-  expect(await screen.findByDisplayValue('0002')).toBeVisible();
-  expect(session()?.data.status).toBe('finalizata');
-  expect(selectSessionsForClient(useEntities.getState(), clientId).map((s) => s.data)).toEqual(
-    expect.arrayContaining([expect.objectContaining({ sessionNo: 2, protocolNo: 2 })]),
-  );
-  expect(api.post).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole('button', { name: 'Încheie ședința' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Încheie ședința' }));
+  await user.click(dialog.getByRole('button', { name: t.financial.status.platita }));
+  await user.click(dialog.getByRole('button', { name: t.financial.methods.card }));
+  await user.dblClick(dialog.getByRole('button', { name: 'Încheie și revino la dosar' }));
+  expect(await screen.findByText('Dosar')).toBeVisible();
+  expect(session()?.data).toMatchObject({
+    status: 'finalizata',
+    paymentStatus: 'platita',
+    paymentMethod: 'card',
+  });
+  expect(session()?.data.finalizedAt).toEqual(expect.any(Number));
+  expect(selectSessionsForClient(useEntities.getState(), clientId)).toHaveLength(1);
+  expect(api.post).not.toHaveBeenCalled();
 });
 it.each(['empty', 'text', 'finalized', 'conflict'])('closes a %s session safely', async (kind) => {
   const store = useEntities.getState();
@@ -136,7 +152,7 @@ it.each(['empty', 'text', 'finalized', 'conflict'])('closes a %s session safely'
       },
     ]);
   const user = open();
-  await user.click(screen.getByText(p.saveAndClose));
+  await user.click(back());
   expect(await screen.findByText('Dosar')).toBeVisible();
   if (kind === 'empty') {
     expect(session()).toBeUndefined();
@@ -162,7 +178,7 @@ it('archives the synchronized protocol visible at the first edit', () => {
 it('records the opening snapshot once, shows read-only changes and isolates Escape', async () => {
   useEntities.getState().put('session', id, { status: 'finalizata', q1: 'vechi' });
   const user = open();
-  await user.click(screen.getByText(p.focusEnter));
+  await tool(user, p.focusEnter);
   edit('Data', '2026-04-04');
   edit(p.numberLabel, 'A-042');
   edit(p.questions.q1, 'nou');
@@ -180,7 +196,7 @@ it('records the opening snapshot once, shows read-only changes and isolates Esca
     }),
   ]);
   expect(screen.getByText(p.editedAfterFinalizeAt(fmtDate(Date.now())))).toBeVisible();
-  await user.click(screen.getByText('Versiuni anterioare (1)'));
+  await tool(user, 'Versiuni anterioare (1)');
   const dialog = screen.getByRole('dialog');
   expect(within(dialog).getByText('vechi', { selector: 'del' })).toBeVisible();
   expect(within(dialog).getByText('nou', { selector: 'ins' })).toBeVisible();
@@ -192,12 +208,12 @@ it('records the opening snapshot once, shows read-only changes and isolates Esca
   await user.keyboard('{Escape}');
   expect(document.querySelector('.dc-shell-focus')).toBeNull();
 });
-it('prevents provisional exports', () => {
+it('prevents provisional exports', async () => {
   useEntities.getState().put('session', id, { protocolProvisional: true });
-  open();
-  expect(screen.getByRole('button', { name: t.pdf.printAction })).toBeDisabled();
-  expect(screen.getByRole('button', { name: t.pdf.exportAction })).toBeDisabled();
-  expect(screen.getByRole('button', { name: t.pdf.editableAction })).toBeDisabled();
+  const menu = await openMenu(open());
+  expect(menu.getByRole('button', { name: t.pdf.printAction })).toBeDisabled();
+  expect(menu.getByRole('button', { name: t.pdf.exportAction })).toBeDisabled();
+  expect(menu.getByRole('button', { name: t.pdf.editableAction })).toBeDisabled();
   expect(screen.getByText(p.provisionalExportBlocked)).toBeVisible();
 });
 it('reuses an empty protocol after autosave and an acknowledged deletion', async () => {
@@ -215,7 +231,7 @@ it('reuses an empty protocol after autosave and an acknowledged deletion', async
   try {
     const user = open();
     await vi.waitFor(() => expect(saveQueue.has(id)).toBe(false));
-    await user.click(screen.getByText(p.saveAndClose));
+    await user.click(back());
     expect(await screen.findByText('Dosar')).toBeVisible();
     expect(server.records.get(id)?.deleted).toBe(true);
     const next = await createSessionRecord(clientId);
@@ -228,7 +244,7 @@ it('reuses an empty protocol after autosave and an acknowledged deletion', async
 it('does not release an unsaved deletion', async () => {
   vi.spyOn(saveQueue, 'flush').mockResolvedValue();
   const user = open();
-  await user.click(screen.getByText(p.saveAndClose));
+  await user.click(back());
   expect(api.post).not.toHaveBeenCalled();
   expect(screen.queryByText(p.discardedToast)).toBeNull();
 });
@@ -246,63 +262,34 @@ it('diffs words and bounds work on very long input', () => {
     { kind: 'added', text: after },
   ]);
 });
-it.each([p.saveAndClose, p.finalizeAndNext])(
-  'blocks %s when local changes remain pending',
-  async (action) => {
-    vi.spyOn(saveQueue, 'flush').mockResolvedValue();
-    const user = open();
-    edit(p.questions.q1, 'nesalvat');
-    await user.click(screen.getByText(action));
-    expect(await screen.findByText(/Salvarea este în așteptare/)).toBeVisible();
-    expect(screen.queryByText(p.savedToast)).toBeNull();
-    expect(api.post).not.toHaveBeenCalled();
-    expect(screen.getByLabelText(p.questions.q1)).toHaveValue('nesalvat');
-  },
-);
+it('stays on the protocol while local changes remain pending', async () => {
+  vi.spyOn(saveQueue, 'flush').mockResolvedValue();
+  const user = open();
+  edit(p.questions.q1, 'nesalvat');
+  await user.click(back());
+  expect(await screen.findByText(/Salvarea este în așteptare/)).toBeVisible();
+  expect(screen.queryByText('Dosar')).toBeNull();
+  expect(api.post).not.toHaveBeenCalled();
+  expect(screen.getByLabelText(p.questions.q1)).toHaveValue('nesalvat');
+});
 it('takes a fresh snapshot after reopening and ignores name-only edits', async () => {
   useEntities.getState().put('session', id, { status: 'finalizata', q1: 'inițial' });
   const user = open();
   edit(p.meta.therapist, 'Dr. AM');
   expect(session()?.data.revisions).toHaveLength(0);
   edit(p.questions.q1, 'prima editare');
-  await user.click(screen.getByText(p.saveAndClose));
+  await user.click(back());
   await screen.findByText('Dosar');
   open();
   edit(p.questions.q2, 'a doua editare');
   expect(session()?.data.revisions.map((r) => r.q1)).toEqual(['inițial', 'prima editare']);
 });
-it.each(['flush', 'allocation'])(
-  'retries a failed %s without finalizing twice',
-  async (failure) => {
-    if (failure === 'flush') vi.spyOn(saveQueue, 'flush').mockResolvedValueOnce();
-    else vi.mocked(api.post).mockRejectedValueOnce(Error('allocation'));
-    const user = open();
-    await user.click(screen.getByText(p.finalizeAndNext));
-    const retry = await screen.findByText('Reîncearcă deschiderea ședinței următoare');
-    const stamp = session()?.fields.finalizedAt;
-    const finalizedAt = session()?.data.finalizedAt;
-    expect(finalizedAt).toEqual(expect.any(Number));
-    expect(selectSessionsForClient(useEntities.getState(), clientId)).toHaveLength(1);
-    vi.spyOn(saveQueue, 'flush').mockResolvedValueOnce();
-    edit(p.questions.q1, 'modificare');
-    vi.mocked(api.post).mockClear();
-    await user.click(retry);
-    expect(api.post).not.toHaveBeenCalled();
-    await user.dblClick(await screen.findByText('Reîncearcă deschiderea ședinței următoare'));
-    expect(await screen.findByDisplayValue('0002')).toBeVisible();
-    expect(api.post).toHaveBeenCalledTimes(1);
-    expect(selectSessionsForClient(useEntities.getState(), clientId)).toHaveLength(2);
-    expect(session()?.data.finalizedAt).toEqual(finalizedAt);
-    expect(session()?.fields.finalizedAt).toEqual(stamp);
-    expect(saveQueue.has(id)).toBe(false);
-  },
-);
-it('prevents provisional dossier exports including keyboard printing', () => {
+it('prevents provisional dossier exports including keyboard printing', async () => {
   useEntities.getState().put('client', clientId, { numberProvisional: true });
-  open();
-  expect(screen.getByRole('button', { name: t.pdf.printAction })).toBeDisabled();
-  expect(screen.getByRole('button', { name: t.pdf.exportAction })).toBeDisabled();
-  expect(screen.getByRole('button', { name: t.pdf.editableAction })).toBeDisabled();
+  const menu = await openMenu(open());
+  expect(menu.getByRole('button', { name: t.pdf.printAction })).toBeDisabled();
+  expect(menu.getByRole('button', { name: t.pdf.exportAction })).toBeDisabled();
+  expect(menu.getByRole('button', { name: t.pdf.editableAction })).toBeDisabled();
   expect(screen.getByText(p.provisionalClientBlocked)).toBeVisible();
   expect(document.querySelector('.dc-accpi-sheet')).toHaveAttribute('data-print-blocked', 'true');
   expect(fireEvent.keyDown(window, { key: 'p', ctrlKey: true })).toBe(false);
@@ -320,7 +307,7 @@ it.each([true, false])('guards PDF delivery after async work, lock=%s', async (l
     );
   vi.mocked(shareOrDownloadPdf).mockClear();
   const user = open();
-  await user.click(screen.getByRole('button', { name: t.pdf.exportAction }));
+  await tool(user, t.pdf.exportAction);
   await vi.waitFor(() => expect(buildProtocolPdf).toHaveBeenCalledOnce());
   if (lock) await act(async () => vault.lock());
   await act(async () => {
@@ -337,6 +324,7 @@ it.each([true, false])('guards PDF delivery after async work, lock=%s', async (l
 });
 
 it('updates payment status, method and amount without inline styles', async () => {
+  useEntities.getState().put('session', id, { status: 'finalizata' });
   const user = open();
   const paymentBar = document.querySelector('.dc-protocol-payment');
   expect(paymentBar).not.toBeNull();
@@ -392,12 +380,16 @@ it('does not create clinical revisions or editedAfterFinalizeAt when editing pay
   expect(session()?.data.editedAfterFinalizeAt).toBeNull();
 });
 
-it('hides the payment bar in Focus Mode', async () => {
+it('asks for payment after the session, never beside the running answers or in full screen', async () => {
   const user = open();
-  expect(document.querySelector('.dc-protocol-payment')).not.toBeNull();
-  await user.click(screen.getByText(p.focusEnter));
   expect(document.querySelector('.dc-protocol-payment')).toBeNull();
-  await user.click(screen.getByText(p.focusExit));
+  act(() => {
+    useEntities.getState().put('session', id, { status: 'finalizata' });
+  });
+  expect(document.querySelector('.dc-protocol-payment')).not.toBeNull();
+  await tool(user, p.focusEnter);
+  expect(document.querySelector('.dc-protocol-payment')).toBeNull();
+  await user.click(screen.getByRole('button', { name: p.focusExit }));
   expect(document.querySelector('.dc-protocol-payment')).not.toBeNull();
 });
 it.each([
@@ -410,7 +402,7 @@ it.each([
 ])('keeps a session with useful data even without ACCPI answers, case %#', async (patch) => {
   useEntities.getState().put('session', id, patch);
   const user = open();
-  await user.click(screen.getByText(p.saveAndClose));
+  await user.click(back());
   expect(await screen.findByText('Dosar')).toBeVisible();
   const row = await localDb.records.get(id);
   if (!row?.env) throw Error('Missing encrypted protocol');
@@ -444,7 +436,7 @@ it('dictates only on request in local Romanian and aborts when hidden', async ()
   vi.stubGlobal('SpeechRecognition', LocalSpeech);
   try {
     const user = open();
-    await user.click(screen.getByText('Notițe'));
+    await user.click(screen.getByRole('button', { name: 'Notițe' }));
     expect(available).not.toHaveBeenCalled();
     await user.click(screen.getByText('Dictează local în română'));
     expect(available).toHaveBeenCalledWith(

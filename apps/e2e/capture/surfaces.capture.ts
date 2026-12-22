@@ -22,6 +22,10 @@ import {
   signInOnNewDevice,
   more,
   calendarTool,
+  finishSession,
+  leaveSession,
+  protocolTool,
+  settings,
 } from '../fixtures/flow';
 import { codeFrom, readMail, recoveryCodeFrom } from '../fixtures/mail';
 import { totpFresh } from '../fixtures/totp';
@@ -134,10 +138,10 @@ test('capture populated shelf and verify navigation at narrow widths', async ({ 
     if ('CEHL'.includes(code)) await field(page, 'Status').selectOption('pauza');
     await back.click();
   }
-  await button(page, 'Mod Listă').click();
+  await button(page, 'Listă').click();
   await button(page, 'Marchează dosarul B').click();
   await synced(page);
-  await button(page, 'Mod Raft').click();
+  await button(page, 'Raft').click();
   await expect(page.locator('.dc-toast')).toHaveCount(0, { timeout: 10000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   const shelf = page.getByTestId('binder-shelf');
@@ -321,12 +325,12 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
     }
     await back.click();
   }
-  await button(page, 'Mod Listă').click();
+  await button(page, 'Listă').click();
   await button(page, 'Marchează dosarul XZ63').click();
   await synced(page);
-  await button(page, 'Mod Raft').click();
+  await button(page, 'Raft').click();
   await shot('shelf');
-  await button(page, 'Mod Listă').click();
+  await button(page, 'Listă').click();
   await shot('list');
   await page.getByRole('table').getByRole('link', { name: /MN21/ }).click();
   await more(page, 'Date generale');
@@ -350,19 +354,22 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
   await synced(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot('protocol');
-  await button(page, 'Mod Focus').click();
+  await protocolTool(page);
+  await shot('protocol-menu');
+  await page.keyboard.press('Escape');
+  await protocolTool(page, 'Ecran complet');
   await q1(page).evaluate((el) => el.closest('.dc-accpi-box')?.scrollIntoView());
   await shot('focus');
   await page.keyboard.press('Escape');
-  await button(page, 'Finalizează și deschide ședința următoare').click();
-  await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0002');
-  await button(page, 'Salvează și închide').click();
-  await expect(page.getByRole('tab', { name: 'Ședințe (1)' })).toBeVisible();
+  await button(page, 'Încheie').click();
+  await shot('checkout');
+  await page.keyboard.press('Escape');
+  await finishSession(page);
   await page.getByRole('tab', { name: 'Ședințe (1)' }).click();
   await shot('sessions');
   await openProtocol(page, '0001');
   await q1(page).fill('O săptămână liniștită, cu o rutină nouă.');
-  await button(page, 'Versiuni anterioare (1)').click();
+  await protocolTool(page, 'Versiuni anterioare (1)');
   await shot('revisions');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+k');
@@ -381,7 +388,7 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
     await digits(second, await totpFresh(account.totpSecret));
     await submit(second);
     await pin(second);
-    await button(second, 'Mod Listă').click();
+    await button(second, 'Listă').click();
     await second.getByRole('link', { name: 'MN21' }).click();
     await openProtocol(second, '0001');
     await expect(q1(second)).toHaveValue(await q1(page).inputValue());
@@ -429,7 +436,7 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await button(page, 'Salvează').click();
 
   const todaySection = page.locator('.dc-agenda-day[data-today="true"]');
-  await expect(todaySection).toContainText('· Azi');
+  await expect(todaySection).toContainText('Azi');
   await expect(todaySection).toContainText('#001 · CL31');
   await shot('calendar-agenda');
 
@@ -457,24 +464,25 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await button(page, 'Marchează efectuată și deschide protocolul').click();
   await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0001');
   await q1(page).fill('Clientul descrie o săptămână echilibrată.');
-  await button(page, 'Plătită').click();
-  await field(page, 'Metodă plată').selectOption('card');
+  await finishSession(page, 'Card');
+  await openProtocol(page, '0001');
   await synced(page);
   await page
     .locator('.dc-protocol-payment')
     .evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shot('protocol-payment');
 
-  await button(page, 'Finalizează și deschide ședința următoare').click();
+  await leaveSession(page);
+  await button(page, '+ Ședință nouă').click();
   await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0002');
   await q1(page).fill('Observații pentru ședința curentă.');
-  await button(page, 'Salvează și închide').click();
+  await finishSession(page);
   await more(page, /Programări/);
   await expect(page.locator('.dc-dossier-appt-card').first()).toBeVisible();
   await shot('dossier-appointments');
 
   await page.getByRole('link', { name: 'Rapoarte', exact: true }).first().click();
-  await page.getByRole('link', { name: 'Financiar', exact: true }).click();
+  await page.getByRole('link', { name: 'Încasări', exact: true }).click();
   await expect(page).toHaveURL(/rapoarte\/financiar$/);
   await expect(page.locator('[data-kpi="paid"]')).toContainText('250 RON');
   await expect(page.locator('[data-kpi="unpaid"]')).toContainText('250 RON');
@@ -499,11 +507,8 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
 
   await button(page, '+ Ședință nouă').click();
   await q1(page).fill('Clientul aduce o temă de lucru pentru supervizare.');
-  await button(page, 'Plătită').click();
-  await button(page, 'Marchează ședința pentru supervizare').click();
-  await button(page, 'Finalizează și deschide ședința următoare').click();
-  await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0002');
-  await button(page, 'Salvează și închide').click();
+  await protocolTool(page, 'Marchează ședința pentru supervizare');
+  await finishSession(page, 'Cash');
 
   await more(page, /Scale & Evoluție/);
   await button(page, '+ Aplică scală').first().click();
@@ -539,11 +544,7 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
   await shot('supervision-dialog');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('link', { name: 'Setări', exact: true }).click();
-  await page
-    .getByRole('link', { name: /^Profil/ })
-    .first()
-    .click();
+  await profile(page);
   await page.getByLabel('Încarcă logo').setInputFiles({
     name: 'logo.png',
     mimeType: 'image/png',
@@ -553,7 +554,7 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
   await shot('profile-logo');
 
   await page.getByRole('link', { name: 'Rapoarte', exact: true }).first().click();
-  await expect(page.locator('.dc-kpi').first()).toBeVisible();
+  await expect(page.locator('.figures').first()).toBeVisible();
   await shot('reports-dashboard');
 
   finish();
@@ -563,33 +564,33 @@ test('capture every Phase 5 surface', async ({ page }, info) => {
   const { shot, finish } = reviewer(page, info, 'phase5-');
   const account = await onboard(page);
   await createClient(page, 'BK5');
-  await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
+  await page.getByRole('link', { name: 'Astăzi', exact: true }).click();
   await expect(page.getByText('Nu ai încă niciun backup al dosarelor.')).toBeVisible();
   await shot('backup-banner');
 
-  const settings = async (name: RegExp) => {
-    await page.getByRole('link', { name: 'Setări', exact: true }).click();
-    await page.getByRole('link', { name }).first().click();
-  };
-  await settings(/^Securitate/);
+  await settings(page, 'Securitate');
   await expect(page.getByRole('list', { name: 'Sesiuni active' })).toBeVisible();
   await shot('security-sessions');
-  await page.getByText('Jurnal și detalii de securitate').click();
+  await page.getByText('Jurnal de securitate', { exact: true }).click();
   const journal = page.getByRole('region', { name: 'Jurnal de securitate' });
   await journal.scrollIntoViewIfNeeded();
   await expect(journal.getByRole('listitem').first()).toBeVisible();
   await shot('security-audit');
 
-  await settings(/^Backup/);
+  await settings(page, 'Backup');
   await expect(page.getByRole('heading', { name: 'Importă backup' })).toBeVisible();
   await field(page, 'Parola de backup').fill('parola-scurta');
   await shot('backup-screen');
 
-  await settings(/^(Cont|Ștergerea contului)/);
+  await settings(page, 'Ajutor');
+  await shot('help');
+  await settings(page, 'Securitate');
+  await page.getByRole('link', { name: 'Ștergerea contului' }).click();
   await field(page, 'Parola contului').fill(account.password);
   await field(page, 'Confirmare').fill('ȘTERG');
   await shot('delete-account');
 
+  await settings(page, 'Securitate');
   await page.getByRole('link', { name: 'Ce vede serverul', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Ce nu vede niciodată' })).toBeVisible();
   await shot('server-view');
@@ -686,9 +687,9 @@ test('capture palette and style previews with the matching library', async ({ pa
     if (code === 'CC') await field(page, 'Status').selectOption('pauza');
     await page.getByRole('link', { name: 'Înapoi la bibliotecă' }).click();
   }
-  await button(page, 'Mod Listă').click();
+  await button(page, 'Listă').click();
   await button(page, 'Marchează dosarul BD').click();
-  await button(page, 'Mod Raft').click();
+  await button(page, 'Raft').click();
   await synced(page);
   await expect(page.locator('.dc-toast')).toHaveCount(0, { timeout: 10000 });
   for (const [palette, style] of [
@@ -696,11 +697,11 @@ test('capture palette and style previews with the matching library', async ({ pa
     ['Lavandă', 'Atelier'],
     ['Ocean', 'Studio'],
   ] as const) {
-    await profile(page);
+    await settings(page, 'Aspect');
     await page.getByRole('radio', { name: palette, exact: true }).check();
     await page.getByRole('radio', { name: style, exact: true }).check();
     await page.locator('.dc-appearance').evaluate((el) => el.scrollIntoView({ block: 'center' }));
-    await shot('profile-' + style);
+    await shot('look-' + style);
     await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
     await expect(page.getByTestId('binder-shelf').getByRole('link')).toHaveCount(6);
     await page.evaluate(() => window.scrollTo(0, 0));

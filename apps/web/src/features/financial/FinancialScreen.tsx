@@ -18,10 +18,12 @@ import {
 } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
-import { WorkspaceShell } from '../../shell/WorkspaceShell';
+import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { t } from '../../text/ro';
 import { Button, Icon, toast } from '../../ui';
-import { formatClientDisplay, formatRomanianMonthYear } from '../calendar/calendar-utils';
+import { AppointmentClient } from '../calendar/AppointmentCard';
+import { formatRomanianMonthYear } from '../calendar/calendar-utils';
+import { CollectPayment, money, unpaidSessions } from './CollectPayment';
 import './financial.css';
 
 type StatusFilter = 'all' | PaymentStatus;
@@ -35,38 +37,30 @@ const FILTER_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
   { value: 'pro_bono', label: f.filters.pro_bono },
 ];
 
-const STATUS_OPTIONS: readonly { value: PaymentStatus; label: string }[] = [
-  { value: 'platita', label: f.status.platita },
-  { value: 'neplatita', label: f.status.neplatita },
-  { value: 'pro_bono', label: f.status.pro_bono },
-];
-
-const METHOD_OPTIONS: readonly { value: PaymentMethod; label: string }[] = [
-  { value: 'cash', label: f.methods.cash },
-  { value: 'card', label: f.methods.card },
-  { value: 'transfer', label: f.methods.transfer },
-];
+const METHODS = ['cash', 'card', 'transfer'] as const satisfies readonly PaymentMethod[];
+const STATUSES = ['platita', 'neplatita', 'pro_bono'] as const satisfies readonly PaymentStatus[];
 
 function formatDateRo(isoDate: string): string {
   return `${isoDate.slice(8, 10)}.${isoDate.slice(5, 7)}.${isoDate.slice(0, 4)}`;
 }
 
-export function FinancialScreen({ embedded = false }: { embedded?: boolean }) {
+export function FinancialScreen() {
   const thisMonth = currentYearMonth(todayIsoDate());
   const [yearMonth, setYearMonth] = useState<string>(thisMonth);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const records = useEntities((state) => state.records);
+  const hidden = useNamesHidden();
 
   const clientsById = useMemo(() => {
     const map = new Map<string, ClientRecord>();
     for (const client of selectClients({ records })) {
       if (client.deletedHlc === null) {
-        map.set(client.id, client);
+        map.set(client.id, visibleClient(client, hidden));
       }
     }
     return map;
-  }, [records]);
+  }, [records, hidden]);
 
   const sessions = useMemo(() => selectAllSessions({ records }), [records]);
 
@@ -74,6 +68,16 @@ export function FinancialScreen({ embedded = false }: { embedded?: boolean }) {
     () => computeMonthlySummary(sessions, clientsById, yearMonth),
     [sessions, clientsById, yearMonth],
   );
+
+  // The same rule as in Astăzi and in the dossier, so the sums always agree.
+  const owed = useMemo(
+    () =>
+      unpaidSessions(sessions).filter(
+        ({ data }) => data.date.startsWith(yearMonth) && clientsById.has(data.clientId),
+      ),
+    [sessions, clientsById, yearMonth],
+  );
+  const owedTotal = owed.reduce((sum, s) => sum + s.data.paymentAmount, 0);
 
   const filteredRows = useMemo(() => {
     if (statusFilter === 'all') return summary.rows;
@@ -101,296 +105,199 @@ export function FinancialScreen({ embedded = false }: { embedded?: boolean }) {
     toast(f.exportCsvSuccess, { tone: 'success' });
   }
 
-  function handleQuickMarkPaid(row: FinancialRow) {
+  /** One control holds both the status and the method: "Plătită · Card", "Neplătită", "Pro bono". */
+  function handleStateChange(row: FinancialRow, next: string) {
     if (!vault.isUnlocked()) return;
-    useEntities.getState().put('session', row.sessionId, {
-      paymentStatus: 'platita',
-      paymentMethod: row.paymentMethod ?? 'cash',
-    });
+    const method = METHODS.find((m) => m === next);
+    const status = STATUSES.find((s) => s === next);
+    useEntities
+      .getState()
+      .put(
+        'session',
+        row.sessionId,
+        method
+          ? { paymentStatus: 'platita', paymentMethod: method }
+          : { paymentStatus: status ?? 'neplatita', paymentMethod: null },
+      );
     toast(f.toasts.updated, { tone: 'success' });
   }
 
-  function handleStatusChange(row: FinancialRow, nextStatus: PaymentStatus) {
-    if (!vault.isUnlocked()) return;
-    if (nextStatus === 'platita') {
-      useEntities.getState().put('session', row.sessionId, {
-        paymentStatus: 'platita',
-        paymentMethod: row.paymentMethod ?? 'cash',
-      });
-    } else {
-      useEntities.getState().put('session', row.sessionId, {
-        paymentStatus: nextStatus,
-        paymentMethod: null,
-      });
-    }
-    toast(f.toasts.updated, { tone: 'success' });
-  }
-
-  function handleMethodChange(row: FinancialRow, nextMethod: PaymentMethod) {
-    if (!vault.isUnlocked()) return;
-    useEntities.getState().put('session', row.sessionId, {
-      paymentMethod: nextMethod,
-    });
-    toast(f.toasts.updated, { tone: 'success' });
-  }
-
-  const Heading = embedded ? 'h2' : 'h1';
-  const content = (
+  return (
     <section className="dc-financial" aria-label={f.title}>
-      <header className="dc-financial-header">
-        <div className="dc-financial-title-block">
-          <Heading>{f.title}</Heading>
-        </div>
-        <div className="dc-financial-export-actions">
-          <Button variant="primary" size="sm" onPress={handleExportMonth}>
-            <Icon name="download" />
-            {f.exportCsvMonth}
-          </Button>
-          <Button variant="secondary" size="sm" onPress={handleExportAll}>
-            <Icon name="download" />
-            {f.exportCsvAll}
-          </Button>
-        </div>
-      </header>
-
-      <div className="dc-financial-month-bar">
-        <div className="dc-financial-month-nav">
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={f.prevMonth}
-            onPress={() => setYearMonth((prev) => shiftYearMonth(prev, -1))}
-          >
-            <Icon name="chevronLeft" />
-          </Button>
-          <h2 className="dc-financial-month-label">{monthLabel}</h2>
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={f.nextMonth}
-            onPress={() => setYearMonth((prev) => shiftYearMonth(prev, 1))}
-          >
-            <Icon name="chevronRight" />
-          </Button>
-        </div>
-        {!isCurrentMonth && (
-          <Button variant="secondary" size="sm" onPress={() => setYearMonth(thisMonth)}>
-            {f.periods.currentMonth}
-          </Button>
-        )}
-      </div>
-
-      <section className="dc-financial-kpis" aria-label={monthLabel}>
-        <article className="dc-financial-kpi" data-kpi="paid">
-          <span className="dc-financial-kpi-label">{f.kpi.collected}</span>
-          <strong className="dc-financial-kpi-value">
-            {summary.paidTotal} {t.library.currency}
-          </strong>
-          <span className="dc-financial-kpi-sub">{f.kpi.sessionsCount(summary.paidCount)}</span>
-        </article>
-
-        <article
-          className="dc-financial-kpi"
-          data-kpi="unpaid"
-          data-has-unpaid={summary.unpaidTotal > 0 ? 'true' : 'false'}
-        >
-          <span className="dc-financial-kpi-label">{f.kpi.unpaid}</span>
-          <strong className="dc-financial-kpi-value">
-            {summary.unpaidTotal} {t.library.currency}
-          </strong>
-          <span className="dc-financial-kpi-sub">{f.kpi.sessionsCount(summary.unpaidCount)}</span>
-        </article>
-
-        <article className="dc-financial-kpi" data-kpi="pro-bono">
-          <span className="dc-financial-kpi-label">{f.kpi.proBono}</span>
-          <strong className="dc-financial-kpi-value">
-            {f.kpi.sessionsCount(summary.proBonoCount)}
-          </strong>
-          <span className="dc-financial-kpi-sub">0 {t.library.currency}</span>
-        </article>
-
-        <article className="dc-financial-kpi dc-financial-kpi-methods" data-kpi="methods">
-          <span className="dc-financial-kpi-label">{f.breakdownTitle}</span>
-          <dl className="dc-financial-methods-list">
-            <div className="dc-financial-method-row">
-              <dt>{f.methods.cash}</dt>
-              <dd>
-                <span>
-                  {summary.byMethod.cash.amount} {t.library.currency}
-                </span>
-                <small>({summary.byMethod.cash.count})</small>
-              </dd>
-            </div>
-            <div className="dc-financial-method-row">
-              <dt>{f.methods.card}</dt>
-              <dd>
-                <span>
-                  {summary.byMethod.card.amount} {t.library.currency}
-                </span>
-                <small>({summary.byMethod.card.count})</small>
-              </dd>
-            </div>
-            <div className="dc-financial-method-row">
-              <dt>{f.methods.transfer}</dt>
-              <dd>
-                <span>
-                  {summary.byMethod.transfer.amount} {t.library.currency}
-                </span>
-                <small>({summary.byMethod.transfer.count})</small>
-              </dd>
-            </div>
-            {summary.byMethod.unspecified.count > 0 && (
-              <div className="dc-financial-method-row">
-                <dt>{f.methods.unspecified}</dt>
-                <dd>
-                  <span>
-                    {summary.byMethod.unspecified.amount} {t.library.currency}
-                  </span>
-                  <small>({summary.byMethod.unspecified.count})</small>
-                </dd>
-              </div>
-            )}
-          </dl>
-        </article>
-      </section>
-
-      <div className="dc-financial-filters" role="group" aria-label={f.filterStatus}>
-        {FILTER_OPTIONS.map((opt) => (
+      <div className="dc-financial-bar">
+        <div className="period-nav">
+          <h2>{monthLabel}</h2>
           <button
-            key={opt.value}
             type="button"
-            className="dc-financial-filter-chip"
-            aria-pressed={statusFilter === opt.value}
-            onClick={() => setStatusFilter(opt.value)}
+            className="step-btn"
+            aria-label={f.prevMonth}
+            onClick={() => setYearMonth((prev) => shiftYearMonth(prev, -1))}
           >
-            {opt.label}
+            <Icon name="chevronLeft" className="dc-icon-sm" />
           </button>
-        ))}
+          {!isCurrentMonth && (
+            <button type="button" className="step-btn" onClick={() => setYearMonth(thisMonth)}>
+              {f.periods.currentMonth}
+            </button>
+          )}
+          <button
+            type="button"
+            className="step-btn"
+            aria-label={f.nextMonth}
+            onClick={() => setYearMonth((prev) => shiftYearMonth(prev, 1))}
+          >
+            <Icon name="chevronRight" className="dc-icon-sm" />
+          </button>
+        </div>
+        <div className="segments" data-glide="payments" role="group" aria-label={f.filterStatus}>
+          {FILTER_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={statusFilter === opt.value}
+              onClick={() => setStatusFilter(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      <dl className="figures dc-financial-kpis" aria-label={monthLabel}>
+        <div data-kpi="paid">
+          <dt>{f.kpi.collected}</dt>
+          <dd>
+            <strong>{money(summary.paidTotal)}</strong>
+          </dd>
+          <dd>{f.kpi.sessionsCount(summary.paidCount)}</dd>
+        </div>
+        <div data-kpi="unpaid" data-attention={owedTotal > 0 || undefined}>
+          <dt>{f.kpi.unpaid}</dt>
+          <dd>
+            <strong>{money(owedTotal)}</strong>
+          </dd>
+          <dd>{f.kpi.sessionsCount(owed.length)}</dd>
+        </div>
+        {summary.proBonoCount > 0 && (
+          <div data-kpi="pro-bono">
+            <dt>{f.kpi.proBono}</dt>
+            <dd>
+              <strong>{summary.proBonoCount}</strong>
+            </dd>
+            <dd>{summary.proBonoCount === 1 ? 'ședință' : 'ședințe'}</dd>
+          </div>
+        )}
+        <div data-kpi="methods">
+          <dt>{f.breakdownTitle}</dt>
+          {([...METHODS, 'unspecified'] as const)
+            .filter((m) => m !== 'unspecified' || summary.byMethod.unspecified.count > 0)
+            .map((m) => (
+              <dd key={m} className="dc-financial-method-row">
+                <span>{f.methods[m]}</span> <span>{money(summary.byMethod[m].amount)}</span>
+              </dd>
+            ))}
+        </div>
+      </dl>
 
       {summary.rows.length === 0 ? (
-        <div className="dc-financial-empty dc-page-card">
-          <h2>{f.emptyTitle}</h2>
+        <div className="dc-financial-empty">
+          <h3>{f.emptyTitle}</h3>
           <p className="muted">{f.emptyDescription}</p>
         </div>
       ) : filteredRows.length === 0 ? (
-        <div className="dc-financial-empty dc-page-card">
-          <h2>{f.emptyFilteredTitle}</h2>
-          <p className="muted">{f.emptyFilteredDescription}</p>
-          <Button variant="secondary" size="sm" onPress={() => setStatusFilter('all')}>
+        <div className="dc-financial-empty">
+          <h3>{f.emptyFilteredTitle}</h3>
+          <Button variant="secondary" onPress={() => setStatusFilter('all')}>
             {f.resetFilters}
           </Button>
         </div>
       ) : (
-        <div className="dc-financial-ledger">
-          <table className="dc-financial-table">
-            <thead>
-              <tr>
-                <th scope="col">{f.columns.date}</th>
-                <th scope="col">{f.columns.dossier}</th>
-                <th scope="col">{f.columns.protocol}</th>
-                <th scope="col">{f.columns.amount}</th>
-                <th scope="col">{f.columns.status}</th>
-                <th scope="col">{f.columns.actions}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredRows.map((row) => {
-                const dateFormatted = formatDateRo(row.date);
-                const client = clientsById.get(row.clientId);
-                const protocolText = row.protocolProvisional
-                  ? t.library.provisional
-                  : t.dossier.sessions.protocolLabel(formatProtocolNumber(row.protocolNo));
-                const displayAmount = row.paymentStatus === 'pro_bono' ? 0 : row.paymentAmount;
+        <table className="dc-financial-table">
+          <thead>
+            <tr>
+              <th scope="col">{f.columns.date}</th>
+              <th scope="col">{f.columns.dossier}</th>
+              <th scope="col">{f.columns.protocol}</th>
+              <th scope="col">{f.columns.amount}</th>
+              <th scope="col">{f.columns.status}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredRows.map((row) => {
+              const date = formatDateRo(row.date);
+              const client = clientsById.get(row.clientId);
+              const protocol = row.protocolProvisional
+                ? t.library.provisional
+                : t.dossier.sessions.protocolLabel(formatProtocolNumber(row.protocolNo));
+              const amount = row.paymentStatus === 'pro_bono' ? 0 : row.paymentAmount;
+              const unpaid = row.paymentStatus === 'neplatita';
+              const collectable = owed.find((s) => s.id === row.sessionId);
 
-                return (
-                  <tr key={row.sessionId} className="dc-financial-row">
-                    <td className="dc-financial-cell-date" data-label={f.columns.date}>
-                      <span className="dc-financial-mono">{dateFormatted}</span>
-                    </td>
-                    <td className="dc-financial-cell-dossier" data-label={f.columns.dossier}>
-                      <Link
-                        to={`/biblioteca/${row.clientId}`}
-                        className="dc-financial-link dc-financial-mono"
-                      >
-                        {formatClientDisplay(client)}
-                      </Link>
-                    </td>
-                    <td className="dc-financial-cell-protocol" data-label={f.columns.protocol}>
-                      <Link to={`/protocoale/${row.sessionId}`} className="dc-financial-link">
-                        {protocolText}
-                      </Link>
-                    </td>
-                    <td className="dc-financial-cell-amount" data-label={f.columns.amount}>
-                      {row.paymentStatus === 'neplatita' && displayAmount === 0 ? (
-                        <span className="muted">{f.feeUnset}</span>
-                      ) : (
-                        <span className="dc-financial-mono">
-                          {displayAmount} {t.library.currency}
-                        </span>
-                      )}
-                    </td>
-                    <td className="dc-financial-cell-status" data-label={f.columns.status}>
-                      <span className="dc-financial-badge" data-payment-status={row.paymentStatus}>
-                        {f.status[row.paymentStatus]}
-                      </span>
-                    </td>
-                    <td className="dc-financial-cell-actions" data-label={f.columns.actions}>
-                      <div className="dc-financial-row-controls">
-                        {row.paymentStatus !== 'platita' && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onPress={() => handleQuickMarkPaid(row)}
-                          >
-                            {f.quickMark.markPaid}
-                          </Button>
-                        )}
+              return (
+                <tr key={row.sessionId} className="dc-financial-row">
+                  <td className="cell-date">
+                    <time dateTime={row.date}>{date}</time>
+                  </td>
+                  <td className="cell-dossier">
+                    <Link to={`/biblioteca/${row.clientId}`}>
+                      <AppointmentClient client={client} />
+                    </Link>
+                  </td>
+                  <td className="cell-protocol">
+                    <Link to={`/protocoale/${row.sessionId}`}>{protocol}</Link>
+                  </td>
+                  <td className="cell-amount">
+                    {unpaid && amount === 0 ? (
+                      <span className="muted">{f.feeUnset}</span>
+                    ) : (
+                      money(amount)
+                    )}
+                  </td>
+                  <td className="cell-status">
+                    <div>
+                      <span className="payment-state" data-payment-status={row.paymentStatus}>
                         <select
-                          className="dc-financial-select"
-                          aria-label={`${f.fields.status} ${dateFormatted}`}
-                          value={row.paymentStatus}
-                          onChange={(event) =>
-                            handleStatusChange(row, event.target.value as PaymentStatus)
+                          aria-label={`${f.fields.status} ${date} ${protocol}`}
+                          value={
+                            row.paymentStatus === 'platita'
+                              ? (row.paymentMethod ?? 'platita')
+                              : row.paymentStatus
                           }
+                          onChange={(event) => handleStateChange(row, event.target.value)}
                         >
-                          {STATUS_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
+                          <option value="neplatita">{f.status.neplatita}</option>
+                          {row.paymentStatus === 'platita' && row.paymentMethod === null && (
+                            <option value="platita">{f.status.platita}</option>
+                          )}
+                          {METHODS.map((m) => (
+                            <option key={m} value={m}>
+                              {f.status.platita} · {f.methods[m]}
                             </option>
                           ))}
+                          <option value="pro_bono">{f.status.pro_bono}</option>
                         </select>
-                        {row.paymentStatus === 'platita' && (
-                          <select
-                            className="dc-financial-select"
-                            aria-label={`${f.fields.method} ${dateFormatted}`}
-                            value={row.paymentMethod ?? ''}
-                            onChange={(event) =>
-                              handleMethodChange(row, event.target.value as PaymentMethod)
-                            }
-                          >
-                            {row.paymentMethod === null && (
-                              <option value="" disabled>
-                                {f.methods.unspecified}
-                              </option>
-                            )}
-                            {METHOD_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                        <Icon name="chevronRight" className="dc-icon-sm" />
+                      </span>
+                      {collectable && <CollectPayment session={collectable} label={protocol} />}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
+
+      <footer className="dc-financial-export">
+        <Button variant="ghost" onPress={handleExportMonth}>
+          <Icon name="download" />
+          {f.exportCsvMonth}
+        </Button>
+        <Button variant="ghost" onPress={handleExportAll}>
+          <Icon name="download" />
+          {f.exportCsvAll}
+        </Button>
+      </footer>
     </section>
   );
-  return embedded ? content : <WorkspaceShell>{content}</WorkspaceShell>;
 }

@@ -33,16 +33,18 @@ import { ForgotPasswordScreen } from './features/recovery/ForgotPasswordScreen';
 import { Lost2faScreen } from './features/recovery/Lost2faScreen';
 import { TodayScreen } from './features/today/TodayScreen';
 import { HOME_PATH } from './shell/nav';
+import { animateRoutes } from './shell/route-motion';
 import { DashboardScreen } from './features/reports/DashboardScreen';
 import { ReportsLayout } from './features/reports/ReportsLayout';
 import { ProfileScreen } from './features/settings/ProfileScreen';
+import { AppearanceSettings } from './features/settings/AppearanceSettings';
+import { HelpScreen } from './features/settings/HelpScreen';
 import { SecurityScreen } from './features/settings/SecurityScreen';
 import { BackupScreen } from './features/settings/BackupScreen';
 import { DeleteAccountScreen } from './features/settings/DeleteAccountScreen';
 import { ServerViewScreen } from './features/settings/ServerViewScreen';
 import { SaveBadge } from './features/settings/SettingsStatus';
-import { ContactLinks } from './features/contact/ContactLinks';
-import { LegalLinks } from './features/legal/LegalLinks';
+import './features/settings/settings.css';
 import { TermsUpdateScreen } from './features/legal/TermsUpdateScreen';
 import { LEGAL_PATHS, TERMS_UPDATE_ROUTE } from './features/legal/legal-meta';
 
@@ -65,7 +67,14 @@ const SETTINGS_SECTIONS = [
     row: t.settings.profileRow,
     hint: t.settings.profileRowHint,
     title: t.settings.profileTitle,
-    description: t.settings.autosave,
+  },
+  {
+    path: 'aspect',
+    icon: 'image',
+    tab: t.settings.lookTab,
+    row: t.settings.lookRow,
+    hint: t.settings.lookRowHint,
+    title: t.settings.lookTitle,
   },
   {
     path: 'securitate',
@@ -74,7 +83,6 @@ const SETTINGS_SECTIONS = [
     row: t.settings.securityRow,
     hint: t.settings.securityRowHint,
     title: t.settings.securityTitle,
-    description: t.settings.securityDescription,
   },
   {
     path: 'backup',
@@ -83,7 +91,14 @@ const SETTINGS_SECTIONS = [
     row: t.settings.backupRow,
     hint: t.settings.backupRowHint,
     title: t.settings.backupTitle,
-    description: t.settings.backupDescription,
+  },
+  {
+    path: 'ajutor',
+    icon: 'info',
+    tab: t.settings.helpTab,
+    row: t.settings.helpRow,
+    hint: t.settings.helpRowHint,
+    title: t.settings.helpTitle,
   },
   {
     path: 'cont',
@@ -92,7 +107,7 @@ const SETTINGS_SECTIONS = [
     row: t.settings.accountRow,
     hint: t.settings.accountRowHint,
     title: t.settings.accountTitle,
-    description: t.settings.accountDescription,
+    hidden: true,
   },
   {
     path: 'server',
@@ -101,7 +116,6 @@ const SETTINGS_SECTIONS = [
     row: t.settings.serverTitle,
     hint: t.settings.serverDescription,
     title: t.settings.serverTitle,
-    description: t.settings.serverDescription,
     hidden: true,
   },
 ] as const satisfies readonly {
@@ -111,7 +125,6 @@ const SETTINGS_SECTIONS = [
   row: string;
   hint: string;
   title: string;
-  description: string;
   /** Reached through links, not listed in the settings navigation. */
   hidden?: boolean;
 }[];
@@ -128,79 +141,57 @@ function useSettingsSection() {
 
 function SettingsLayout() {
   const desktop = useMediaQuery('(min-width: 1024px)');
+  const section = useSettingsSection();
+  const content = (
+    <div className="settings-detail">
+      <header className="settings-topbar">
+        <h2 className={desktop || 'hidden' in section ? undefined : 'sr-only'}>{section.title}</h2>
+        <SaveBadge quiet />
+      </header>
+      <div className="dc-page-card">
+        <Outlet />
+      </div>
+    </div>
+  );
   return (
     <WorkspaceShell>
       {desktop ? (
         <section className="settings settings-split">
           <aside className="settings-master">
             <h1>{t.settings.title}</h1>
-            <nav aria-label={t.settings.title} className="settings-sections">
-              {NAV_SECTIONS.map((section) => (
-                <NavLink key={section.path} to={'/setari/' + section.path} className="settings-row">
-                  <Icon name={section.icon} />
+            <nav aria-label={t.settings.title} className="settings-sections" data-glide="settings">
+              {NAV_SECTIONS.map((item) => (
+                <NavLink key={item.path} to={'/setari/' + item.path} className="settings-row">
+                  <Icon name={item.icon} />
                   <span>
-                    <strong>{section.row}</strong>
-                    <small>{section.hint}</small>
+                    <strong>{item.row}</strong>
+                    <small>{item.hint}</small>
                   </span>
-                  <Icon name="chevronRight" className="dc-icon-sm" />
                 </NavLink>
               ))}
             </nav>
-            <SettingsContact />
           </aside>
-          <div className="settings-detail">
-            <SettingsTopbar />
-            <div className="dc-page-card">
-              <Outlet />
-            </div>
-          </div>
+          {content}
         </section>
       ) : (
         <section className="settings">
           <h1>{t.settings.title}</h1>
-          <nav aria-label={t.settings.title} className="dc-tabs-nav">
-            {NAV_SECTIONS.map((section) => (
-              <NavLink key={section.path} to={'/setari/' + section.path} className="dc-tab-link">
-                <Icon name={section.icon} />
-                {section.tab}
+          <nav
+            aria-label={t.settings.title}
+            className="segments settings-tabs"
+            data-glide="settings"
+          >
+            {NAV_SECTIONS.map((item) => (
+              <NavLink key={item.path} to={'/setari/' + item.path}>
+                <Icon name={item.icon} />
+                {item.tab}
               </NavLink>
             ))}
           </nav>
-          <SettingsTopbar />
-          <div className="dc-page-card">
-            <Outlet />
-          </div>
-          <SettingsContact />
+          {content}
         </section>
       )}
     </WorkspaceShell>
-  );
-}
-function SettingsContact() {
-  return (
-    <section className="settings-contact" aria-labelledby="settings-contact-title">
-      <h2 id="settings-contact-title">{t.contact.title}</h2>
-      <p>{t.contact.hint}</p>
-      <ContactLinks />
-      <p>
-        Terafolio numără trasee scurte între ecrane, fără a le lega de cont. În timp real,
-        administratorul vede ce ecrane folosește fiecare cont sub un număr temporar. Poți opri
-        raportarea din browser prin Do Not Track sau Global Privacy Control.{' '}
-        <NavLink to="/confidentialitate">Cum folosim statisticile</NavLink>
-      </p>
-      <LegalLinks />
-    </section>
-  );
-}
-function SettingsTopbar() {
-  const section = useSettingsSection();
-  return (
-    <header className="settings-topbar">
-      <div>
-        <h2>{section.title}</h2>
-      </div>
-      <SaveBadge />
-    </header>
   );
 }
 function Unavailable({ storage = false }: { storage?: boolean }) {
@@ -307,7 +298,7 @@ export const routes: RouteObject[] = [
         element: <ReportsLayout />,
         children: [
           { index: true, element: <DashboardScreen /> },
-          { path: 'financiar', element: <FinancialScreen embedded /> },
+          { path: 'financiar', element: <FinancialScreen /> },
         ],
       },
       {
@@ -320,8 +311,10 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <Navigate to="/setari/profil" replace /> },
           { path: 'profil', element: <ProfileScreen /> },
+          { path: 'aspect', element: <AppearanceSettings /> },
           { path: 'securitate', element: <SecurityScreen /> },
           { path: 'backup', element: <BackupScreen /> },
+          { path: 'ajutor', element: <HelpScreen /> },
           { path: 'cont', element: <DeleteAccountScreen /> },
           { path: 'server', element: <ServerViewScreen /> },
         ],
@@ -331,5 +324,5 @@ export const routes: RouteObject[] = [
   },
 ];
 export function createAppRouter() {
-  return createBrowserRouter(routes);
+  return animateRoutes(createBrowserRouter(routes));
 }

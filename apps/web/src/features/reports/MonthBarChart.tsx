@@ -27,15 +27,15 @@ const PAD_BOTTOM = 32;
 const PLOT_H = VIEW_H - PAD_TOP - PAD_BOTTOM;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Rounds the axis maximum up to a readable step so four gridlines land on round numbers. */
+/** The smallest readable step that lets four gridlines reach above the highest month. */
 function niceMax(value: number): number {
-  if (value <= 4) return 4;
-  const magnitude = 10 ** Math.floor(Math.log10(value));
-  for (const step of [1, 2, 2.5, 5, 10]) {
-    const max = step * magnitude;
-    if (max >= value && (max / 4) % 1 === 0) return max;
+  const need = Math.max(1, value / 4);
+  const magnitude = 10 ** Math.floor(Math.log10(need));
+  for (const step of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
+    const size = step * magnitude;
+    if (size >= need && size % 1 === 0) return size * 4;
   }
-  return Math.ceil(value / magnitude) * magnitude;
+  return Math.ceil(need) * 4;
 }
 
 export function MonthBarChart({

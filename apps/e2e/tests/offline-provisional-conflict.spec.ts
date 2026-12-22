@@ -12,6 +12,7 @@ import {
   submit,
   synced,
   signInOnNewDevice,
+  protocolTool,
 } from '../fixtures/flow';
 import { totpFresh } from '../fixtures/totp';
 
@@ -25,21 +26,21 @@ test('provisional client and protocol reconcile before PDF and print are enabled
   await expect(page.getByText('Provizoriu', { exact: true }).first()).toBeVisible();
   await button(page, '+ Ședință nouă').click();
   await expect(protocolNumber(page)).toHaveValue('Provizoriu');
-  const pdf = button(page, 'Export PDF A4');
-  const form = button(page, 'PDF editabil');
-  const print = button(page, 'Printare');
-  await expect(pdf).toBeDisabled();
-  await expect(form).toBeDisabled();
-  await expect(print).toBeDisabled();
+  const menu = await protocolTool(page);
+  const paper = ['Export PDF A4', 'PDF editabil', 'Printare'].map((name) =>
+    menu.getByRole('button', { name, exact: true }),
+  );
+  for (const action of paper) await expect(action).toBeDisabled();
+  await page.keyboard.press('Escape');
   await expect(page.getByText(/Exportul PDF și printarea sunt disponibile/)).toBeVisible();
   await q1(page).fill('Observație offline');
   await expect(page.getByRole('button', { name: /Offline · 2 modificări/ }).first()).toBeAttached();
   await context.setOffline(false);
   await expect(protocolNumber(page)).toHaveValue('0001', { timeout: 15000 });
   await expect(page.getByLabel('ID client', { exact: true })).toHaveValue('#001 · QP32');
-  await expect(pdf).toBeEnabled();
-  await expect(form).toBeEnabled();
-  await expect(print).toBeEnabled();
+  await protocolTool(page);
+  for (const action of paper) await expect(action).toBeEnabled();
+  await page.keyboard.press('Escape');
   await expect(q1(page)).toHaveValue('Observație offline');
   await page.getByRole('link', { name: 'Înapoi la dosar' }).click();
   await expect(page.getByRole('heading', { name: 'Dosar #001 · QP32' })).toBeVisible();
@@ -67,7 +68,7 @@ test('concurrent q1 edits preserve both versions and converge after resolution',
     await submit(b);
     await pin(b);
     await b.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
-    await button(b, 'Mod Listă').click();
+    await button(b, 'Listă').click();
     await b.getByRole('link', { name: 'LX73' }).click();
     await openProtocol(b, '0001');
     await expect(q1(b)).toHaveValue('Text comun');

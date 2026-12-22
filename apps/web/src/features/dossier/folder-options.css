@@ -24,17 +24,6 @@
   --folder-edge: #d58052;
 }
 
-.dc-dossier[data-folder]:not([data-folder='auto']) {
-  border-top: 4px solid var(--folder-edge);
-}
-.dc-dossier .dc-dossier-nav {
-  gap: 0.4rem;
-}
-.dc-dossier .dc-dossier-back {
-  flex: 1;
-  min-width: 6rem;
-  line-height: 1.25;
-}
 .dc-dossier .folder-waiting {
   margin-block: -0.3rem;
   justify-self: start;
@@ -134,9 +123,10 @@
 }
 .folder-order li::before {
   counter-increment: folder-order;
-  content: counter(folder-order, decimal-leading-zero);
+  content: counter(folder-order, decimal);
   color: var(--color-ink-muted);
-  font: 400 var(--text-small)/1.2 var(--font-mono);
+  font: 600 var(--text-small)/1.2 var(--font-sans);
+  text-align: center;
 }
 .folder-order .dc-icon {
   transform: rotate(90deg);
@@ -171,7 +161,7 @@
   margin: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dc-dossier.dc-page-card {
+  .dc-library-detail .dc-dossier.dc-page-card {
     transform-origin: 12% top;
     animation: folder-open 260ms cubic-bezier(0.18, 0.76, 0.32, 1);
   }

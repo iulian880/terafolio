@@ -11,6 +11,9 @@ import {
   q1,
   synced,
   openAccpiHeader,
+  finishSession,
+  leaveSession,
+  protocolTool,
 } from '../fixtures/flow';
 import { measureFields } from '../capture/field-layout';
 
@@ -36,7 +39,7 @@ test('all ten ACCPI fields can be edited, saved and exported as an offline PDF f
   await field(page, 'ID client').fill('ID-21');
   await field(page, 'Ședința nr.').fill('07');
   await synced(page);
-  await button(page, 'Salvează și închide').click();
+  await leaveSession(page);
   await page.getByRole('tab', { name: /Ședințe/ }).click();
   await page.getByRole('link', { name: /Protocol 0001/ }).click();
   await expect(protocolNumber(page)).toHaveValue('R-023');
@@ -57,7 +60,7 @@ test('all ten ACCPI fields can be edited, saved and exported as an offline PDF f
   await page.context().setOffline(true);
   try {
     const download = page.waitForEvent('download', { timeout: 20000 });
-    await button(page, 'PDF editabil').click();
+    await protocolTool(page, 'PDF editabil');
     const file = await download;
     expect(file.suggestedFilename()).toBe('Protocol-0001-AB21-sed1-editabil.pdf');
     const bytes = await readFile(await file.path());
@@ -108,10 +111,11 @@ test('ACCPI finalization, number reuse, focus, revision and multipage Romanian P
   await start.click();
   const number = protocolNumber(page);
   await expect(number).toHaveValue('0001');
-  await button(page, 'Mod Focus').click();
-  await expect(button(page, 'Ieși din Mod Focus')).toBeVisible();
+  await protocolTool(page, 'Ecran complet');
+  await expect(button(page, 'Ieși din ecran complet')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(button(page, 'Mod Focus')).toBeVisible();
+  const back = page.getByRole('link', { name: 'Înapoi la dosar' });
+  await expect(back).toBeVisible();
   const sample = 'Știință și încredere în răspunsul propriu.';
   const answers = [
     'Inițial',
@@ -123,22 +127,22 @@ test('ACCPI finalization, number reuse, focus, revision and multipage Romanian P
   const boxes = page.getByRole('article').locator('textarea');
   await expect(boxes).toHaveCount(5);
   for (const [index, text] of answers.entries()) await boxes.nth(index).fill(text);
-  await button(page, 'Finalizează și deschide ședința următoare').click();
+  await finishSession(page);
+  await start.click();
   await expect(number).toHaveValue('0002');
   const original = page.url();
   await synced(page);
-  const close = button(page, 'Salvează și închide');
-  await close.click();
+  await back.click();
   await expect(page.getByRole('tab', { name: 'Ședințe (1)' })).toBeVisible();
   await start.click();
   await expect(number).toHaveValue('0002');
   expect(page.url()).not.toBe(original);
-  await close.click();
+  await back.click();
   await openProtocol(page, '0001');
   for (const [index, text] of answers.entries()) await expect(boxes.nth(index)).toHaveValue(text);
   await q1(page).fill('Revizuit');
   await boxes.nth(1).fill('Actualizat');
-  await button(page, 'Versiuni anterioare (1)').click();
+  await protocolTool(page, 'Versiuni anterioare (1)');
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('option')).toHaveCount(1);
   await expect(dialog).toContainText('Inițial');

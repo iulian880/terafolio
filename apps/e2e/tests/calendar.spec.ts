@@ -5,6 +5,7 @@ import {
   field,
   onboard,
   protocolNumber,
+  still,
   submit,
   synced,
   calendarTool,
@@ -42,9 +43,9 @@ test('recurring calendar, library today counter, view persistence, single overri
   await field(page, 'Notițe programare').fill('Notă confidențială programare');
   await button(page, 'Salvează').click();
 
-  // 3a. Agenda shows · Azi marker and #001 · CL31
+  // 3a. Agenda shows the Azi marker and #001 · CL31
   const todaySection = page.locator('.dc-agenda-day[data-today="true"]');
-  await expect(todaySection).toContainText('· Azi');
+  await expect(todaySection).toContainText('Azi');
   await expect(todaySection).toContainText('#001 · CL31');
   await expect(todaySection).toContainText('10:00');
   await expect(page.locator('.dc-agenda-day')).toHaveCount(5);
@@ -100,6 +101,8 @@ test('recurring calendar, library today counter, view persistence, single overri
 
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
   await expect(todaySection).toContainText('Efectuată');
+  // A locator that retries during the transition scrolls the row sideways, like a swipe.
+  await still(page);
   await todaySection.getByRole('button', { name: 'Deschide protocolul' }).click();
   await expect(protocolNumber(page)).toHaveValue('0001');
   expect(page.url()).toBe(firstProtocolUrl);

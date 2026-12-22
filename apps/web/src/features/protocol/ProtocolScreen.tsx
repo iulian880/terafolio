@@ -12,17 +12,14 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { shareOrDownloadPdf } from '../../lib/share-or-download';
 import { selectClient, selectProfile, selectSession, useEntities } from '../../local/entities';
-import {
-  canExportProtocol,
-  closeOrDiscardSession,
-  finalizeAndOpenNext,
-} from '../../local/numbering';
+import { canExportProtocol, closeOrDiscardSession } from '../../local/numbering';
 import { loadPracticeLogo } from '../../local/logo';
 import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
+import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { fmtDate, t } from '../../text/ro';
-import { AutoGrowTextarea, Button, Icon, SelectField, toast } from '../../ui';
+import { AutoGrowTextarea, Button, Icon, SelectField, Sheet, toast } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
 import { usePracticeLogoUrl } from '../settings/PracticeLogoField';
 import { SaveBadge } from '../settings/SettingsStatus';
@@ -61,7 +58,9 @@ function Protocol({ sessionId }: { sessionId: string }) {
   const navigate = useNavigate();
   const [focusMode, setFocusMode] = useState(false);
   const [checkout, setCheckout] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const hidden = useNamesHidden();
   const [busy, setBusy] = useState(false);
   const [headerOpen, setHeaderOpen] = useState(false);
   const [exporting, setExporting] = useState<'print' | 'editable' | null>(null);
@@ -79,7 +78,6 @@ function Protocol({ sessionId }: { sessionId: string }) {
     window.addEventListener('keydown', preventPrint);
     return () => window.removeEventListener('keydown', preventPrint);
   }, [blocked]);
-  const [retryNext, setRetryNext] = useState(false);
   const amountInputId = useId();
   const pending = useRef(false);
   const mounted = useRef(false);
@@ -274,39 +272,22 @@ function Protocol({ sessionId }: { sessionId: string }) {
     const clamped = Math.min(100000, Math.max(0, parsed));
     savePayment({ paymentAmount: clamped });
   }
-  async function finish(next: boolean) {
-    const live = selectSession(useEntities.getState(), sessionId);
-    if (
-      !current() ||
-      pending.current ||
-      !live ||
-      (next && live.data.status !== 'in_lucru' && !retryNext)
-    )
-      return;
+  /** Answers save themselves, so leaving is enough. A session left empty gives its number back. */
+  async function leave() {
+    if (!current() || pending.current || !selectSession(useEntities.getState(), sessionId)) return;
     pending.current = true;
     setBusy(true);
     try {
-      if (next) {
-        setRetryNext(false);
-        const id = await finalizeAndOpenNext(sessionId, undefined, current);
-        if (current()) void navigate('/protocoale/' + id);
-      } else {
-        const result = await closeOrDiscardSession(sessionId);
-        if (!current()) return;
-        toast(result === 'discarded' ? p.discardedToast : p.savedToast, { tone: 'success' });
-        void navigate(dossier);
-      }
+      const result = await closeOrDiscardSession(sessionId);
+      if (!current()) return;
+      if (result === 'discarded') toast(p.discardedToast);
+      void navigate(dossier);
     } catch {
       if (!current()) return;
-      const failedNext =
-        next && selectSession(useEntities.getState(), sessionId)?.data.status === 'finalizata';
-      if (failedNext) setRetryNext(true);
       toast(
         saveQueue.has(sessionId)
           ? 'Salvarea este în așteptare. Nu închide aplicația.'
-          : failedNext
-            ? 'Ședința a fost finalizată, dar următoarea ședință nu a putut fi deschisă.'
-            : 'Operația nu a putut fi finalizată. Verifică dosarul.',
+          : 'Operația nu a putut fi finalizată. Verifică dosarul.',
         { tone: 'warning' },
       );
       if (!selectSession(useEntities.getState(), sessionId)) void navigate(dossier);
@@ -315,74 +296,72 @@ function Protocol({ sessionId }: { sessionId: string }) {
       if (current()) setBusy(false);
     }
   }
+  const running = data.status === 'in_lucru';
+  const person = client && visibleClient(client, hidden).data;
+  const name = person?.displayName?.trim() || person?.code || '';
+  const templateFits =
+    running &&
+    !focusMode &&
+    !!template &&
+    accpiAnswers.some(({ field }) => template[field].trim() && !data[field].trim());
+  function applyTemplate() {
+    const live = selectSession(useEntities.getState(), sessionId);
+    if (!template || !live || live.data.status !== 'in_lucru' || !beforeMutate()) return;
+    const patch: Partial<SessionData> = {};
+    for (const { field } of accpiAnswers)
+      if (template[field].trim() && !live.data[field].trim()) patch[field] = template[field];
+    if (Object.keys(patch).length) useEntities.getState().put('session', sessionId, patch);
+  }
   return (
     <WorkspaceShell focusMode={focusMode} onToggleFocus={() => setFocusMode((value) => !value)}>
-      {client && (
-        <SessionStudio
-          id={sessionId}
-          data={data}
-          client={client}
-          busy={busy}
-          focus={focusMode}
-          end={checkout}
-          setEnd={setCheckout}
-        />
-      )}
-      <div className="dc-protocol-toolbar">
-        <div className="dc-protocol-context">
-          <Link to={dossier}>{p.backToDossier}</Link>
-          <SaveBadge />
-          <button
-            type="button"
-            className="dc-btn dc-btn-secondary dc-btn-sm"
-            aria-pressed={focusMode}
-            onClick={() => setFocusMode((value) => !value)}
-          >
-            <Icon name={focusMode ? 'minimize' : 'maximize'} />
-            {focusMode ? p.focusExit : p.focusEnter}
-          </button>
-          {!focusMode && (
-            <Button
-              size="sm"
-              className="dc-protocol-supervision"
-              aria-label={
-                data.supervision ? t.supervision.unmarkSession : t.supervision.markSession
-              }
-              aria-pressed={data.supervision}
-              isDisabled={busy}
-              onPress={() => toggleSupervision()}
+      <SessionStudio
+        id={sessionId}
+        data={data}
+        client={client}
+        name={name}
+        busy={busy}
+        focus={focusMode}
+        end={checkout}
+        setEnd={setCheckout}
+        back={
+          focusMode ? (
+            <button
+              type="button"
+              className="studio-back"
+              aria-label={p.focusExit}
+              title={p.focusExit}
+              onClick={() => setFocusMode(false)}
             >
-              <Icon name="flag" />
-              <span>{t.supervision.dossierBadge}</span>
-            </Button>
-          )}
-          {data.revisions.length > 0 && (
-            <Button size="sm" onPress={() => setHistoryOpen(true)}>
-              {t.revisions.button(data.revisions.length)}
-            </Button>
-          )}
-          {!focusMode &&
-            data.status === 'in_lucru' &&
-            template &&
-            accpiAnswers.some(({ field }) => template[field].trim() && !data[field].trim()) && (
-              <Button
-                size="sm"
-                isDisabled={busy}
-                onPress={() => {
-                  const live = selectSession(useEntities.getState(), sessionId);
-                  if (!live || live.data.status !== 'in_lucru' || !beforeMutate()) return;
-                  const patch: Partial<SessionData> = {};
-                  for (const { field } of accpiAnswers)
-                    if (template[field].trim() && !live.data[field].trim())
-                      patch[field] = template[field];
-                  if (Object.keys(patch).length)
-                    useEntities.getState().put('session', sessionId, patch);
-                }}
-              >
-                Aplică șablonul
-              </Button>
-            )}
-        </div>
+              <Icon name="minimize" />
+            </button>
+          ) : (
+            <Link
+              to={dossier}
+              className="studio-back"
+              aria-label={p.backToDossier}
+              title={p.backToDossier}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                void leave();
+              }}
+            >
+              <Icon name="chevronLeft" />
+            </Link>
+          )
+        }
+        more={() => setMenuOpen(true)}
+      />
+      <div className="protocol-notices">
+        <SaveBadge quiet />
+        {data.supervision && !focusMode && (
+          <span className="dc-supervision-badge">{t.supervision.sessionBadge}</span>
+        )}
+        {templateFits && (
+          <Button size="sm" isDisabled={busy} onPress={applyTemplate}>
+            {p.applyTemplate}
+          </Button>
+        )}
         {canExport && !canExport.ok && (
           <p>
             {canExport.reason === 'protocol_provisional'
@@ -405,8 +384,8 @@ function Protocol({ sessionId }: { sessionId: string }) {
           onClick={() => setHeaderOpen(!headerOpen)}
         >
           <span>
-            <strong>{labels.protocolLabel}</strong> {fmtDate(data.date)} · Ședința{' '}
-            {labels.sessionLabel}
+            <strong>{name || labels.protocolLabel}</strong> Ședința {labels.sessionLabel} ·{' '}
+            {fmtDate(data.date)}
           </span>
           <span>
             Antet <Icon name="chevronRight" className="dc-icon-sm" />
@@ -492,7 +471,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
           </footer>
         )}
       </article>
-      {!focusMode && (
+      {!focusMode && !running && (
         <section
           className="dc-protocol-payment"
           data-payment-status={data.paymentStatus}
@@ -500,13 +479,16 @@ function Protocol({ sessionId }: { sessionId: string }) {
         >
           <div className="dc-protocol-payment-group">
             <span className="dc-label">{f.fields.status}</span>
-            <div className="dc-payment-status-pills" role="group" aria-label={f.fields.status}>
+            <div
+              className="segments"
+              data-glide="payment"
+              role="group"
+              aria-label={f.fields.status}
+            >
               {PAYMENT_STATUSES.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
-                  className="dc-payment-pill"
-                  data-status={opt.value}
                   aria-pressed={data.paymentStatus === opt.value}
                   disabled={busy}
                   onClick={() => handlePaymentStatusChange(opt.value)}
@@ -538,7 +520,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
               min={0}
               max={100000}
               step={1}
-              className="dc-input dc-field-mono"
+              className="dc-input"
               disabled={busy || data.paymentStatus === 'pro_bono'}
               value={data.paymentStatus === 'pro_bono' ? 0 : data.paymentAmount}
               onChange={(event) => handlePaymentAmountChange(event.target.value)}
@@ -546,56 +528,107 @@ function Protocol({ sessionId }: { sessionId: string }) {
           </div>
         </section>
       )}
-      <div className="dc-protocol-toolbar studio-footer">
-        <div className="dc-protocol-files">
-          <Button
-            size="sm"
-            isDisabled={blocked || busy || !!exporting}
-            aria-label={exporting === 'print' ? t.pdf.exporting : t.pdf.exportAction}
-            className="dc-protocol-export"
-            onPress={() => void exportPdf('print')}
-          >
-            <Icon name="fileText" />
-            <span>{exporting === 'print' ? t.pdf.exporting : t.pdf.exportAction}</span>
-          </Button>
-          <Button
-            size="sm"
-            className="dc-protocol-editable"
-            isDisabled={blocked || busy || !!exporting}
-            onPress={() => void exportPdf('editable')}
-          >
-            <Icon name="edit" />
-            {exporting === 'editable' ? t.pdf.exporting : t.pdf.editableAction}
-          </Button>
-          <Button
-            size="sm"
-            aria-label={t.pdf.printAction}
-            className="dc-protocol-print"
-            isDisabled={blocked || busy}
-            onPress={() => window.print()}
-          >
-            <Icon name="printer" />
-            <span>{t.pdf.printAction}</span>
-          </Button>
-        </div>
-        <div className="dc-protocol-finish">
-          {client && data.status === 'in_lucru' && (
-            <Button size="sm" isDisabled={busy} variant="primary" onPress={() => setCheckout(true)}>
+      <div className="protocol-end">
+        {running ? (
+          client && (
+            <Button isDisabled={busy} variant="primary" onPress={() => setCheckout(true)}>
               Încheie ședința
             </Button>
-          )}
-          <Button size="sm" isDisabled={busy} onPress={() => void finish(false)}>
-            {p.saveAndClose}
-          </Button>
-          {(data.status === 'in_lucru' || retryNext) && (
-            <Button size="sm" variant="ghost" isDisabled={busy} onPress={() => void finish(true)}>
-              {data.status === 'in_lucru'
-                ? p.finalizeAndNext
-                : 'Reîncearcă deschiderea ședinței următoare'}
+          )
+        ) : (
+          <>
+            <Button
+              isDisabled={blocked || busy || !!exporting}
+              onPress={() => void exportPdf('print')}
+            >
+              <Icon name="fileText" />
+              {exporting === 'print' ? t.pdf.exporting : t.pdf.exportAction}
             </Button>
-          )}
-        </div>
+            <Button isDisabled={blocked || busy} onPress={() => window.print()}>
+              <Icon name="printer" />
+              {t.pdf.printAction}
+            </Button>
+          </>
+        )}
       </div>
+      {menuOpen && (
+        <Sheet title={p.menu} isOpen onOpenChange={() => setMenuOpen(false)}>
+          <div className="more-list">
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setFocusMode(!focusMode);
+              }}
+            >
+              <Icon name={focusMode ? 'minimize' : 'maximize'} />
+              <span>{focusMode ? p.focusExit : p.focusEnter}</span>
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={data.supervision}
+              onClick={() => {
+                setMenuOpen(false);
+                toggleSupervision();
+              }}
+            >
+              <Icon name="flag" />
+              <span>
+                {data.supervision ? t.supervision.unmarkSession : t.supervision.markSession}
+              </span>
+            </button>
+            {data.revisions.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setHistoryOpen(true);
+                }}
+              >
+                <Icon name="clock" />
+                <span>{t.revisions.button(data.revisions.length)}</span>
+                <Icon name="chevronRight" />
+              </button>
+            )}
+          </div>
+          <div className="more-list">
+            <button
+              type="button"
+              disabled={blocked || busy || !!exporting}
+              onClick={() => {
+                setMenuOpen(false);
+                void exportPdf('print');
+              }}
+            >
+              <Icon name="fileText" />
+              <span>{t.pdf.exportAction}</span>
+            </button>
+            <button
+              type="button"
+              disabled={blocked || busy || !!exporting}
+              onClick={() => {
+                setMenuOpen(false);
+                void exportPdf('editable');
+              }}
+            >
+              <Icon name="edit" />
+              <span>{t.pdf.editableAction}</span>
+            </button>
+            <button
+              type="button"
+              disabled={blocked || busy}
+              onClick={() => {
+                setMenuOpen(false);
+                window.print();
+              }}
+            >
+              <Icon name="printer" />
+              <span>{t.pdf.printAction}</span>
+            </button>
+          </div>
+        </Sheet>
+      )}
       {historyOpen && (
         <RevisionsSheet
           data={data}

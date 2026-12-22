@@ -1,9 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  expandAppointmentOccurrences,
-  IsoDateSchema,
-  type ExpandedOccurrence,
-} from '@dc/shared';
+import { expandAppointmentOccurrences, IsoDateSchema, type ExpandedOccurrence } from '@dc/shared';
 import { downloadBlob } from '../../lib/download';
 import { buildCalendarIcs, defaultIcsRange, icsFilename } from '../../lib/ics-export';
 import {

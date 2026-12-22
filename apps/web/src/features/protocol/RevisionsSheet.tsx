@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { SessionData } from '@dc/shared';
+import { vault } from '../../local/vault';
 import { fmtDate, fmtDateTime, t } from '../../text/ro';
 import { Sheet, Button } from '../../ui';
 import { diffText } from './text-diff';
@@ -52,12 +53,14 @@ export function RevisionsSheet({
             >
               {revisions.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {t.revisions.savedAt(fmtDateTime(r.savedAt))} · {r.deviceId}
+                  {fmtDateTime(r.savedAt)}
+                  {r.deviceId === vault.deviceId
+                    ? ' · de pe acest dispozitiv'
+                    : ' · de pe alt dispozitiv'}
                 </option>
               ))}
             </select>
           </label>
-          <p>Dispozitiv · {current.deviceId}</p>
           {changes.length === 0 ? (
             <p>{t.revisions.unchanged}</p>
           ) : (

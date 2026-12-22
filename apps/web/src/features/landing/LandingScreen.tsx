@@ -32,7 +32,6 @@ export function LandingScreen() {
       <main>
         <section className="lp-hero" aria-labelledby="lp-title">
           <div className="lp-copy">
-            <p className="lp-kicker">Aplicație pentru psihoterapeuți</p>
             <h1 id="lp-title">
               {LANDING.headlineLead}{' '}
               <em>

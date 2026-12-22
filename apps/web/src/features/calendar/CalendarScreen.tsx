@@ -20,7 +20,6 @@ import {
 import { todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { useNamesHidden, visibleClient } from '../../shell/discretion';
-import { useMediaQuery } from '../../shell/useMediaQuery';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { t } from '../../text/ro';
 import { Button, Icon, Sheet, toast } from '../../ui';
@@ -38,7 +37,7 @@ import {
 } from './calendar-utils';
 import { IcsExportDialog } from './IcsExportDialog';
 import { FreeTimes, type Slot } from './FreeTimes';
-import { BridgeControl, BridgeSheet, useBridgeBadge } from './bridge/BridgeControl';
+import { BridgeSheet, useBridgeBadge } from './bridge/BridgeControl';
 import { WaitingList } from './WaitingList';
 import { WorkingHours } from './WorkingHours';
 import { MonthView } from './MonthView';
@@ -126,7 +125,6 @@ export function CalendarScreen() {
     [clientsById],
   );
   const waitingCount = eligible.filter((c) => c.data.waiting).length;
-  const phone = useMediaQuery('(max-width: 640px)');
   const bridgeBadge = useBridgeBadge();
   // Suggestions and errors from the connected calendars must not hide inside the menu.
   const attention = bridgeBadge ?? (waitingCount ? String(waitingCount) : undefined);
@@ -298,69 +296,39 @@ export function CalendarScreen() {
     <WorkspaceShell>
       <section className="dc-calendar" aria-label={t.calendar.title}>
         <header className="dc-cal-header">
-          <div className="dc-cal-heading">
-            <h1>{t.calendar.title}</h1>
+          <h1>{t.calendar.title}</h1>
+          <div className="period-nav dc-cal-nav">
+            <p aria-live="polite">{periodLabel}</p>
+            <button
+              type="button"
+              className="step-btn"
+              aria-label={t.calendar.prevPeriod}
+              onClick={handlePrev}
+            >
+              <Icon name="chevronLeft" className="dc-icon-sm" />
+            </button>
+            <button type="button" className="step-btn" onClick={handleToday}>
+              {t.calendar.today}
+            </button>
+            <button
+              type="button"
+              className="step-btn"
+              aria-label={t.calendar.nextPeriod}
+              onClick={handleNext}
+            >
+              <Icon name="chevronRight" className="dc-icon-sm" />
+            </button>
           </div>
-          <div className="dc-cal-header-actions">
-            {phone ? (
-              <Button
-                variant="secondary"
-                className="dc-cal-organize"
-                aria-label={'Organizare' + (attention ? ' · ' + attention : '')}
-                aria-haspopup="dialog"
-                onPress={() => setPanel('menu')}
-              >
-                <Icon name="more" />
-                {attention && <span>{attention}</span>}
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                className="dc-cal-export"
-                aria-label={t.calendar.exportIcs}
-                onPress={() => setIcsOpen(true)}
-              >
-                <Icon name="download" className="dc-icon-sm" />
-                <span>{t.calendar.exportIcs}</span>
-              </Button>
-            )}
-            <Button variant="primary" onPress={() => openNewSheet()}>
-              {t.calendar.newAppointment}
-            </Button>
-          </div>
-          {!phone && (
-            <div className="dc-cal-tools" role="group" aria-label="Organizare programări">
-              <button
-                type="button"
-                onClick={() => {
-                  setWaitingClient(undefined);
-                  setPanel('free');
-                }}
-              >
-                <Icon name="clock" className="dc-icon-sm" /> Ore libere
-              </button>
-              <button
-                type="button"
-                aria-label={'Lista de așteptare · ' + waitingCount}
-                onClick={() => setPanel('waiting')}
-              >
-                <Icon name="user" className="dc-icon-sm" /> În așteptare
-                {waitingCount > 0 && <span>{waitingCount}</span>}
-              </button>
-              <button type="button" aria-label="Program de lucru" onClick={() => setPanel('hours')}>
-                <Icon name="tune" className="dc-icon-sm" /> Program
-              </button>
-              <BridgeControl />
-            </div>
-          )}
-        </header>
-        <div className="dc-cal-toolbar">
-          <div className="dc-cal-view-switch" role="group" aria-label={t.calendar.viewsLabel}>
+          <div
+            className="segments dc-cal-views"
+            data-glide="calendar"
+            role="group"
+            aria-label={t.calendar.viewsLabel}
+          >
             {VIEW_MODES.map(({ mode, label }) => (
               <button
                 key={mode}
                 type="button"
-                className="dc-cal-view-btn"
                 aria-pressed={viewMode === mode}
                 onClick={() => handleViewModeChange(mode)}
               >
@@ -368,32 +336,23 @@ export function CalendarScreen() {
               </button>
             ))}
           </div>
-
-          <div className="dc-cal-nav">
-            <p className="dc-cal-period" aria-live="polite">
-              {periodLabel}
-            </p>
-            <button
-              type="button"
-              className="dc-cal-nav-btn"
-              aria-label={t.calendar.prevPeriod}
-              onClick={handlePrev}
+          <div className="dc-cal-header-actions">
+            <Button
+              variant="secondary"
+              className="dc-cal-organize"
+              aria-label={'Organizare' + (attention ? ' · ' + attention : '')}
+              aria-haspopup="dialog"
+              onPress={() => setPanel('menu')}
             >
-              <Icon name="chevronLeft" className="dc-icon-sm" />
-            </button>
-            <button type="button" className="dc-cal-nav-today" onClick={handleToday}>
-              {t.calendar.today}
-            </button>
-            <button
-              type="button"
-              className="dc-cal-nav-btn"
-              aria-label={t.calendar.nextPeriod}
-              onClick={handleNext}
-            >
-              <Icon name="chevronRight" className="dc-icon-sm" />
-            </button>
+              <Icon name="more" />
+              <span className="organize-label">Organizare</span>
+              {attention && <span className="organize-count">{attention}</span>}
+            </Button>
+            <Button variant="primary" onPress={() => openNewSheet()}>
+              {t.calendar.newAppointment}
+            </Button>
           </div>
-        </div>
+        </header>
 
         <div className="dc-cal-body">
           {viewMode === 'agenda' ? (

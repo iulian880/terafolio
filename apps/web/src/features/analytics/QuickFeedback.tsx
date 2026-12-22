@@ -42,7 +42,7 @@ export function QuickFeedback() {
   }
   return (
     <details
-      className="session-brief"
+      className="disclosure"
       onToggle={(event) => {
         if (event.currentTarget.open) void checkAvailability();
       }}

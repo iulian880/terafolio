@@ -1,5 +1,14 @@
 import { test, expect } from '../fixtures/csp';
-import { button, createClient, field, onboard, submit, synced, more } from '../fixtures/flow';
+import {
+  button,
+  createClient,
+  field,
+  onboard,
+  still,
+  submit,
+  synced,
+  more,
+} from '../fixtures/flow';
 
 test('library views, status and pin, persisted dossier and confirmed deletion', async ({
   page,
@@ -18,7 +27,7 @@ test('library views, status and pin, persisted dossier and confirmed deletion', 
   await field(page, 'Obiective').fill('Exercițiu de respirație');
   await synced(page);
   await back.click();
-  await button(page, 'Mod Raft').click();
+  await button(page, 'Raft').click();
   await expect(page.getByTestId('binder-shelf').getByRole('link')).toHaveCount(2);
   await field(page, 'Caută dosare').fill('stefania');
   const shelf = page.getByTestId('binder-shelf');
@@ -26,7 +35,7 @@ test('library views, status and pin, persisted dossier and confirmed deletion', 
   await expect(shelf).toContainText('Ștefania Pop');
   await expect(shelf).not.toContainText('Dosar #');
   await button(page, 'Șterge căutarea').click();
-  await button(page, 'Mod Listă').click();
+  await button(page, 'Listă').click();
   const codes = page.getByRole('table').locator('.dc-table-code');
   await expect(codes).toHaveText(['MN21', 'XZ63']);
   await field(page, 'Caută dosare').fill('mn2');
@@ -72,6 +81,8 @@ test('hold to move a folder, persist the order, then combine sorting and filters
   }
   const codes = page.locator('.dc-binder-code');
   await expect(codes).toHaveText(['ZO', 'AA', 'ML']);
+  // Raw touches reach a folder only after the screen has settled.
+  await still(page);
   const point = (i: number) =>
     codes.nth(i).evaluate((el) => {
       const r = el.getBoundingClientRect();

@@ -211,11 +211,12 @@ it('orders protocols by session number and previews the first nonempty answer', 
   for (const label of [
     'Protocol 0001',
     '02.01.2026',
-    'Finalizată',
     'Modificat după finalizare',
     'a'.repeat(139) + '…',
   ])
     expect(links[1]).toHaveTextContent(label);
+  // Only unfinished work is marked; a finished protocol is the normal case.
+  expect(links[1]).not.toHaveTextContent('În lucru');
 });
 it('creates one session and opens its protocol', async () => {
   const user = open();
@@ -387,7 +388,7 @@ it('says the fee is missing instead of showing an unpaid zero', async () => {
   edit(fields.fee, '');
   expect(selectClient(useEntities.getState(), id)?.data.fee).toBe(0);
   expect(screen.queryByText(t.library.feeRangeError)).toBeNull();
-  await createSessionRecord(id);
+  useEntities.getState().put('session', await createSessionRecord(id), { status: 'finalizata' });
   await user.click(await screen.findByRole('tab', { name: 'Ședințe (1)' }));
   expect(screen.getByText('Neplătită · tarif nesetat')).toBeVisible();
 });

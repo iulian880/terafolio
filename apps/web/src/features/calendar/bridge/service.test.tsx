@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CalendarCommand, CLIENT_DEFAULTS, uuid7, type CalendarEvent } from '@dc/shared';
@@ -9,7 +10,7 @@ import { useEntities } from '../../../local/entities';
 import { saveQueue } from '../../../local/save-queue';
 import { todayIsoDate } from '../../../local/numbering';
 import { useSyncStatus } from '../../../sync/status';
-import { BridgeControl } from './BridgeControl';
+import { BridgeSheet } from './BridgeControl';
 import { runBridge, startCalendarSync, useBridge } from './service';
 import { keyFor, openStorage } from './storage';
 
@@ -258,15 +259,16 @@ describe('device calendar connection', () => {
   });
 });
 
+function OpenBridge() {
+  const [open, setOpen] = useState(true);
+  return open ? <BridgeSheet onOpenChange={setOpen} /> : null;
+}
 describe('calendar control', () => {
   it.each([null, 'invalid', undefined])(
     'keeps iCloud available with incomplete Google setup (%s)',
     async (clientId) => {
       config = { clientId };
-      render(<BridgeControl />);
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Sincronizare Google și Apple Calendar' }),
-      );
+      render(<OpenBridge />);
       expect(await screen.findByText(/Google va fi disponibilă/)).toBeVisible();
       expect(screen.queryByText('Continuă cu Google')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Apple' }));

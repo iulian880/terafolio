@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { PROFILE_ID, AUTO_LOCK_MINUTES, type ProfileData } from '@dc/shared';
+import { PROFILE_ID, type ProfileData } from '@dc/shared';
 import { useEntities, selectProfile } from '../../local/entities';
 import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
@@ -10,10 +10,6 @@ import { t } from '../../text/ro';
 import { useMediaQuery } from '../../shell/useMediaQuery';
 import { useSaveStatus } from '../../local/save-queue';
 import { PracticeLogoField } from './PracticeLogoField';
-import { AppearanceSettings } from './AppearanceSettings';
-import { DensitySettings, InstallApp } from './DeviceAppearance';
-import { QuickFeedback } from '../analytics/QuickFeedback';
-import { DeviceUnlockSettings } from '../auth/DeviceUnlockSettings';
 import { Link } from 'react-router';
 import { useSession } from '../auth/auth-state';
 const s = t.settings;
@@ -83,16 +79,6 @@ export function ProfileScreen() {
   const owner = useSession((s) => s.me?.canViewAnalytics);
   return (
     <section className="preferences">
-      {owner && (
-        <div className="actions">
-          <Link className="dc-btn dc-btn-secondary" to="/setari/statistici">
-            Statistici Terafolio
-          </Link>
-          <Link className="dc-btn dc-btn-secondary" to="/setari/conturi-online">
-            Conturi online
-          </Link>
-        </div>
-      )}
       <div className="field-pair">
         <TextField
           label={s.therapistName}
@@ -125,9 +111,8 @@ export function ProfileScreen() {
           change={(defaultFee) => update({ defaultFee })}
         />
       </div>
-      <AppearanceSettings profile={p} update={update} />
-      <DensitySettings density={p.density} change={(density) => update({ density })} />
-      <details className="session-brief">
+      <PracticeLogoField />
+      <details className="disclosure protocol-template">
         <summary>
           <Icon name="fileText" />
           Șablon pentru protocoale
@@ -135,8 +120,8 @@ export function ProfileScreen() {
         </summary>
         <div>
           <p>
-            Adaugă repere sau subtitluri reutilizabile, fără date despre pacienți. Poți aplica
-            șablonul în câmpurile goale ale unui protocol în lucru.
+            Repere sau subtitluri pe care le aplici dintr-o atingere în câmpurile goale ale unui
+            protocol. Fără date despre pacienți.
           </p>
           {accpiAnswers.map(({ field }) => (
             <AutoGrowTextarea
@@ -162,49 +147,20 @@ export function ProfileScreen() {
           ))}
         </div>
       </details>
-      <PracticeLogoField />
-      <fieldset>
-        <legend>{s.autoLockLabel}</legend>
-        <div className="choices">
-          {AUTO_LOCK_MINUTES.map((m) => (
-            <label key={m}>
-              <input
-                type="radio"
-                name="lock"
-                checked={p.autoLockMin === m}
-                onChange={() => update({ autoLockMin: m })}
-              />
-              {s.autoLockMinutes(m)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <DeviceUnlockSettings />
-      <InstallApp />
-      <QuickFeedback />
-      <nav className="support-links" aria-label="Resurse">
-        <a
-          href={
-            'mailto:' +
-            t.contact.email +
-            '?subject=' +
-            encodeURIComponent('Feedback Terafolio Beta') +
-            '&body=' +
-            encodeURIComponent('Descrie ce ar putea fi îmbunătățit, fără date despre pacienți.\n\n')
-          }
-        >
-          Trimite feedback
-        </a>
-        <a target="_blank" rel="noopener noreferrer" href="/ghid/ajutor">
-          Ajutor
-        </a>
-        <a target="_blank" rel="noopener noreferrer" href="/ghid/noutati">
-          Noutăți
-        </a>
-        <a target="_blank" rel="noopener noreferrer" href="/ghid/stare-serviciu">
-          Starea serviciului
-        </a>
-      </nav>
+      {owner && (
+        <nav className="rows preferences-owner" aria-label="Administrare">
+          <Link to="/setari/statistici">
+            <Icon name="barChart" />
+            Statistici Terafolio
+            <Icon name="chevronRight" />
+          </Link>
+          <Link to="/setari/conturi-online">
+            <Icon name="user" />
+            Conturi online
+            <Icon name="chevronRight" />
+          </Link>
+        </nav>
+      )}
     </section>
   );
 }

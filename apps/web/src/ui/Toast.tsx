@@ -24,6 +24,7 @@ interface ToastItem {
 }
 
 const DEFAULT_DURATION_MS = 5000;
+const CONFIRMATION_MS = 3500;
 
 let toasts: readonly ToastItem[] = [];
 let nextId = 1;
@@ -90,7 +91,9 @@ export function toast(message: string, opts?: ToastOptions): string {
   toasts = [...toasts, item];
   emit();
 
-  const duration = opts?.durationMs ?? DEFAULT_DURATION_MS;
+  const duration =
+    opts?.durationMs ??
+    (item.tone === 'success' && !item.action ? CONFIRMATION_MS : DEFAULT_DURATION_MS);
   if (duration > 0) {
     const timer = setTimeout(() => {
       dismissToast(id);

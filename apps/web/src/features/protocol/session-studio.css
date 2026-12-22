@@ -1,283 +1,223 @@
+/* The session bar: where am I, how long has it been, and how do I finish. It stays in view. */
 @media screen {
-  .studio-bar,
-  .studio-notes,
-  .checkout-summary {
+  .studio-bar {
+    position: sticky;
+    top: max(0.5rem, env(safe-area-inset-top));
+    z-index: 5;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.7rem;
+    gap: 0.5rem;
     max-width: 55rem;
-    margin: 0 auto 0.8rem;
-    min-width: 0;
-  }
-  .studio-bar {
-    position: relative;
-    isolation: isolate;
-    border-radius: var(--radius-lg);
-    padding: 0.8rem 1rem;
+    margin: 0 auto 0.75rem;
+    padding: 0.45rem;
+    overflow: hidden;
+    border-radius: calc(var(--radius-md) + 0.45rem);
+    background: var(--color-rail);
+    box-shadow: 0 10px 28px -14px #1a1208a6;
     color: var(--color-rail-text);
-    background: radial-gradient(ellipse at 42% 10%, #ffffff0d, transparent 58%), var(--color-rail);
-    box-shadow: 0 6px 16px #2c201012;
   }
-  .studio-bar:before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: repeating-radial-gradient(
-      ellipse at 49% 320%,
-      transparent 0 11px,
-      #f6d39340 12px,
-      transparent 13px
-    );
-    mask-image: linear-gradient(to right, transparent 25%, #000 46%, transparent 72%);
-    z-index: -1;
+  html:has(.studio-bar) {
+    scroll-padding-top: 5rem;
+  }
+  .studio-bar :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.8rem;
+    border-radius: var(--radius-md);
+    color: inherit;
+    font: 600 var(--text-body) / 1 var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .studio-bar :is(a, button):hover {
+    background: var(--color-rail-hover);
+  }
+  .studio-bar :is(a, button):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+  .studio-bar .studio-back {
+    padding: 0;
+  }
+  .studio-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: color-mix(in srgb, var(--color-rail-text) 82%, transparent);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .studio-title strong {
+    margin-right: 0.4rem;
+    color: var(--color-rail-text);
+    font: 600 var(--text-lead) / 1.3 var(--font-serif);
   }
   .studio-clock,
-  .studio-actions,
-  .studio-bar button,
-  .checkout-existing,
-  .checkout-schedule {
+  .studio-actions {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-  }
-  .studio-clock > div {
-    display: grid;
-    line-height: 1.15;
-  }
-  .studio-clock > div span {
-    font-size: var(--text-note);
-    opacity: 0.9;
+    gap: 0.25rem;
   }
   .studio-clock strong {
-    font: 600 var(--text-title)/1.3 var(--font-serif);
     font-variant-numeric: tabular-nums;
+  }
+  .studio-clock > strong {
+    padding-inline: 0.6rem;
+    font-size: var(--text-small);
+  }
+  .studio-bar .studio-play {
+    border: 1px solid color-mix(in srgb, var(--color-rail-text) 26%, transparent);
+  }
+  .studio-clock[data-active='true'] .studio-play {
+    border-color: var(--color-rail-accent);
+    color: var(--color-rail-accent);
   }
   .studio-clock[data-end='true'] strong {
     color: var(--color-rail-accent);
   }
-  .studio-bar button {
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0.5rem 0.76rem;
-    gap: 0.44rem;
-    justify-content: center;
-    cursor: pointer;
-    background: var(--color-rail-hover);
-    border: 1px solid #fff3;
-    border-radius: var(--radius-md);
-    color: var(--color-rail-text);
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .studio-bar button:focus-visible {
-    outline: 2px solid currentColor;
+  .studio-actions [data-filled] .dc-icon {
+    color: var(--color-rail-accent);
   }
   .studio-bar .studio-complete {
+    margin-left: 0.25rem;
+    padding-inline: 1.1rem;
     background: var(--color-rail-text);
     color: var(--color-rail);
   }
-  .studio-bar button:hover {
-    box-shadow: inset 0 0 0 2px var(--color-rail-accent);
+  .studio-bar .studio-complete:hover {
+    background: color-mix(in srgb, var(--color-rail-text), var(--color-rail-accent) 32%);
   }
   .studio-bar .dc-icon {
-    width: 1rem;
-    height: 1rem;
+    width: 1.15rem;
+    height: 1.15rem;
   }
   .studio-bar progress {
     position: absolute;
-    bottom: 0;
-    left: 1rem;
-    width: calc(100% - 2rem);
+    inset: auto 0 0;
+    width: 100%;
     height: 3px;
-    accent-color: var(--color-rail-accent);
     border: 0;
+    appearance: none;
+    background: transparent;
+  }
+  .studio-bar progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  .studio-bar progress::-webkit-progress-value {
+    background: var(--color-rail-accent);
+    transition: inline-size 1s linear;
+  }
+  .studio-bar progress::-moz-progress-bar {
+    background: var(--color-rail-accent);
   }
   .studio-notes {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    background: var(--color-surface);
+    gap: 0.7rem;
+    max-width: 55rem;
+    margin: 0 auto 0.75rem;
+    padding: 1rem;
     border: 1px solid var(--color-border);
-    padding: 0.9rem;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
   }
+  .studio-notes > .dc-btn {
+    justify-self: start;
+  }
+  @media (max-width: 42rem) {
+    /* The sheet right below already says whose session it is. */
+    .studio-title {
+      flex: 1;
+      visibility: hidden;
+    }
+    .studio-actions button:not(.studio-complete) {
+      padding: 0;
+    }
+    .studio-actions button span {
+      display: none;
+    }
+    .studio-bar {
+      gap: 0.25rem;
+    }
+    .studio-bar .studio-complete {
+      padding-inline: 0.9rem;
+    }
+  }
+  @media (max-width: 359px) {
+    .studio-bar :is(.studio-play, .studio-complete) {
+      margin: 0;
+      padding-inline: 0.45rem;
+      font-size: var(--text-small);
+    }
+    .studio-bar,
+    .studio-actions {
+      gap: 0.1rem;
+    }
+    .studio-title {
+      display: none;
+    }
+    .studio-clock {
+      flex: 1;
+    }
+  }
+
   .checkout {
     display: grid;
-    gap: 1rem;
     grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
   }
   .checkout p {
     margin: 0;
   }
   .checkout-summary {
+    display: flex;
     flex-wrap: wrap;
-    width: 100%;
-    margin-bottom: 0;
-    font-size: var(--text-body);
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
   }
   .checkout-summary span {
-    font-variant-numeric: tabular-nums;
     color: var(--color-ink-muted);
-    font-size: var(--text-body);
+    font-variant-numeric: tabular-nums;
   }
-  .checkout-choices {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.15rem;
-    background: var(--color-bg);
-    border-radius: var(--radius-md);
-    padding: 0.25rem;
-  }
-  .checkout-choices button {
-    min-height: 44px;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-  .checkout-choices button[aria-pressed='true'] {
-    color: var(--color-primary-contrast);
-    background: var(--color-primary);
-  }
-  .checkout-fields {
-    display: grid;
-    gap: 0.8rem;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6rem), 1fr));
+  .checkout .segments > button {
+    padding-inline: 0.3rem;
   }
   .checkout-schedule,
   .checkout-existing {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
     min-height: 44px;
-    color: var(--color-ink);
     font-weight: 600;
+  }
+  .checkout-schedule {
     cursor: pointer;
   }
   .checkout-existing {
-    border-radius: var(--radius-md);
     padding: 0.65rem 0.75rem;
+    border-radius: var(--radius-md);
     background: var(--color-primary-soft);
     color: var(--color-primary);
-    cursor: default;
   }
   .checkout-schedule input {
+    flex: none;
     width: 1.25rem;
     height: 1.25rem;
-    flex: none;
     accent-color: var(--color-primary);
   }
-  @media (max-width: 600px) {
-    .studio-bar {
-      padding: 0.55rem 0.65rem;
-      gap: 0.38rem;
-    }
-    .studio-actions,
-    .studio-clock {
-      gap: 0.4rem;
-    }
-    .studio-bar button {
-      padding: 0.36rem 0.62rem;
-      font-size: var(--text-body);
-    }
-    .studio-clock .studio-play {
-      border-radius: 50%;
-      padding: 0;
-    }
-    .studio-play span {
-      display: none;
-    }
-    .studio-clock strong {
-      font-size: var(--text-lead);
-    }
-    .studio-bar .studio-actions svg {
-      display: none;
-    }
-    .studio-clock > div span {
-      font-size: var(--text-caption);
-    }
-    .studio-bar:before {
-      opacity: 0.55;
-    }
-    .dc-protocol-context .dc-btn,
-    .dc-protocol-files .dc-btn,
-    .dc-protocol-finish .dc-btn {
-      min-height: 44px;
-    }
-    .dc-protocol-context .save-badge {
-      font-size: var(--text-note);
-    }
-  }
-  @media (max-width: 369px) {
-    .studio-bar {
-      flex-wrap: wrap;
-    }
-    .studio-bar .studio-actions button {
-      padding: 0.35rem 0.45rem;
-      font-size: var(--text-small);
-    }
-    .studio-clock strong {
-      font-size: var(--text-body);
-    }
-    .checkout-choices button {
-      font-size: var(--text-note);
-      overflow-wrap: anywhere;
-    }
-  }
 }
-@media screen {
-  .dc-protocol-toolbar.studio-footer {
-    margin: 1rem auto 1.5rem;
-    align-items: center;
+@media (prefers-reduced-motion: no-preference) {
+  .studio-notes {
+    animation: notes-open 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .studio-footer .dc-protocol-files {
-    order: 2;
-  }
-  .studio-footer .dc-protocol-finish {
-    justify-content: flex-start;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .studio-footer .dc-protocol-finish .dc-btn:last-child:not(:only-child) {
-    flex: 1;
-  }
-  .dc-protocol-toolbar .dc-protocol-context .dc-btn {
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-  }
-  .dc-protocol-context .dc-btn:hover {
-    color: var(--color-primary);
-  }
-  .studio-bar {
-    margin-bottom: 0.24rem;
-  }
-  .studio-bar + .studio-notes {
-    margin-top: 0.7rem;
-  }
-  .studio-bar ~ .dc-protocol-toolbar:not(.studio-footer) {
-    margin-bottom: 0.45rem;
-  }
-  @media (max-width: 42rem) {
-    .dc-protocol-context .save-badge:not([data-tone='danger']) {
-      order: 4;
-      position: absolute;
-      clip-path: inset(50%);
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      padding: 0;
-    }
-    .dc-protocol-context .save-badge[data-tone='danger'] {
-      order: 4;
-      flex-basis: 100%;
-    }
-    .dc-protocol-context .dc-btn {
-      font-size: var(--text-small);
-    }
-    .studio-footer .dc-protocol-finish {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .studio-footer .dc-protocol-finish .dc-btn:last-child {
-      grid-column: 1/-1;
+  @keyframes notes-open {
+    from {
+      opacity: 0;
+      transform: translateY(-0.6rem);
     }
   }
 }

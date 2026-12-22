@@ -15,6 +15,16 @@ export function AppointmentClient({ client }: { client: ClientRecord | undefined
   );
 }
 
+/** "Programată" is what every row in a calendar already means, so only the exceptions are written. */
+export function AppointmentStatus({ status }: { status: ExpandedOccurrence['status'] }) {
+  if (status === 'programata') return null;
+  return (
+    <span className="dc-appt-status" data-appt-status={status}>
+      {t.calendar.status[status]}
+    </span>
+  );
+}
+
 interface Props {
   occurrence: ExpandedOccurrence;
   client: ClientRecord | undefined;
@@ -50,9 +60,7 @@ export function AppointmentCard({
             </span>
             {occ.note.trim() && <span className="dc-appt-note">{occ.note.trim()}</span>}
           </span>
-          <span className="dc-appt-status" data-appt-status={occ.status}>
-            {t.calendar.status[occ.status]}
-          </span>
+          <AppointmentStatus status={occ.status} />
         </button>
         {occ.status === 'efectuata' && (
           <div className="dc-appt-quick-protocol">

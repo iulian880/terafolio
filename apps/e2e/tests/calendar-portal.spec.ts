@@ -169,7 +169,7 @@ test('calendar sync sends only code and time, previews incoming moves before acc
       return result;
     };
   });
-  await calendarTool(page, 'Sincronizare Google și Apple Calendar', 'Sincronizare Google și Apple');
+  await calendarTool(page, 'Sincronizare Google și Apple');
   await button(page, 'Apple').click();
   await field(page, 'Adresa contului Apple').fill('exemplu@example.test');
   await field(page, 'Parolă specifică aplicației').fill('aaaa-bbbb-cccc-dddd');
@@ -251,7 +251,7 @@ test('Google connection returns through the isolated callback tab and stops on r
       return Response.json({ kind: 'list', events: [], busy: [] });
     };
   });
-  await calendarTool(page, 'Sincronizare Google și Apple Calendar', 'Sincronizare Google și Apple');
+  await calendarTool(page, 'Sincronizare Google și Apple');
   await button(page, 'Continuă cu Google').click();
   await expect(page.getByRole('dialog')).toContainText('Ultima sincronizare', { timeout: 15000 });
   await page.evaluate(() => {

@@ -167,7 +167,7 @@ describe('FinancialScreen', () => {
 
     renderFinancial();
 
-    expect(screen.getByRole('heading', { name: t.financial.title })).toBeVisible();
+    expect(screen.getByRole('region', { name: t.financial.title })).toBeVisible();
     expect(screen.getByText('Decembrie 2026')).toBeVisible();
 
     const kpiSection = document.querySelector('.dc-financial-kpis');
@@ -264,31 +264,63 @@ describe('FinancialScreen', () => {
     expect(screen.getByText('09.12.2026')).toBeVisible();
   });
 
-  it('quick-marks an unpaid session as paid and immediately updates totals', async () => {
+  it('collects a payment in two taps, updates the totals and can take it back', async () => {
     const unpaidId = seedSession({
       clientId: clientBId,
       date: '2026-12-11',
       protocolNo: 7,
-      paymentAmount: 350,
+      paymentAmount: 1350,
       paymentStatus: 'neplatita',
       paymentMethod: null,
     });
+    const payment = () => {
+      const data = selectSession(useEntities.getState(), unpaidId)?.data;
+      return [data?.paymentStatus, data?.paymentMethod];
+    };
 
     const user = renderFinancial();
     const paidCard = document.querySelector('[data-kpi="paid"]') as HTMLElement;
     const unpaidCard = document.querySelector('[data-kpi="unpaid"]') as HTMLElement;
-    expect(within(unpaidCard).getByText('350 RON')).toBeVisible();
+    expect(within(unpaidCard).getByText('1.350 RON')).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: t.financial.quickMark.markPaid }));
+    await user.click(screen.getByRole('button', { name: 'Încasează · Protocol 0007' }));
+    const methods = within(screen.getByRole('group', { name: /Protocol 0007/ }));
+    expect(methods.getByRole('button', { name: 'Cash' })).toHaveFocus();
+    await user.click(methods.getByRole('button', { name: 'Card' }));
 
-    expect(selectSession(useEntities.getState(), unpaidId)?.data.paymentStatus).toBe('platita');
-    expect(selectSession(useEntities.getState(), unpaidId)?.data.paymentMethod).toBe('cash');
-    expect(await screen.findByText(t.financial.toasts.updated)).toBeVisible();
-
-    // Paid total is now 350 RON and unpaid is 0 RON
-    expect(within(paidCard).getByText('350 RON')).toBeVisible();
+    expect(payment()).toEqual(['platita', 'card']);
+    expect(within(paidCard).getByText('1.350 RON')).toBeVisible();
     expect(within(unpaidCard).getByText('0 RON')).toBeVisible();
-    expect(screen.queryByRole('button', { name: t.financial.quickMark.markPaid })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Încasează/ })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: t.financial.collect.undo }));
+    expect(payment()).toEqual(['neplatita', null]);
+    expect(within(unpaidCard).getByText('1.350 RON')).toBeVisible();
+  });
+
+  it('corrects status and method from a single list', async () => {
+    const id = seedSession({
+      clientId: clientAId,
+      date: '2026-12-11',
+      protocolNo: 8,
+      paymentAmount: 200,
+      paymentStatus: 'platita',
+      paymentMethod: 'cash',
+    });
+    const user = renderFinancial();
+    const state = screen.getByRole('combobox', { name: 'Status plată 11.12.2026 Protocol 0008' });
+    expect(state).toHaveDisplayValue('Plătită · Cash');
+    await user.selectOptions(state, 'Plătită · Transfer');
+    expect(selectSession(useEntities.getState(), id)?.data).toMatchObject({
+      paymentStatus: 'platita',
+      paymentMethod: 'transfer',
+    });
+    await user.selectOptions(state, 'Pro bono');
+    expect(selectSession(useEntities.getState(), id)?.data).toMatchObject({
+      paymentStatus: 'pro_bono',
+      paymentMethod: null,
+    });
+    expect(await screen.findByText(t.financial.toasts.updated)).toBeVisible();
   });
 
   it('exports anonymized CSV for selected month and for all sessions', async () => {
@@ -313,7 +345,7 @@ describe('FinancialScreen', () => {
 
     const user = renderFinancial();
 
-    await user.click(screen.getByRole('button', { name: 'Exportă CSV (luna selectată)' }));
+    await user.click(screen.getByRole('button', { name: t.financial.exportCsvMonth }));
     expect(downloadBlob).toHaveBeenCalledTimes(1);
     const firstCall = vi.mocked(downloadBlob).mock.calls[0];
     if (!firstCall) throw new Error('Expected downloadBlob to be called for month export');
@@ -330,7 +362,7 @@ describe('FinancialScreen', () => {
     expect(monthCsv).not.toContain('AM');
     expect(monthCsv).not.toContain('Secret clinic sensibil');
 
-    await user.click(screen.getByRole('button', { name: 'Exportă tot (CSV)' }));
+    await user.click(screen.getByRole('button', { name: t.financial.exportCsvAll }));
     expect(downloadBlob).toHaveBeenCalledTimes(2);
     const secondCall = vi.mocked(downloadBlob).mock.calls[1];
     if (!secondCall) throw new Error('Expected downloadBlob to be called for full export');

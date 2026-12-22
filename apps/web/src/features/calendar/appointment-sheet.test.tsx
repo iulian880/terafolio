@@ -496,11 +496,9 @@ describe('AppointmentSheet & IcsExportDialog', () => {
       series: { freq: 'weekly', until: null, count: 3 },
     });
     // The appointment may arrive before the linked session during sync.
-    useEntities
-      .getState()
-      .put('appointment', appointment.id, {
-        overrides: { '2026-05-18': { sessionId: uuid7(), hlc: vault.hlc.tick() } },
-      });
+    useEntities.getState().put('appointment', appointment.id, {
+      overrides: { '2026-05-18': { sessionId: uuid7(), hlc: vault.hlc.tick() } },
+    });
     const occurrence = must(
       expandAppointmentOccurrences(appointment.id, appointment.data, '2026-05-01', '2026-05-31')[0],
     );

@@ -171,17 +171,12 @@ describe('computePracticeReport', () => {
     expect(report.cancelled).toBe(1);
     expect(report.noShow).toBe(1);
     expect(report.cancellationRate).toBeCloseTo(0.4);
-    expect(report.upcoming.map((u) => [u.date, u.startTime, u.clientLabel])).toEqual([
-      ['2027-01-10', '12:00', '#001 · AA'],
-      ['2027-01-16', '09:00', '#001 · AA'],
-    ]);
   });
 
   it('returns a null rate instead of dividing by zero when nothing was scheduled', () => {
     const report = computePracticeReport([], [], [], TODAY);
     expect(report.cancellationRate).toBeNull();
     expect(report.windowOccurrences).toBe(0);
-    expect(report.upcoming).toEqual([]);
     expect(report.revenueByMethod.total).toBe(0);
   });
 });
@@ -193,7 +188,7 @@ describe('DashboardScreen', () => {
         <Routes>
           <Route path="/rapoarte" element={<ReportsLayout />}>
             <Route index element={<DashboardScreen />} />
-            <Route path="financiar" element={<FinancialScreen embedded />} />
+            <Route path="financiar" element={<FinancialScreen />} />
           </Route>
         </Routes>
       </MemoryRouter>,
@@ -220,12 +215,10 @@ describe('DashboardScreen', () => {
     expect(january).toHaveAttribute('aria-pressed', 'true');
     expect(within(revenue).getByText(r.revenueTotal('450 RON'))).toBeVisible();
 
-    const upcoming = screen.getByRole('region', { name: r.kpi.upcomingAppointments });
-    expect(within(upcoming).getAllByRole('listitem')).toHaveLength(2);
     expect(document.querySelector('[style]')).toBeNull();
 
     await user.click(screen.getByRole('link', { name: r.tabs.financial }));
-    expect(screen.getByRole('heading', { level: 2, name: t.financial.title })).toBeVisible();
+    expect(screen.getByRole('region', { name: t.financial.title })).toBeVisible();
     expect(screen.getByRole('link', { name: r.tabs.financial })).toHaveAttribute(
       'aria-current',
       'page',
@@ -236,6 +229,5 @@ describe('DashboardScreen', () => {
     renderReports();
     expect(screen.getAllByText(r.charts.empty)).toHaveLength(2);
     expect(screen.getByText(r.noRate)).toBeVisible();
-    expect(screen.getByText(r.kpi.upcomingEmpty)).toBeVisible();
   });
 });

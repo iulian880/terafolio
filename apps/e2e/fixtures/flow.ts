@@ -25,12 +25,23 @@ export async function pin(page: Page) {
   await field(page, 'Confirmă PIN-ul').fill('124678');
   await submit(page);
   await expect(page).toHaveURL(/astazi$/);
-  await expect(button(page, '+ Client nou')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Astăzi' })).toBeVisible();
 }
 export async function profile(page: Page) {
   await page.getByRole('link', { name: 'Setări', exact: true }).click();
   await expect(page).toHaveURL(/setari\/profil$/);
   await expect(field(page, 'Nume psihoterapeut')).toBeVisible();
+}
+/** Opens one page of Settings from anywhere in the app. */
+export async function settings(
+  page: Page,
+  section: 'Cabinet' | 'Aspect' | 'Securitate' | 'Backup' | 'Ajutor',
+) {
+  await page.getByRole('link', { name: 'Setări', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Setări' })
+    .getByRole('link', { name: new RegExp('^' + section) })
+    .click();
 }
 /** Ticks the two legal acceptance boxes (sign-up and the new-documents screen). */
 export async function acceptLegal(page: Page) {
@@ -112,9 +123,10 @@ export async function requestRecovery(page: Page, email: string) {
   await digits(page, codeFrom((await readMail('recovery_code', email, since)).text, 8), 0);
 }
 
-export async function createClient(page: Page, code: string) {
+export async function createClient(page: Page, code: string, fee?: string) {
   await button(page, '+ Client nou').click();
   await field(page, 'Cod client').fill(code);
+  if (fee) await field(page, 'Tarif / ședință (RON)').fill(fee);
   await button(page, 'Creează dosarul').click();
   await expect(page.getByRole('heading', { name: new RegExp('Dosar .*' + code) })).toBeVisible();
 }
@@ -127,16 +139,33 @@ export async function more(page: Page, entry?: string | RegExp) {
       .getByRole('button', { name: entry, exact: typeof entry === 'string' })
       .click();
 }
-/** On phones the calendar tools sit in one menu. */
-export async function calendarTool(page: Page, name: string, phoneName = name) {
-  const menu = page.getByRole('button', { name: /^Organizare/ });
-  const tool = button(page, name);
-  // The screen renders shortly after its link is clicked, so wait for one of the two first.
-  await menu.or(tool).filter({ visible: true }).first().waitFor();
-  if (await menu.isVisible()) {
-    await menu.click();
-    await page.getByRole('dialog').getByRole('button', { name: phoneName }).click();
-  } else await tool.click();
+/** The calendar tools sit in one menu. */
+export async function calendarTool(page: Page, name: string) {
+  await page.getByRole('button', { name: /^Organizare/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name }).click();
+}
+/** Opens the menu of a protocol and, when given, chooses one of its entries. */
+export async function protocolTool(page: Page, name?: string) {
+  await button(page, 'Mai multe opțiuni').click();
+  const menu = page.getByRole('dialog', { name: 'Mai multe opțiuni' });
+  await expect(menu).toBeVisible();
+  if (name) await menu.getByRole('button', { name, exact: true }).click();
+  return menu;
+}
+/** Answers save themselves, so leaving a protocol is one tap. */
+export const leaveSession = (page: Page) =>
+  page.getByRole('link', { name: 'Înapoi la dosar' }).click();
+/** Ends the session, says how it was paid, and lands in the dossier. */
+export async function finishSession(page: Page, paid?: 'Cash' | 'Card' | 'Transfer') {
+  await button(page, 'Încheie').click();
+  const checkout = page.getByRole('dialog', { name: 'Încheie ședința' });
+  if (paid) {
+    await checkout.getByRole('button', { name: 'Plătită', exact: true }).click();
+    await checkout.getByRole('button', { name: paid, exact: true }).click();
+  }
+  await checkout.getByRole('button', { name: 'Încheie și revino la dosar' }).click();
+  await expect(checkout).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Rezumat', exact: true })).toBeVisible();
 }
 /** Phones show the ACCPI header as one row until it is opened. */
 export async function openAccpiHeader(page: Page) {
@@ -153,4 +182,16 @@ export async function openProtocol(page: Page, number: string) {
   await page.getByRole('tab', { name: /Ședințe/ }).click();
   await page.getByRole('link', { name: new RegExp('Protocol ' + number) }).click();
   await expect(protocolNumber(page)).toHaveValue(number);
+}
+
+/** Waits until the picture of the previous screen is gone, for gestures that depend on layout. */
+export async function still(page: Page) {
+  await page.waitForFunction(
+    () =>
+      !document
+        .getAnimations()
+        .some((one) =>
+          (one.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition'),
+        ),
+  );
 }

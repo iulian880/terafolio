@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Link } from 'react-router';
 import type { ClientRecord } from '../../local/entities';
 import { fmtCount, t } from '../../text/ro';
+import { markFolder } from '../../shell/route-motion';
 import { Icon } from '../../ui';
 import { useShelfMove } from './useShelfMove';
 import { appointmentCaption, clothOf } from './library-utils';
@@ -64,7 +65,10 @@ export const BinderShelf = memo(function BinderShelf({
                 data-held={held === client.id}
                 data-over={over === client.id && held !== client.id}
                 aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Space"
-                onClick={(e) => click(e, client.id)}
+                onClick={(e) => {
+                  markFolder(e.currentTarget);
+                  click(e, client.id);
+                }}
                 onKeyDown={(e) => keyboard(e, client.id)}
                 onContextMenu={(e) => {
                   if (held) e.preventDefault();

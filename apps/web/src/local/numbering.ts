@@ -258,7 +258,10 @@ export async function closeOrDiscardSession(
   if (!session) return 'saved';
 
   if (
-    canDiscardDraft(session, selectClient(useEntities.getState(), session.data.clientId)?.data.fee) &&
+    canDiscardDraft(
+      session,
+      selectClient(useEntities.getState(), session.data.clientId)?.data.fee,
+    ) &&
     !selectScalesForClient(useEntities.getState(), session.data.clientId).some(
       (scale) => scale.data.sessionId === sessionId,
     )
@@ -298,46 +301,6 @@ export async function closeOrDiscardSession(
   if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
   if (saveQueue.has(sessionId)) throw Error('pending');
   return 'saved';
-}
-
-export async function finalizeAndOpenNext(
-  sessionId: string,
-  apiClient: PostClient = api,
-  isActive: () => boolean = () => true,
-): Promise<string> {
-  if (!vault.isUnlocked()) throw Error('locked');
-  const epoch = vault.epoch;
-  const session = selectSession(useEntities.getState(), sessionId);
-  if (!session) {
-    throw Error(`Session not found: ${sessionId}`);
-  }
-  if (session.data.status === 'in_lucru') {
-    useEntities.getState().put('session', sessionId, {
-      status: 'finalizata',
-      ...(session.data.timer
-        ? {
-            timer: {
-              since: null,
-              elapsed:
-                session.data.timer.elapsed +
-                (session.data.timer.since === null
-                  ? 0
-                  : Math.max(0, Date.now() - session.data.timer.since)),
-            },
-          }
-        : {}),
-      finalizedAt: session.data.finalizedAt ?? Date.now(),
-    });
-  }
-  await saveQueue.flush();
-  if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('expired');
-  if (saveQueue.has(sessionId)) throw Error('pending');
-  const stillOpen = () =>
-    isActive() &&
-    selectSession(useEntities.getState(), sessionId)?.data.status === 'finalizata' &&
-    !saveQueue.has(sessionId);
-  if (!stillOpen()) throw Error('expired');
-  return createSessionRecord(session.data.clientId, { isActive: stillOpen }, apiClient);
 }
 
 export async function reconcileProvisionals(

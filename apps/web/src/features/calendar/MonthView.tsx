@@ -56,7 +56,8 @@ export function MonthView({
             const isOutside = cellYear !== year || cellMonth !== month;
             const isToday = dayIso === todayIso;
             const isSelected = dayIso === selectedDate;
-            const count = byDate.get(dayIso)?.length ?? 0;
+            const dayItems = byDate.get(dayIso) ?? [];
+            const count = dayItems.length;
             const ariaLabel =
               count > 0
                 ? `${formatRomanianDayHeading(dayIso, todayIso)}, ${fmtCount(count, 'programare', 'programări')}`
@@ -78,11 +79,27 @@ export function MonthView({
                 <span className="dc-month-day-num" aria-hidden="true">
                   {cellDay}
                 </span>
-                {count > 0 ? (
+                {count > 0 && (
                   <span className="dc-month-count" aria-hidden="true">
                     {count}
                   </span>
-                ) : null}
+                )}
+                {count > 0 && (
+                  <span className="month-items" aria-hidden="true">
+                    {dayItems.slice(0, count > 3 ? 2 : 3).map((occ) => {
+                      const client = clientsById.get(occ.clientId)?.data;
+                      return (
+                        <span
+                          key={occ.appointmentId + occ.originalDate}
+                          data-appt-status={occ.status}
+                        >
+                          <b>{occ.startTime}</b> {client?.displayName?.trim() || client?.code}
+                        </span>
+                      );
+                    })}
+                    {count > 3 && <span className="month-rest">încă {count - 2}</span>}
+                  </span>
+                )}
                 <span className="sr-only">{ariaLabel}</span>
               </button>
             );

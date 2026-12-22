@@ -11,6 +11,8 @@ import {
   protocolNumber,
   q1,
   more,
+  finishSession,
+  protocolTool,
 } from '../fixtures/flow';
 
 async function applyScale(page: Page, scale: 'PHQ-9' | 'GAD-7' | 'Stres 1–10', answers: number[]) {
@@ -64,18 +66,17 @@ test('clinical scales with item 9 signal, supervision marks, library filter and 
   await button(page, '+ Ședință nouă').click();
   await expect(protocolNumber(page)).toHaveValue('0001');
   await q1(page).fill('Text clinic pentru supervizare');
-  await button(page, 'Finalizează și deschide ședința următoare').click();
-  await expect(protocolNumber(page)).toHaveValue('0002');
-  await button(page, 'Salvează și închide').click();
+  await finishSession(page, 'Cash');
 
   await openProtocol(page, '0001');
-  await button(page, 'Plătită').click();
-  await button(page, 'Marchează ședința pentru supervizare').click();
-  await expect(button(page, 'Scoate ședința din supervizare')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByRole('button', { name: /Versiuni anterioare/ })).toHaveCount(0);
+  await protocolTool(page, 'Marchează ședința pentru supervizare');
+  await expect(page.getByText('De discutat în supervizare')).toBeVisible();
+  const menu = await protocolTool(page);
+  await expect(
+    menu.getByRole('button', { name: 'Scoate ședința din supervizare' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(menu.getByRole('button', { name: /Versiuni anterioare/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Înapoi la dosar' }).click();
   await page.getByRole('tab', { name: /Ședințe/ }).click();
   await expect(page.getByText('De discutat în supervizare')).toBeVisible();

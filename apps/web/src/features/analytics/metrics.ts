@@ -128,7 +128,7 @@ export const features = {
   k: 'Protocoale',
   l: 'Calendar',
   m: 'Rapoarte',
-  n: 'Financiar',
+  n: 'Încasări',
   o: 'Setări',
   p: 'Backup',
 };

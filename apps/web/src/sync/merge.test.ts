@@ -166,10 +166,7 @@ describe('Stage 2 merge rules (revisions, editedAfterFinalizeAt, long-text confl
       { revisions: [rCommon, rLocalLate, rTieB] },
       { revisions: '3' },
     );
-    const remoteSession = sessionRecord(
-      { revisions: [rCommon, rTieA] },
-      { revisions: '2' },
-    );
+    const remoteSession = sessionRecord({ revisions: [rCommon, rTieA] }, { revisions: '2' });
 
     const merged = merge3(baseSession, localSession, remoteSession, LONG_TEXT_FIELDS.session, 5000);
     expect(merged.data.revisions.map((r) => r.id)).toEqual([
@@ -310,11 +307,9 @@ describe('Stage 2 merge rules (revisions, editedAfterFinalizeAt, long-text confl
     expect(mergedUnresolved.conflicts).toEqual([existingConflict]);
 
     // Case 5: local resolved old conflict AND remote concurrently edited q1 -> old conflict stays gone, new conflict recorded
-    const remoteConcurrentQ1 = sessionRecord(
-      { q1: 'Nou text remote' },
-      { q1: '6' },
-      [existingConflict],
-    );
+    const remoteConcurrentQ1 = sessionRecord({ q1: 'Nou text remote' }, { q1: '6' }, [
+      existingConflict,
+    ]);
     const mergedNewConflict = merge3(
       baseWithConflict,
       localResolved,

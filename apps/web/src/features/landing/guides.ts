@@ -37,11 +37,11 @@ export const guides = {
       ],
       [
         'Revino la o ședință în lucru',
-        'Dacă mai ai de completat, alege „Salvează și închide”. Găsești protocolul în fila Ședințe. O ședință goală, închisă fără finalizare, se elimină automat.',
+        'Tot ce scrii se salvează singur. Dacă mai ai de completat, apasă săgeata din colțul barei ca să revii la dosar, apoi reia protocolul din fila Ședințe. O ședință lăsată goală se elimină automat.',
       ],
       [
         'Păstrează sau tipărește o copie',
-        'Folosește exportul PDF pentru o copie A4. Verifică documentul înainte să îl partajezi. Fișierul exportat poate fi citit și în afara seifului Terafolio.',
+        'Încheie ședința, apoi folosește exportul PDF de sub protocol pentru o copie A4. Verifică documentul înainte să îl partajezi. Fișierul exportat poate fi citit și în afara seifului Terafolio.',
       ],
     ],
   },
@@ -102,11 +102,11 @@ export const guides = {
       ],
       [
         'Înregistrează plata',
-        'Alege „Plătită” și metoda de plată. Dacă urmează să încasezi banii, păstrează „Neplătită”. Pentru o ședință oferită gratuit, alege „Pro bono” ca să o deosebești de o restanță.',
+        'La încheierea ședinței alege „Plătită” și metoda de plată. Dacă urmează să încasezi banii, păstrează „Neplătită”, iar suma apare la „De încasat”, în Astăzi și în dosar. Pentru o ședință oferită gratuit, alege „Pro bono” ca să o deosebești de o restanță.',
       ],
       [
         'Verifică luna și exportă',
-        'În Rapoarte, deschide Financiar și selectează luna. Filtrează după ședințele neplătite și actualizează sumele încasate între timp. Pentru o singură lună, alege exportul CSV al lunii selectate.',
+        'În Rapoarte, deschide Încasări și selectează luna. Filtrează după ședințele neplătite și actualizează sumele încasate între timp. Pentru o singură lună, alege „Exportă luna (CSV)”.',
       ],
     ],
   },

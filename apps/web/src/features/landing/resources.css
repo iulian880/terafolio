@@ -204,7 +204,7 @@
   border-top: 1px solid var(--color-border);
 }
 .lp-demo-event time {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .lp-demo-event button {
   padding: 0.65rem 0.8rem;

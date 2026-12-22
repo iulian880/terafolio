@@ -6,9 +6,7 @@ const WORD_JOINER = '⁠';
 
 describe('contact copy', () => {
   it('never splits „scrie-mi” or „sună-mă” across two lines', () => {
-    for (const text of [t.contact.write, t.contact.hint]) {
-      expect(text).toMatch(new RegExp(`[sS]crie-${WORD_JOINER}mi`));
-      expect(text).toContain(`sună-${WORD_JOINER}mă`);
-    }
+    expect(t.contact.write).toMatch(new RegExp(`[sS]crie-${WORD_JOINER}mi`));
+    expect(t.contact.write).toContain(`sună-${WORD_JOINER}mă`);
   });
 });

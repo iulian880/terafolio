@@ -610,7 +610,7 @@
   }
   & .dc-binder-code {
     color: var(--color-primary);
-    font: 600 clamp(1rem, 17cqi, 1.3rem)/1.1 var(--font-mono);
+    font: 600 clamp(1rem, 17cqi, 1.3rem)/1.1 var(--font-sans);
     letter-spacing: -0.03em;
   }
   & .dc-binder-meta {
@@ -798,11 +798,14 @@
   padding-block: 0;
 }
 
-/* The chosen cover swings open over the dossier. Without motion the page simply appears. */
+/*
+ * Beside the shelf, the chosen cover swings open over the dossier. On a phone the folder itself
+ * grows into the page (motion.css). Without motion the page simply appears.
+ */
 .dc-dossier[data-cloth] {
   position: relative;
 }
-@media screen and (prefers-reduced-motion: no-preference) {
+@media screen and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
   .dc-dossier[data-cloth]::after {
     content: '';
     position: absolute;

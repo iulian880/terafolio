@@ -35,3 +35,14 @@ Toate cele 7 ecrane-cheie din `apps/web/.impeccable/mocks/atelier-mockups.html`:
 - **Săptămâna** este o grilă pe ore pe ecrane late și rămâne listă pe telefon.
 - **Text:** opt mărimi (`--text-*` din `tokens.css`) și Source Sans 3 în toate câmpurile. Formularul ACCPI, tipărirea și paginile publice își păstrează mărimile.
 - **ACCPI pe telefon:** antetul este restrâns la un rând pe ecran; pe hârtie și în PDF rămâne complet.
+
+## Revizia completă a interfeței — 2026-12-22
+
+- **Aprobare:** utilizatorul a cerut planul și execuția fără machete intermediare: `"fa tu planul si executia, vreau sa vad direct finished result"`.
+- **Un singur mod de a încheia o ședință.** `Încheie` cere plata și, opțional, programarea următoare, apoi revine la dosar. Au dispărut `Salvează și închide` și `Finalizează și deschide ședința următoare`. Răspunsurile se salvează singure.
+- **Mai puține comenzi la vedere.** Uneltele protocolului sunt în `Mai multe opțiuni`, cele ale calendarului în `Organizare`. `Mod Focus` se numește `Ecran complet`.
+- **Încasări în două atingeri** din Astăzi, din dosar și din Rapoarte, cu `Anulează`. `De încasat` respectă aceeași regulă peste tot. `Financiar` se numește `Încasări`.
+- **Setările** au cinci secțiuni: Cabinet, Aspect, Securitate, Backup, Ajutor.
+- **Douăsprezece teme**, fiecare cu două culori și un peisaj propriu. Patru sunt noi: Auroră, Apus, Miezul nopții, Chihlimbar.
+- **Mișcare:** regulile sunt în `apps/web/DESIGN.md`, secțiunea Motion.
+- **Neschimbate:** culorile de status, formularul ACCPI, tipărirea, PDF-urile și identificatorii interni.

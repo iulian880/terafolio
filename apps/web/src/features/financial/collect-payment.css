@@ -1,0 +1,36 @@
+.collect-methods {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+}
+.collect-methods button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 0.6rem;
+  border-radius: calc(var(--radius-sm) - 2px);
+  color: var(--color-primary-contrast);
+  font: 600 var(--text-small) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.collect-methods button:hover {
+  background: color-mix(in srgb, var(--color-primary-contrast) 18%, transparent);
+}
+.collect-methods button:focus-visible {
+  outline: 2px solid var(--color-primary-contrast);
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .collect-methods {
+    animation: collect-open 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: right center;
+  }
+  @keyframes collect-open {
+    from {
+      opacity: 0;
+      transform: scaleX(0.55);
+    }
+  }
+}

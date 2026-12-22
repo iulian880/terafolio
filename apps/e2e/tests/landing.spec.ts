@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures/csp';
 import { test as plain } from '@playwright/test';
-import { logout, onboard, profile } from '../fixtures/flow';
+import { logout, onboard, settings } from '../fixtures/flow';
 
 const HEADLINE = 'Tot cabinetul tău, într-un loc sigur și accesibil de oriunde.';
 
@@ -16,7 +16,7 @@ test('a new visitor lands on the presentation and can start registering', async 
 
 test('after logging out the device goes straight to sign-in', async ({ page }) => {
   await onboard(page);
-  await profile(page);
+  await settings(page, 'Ajutor');
   // Signed-in testers can reach the developer from Settings.
   await expect(page.getByRole('link', { name: 'petcuiulian@icloud.com' })).toHaveAttribute(
     'href',
@@ -30,7 +30,7 @@ test('after logging out the device goes straight to sign-in', async ({ page }) =
   await page.getByRole('link', { name: 'Termeni și condiții' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Termeni și condiții' })).toBeVisible();
   await page.getByRole('button', { name: 'Înapoi' }).click();
-  await expect(page).toHaveURL(/setari\/profil$/);
+  await expect(page).toHaveURL(/setari\/ajutor$/);
   await logout(page);
   await page.goto('/');
   await expect(page).toHaveURL(/autentificare$/);

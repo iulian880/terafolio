@@ -15,6 +15,7 @@ import {
   AutoGrowTextarea,
   Banner,
   Button,
+  Icon,
   SelectField,
   Sheet,
   TextField,
@@ -297,8 +298,11 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
           />
         </div>
 
-        <details className="dc-advanced">
-          <summary>Motivul prezentării și observații</summary>
+        <details className="disclosure">
+          <summary>
+            Motivul prezentării și observații
+            <Icon name="chevronRight" />
+          </summary>
           <div className="stack">
             <AutoGrowTextarea
               label={t.dossier.fields.reason}

@@ -19,6 +19,7 @@ import {
   selectAllSessions,
   selectAppointment,
   selectClients,
+  selectSession,
   useEntities,
 } from '../../local/entities';
 import { saveQueue } from '../../local/save-queue';
@@ -82,7 +83,6 @@ function Fixture({ hidden = false }: { hidden?: boolean }) {
             today={today}
             next={first ? { id: first.id, start: '10:00', end: '10:50' } : undefined}
             hidden={hidden}
-            unpaid={760}
           />
         </main>
       )}
@@ -167,16 +167,18 @@ describe('Astăzi în cabinet', () => {
     const user = userEvent.setup();
     const client = seedClient();
     appointment(client.id);
+    const owed = await createSessionRecord(client.id, { date: '2026-12-29' });
+    useEntities.getState().put('session', owed, { status: 'finalizata', paymentAmount: 760 });
     mount(true);
     const start = screen.getByRole('button', { name: 'Începe · MX · 10:00' });
     expect(screen.getByRole('main').innerHTML).not.toContain('Exemplu privat');
     expect(screen.getByText('•••')).toBeVisible();
-    expect(screen.getByRole('main').innerHTML).not.toContain('760 lei');
+    expect(screen.getByRole('main').innerHTML).not.toContain('760 RON');
     await user.click(start);
     await waitFor(() => expect(screen.queryByRole('main')).toBeNull());
     await user.click(screen.getByRole('link', { name: 'Redeschide' }));
     expect(screen.getByText('Protocoale de finalizat (1)')).toBeVisible();
-    expect(screen.getByText('MX · Ședința 1')).toBeVisible();
+    expect(screen.getByText('MX · Ședința 2')).toBeVisible();
     expect(screen.getByRole('main').innerHTML).not.toContain('Exemplu privat');
     expect(screen.getByRole('link', { name: /Protocol · MX/ })).toBeVisible();
   });
@@ -258,14 +260,46 @@ describe('Astăzi în cabinet', () => {
       '/biblioteca/' + client.id,
     );
   });
-  it('păstrează doar preferințe vizuale și deschide formularul de programare pentru azi', async () => {
+  it('după ultima ședință spune că ziua s-a încheiat și ce urmează', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    appointment(client.id, { status: 'efectuata' });
+    appointment(client.id, { date: '2027-01-06', startTime: '08:00', status: 'anulata' });
+    appointment(client.id, { date: '2027-01-06', startTime: '11:00' });
+    const { unmount } = mount();
+    expect(screen.getByRole('heading', { name: 'Nicio ședință rămasă azi' })).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'Mâine, 11:00 · Exemplu privat' }));
+    expect(screen.getByTestId('location').textContent).toBe(
+      '/calendar' + JSON.stringify({ date: '2027-01-06' }),
+    );
+    unmount();
+    mount(true);
+    expect(screen.getByRole('link', { name: 'Mâine, 11:00 · MX' })).toBeVisible();
+  });
+  it('încasează o ședință restantă direct din ecranul zilei, cu anulare', async () => {
+    const user = userEvent.setup();
+    const client = seedClient();
+    const owed = await createSessionRecord(client.id, { date: '2026-12-29' });
+    useEntities.getState().put('session', owed, { status: 'finalizata', paymentAmount: 1760 });
+    // The session that runs today is not owed yet.
+    const running = await createSessionRecord(client.id, { date: today });
+    useEntities.getState().put('session', running, { paymentAmount: 200 });
+    mount();
+    const list = within(screen.getByRole('region', { name: 'De încasat' }));
+    expect(list.getByText('1.760 RON')).toBeVisible();
+    await user.click(list.getByRole('button', { name: /^Încasează · Exemplu privat/ }));
+    await user.click(list.getByRole('button', { name: 'Transfer' }));
+    const payment = () => selectSession(useEntities.getState(), owed)?.data;
+    expect(payment()).toMatchObject({ paymentStatus: 'platita', paymentMethod: 'transfer' });
+    expect(screen.queryByRole('region', { name: 'De încasat' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Anulează' }));
+    expect(payment()).toMatchObject({ paymentStatus: 'neplatita', paymentMethod: null });
+    expect(screen.getByRole('region', { name: 'De încasat' })).toBeVisible();
+  });
+  it('deschide formularul de programare pentru azi când agenda e liberă', async () => {
     const user = userEvent.setup();
     seedClient();
     mount();
-    await user.click(screen.getByText('Personalizează ecranul'));
-    await user.click(screen.getByRole('checkbox', { name: 'De încasat' }));
-    expect(localStorage.getItem('dc.today.widgets')).toBe('110');
-    expect(screen.queryByText('760 lei')).toBeNull();
     await user.click(
       within(screen.getByRole('main')).getByRole('link', { name: 'Adaugă o programare' }),
     );

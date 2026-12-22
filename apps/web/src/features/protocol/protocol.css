@@ -1,83 +1,35 @@
-.dc-protocol-toolbar,
+.protocol-notices,
+.protocol-end,
 .dc-protocol-payment,
 .dc-accpi-sheet {
   width: min(100%, 55rem);
   margin-inline: auto;
 }
-.dc-protocol-toolbar {
+.protocol-notices {
   display: flex;
-  gap: 0.5rem;
   flex-wrap: wrap;
-  justify-content: space-between;
-  margin-bottom: 1.25rem;
-}
-.dc-protocol-context,
-.dc-protocol-files,
-.dc-protocol-finish {
-  display: flex;
-  gap: inherit;
-}
-.dc-protocol-context {
-  flex-basis: 100%;
   align-items: center;
-  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-block: 0.75rem;
 }
-.dc-protocol-finish {
-  flex: 1 1 25rem;
-  justify-content: flex-end;
+.protocol-notices > .dc-btn {
+  margin-left: auto;
 }
-.dc-protocol-toolbar a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--color-ink);
-  margin-right: auto;
-}
-.dc-protocol-toolbar .dc-btn {
-  white-space: normal;
-  max-width: 100%;
-}
-.dc-protocol-toolbar p {
+.protocol-notices p {
+  flex: 1 1 100%;
   margin: 0;
   color: var(--color-ink-muted);
 }
-.dc-protocol-supervision[aria-pressed='true'] {
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
-  border-color: currentColor;
+.protocol-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-block: 1.25rem;
 }
-@media screen and (max-width: 42rem) {
-  .dc-protocol-toolbar {
-    gap: 0.375rem;
-    margin-bottom: 0.625rem;
-  }
-  .dc-protocol-files,
-  .dc-protocol-finish {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) 44px;
-  }
-  .dc-protocol-finish {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  }
-  .dc-protocol-finish > :only-child {
-    grid-column: 1 / -1;
-  }
-  .dc-protocol-toolbar .dc-btn {
-    padding-inline: 0.375rem;
-    text-wrap: balance;
-  }
-  .dc-protocol-toolbar .dc-btn:is(.dc-protocol-supervision, .dc-protocol-print) {
-    padding: 0;
-    width: 44px;
-  }
-  .dc-protocol-toolbar :is(.dc-protocol-supervision, .dc-protocol-print) span {
-    display: none;
-  }
-}
-@media screen and (max-width: 23rem) {
-  .dc-protocol-files .dc-btn:not(.dc-protocol-print) svg {
-    display: none;
+@media (max-width: 42rem) {
+  .protocol-end > .dc-btn {
+    flex: 1 1 10rem;
   }
 }
 .dc-protocol-payment {
@@ -86,63 +38,16 @@
   align-items: flex-end;
   gap: 0.75rem 1.25rem;
   margin-block: 1rem;
-  padding: 0.85rem 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
 }
 .dc-protocol-payment-group {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  flex: 1 1 19rem;
   gap: 0.375rem;
   min-width: 0;
-}
-.dc-payment-status-pills {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-}
-.dc-payment-pill {
-  min-height: 44px;
-  padding: 0.45rem 0.85rem;
-  border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font: 600 var(--text-small)/1.2 var(--font-sans);
-  cursor: pointer;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
-}
-.dc-payment-pill:hover:not(:disabled) {
-  background: var(--color-surface-alt);
-  border-color: var(--color-brass);
-}
-.dc-payment-pill:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-.dc-payment-pill:disabled {
-  opacity: 0.56;
-  cursor: not-allowed;
-}
-.dc-payment-pill[data-status='platita'][aria-pressed='true'] {
-  background: var(--color-primary-soft);
-  border-color: var(--color-primary);
-  color: var(--color-ink);
-}
-.dc-payment-pill[data-status='neplatita'][aria-pressed='true'] {
-  background: var(--color-warning-soft);
-  border-color: var(--color-brass);
-  color: var(--color-ink);
-}
-.dc-payment-pill[data-status='pro_bono'][aria-pressed='true'] {
-  background: var(--color-surface-alt);
-  border-color: var(--color-border-strong);
-  color: var(--color-ink);
 }
 .dc-protocol-payment-method,
 .dc-protocol-payment-amount {
@@ -427,8 +332,7 @@
   }
 }
 @media print {
-  .dc-protocol-payment,
-  .dc-protocol-supervision {
+  .dc-protocol-payment {
     display: none;
   }
 }

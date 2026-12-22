@@ -18,109 +18,29 @@
     margin: 0;
   }
 
-  /* The light keeps to the right, so the words on the left always sit on the dark sky. */
+  /* The light keeps to the right, so the words on the left always sit on the dark side. */
   .day-scene {
-    --sky: #1b5654;
-    --sky-low: #2a6a5f;
-    --glow: #a9d9b8;
-    --light: #fff0c4;
-    --far: #347057;
-    --mid: #235a47;
-    --near: #173c34;
     position: relative;
     isolation: isolate;
-    overflow: hidden;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     align-items: flex-start;
     gap: 1.75rem;
-    min-height: 13.5rem;
-    padding: 1.1rem 1.15rem 1.15rem;
+    min-height: 15.5rem;
+    padding: 1.1rem 1.15rem 1.25rem;
     border-radius: var(--radius-lg);
     color: #fff;
     overflow-wrap: anywhere;
-    background:
-      radial-gradient(
-        circle 5.5rem at calc(100% - 3.4rem) var(--glow-at, 22%),
-        var(--glow),
-        transparent
-      ),
-      linear-gradient(165deg, var(--sky), var(--sky-low));
   }
-  .day-scene[data-part='dawn'] {
-    --glow-at: 58%;
-    --sky: #23434a;
-    --sky-low: #46554f;
-    --glow: #f0a878;
-    --light: #ffd9a8;
-    --far: #2f5a4d;
-    --mid: #1f473c;
-    --near: #14352c;
-  }
-  .day-scene[data-part='dusk'] {
-    --glow-at: 58%;
-    --sky: #2b2a48;
-    --sky-low: #5a3b50;
-    --glow: #e58a58;
-    --light: #ffc58a;
-    --far: #46404f;
-    --mid: #2b3a3d;
-    --near: #152f29;
-  }
-  .day-scene[data-part='night'] {
-    --sky: #0e1f24;
-    --sky-low: #17333a;
-    --glow: #4d7480;
-    --light: #f3ecd8;
-    --far: #1d3f3e;
-    --mid: #15302d;
-    --near: #0d211d;
-  }
-  /* Other palettes tint the hills and the daytime sky with their own cover color. */
-  [data-palette]:not([data-palette='forest']) .day-scene {
-    --far: color-mix(in srgb, var(--palette-rail) 80%, var(--palette-mid));
-    --mid: color-mix(in srgb, var(--palette-rail) 92%, var(--palette-mid));
-    --near: var(--palette-night);
-  }
-  [data-palette]:not([data-palette='forest']) .day-scene[data-part='day'] {
-    --sky: var(--palette-rail);
-    --sky-low: color-mix(in srgb, var(--palette-rail) 82%, var(--palette-mid));
-    --glow: var(--palette-mid);
-    --light: var(--palette-paper);
-  }
-  .day-scene > svg {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    width: 100%;
-    height: 100%;
-  }
-  .day-scene > .hills {
-    inset: auto 0 0;
-    height: 48%;
+  [data-theme='dark'] .day-scene {
+    --scene-top: var(--palette-night);
   }
   .day-scene > div {
     width: 100%;
   }
   .day-scene p {
     max-width: 70%;
-  }
-  .day-scene .light {
-    fill: var(--light);
-  }
-  .day-scene .star {
-    fill: #fff;
-    opacity: 0.75;
-  }
-  .day-scene .hill-far {
-    fill: var(--far);
-  }
-  .day-scene .hill-mid {
-    fill: var(--mid);
-  }
-  .day-scene .hill-near {
-    fill: var(--near);
   }
   .day-scene h1 {
     font: 600 var(--text-body)/1.35 var(--font-sans);
@@ -136,6 +56,7 @@
     letter-spacing: -0.02em;
     color: inherit;
     max-width: 72%;
+    text-wrap: balance;
   }
   .day-scene-actions {
     display: flex;
@@ -162,13 +83,14 @@
     border: 0;
     border-radius: var(--radius-md);
     background: #fff;
-    color: #173c34;
+    color: var(--palette-rail, #173c34);
     font: 600 var(--text-body)/1.2 var(--font-sans);
+    box-shadow: 0 10px 24px -10px #00000080;
     text-decoration: none;
     cursor: pointer;
   }
   .day-scene .day-start:hover {
-    background: #eaf4ee;
+    background: color-mix(in srgb, var(--palette-paper) 60%, #fff);
   }
   .day-scene :is(a, button):focus-visible {
     outline: 3px solid #fff;
@@ -293,9 +215,6 @@
   .day-row + .day-row {
     border-top: 1px solid var(--color-border);
   }
-  .day-unpaid {
-    padding: 0.25rem 1rem;
-  }
   .day-row:hover strong,
   .day-heading a:hover,
   .day-track a:hover strong {
@@ -339,24 +258,36 @@
     font-weight: 600;
     color: var(--color-primary);
   }
-  .day-options summary {
-    justify-content: center;
-    font-size: var(--text-small);
-    font-weight: 400;
-    color: var(--color-ink-muted);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+  .day-owed {
+    padding: 0.35rem 1rem;
   }
-  .day-options label {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    min-height: 44px;
+  .day-owed .day-heading {
+    border-bottom: 1px solid var(--color-border);
   }
-  .day-options input {
-    width: 1.1rem;
-    height: 1.1rem;
-    accent-color: var(--color-primary);
+  .day-owed .day-heading strong {
+    font-size: var(--text-lead);
+    font-variant-numeric: tabular-nums;
+  }
+  .day-owed .day-row > a {
+    flex: 1;
+    min-width: 0;
+    padding-block: 0.45rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .day-side .dc-backup-reminder {
+    border-radius: var(--radius-lg);
+  }
+  /* On phones the view fills the top of the screen and runs on from the header. */
+  .dc-main-mobile .day-scene {
+    margin: -0.65rem -1rem 0.25rem;
+    min-height: 18rem;
+    padding: 0.85rem 1.25rem 1.5rem;
+    border-radius: 0 0 1.75rem 1.75rem;
+  }
+  /* The ridge stays under the words on a narrow screen. */
+  .dc-main-mobile .day-scene .scene-land {
+    height: 34%;
   }
   @container day-page (min-width: 46rem) {
     .day-desk {
@@ -370,12 +301,48 @@
       padding-top: 44px;
     }
     .day-scene {
-      min-height: 16rem;
-      padding: 1.6rem 1.75rem;
+      min-height: 19rem;
+      padding: 1.75rem 2rem;
     }
     .day-scene h2 {
       font-size: var(--text-hero);
       max-width: 62%;
     }
   }
+}
+
+/* The backup reminder stays one quiet line under the day. */
+.dc-shell .dc-backup-reminder {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.35rem 0.25rem 1rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-small);
+}
+.dc-backup-reminder .dc-banner-main {
+  flex: 1;
+  min-width: 0;
+}
+.dc-backup-reminder .dc-banner-icon {
+  display: none;
+}
+.dc-backup-reminder .actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0;
+}
+.dc-backup-reminder .dc-btn {
+  padding-inline: 0.6rem;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+.dc-backup-reminder a.dc-btn {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }

@@ -6,7 +6,7 @@ import {
   type ExpandedOccurrence,
 } from '@dc/shared';
 import { calendarNow, DEFAULT_CALENDAR } from './availability';
-import { AppointmentClient } from './AppointmentCard';
+import { AppointmentClient, AppointmentStatus } from './AppointmentCard';
 import { SwipeAppointment } from './SwipeAppointment';
 import { MoveHandle } from './MoveHandle';
 import { canMove, MoveAppointment } from './MoveAppointment';
@@ -101,7 +101,7 @@ export function WeekView({
                     {weekdayShort}
                   </span>
                   <span className="dc-week-day-num">{dayNum}</span>
-                  {isToday ? <span className="dc-week-today-pill">{t.calendar.today}</span> : null}
+                  {isToday && <span className="sr-only">{t.calendar.today}</span>}
                   {!dayOccurrences.length && <span className="dc-week-free">{empty}</span>}
                 </div>
                 <button
@@ -185,9 +185,7 @@ export function WeekView({
                                   ) : null}
                                 </span>
                                 <AppointmentClient client={client} />
-                                <span className="dc-appt-status" data-appt-status={occ.status}>
-                                  {t.calendar.status[occ.status]}
-                                </span>
+                                <AppointmentStatus status={occ.status} />
                               </button>
                               {canMove(occ) && (
                                 <MoveHandle

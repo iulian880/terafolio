@@ -7,6 +7,7 @@ import { LibraryPreferences } from './LibraryPreferences';
 import { Outlet, useNavigate, useParams } from 'react-router';
 import { selectProfile, useEntities, type ClientRecord } from '../../local/entities';
 import { useMediaQuery } from '../../shell/useMediaQuery';
+import { markFolder } from '../../shell/route-motion';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { t } from '../../text/ro';
 import { Button, Icon } from '../../ui';
@@ -74,6 +75,7 @@ export function LibraryScreen() {
         }
       }
     } else {
+      markFolder(selected);
       (selected ?? search.current)?.focus();
     }
   }, [clientId, isDesktop]);
@@ -234,10 +236,14 @@ export function LibraryScreen() {
               <Icon name="tune" />
               <span>Sortare și filtre</span>
             </button>
-            <div className="dc-view-switch" role="group" aria-label={t.library.viewSwitchLabel}>
+            <div
+              className="segments dc-view-switch"
+              data-glide="library"
+              role="group"
+              aria-label={t.library.viewSwitchLabel}
+            >
               <button
                 type="button"
-                className="dc-view-switch-btn"
                 aria-label={t.library.viewShelf}
                 title={t.library.viewShelf}
                 aria-pressed={viewMode === 'raft'}
@@ -248,7 +254,6 @@ export function LibraryScreen() {
               </button>
               <button
                 type="button"
-                className="dc-view-switch-btn"
                 aria-label={t.library.viewList}
                 title={t.library.viewList}
                 aria-pressed={viewMode === 'lista'}

@@ -92,6 +92,7 @@ function Dossier({ clientId }: { clientId: string }) {
   );
   const rest = order.slice(VISIBLE_SECTIONS);
   const [activeName, setActive] = useState<View>('summary');
+  const [turn, setTurn] = useState<'next' | 'back'>();
   // A section opened from the list keeps "Mai multe" selected.
   const active = tabs.includes(activeName) ? tabs.indexOf(activeName) : tabs.length - 1;
   const sectionHeading = useRef<HTMLButtonElement>(null);
@@ -106,7 +107,10 @@ function Dossier({ clientId }: { clientId: string }) {
   function activate(index: number, focus = false) {
     const name = tabs[index];
     if (!name) return;
-    if (index !== active) pulse();
+    if (index !== active) {
+      pulse();
+      setTurn(index > active ? 'next' : 'back');
+    }
     setActive(name);
     if (focus) document.getElementById(prefix + name)?.focus();
   }
@@ -153,17 +157,14 @@ function Dossier({ clientId }: { clientId: string }) {
     };
   }, []);
   const current = () => mounted.current && vault.isUnlocked() && vault.epoch === epoch;
-  const back = (
-    <Link className="dc-dossier-back" to="/biblioteca">
-      <Icon name="chevronLeft" className="dc-icon-sm" />
-      {d.backToLibrary}
-    </Link>
-  );
   if (!client)
     return (
       <section className="dc-page-card">
         <Heading>Dosarul nu a fost găsit</Heading>
-        {back}
+        <Link className="dc-dossier-back" to="/biblioteca">
+          <Icon name="chevronLeft" className="dc-icon-sm" />
+          {d.backToLibrary}
+        </Link>
       </section>
     );
 
@@ -264,46 +265,52 @@ function Dossier({ clientId }: { clientId: string }) {
       className="dc-page-card dc-dossier"
       data-folder={data.folderColor}
       data-cloth={clothOf(data)}
+      data-turn={turn}
       {...swipe}
       onBlurCapture={(event) => {
         if (event.target instanceof HTMLTextAreaElement) lastEdit.current = null;
       }}
     >
       <header className="dc-dossier-header">
-        <div className="dc-dossier-row dc-dossier-nav">
-          {back}
+        <div className="dossier-cover">
+          <Link className="cover-button" to="/biblioteca" aria-label={d.backToLibrary}>
+            <Icon name="chevronLeft" />
+          </Link>
+          <div className="cover-plate">
+            <Heading ref={heading} tabIndex={-1}>
+              {data.displayName?.trim() || 'Dosar'}{' '}
+              <span className="dc-dossier-number">{label}</span>
+            </Heading>
+            <p>
+              <span className="dc-status-pill" data-status={data.status}>
+                <span className="dc-status-dot" aria-hidden="true" />
+                {t.library.status[data.status]}
+              </span>
+              <span>{fmtCount(sessions.length, 'ședință', 'ședințe')}</span>
+              {data.supervision && (
+                <span className="dc-supervision-badge">{t.supervision.dossierBadge}</span>
+              )}
+            </p>
+          </div>
           <button
             type="button"
-            className="dc-btn dc-btn-secondary dc-btn-md dc-dossier-icon"
+            className="cover-button"
             aria-pressed={data.pinned}
             onClick={() => save({ pinned: !data.pinned })}
             title={data.pinned ? 'Demarchează' : 'Marchează'}
           >
-            <Icon name={data.pinned ? 'pinFilled' : 'pin'} className="dc-icon-sm" />
+            <Icon name={data.pinned ? 'pinFilled' : 'pin'} />
             <span className="sr-only">{data.pinned ? 'Demarchează' : 'Marchează'}</span>
           </button>
+          <div className="cover-action">{newSession}</div>
         </div>
-        <Heading ref={heading} tabIndex={-1}>
-          {data.displayName?.trim() || 'Dosar'} <span className="dc-dossier-number">{label}</span>
-        </Heading>
-        <div className="dc-dossier-row">
-          <span className="dc-status-pill" data-status={data.status}>
-            <span className="dc-status-dot" aria-hidden="true" />
-            {t.library.status[data.status]}
-          </span>
-          <span>{fmtCount(sessions.length, 'ședință', 'ședințe')}</span>
-          {data.supervision && (
-            <span className="dc-supervision-badge">{t.supervision.dossierBadge}</span>
-          )}
-          <SaveBadge />
-        </div>
+        <SaveBadge quiet />
         {data.numberProvisional && (
           <p className="muted">
             <strong className="dc-dossier-tag">{t.library.provisional}</strong>{' '}
             {t.protocol.provisionalClientBlocked}
           </p>
         )}
-        <div className="dc-dossier-row dc-dossier-actions">{newSession}</div>
         {phq9Risk && (
           <Banner tone="danger" title={t.scales.phq9Item9AlertTitle}>
             {t.scales.phq9Item9AlertBody}
@@ -311,7 +318,12 @@ function Dossier({ clientId }: { clientId: string }) {
         )}
       </header>
       <ConflictBanner record={client} />
-      <div className="dc-tabs-list" role="tablist" aria-label={d.tabsLabel}>
+      <div
+        className="segments dossier-tabs"
+        data-glide="dossier"
+        role="tablist"
+        aria-label={d.tabsLabel}
+      >
         {tabs.map((name, index) => {
           const section = name === 'summary' || name === 'more' ? undefined : name;
           const count = section && badge[section];
@@ -340,7 +352,7 @@ function Dossier({ clientId }: { clientId: string }) {
               }}
             >
               {tabNames[name]}
-              {!!count && <span>{' (' + count + ')'}</span>}
+              {!!count && <small aria-hidden="true">{count}</small>}
             </button>
           );
         })}

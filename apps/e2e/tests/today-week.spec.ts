@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures/csp';
+import type { Locator } from '@playwright/test';
 import { button, createClient, field, more, onboard, q1 } from '../fixtures/flow';
 
 test('the day starts a session and the week places appointments on their hours', async ({
@@ -72,7 +73,8 @@ test('phones start at the first question while paper keeps the whole ACCPI heade
   const banner = page.locator('.dc-accpi-banner');
   const meta = page.locator('.dc-accpi-meta');
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(toggle).toContainText('0001');
+  await expect(toggle).toContainText('AH2');
+  await expect(toggle).toContainText('Ședința 1');
   await expect(banner).toBeHidden();
   await expect(meta).toBeHidden();
   await page.emulateMedia({ media: 'print' });
@@ -87,4 +89,37 @@ test('phones start at the first question while paper keeps the whole ACCPI heade
   await page.setViewportSize({ width: 1280, height: 844 });
   await expect(toggle).toBeHidden();
   await expect(banner).toBeVisible();
+});
+
+test('no tap is lost while the previous screen is still moving away', async ({ page }, info) => {
+  test.slow();
+  await onboard(page);
+  if (info.project.name.startsWith('chromium')) {
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  }
+  const screens = ['Astăzi', 'Calendar', 'Bibliotecă', 'Rapoarte'];
+  const spots: { link: Locator; x: number; y: number }[] = [];
+  for (const name of screens) {
+    const link = page.getByRole('link', { name, exact: true });
+    const box = await link.boundingBox();
+    if (!box) throw Error('missing navigation');
+    spots.push({ link, x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  }
+  // Raw input: a locator would politely wait for the movement to end.
+  const tap = (spot: { x: number; y: number }) =>
+    info.project.use.hasTouch
+      ? page.touchscreen.tap(spot.x, spot.y)
+      : page.mouse.click(spot.x, spot.y);
+  for (let turn = 0; turn < 18; turn++) {
+    const first = spots[turn % 4];
+    const last = spots[(turn + 1 + (turn % 3)) % 4];
+    if (!first || !last) throw Error('missing navigation');
+    await tap(first);
+    await page.waitForTimeout((turn * 37) % 260);
+    await tap(last);
+    await expect(last.link).toHaveAttribute('aria-current', 'page');
+    // Longer than a double tap, so that the next turn starts clean.
+    await page.waitForTimeout(450);
+  }
 });

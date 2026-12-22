@@ -15,7 +15,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     id: 'astazi',
     label: t.nav.astazi,
-    icon: 'sun',
+    icon: 'today',
     to: HOME_PATH,
   },
   {

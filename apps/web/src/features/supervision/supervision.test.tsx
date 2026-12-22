@@ -131,13 +131,16 @@ describe('Pregătire supervizare', () => {
   it('flags a finalized session from the protocol without recording a clinical revision', async () => {
     const id = addSession(1);
     const user = renderAt('/protocoale/' + id);
+    await user.click(screen.getByRole('button', { name: t.protocol.menu }));
     await user.click(screen.getByRole('button', { name: s.markSession }));
     const live = selectSession(useEntities.getState(), id)?.data;
     expect(live?.supervision).toBe(true);
     expect(live?.revisions).toHaveLength(0);
     expect(live?.editedAfterFinalizeAt).toBeNull();
+    expect(screen.getByText(s.sessionBadge)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: t.protocol.menu }));
     await user.click(screen.getByRole('button', { name: t.protocol.focusEnter }));
-    expect(screen.queryByRole('button', { name: s.unmarkSession })).toBeNull();
+    expect(screen.queryByText(s.sessionBadge)).toBeNull();
   });
 
   it('exports the case summary with marked protocols first and blocks provisional dossiers', async () => {

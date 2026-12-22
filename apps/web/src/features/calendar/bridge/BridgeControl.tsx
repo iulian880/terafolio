@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { api } from '../../../api/client';
-import { Button, Icon, Sheet } from '../../../ui';
+import { Button, Sheet } from '../../../ui';
 import { vault } from '../../../local/vault';
 import { selectAppointment, selectClient, useEntities } from '../../../local/entities';
 import { availableGoogleClient, beginGoogle } from './oauth';
@@ -301,28 +301,13 @@ export function useBridgeBadge() {
   return providers.some((p) => state[p].connected && state[p].error) ? '!' : undefined;
 }
 
-export function BridgeControl() {
-  const [open, setOpen] = useState(false);
-  const badge = useBridgeBadge();
-  useEffect(() => vault.onLock(() => setOpen(false)), []);
-  return (
-    <>
-      <button
-        type="button"
-        aria-label="Sincronizare Google și Apple Calendar"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-      >
-        <Icon name="refresh" className="dc-icon-sm" /> Sincronizare {badge && <span>{badge}</span>}
-      </button>
-      {open && <BridgeSheet onOpenChange={setOpen} />}
-    </>
-  );
-}
-
 export function BridgeSheet({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const state = useBridge();
+  const close = useRef(onOpenChange);
+  useEffect(() => {
+    close.current = onOpenChange;
+  });
+  useEffect(() => vault.onLock(() => close.current(false)), []);
   const count = (p: Provider) => state[p].result?.suggestions.length ?? 0;
   const [selected, select] = useState<Provider>(() =>
     count('apple') || (!state.google.connected && state.apple.connected) ? 'apple' : 'google',

@@ -1,5 +1,15 @@
 import { test, expect } from '../fixtures/csp';
-import { field, button, onboard, createClient, profile, q1, synced, more } from '../fixtures/flow';
+import {
+  field,
+  button,
+  onboard,
+  createClient,
+  profile,
+  q1,
+  synced,
+  more,
+  leaveSession,
+} from '../fixtures/flow';
 import { measureFields } from '../capture/field-layout';
 
 test('daily overview, discreet display, notes and non-destructive protocol template', async ({
@@ -10,7 +20,7 @@ test('daily overview, discreet display, notes and non-destructive protocol templ
   await profile(page);
   await page.getByText('Șablon pentru protocoale', { exact: true }).click();
   await q1(page).fill('Reper de început');
-  await page.locator('.session-brief textarea').nth(1).fill('Tema ședinței');
+  await page.locator('.protocol-template textarea').nth(1).fill('Tema ședinței');
   await library.click();
   await createClient(page, 'Z84');
   const name = 'Exemplu Ștefania';
@@ -22,7 +32,7 @@ test('daily overview, discreet display, notes and non-destructive protocol templ
   await expect(field(page, 'Nume pacient')).toHaveCount(0);
   await expect(page.locator('.dc-dossier-header')).not.toContainText(name);
   await library.click();
-  await button(page, 'Mod Raft').click();
+  await button(page, 'Raft').click();
   const binder = page.getByTestId('binder-shelf').getByRole('link').first();
   await expect(binder).not.toContainText(name);
   await expect(binder).not.toHaveAttribute('title', /Ștefania/);
@@ -34,7 +44,7 @@ test('daily overview, discreet display, notes and non-destructive protocol templ
   await button(page, 'Aplică șablonul').click();
   await expect(q1(page)).toHaveValue('De păstrat');
   await expect(page.getByRole('article').locator('textarea').nth(1)).toHaveValue('Tema ședinței');
-  await button(page, 'Salvează și închide').click();
+  await leaveSession(page);
   await library.click();
   await synced(page);
   for (const [link, width] of ['Astăzi', 'Bibliotecă'].flatMap((name) =>

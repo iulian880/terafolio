@@ -1,5 +1,8 @@
 export type IconName =
+  | 'today'
   | 'sun'
+  | 'halfSun'
+  | 'moon'
   | 'more'
   | 'settings'
   | 'lock'
@@ -60,6 +63,26 @@ export function Icon({ name, className }: IconProps) {
 
   switch (name) {
     case 'sun':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" />
+        </svg>
+      );
+    case 'halfSun':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" />
+          <path fill="currentColor" d="M12 3.5a8.5 8.5 0 0 1 0 17Z" />
+        </svg>
+      );
+    case 'moon':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+        </svg>
+      );
+    case 'today':
       return (
         <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
           <path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5.5v3M4.6 10.1l1.8 1.5m13-1.5-1.8 1.5M8 21.5h8" />

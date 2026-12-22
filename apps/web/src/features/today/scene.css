@@ -1,0 +1,145 @@
+/* Sky, light and land. Colors come from the nearest [data-palette] or [data-swatch]. */
+.scene-art {
+  --horizon: var(--palette-horizon);
+  --sun: var(--palette-sun);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(
+    178deg,
+    var(--scene-top, var(--palette-rail)),
+    color-mix(in oklab, var(--palette-rail-2), var(--horizon) 26%) 46%,
+    color-mix(in oklab, var(--palette-rail-2), var(--horizon) 70%) 84%
+  );
+}
+.scene-art[data-part='dawn'] {
+  --horizon: color-mix(in oklab, var(--palette-horizon), #ffc58d 46%);
+  --sun: #ffe2b0;
+}
+.scene-art[data-part='dusk'] {
+  --horizon: color-mix(in oklab, var(--palette-horizon), #f0764f 48%);
+  --sun: #ffc98a;
+}
+.scene-art[data-part='night'] {
+  --horizon: color-mix(in oklab, var(--palette-horizon), var(--palette-night) 66%);
+  --sun: #f6efd9;
+}
+.scene-art::after {
+  /* The words always sit on the dark side, whatever the hour or the theme. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    96deg,
+    color-mix(in srgb, var(--palette-night) 88%, transparent) 4%,
+    color-mix(in srgb, var(--palette-night) 62%, transparent) 38%,
+    transparent 78%
+  );
+}
+@container day-page (max-width: 40rem) {
+  /* On a phone the second button reaches past the dark side, over the bright hills. */
+  .day-scene .scene-art::after {
+    background:
+      linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--palette-night) 58%, transparent) 12%,
+        color-mix(in srgb, var(--palette-night) 40%, transparent) 30%,
+        transparent 52%
+      ),
+      linear-gradient(
+        96deg,
+        color-mix(in srgb, var(--palette-night) 88%, transparent) 4%,
+        color-mix(in srgb, var(--palette-night) 62%, transparent) 38%,
+        transparent 78%
+      );
+  }
+}
+.scene-art > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scene-art > .scene-sky {
+  overflow: visible;
+}
+.glow-heart {
+  stop-color: var(--sun);
+  stop-opacity: 0.72;
+}
+.glow-mid {
+  stop-color: var(--horizon);
+  stop-opacity: 0.6;
+}
+.glow-edge {
+  stop-color: var(--horizon);
+  stop-opacity: 0;
+}
+.scene-art > .scene-land {
+  inset: auto 0 0;
+  height: 52%;
+}
+.scene-light {
+  fill: var(--sun);
+}
+.scene-stars {
+  fill: #fff;
+  opacity: 0;
+}
+.scene-art[data-part='night'] .scene-stars,
+:is([data-palette='midnight'], [data-palette='aurora'], [data-palette='graphite'])
+  .scene-art[data-part='dusk']
+  .scene-stars,
+:is(
+    [data-palette='midnight'],
+    [data-palette='aurora'],
+    [data-swatch='midnight'],
+    [data-swatch='aurora']
+  )
+  .scene-stars {
+  opacity: 0.85;
+}
+.scene-ribbons {
+  fill: var(--palette-bright);
+  opacity: 0.38;
+}
+.scene-ribbons > :last-child {
+  fill: var(--palette-accent);
+}
+.scene-birds {
+  fill: none;
+  stroke: #ffffffb8;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.scene-far {
+  fill: var(--palette-far);
+}
+.scene-mid {
+  fill: var(--palette-land);
+}
+.scene-near {
+  fill: var(--palette-near);
+}
+.scene-snow {
+  fill: #ffffffc7;
+}
+.scene-mid .scene-snow {
+  fill: #ffffff5e;
+}
+.scene-glint {
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.scene-art[data-part='night'] :is(.scene-far, .scene-mid, .scene-near) {
+  filter: brightness(0.6) saturate(0.85);
+}
+.scene-art[data-part='dusk'] :is(.scene-far, .scene-mid) {
+  filter: brightness(0.82);
+}

@@ -8,6 +8,9 @@ import {
   q1,
   synced,
   more,
+  finishSession,
+  leaveSession,
+  protocolTool,
 } from '../fixtures/flow';
 import { measureFields } from '../capture/field-layout';
 
@@ -22,17 +25,17 @@ test('timer, private scratch pad, payment and optional next visit in a single wo
   await field(page, 'Notițe rapide').fill('Reper de test');
   await expect(page.locator('.studio-clock strong')).not.toHaveText('00:00');
   await button(page, 'Pauză cronometrul').click();
-  await button(page, 'Salvează și închide').click();
+  await leaveSession(page);
   await openProtocol(page, '0001');
   await button(page, 'Continuă cronometrul').click();
-  await page.locator('.studio-actions button').first().click();
+  await button(page, 'Notițe').click();
   await expect(field(page, 'Notițe rapide')).toHaveValue('Reper de test');
   await q1(page).fill('Primul răspuns');
   await button(page, 'Încheie').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Plătită', exact: true }).click();
   await dialog.getByLabel('Sumă (RON)').fill('275');
-  await dialog.getByLabel('Metoda de plată').selectOption('card');
+  await dialog.getByRole('button', { name: 'Card', exact: true }).click();
   await dialog.getByLabel('Programează următoarea ședință').check();
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
@@ -57,17 +60,21 @@ test('timer, private scratch pad, payment and optional next visit in a single wo
   await expect(page.locator('.dc-protocol-payment select')).toHaveValue('card');
   await expect(button(page, 'Încheie')).toHaveCount(0);
   await q1(page).fill('Al doilea răspuns');
-  await button(page, 'Versiuni anterioare (1)').click();
+  await protocolTool(page, 'Versiuni anterioare (1)');
   await button(page, 'Restaurează răspunsurile').click();
   await button(page, 'Confirmă restaurarea').click();
   await expect(q1(page)).toHaveValue('Primul răspuns');
-  await expect(button(page, 'Versiuni anterioare (2)')).toBeVisible();
+  const menu = await protocolTool(page);
+  await expect(menu.getByRole('button', { name: 'Versiuni anterioare (2)' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.locator('.dc-protocol-payment input[type=number]')).toHaveValue('275');
 });
 
-test('today preferences, family members, reusable worksheets and PDF export', async ({ page }) => {
+test('family members, reusable worksheets, PDF export and a payment collected from Astăzi', async ({
+  page,
+}) => {
   await onboard(page);
-  await createClient(page, 'L77');
+  await createClient(page, 'L77', '260');
   await more(page, 'Genogramă');
   await field(page, 'Inițiale').fill('SF');
   await button(page, 'Adaugă persoana').click();
@@ -84,19 +91,34 @@ test('today preferences, family members, reusable worksheets and PDF export', as
   await page.getByRole('dialog').getByRole('button', { name: 'Închide', exact: true }).click();
   await button(page, '+ Ședință nouă').click();
   await q1(page).fill('Exemplu de test');
-  await button(page, 'Salvează și închide').click();
+  await leaveSession(page);
   const today = page.getByRole('link', { name: 'Astăzi', exact: true });
   await today.click();
   const desk = page.getByRole('main');
-  await expect(desk).toContainText('De încasat luna aceasta');
-  await desk.getByText('Personalizează ecranul').click();
-  await desk.getByRole('checkbox', { name: 'De încasat' }).uncheck();
-  await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
-  await today.click();
   await expect(desk.getByText('Protocoale de finalizat (1)')).toBeVisible();
-  await expect(desk).not.toContainText('De încasat luna aceasta');
+  await expect(desk).not.toContainText('De încasat');
   await desk.getByRole('link', { name: /L77 · Ședința 1/ }).click();
   await expect(q1(page)).toHaveValue('Exemplu de test');
+
+  // Ended without a payment: Astăzi asks for it, and a wrong tap can be undone.
+  await finishSession(page);
+  await today.click();
+  const owed = desk.getByRole('region', { name: 'De încasat' });
+  await expect(owed).toContainText('260 RON');
+  const collect = async (method: string) => {
+    await owed.getByRole('button', { name: /^Încasează/ }).click();
+    await owed.getByRole('button', { name: method, exact: true }).click();
+    await expect(owed).toHaveCount(0);
+  };
+  await collect('Cash');
+  await expect(page.getByText('Încasat 260 RON · Cash')).toBeVisible();
+  await button(page, 'Anulează').click();
+  await expect(owed).toContainText('260 RON');
+  await collect('Card');
+  await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
+  await page.locator('a.dc-binder').click();
+  await openProtocol(page, '0001');
+  await expect(field(page, 'Metodă plată')).toHaveValue('card');
 });
 
 test('the new session button stays in place while the dossier syncs', async ({ page }) => {
@@ -109,20 +131,22 @@ test('the new session button stays in place while the dossier syncs', async ({ p
     await route.continue();
   });
   await createClient(page, 'M21');
-  const badge = page.locator('.dc-dossier-header .save-badge');
+  const sync = (name: string) => page.getByRole('button', { name }).first();
   const newSession = button(page, '+ Ședință nouă');
   const widths = [320, 375, 390, 768];
   const positions = async () => {
     const tops: number[] = [];
     for (const width of widths) {
       await page.setViewportSize({ width, height: 844 });
+      // Narrow screens show the dossier alone; measure once the shelf beside it is gone.
+      await expect(page.getByTestId('binder-shelf')).toHaveCount(0);
       tops.push(Math.round(await newSession.evaluate((el) => el.getBoundingClientRect().y)));
     }
     return tops;
   };
-  await expect(badge).toHaveText('Salvat local · se sincronizează…');
+  await expect(sync('Se sincronizează…')).toBeAttached();
   const syncing = await positions();
   release();
-  await expect(badge).toHaveText('Salvat local și sincronizat');
+  await expect(sync('Sincronizat')).toBeAttached();
   expect(await positions()).toEqual(syncing);
 });

@@ -267,7 +267,7 @@ describe('Stage 2 navigation & focusMode', () => {
       'rapoarte',
       'setari',
     ]);
-    expect(NAV_ITEMS[0]).toMatchObject({ id: 'astazi', to: '/astazi', icon: 'sun' });
+    expect(NAV_ITEMS[0]).toMatchObject({ id: 'astazi', to: '/astazi', icon: 'today' });
     expect(NAV_ITEMS[2]).toMatchObject({ id: 'biblioteca', to: '/biblioteca', icon: 'library' });
     expect(NAV_ITEMS[1]).toMatchObject({ id: 'calendar', to: '/calendar', icon: 'calendar' });
     expect(NAV_ITEMS[3]).toMatchObject({ id: 'rapoarte', to: '/rapoarte', icon: 'barChart' });
@@ -320,8 +320,8 @@ describe('Stage 2 navigation & focusMode', () => {
     expect(t.scales.severity.moderate).toBe('Moderată');
     expect(t.scales.severity.moderately_severe).toBe('Moderat-severă');
     expect(t.scales.severity.severe).toBe('Severă');
-    expect(t.reports.tabs.dashboard).toBe('Dashboard');
-    expect(t.reports.tabs.financial).toBe('Financiar');
+    expect(t.reports.tabs.dashboard).toBe('Activitate');
+    expect(t.reports.tabs.financial).toBe('Încasări');
     expect(t.supervision.pdfTitle).toBeTruthy();
     expect(t.documents.quotaTitle).toBeTruthy();
     expect(t.profile.logoTitle).toBeTruthy();

@@ -1,217 +1,189 @@
 .dc-appearance {
   container-type: inline-size;
-  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  border-block: 1px solid var(--color-border);
-  padding-block: 0.4rem 1rem;
-}
-.dc-appearance header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-bottom: 0.35rem;
-}
-.dc-appearance h3 {
-  font: 600 var(--text-lead)/1.3 var(--font-serif);
-}
-.dc-appearance header button {
-  min-height: 44px;
-  padding-inline: 0.25rem;
-  color: var(--color-primary);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font: 600 var(--text-body) var(--font-sans);
-  cursor: pointer;
-}
-.dc-appearance header button:disabled {
-  cursor: default;
-  color: var(--color-ink-muted);
-}
-.dc-appearance header button:enabled:hover {
-  text-decoration: underline;
+  gap: 1.6rem;
+  min-width: 0;
 }
 .dc-appearance fieldset {
   min-width: 0;
-  border: none;
+  margin: 0;
   padding: 0;
-}
-.dc-appearance fieldset + fieldset {
-  margin-top: 1rem;
+  border: 0;
 }
 .dc-appearance legend:not(.sr-only) {
-  margin-bottom: 0.45rem;
-  font-size: var(--text-body);
+  margin-bottom: 0.6rem;
+  font: 600 var(--text-lead) / 1.3 var(--font-serif);
 }
-.dc-appearance label {
-  position: relative;
-  min-width: 0;
-  min-height: 44px;
-  display: flex;
-  flex-direction: column;
+.dc-look-reset {
+  justify-self: start;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  color: var(--color-primary);
+  font: 600 var(--text-body) var(--font-sans);
   cursor: pointer;
-  border-radius: var(--radius-sm);
-  text-align: center;
-  line-height: 1.3;
-  font-weight: 600;
-  color: var(--color-ink-muted);
-  overflow-wrap: anywhere;
 }
-.dc-appearance input[type='radio'] {
+.dc-look-reset:hover {
+  text-decoration: underline;
+}
+.theme-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.6rem), 1fr));
+  gap: 0.9rem 0.7rem;
+}
+/* A starry theme lends its stars to the app, not to the daylight of the other tiles. */
+.theme-tile:not([data-swatch='midnight'], [data-swatch='aurora']) .scene-art .scene-stars {
+  opacity: 0;
+}
+.theme-tile {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  color: var(--color-ink-muted);
+  font: 600 var(--text-small) / 1.25 var(--font-sans);
+  text-align: center;
+  cursor: pointer;
+}
+.theme-tile input {
   position: absolute;
   inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
+  margin: 0;
   opacity: 0;
   cursor: pointer;
-  margin: 0;
-  z-index: 1;
 }
-.dc-appearance label:has(:checked) {
+.theme-view {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  aspect-ratio: 13 / 10;
+  border-radius: var(--radius-md);
+}
+/* The light sits in the middle of a small view. */
+.theme-view .scene-sky {
+  translate: -8% 6%;
+  scale: 1.5;
+  transform-origin: 82% 30%;
+}
+.theme-view .scene-art::after {
+  background: linear-gradient(200deg, transparent 55%, #00000038);
+}
+.theme-tick {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--palette-rail);
+  scale: 0;
+}
+.theme-tick svg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 3;
+}
+.theme-tile input:checked + .theme-view {
+  outline: 2.5px solid var(--color-primary);
+  outline-offset: 2.5px;
+}
+.theme-tile input:checked + .theme-view .theme-tick {
+  scale: 1;
+}
+.theme-tile:has(:checked) {
   color: var(--color-primary);
 }
-.dc-appearance label:has(:focus-visible) {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+.theme-tile input:focus-visible + .theme-view {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
 }
-.dc-mode-options,
 .dc-design-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  font-size: var(--text-body);
-}
-.dc-mode-options {
-  padding: 3px;
-  gap: 2px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-alt);
-}
-.dc-mode-options label:has(:checked) {
-  box-shadow: inset 0 0 0 1.5px currentColor;
-  background-color: var(--color-surface);
-}
-.dc-palette-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem 0.25rem;
-  font-size: var(--text-small);
-}
-.dc-palette-options label {
-  gap: 0.45rem;
-  padding: 0.3rem 0;
-}
-.dc-swatch {
-  width: min(100% - 0.5rem, 3.75rem);
-  height: 2.125rem;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  border-radius: 999px;
-  background: linear-gradient(
-    110deg,
-    var(--palette-ink) 49%,
-    var(--palette-mid) 50% 70%,
-    var(--palette-paper) 71%
-  );
-  box-shadow: inset 0 0 0 1px #20182c21;
-  color: white;
-}
-.dc-swatch svg {
-  width: 42%;
-  height: 1rem;
-  margin-left: 0.1rem;
-  stroke-width: 3;
-}
-.dc-palette-options input:checked + .dc-swatch {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  gap: 0.6rem;
 }
 .dc-design-options label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   overflow: hidden;
   border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-muted);
+  font: 600 var(--text-small) / 1.3 var(--font-sans);
+  text-align: center;
+  cursor: pointer;
+}
+.dc-design-options input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 .dc-design-options label:has(:checked) {
-  border-color: var(--color-primary);
-  outline: 1px solid var(--color-primary);
-  background-color: var(--color-primary-soft);
+  outline: 2.5px solid var(--color-primary);
+  outline-offset: 2px;
+  color: var(--color-primary);
 }
 .dc-design-options label:has(:focus-visible) {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
 }
 .dc-design-name {
-  padding: 0.42rem 0.125rem;
-}
-.dc-style-tick {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 1.25rem;
-  height: 1.25rem;
-  color: var(--color-primary-contrast);
-  background: var(--color-primary);
-  box-shadow: 0 0 0 2px var(--color-surface);
+  padding: 0.55rem 0.2rem;
 }
 @media (hover: hover) {
-  .dc-appearance label:hover {
+  :is(.theme-tile, .dc-design-options label):hover {
     color: var(--color-primary);
-  }
-  .dc-design-options label:hover {
-    border-color: var(--color-primary);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dc-appearance label,
-  .dc-swatch {
-    transition:
-      background-color 160ms ease,
-      color 160ms ease,
-      transform 180ms ease-out;
+  .theme-view,
+  .theme-tick {
+    transition: scale 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .dc-palette-options label:active .dc-swatch {
-    transform: scale(0.93);
+  .theme-tile:active .theme-view {
+    scale: 0.95;
+  }
+  /* The gallery is a set of still pictures; only the chosen screen moves. */
+  .theme-view .scene-art * {
+    animation: none;
+  }
+  @media (hover: hover) {
+    .theme-tile:hover .theme-view {
+      scale: 1.035;
+    }
   }
 }
 @container (min-width: 34rem) {
-  .dc-palette-options {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+  .theme-gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.1rem 0.9rem;
+  }
+  .theme-tile,
+  .dc-design-options label {
+    font-size: var(--text-body);
   }
 }
-@container (max-width: 17.5rem) {
-  .dc-mode-options,
-  .dc-design-options {
-    font-size: var(--text-small);
-  }
-  .dc-design-options {
-    gap: 0.3rem;
-  }
-  .dc-palette-options {
-    font-size: var(--text-note);
-  }
-}
-@container (max-width: 14.5rem) {
-  .dc-palette-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dc-mode-options,
-  .dc-design-options {
-    grid-template-columns: minmax(0, 1fr);
+@container (min-width: 46rem) {
+  .theme-gallery {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 @media (forced-colors: active) {
-  .dc-appearance label:has(:checked) {
-    outline: 2px solid Highlight;
-  }
-  .dc-swatch {
+  .theme-view {
     forced-color-adjust: none;
   }
 }

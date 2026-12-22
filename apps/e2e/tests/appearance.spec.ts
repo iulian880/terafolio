@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/csp';
-import { field, onboard, profile, submit, synced } from '../fixtures/flow';
+import { field, onboard, settings, submit, synced } from '../fixtures/flow';
 
 // Let the engine resolve color-mix(), including its sRGB conversion, before measuring.
 function contrastIssues() {
@@ -52,7 +52,8 @@ function currentLinkContrast() {
     return 0.2126 * channel(r / 255) + 0.7152 * channel(g / 255) + 0.0722 * channel(b / 255);
   };
   paint(getComputedStyle(rail).getPropertyValue('--color-rail').trim());
-  const back = paint(getComputedStyle(link).backgroundColor);
+  // The marker that slides between the links is painted on ::before.
+  const back = paint(getComputedStyle(link, '::before').backgroundColor);
   const text = paint(getComputedStyle(link).color);
   return (Math.max(back, text) + 0.05) / (Math.min(back, text) + 0.05);
 }
@@ -63,7 +64,7 @@ test('independent colors and designs, system mode, synced appearance after reloa
 }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await onboard(page);
-  await profile(page);
+  await settings(page, 'Aspect');
   const root = page.locator('html');
   const radio = (name: string) => page.getByRole('radio', { name, exact: true });
   await expect(radio('Sistem')).toBeChecked();
@@ -83,6 +84,10 @@ test('independent colors and designs, system mode, synced appearance after reloa
       'Ocean',
       'Grafit',
       'Prună',
+      'Auroră',
+      'Apus',
+      'Miezul nopții',
+      'Chihlimbar',
     ]) {
       await radio(name).check();
       const rail = await root.evaluate((el) =>
@@ -101,7 +106,7 @@ test('independent colors and designs, system mode, synced appearance after reloa
             .toBeGreaterThanOrEqual(4.5);
       }
     }
-    expect(rails.size).toBe(8);
+    expect(rails.size).toBe(12);
   }
   await radio('Luminos').check();
   await expect(root).toHaveAttribute('data-theme', 'light');
@@ -112,12 +117,12 @@ test('independent colors and designs, system mode, synced appearance after reloa
   await page.reload();
   await field(page, 'PIN de deblocare').fill('124678');
   await submit(page);
-  await profile(page);
+  await settings(page, 'Aspect');
   await expect(radio('Lavandă')).toBeChecked();
   await expect(radio('Petale')).toBeChecked();
   await expect(radio('Luminos')).toBeChecked();
   if (isMobile) await page.setViewportSize({ width: 812, height: 375 });
-  await page.getByRole('button', { name: 'Aspect inițial' }).click();
+  await page.getByRole('button', { name: 'Revino la aspectul inițial' }).click();
   await expect(radio('Pădure')).toBeChecked();
   await expect(radio('Atelier')).toBeChecked();
   await expect(radio('Luminos')).toBeChecked();

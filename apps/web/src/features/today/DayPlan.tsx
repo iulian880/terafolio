@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { expandAppointmentOccurrences, type ExpandedOccurrence } from '@dc/shared';
+import { addDaysIso, expandAppointmentOccurrences, type ExpandedOccurrence } from '@dc/shared';
 import {
   type ClientRecord,
   type SessionRecord,
@@ -15,25 +15,18 @@ import { markAttendanceAndOpenProtocol } from '../../local/appointments';
 import { collectOccurrencesInRange } from '../calendar/calendar-utils';
 import { Button, Icon, toast } from '../../ui';
 import { t, fmtDate, fmtCount } from '../../text/ro';
+import { CollectPayment, money, unpaidSessions } from '../financial/CollectPayment';
+import { BackupBanner } from '../settings/BackupBanner';
 import { dayPart, DayScene } from './DayScene';
 
-const widgets = ['Următoarea ședință', 'Protocoale de finalizat', 'De încasat'];
-const key = 'dc.today.widgets';
-function load() {
-  try {
-    const values = localStorage.getItem(key);
-    if (values) return widgets.map((_, i) => values[i] !== '0');
-  } catch {
-    /* optional device preference */
-  }
-  return widgets.map(() => true);
-}
 const weekday = new Intl.DateTimeFormat('ro-RO', {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
   timeZone: 'UTC',
 });
+const onDay = new Intl.DateTimeFormat('ro-RO', { weekday: 'long', timeZone: 'UTC' });
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 type Props = {
   today: string;
   /** Local time, HH:MM. */
@@ -42,7 +35,6 @@ type Props = {
   sessions: SessionRecord[];
   next: { id: string; start: string; end?: string } | undefined;
   hidden: boolean;
-  unpaid: number;
 };
 
 // Sync may move or cancel a single occurrence while a protocol number is being reserved.
@@ -93,8 +85,7 @@ export function nextCaption(start: string, end: string, at: string) {
   return wait <= 60 ? 'Peste ' + fmtCount(wait, 'minut', 'minute') : 'Următoarea ședință';
 }
 
-export function DayPlan({ today, at, clients, sessions, next, hidden, unpaid }: Props) {
-  const [show, setShow] = useState(load);
+export function DayPlan({ today, at, clients, sessions, next, hidden }: Props) {
   const [draftLimit, setDraftLimit] = useState(3);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -142,6 +133,16 @@ export function DayPlan({ today, at, clients, sessions, next, hidden, unpaid }: 
       (!next.end || o.endTime === next.end) &&
       ['programata', 'confirmata'].includes(o.status),
   );
+  /** When today holds nothing more, the week ahead is what remains to be known. */
+  const ahead = useMemo(() => {
+    if (current) return undefined;
+    return collectOccurrencesInRange(
+      selectAppointments({ records }),
+      clients,
+      addDaysIso(today, 1),
+      addDaysIso(today, 7),
+    ).find((o) => ['programata', 'confirmata'].includes(o.status));
+  }, [clients, current, records, today]);
   const last = useMemo(() => {
     if (!current) return undefined;
     return sessions
@@ -170,6 +171,11 @@ export function DayPlan({ today, at, clients, sessions, next, hidden, unpaid }: 
       .sort((a, b) => (touched.get(b.id) ?? 0) - (touched.get(a.id) ?? 0))
       .slice(0, 5);
   }, [clients, day.length, sessions]);
+  const owed = useMemo(
+    () => unpaidSessions(sessions, today).filter((s) => clients.has(s.data.clientId)),
+    [clients, sessions, today],
+  );
+  const owedTotal = owed.reduce((sum, s) => sum + s.data.paymentAmount, 0);
   const recall = last?.data.q5.trim() || last?.data.q3.trim();
   async function begin(o: ExpandedOccurrence) {
     if (pending.current || !vault.isUnlocked()) return;
@@ -205,7 +211,7 @@ export function DayPlan({ today, at, clients, sessions, next, hidden, unpaid }: 
         <h1>
           <time dateTime={today}>{weekday.format(new Date(today + 'T12:00Z'))}</time>
         </h1>
-        {show[0] && current ? (
+        {current ? (
           <div>
             <p>{nextCaption(current.startTime, current.endTime, at)}</p>
             <h2>
@@ -225,18 +231,22 @@ export function DayPlan({ today, at, clients, sessions, next, hidden, unpaid }: 
           </div>
         ) : (
           <div>
-            <h2>
-              {day.length === 0
-                ? 'Agenda e liberă'
-                : day.length === 1
-                  ? 'O programare'
-                  : fmtCount(day.length, 'programare', 'programări')}
-            </h2>
-            {day.length === 0 && (
+            <h2>{day.length === 0 ? 'Agenda e liberă' : 'Nicio ședință rămasă azi'}</h2>
+            {(day.length === 0 || ahead) && (
               <div className="day-scene-actions">
-                <Link className="day-start" to="/calendar" state={{ date: today, openNew: true }}>
-                  <Icon name="plus" /> Adaugă o programare
-                </Link>
+                {day.length === 0 && (
+                  <Link className="day-start" to="/calendar" state={{ date: today, openNew: true }}>
+                    <Icon name="plus" /> Adaugă o programare
+                  </Link>
+                )}
+                {ahead && (
+                  <Link to="/calendar" state={{ date: ahead.effectiveDate }}>
+                    {ahead.effectiveDate === addDaysIso(today, 1)
+                      ? 'Mâine'
+                      : capital(onDay.format(new Date(ahead.effectiveDate + 'T12:00Z')))}
+                    {', ' + ahead.startTime + ' · ' + who(ahead.clientId)}
+                  </Link>
+                )}
               </div>
             )}
           </div>
@@ -273,7 +283,8 @@ export function DayPlan({ today, at, clients, sessions, next, hidden, unpaid }: 
                       </span>
                     )}
                     <small>
-                      {t.calendar.status[o.status]} · până la {o.endTime}
+                      {o.status !== 'programata' && t.calendar.status[o.status] + ' · '}
+                      până la {o.endTime}
                       {o.endDate !== today && ' (+1 zi)'}
                     </small>
                   </Link>
@@ -328,7 +339,7 @@ export function DayPlan({ today, at, clients, sessions, next, hidden, unpaid }: 
       )}
 
       <div className="day-side">
-        {show[0] && !hidden && last && recall && (
+        {!hidden && last && recall && (
           <details className="day-recall">
             <summary>
               <Icon name="bookmark" /> De la ultima ședință
@@ -338,7 +349,7 @@ export function DayPlan({ today, at, clients, sessions, next, hidden, unpaid }: 
             <Link to={'/protocoale/' + last.id}>Protocolul din {fmtDate(last.data.date)}</Link>
           </details>
         )}
-        {show[1] && drafts.length > 0 && (
+        {drafts.length > 0 && (
           <section className="day-drafts" aria-labelledby="day-drafts-title">
             <h2 id="day-drafts-title">Protocoale de finalizat ({drafts.length})</h2>
             {drafts.slice(0, draftLimit).map((s) => (
@@ -357,34 +368,36 @@ export function DayPlan({ today, at, clients, sessions, next, hidden, unpaid }: 
             )}
           </section>
         )}
-        {show[2] && (
-          <Link className="day-row day-unpaid" to="/rapoarte/financiar">
-            <span>De încasat luna aceasta</span>
-            <strong>{hidden ? '•••' : unpaid.toLocaleString('ro-RO') + ' lei'}</strong>
-            <Icon name="chevronRight" />
-          </Link>
+        {owed.length > 0 && (
+          <section className="day-owed" aria-labelledby="day-owed-title">
+            <div className="day-heading">
+              <h2 id="day-owed-title">{t.financial.collect.title}</h2>
+              <strong>{hidden ? '•••' : money(owedTotal)}</strong>
+            </div>
+            {owed.slice(0, 3).map((s) => (
+              <div className="day-row" key={s.id}>
+                <Link to={'/biblioteca/' + s.data.clientId}>
+                  <strong>{who(s.data.clientId)}</strong>
+                  <small>
+                    {fmtDate(s.data.date)}
+                    {!hidden && ' · ' + money(s.data.paymentAmount)}
+                  </small>
+                </Link>
+                <CollectPayment
+                  session={s}
+                  label={who(s.data.clientId) + ' · ' + fmtDate(s.data.date)}
+                />
+              </div>
+            ))}
+            {owed.length > 3 && (
+              <Link className="day-row" to="/rapoarte/financiar">
+                <span>{t.financial.collect.rest(owed.length - 3)}</span>
+                <Icon name="chevronRight" />
+              </Link>
+            )}
+          </section>
         )}
-        <details className="day-options">
-          <summary>Personalizează ecranul</summary>
-          {widgets.map((name, i) => (
-            <label key={name}>
-              <input
-                type="checkbox"
-                checked={show[i]}
-                onChange={() => {
-                  const visible = show.map((v, k) => (i === k ? !v : v));
-                  setShow(visible);
-                  try {
-                    localStorage.setItem(key, visible.map(Number).join(''));
-                  } catch {
-                    /* in-memory */
-                  }
-                }}
-              />
-              {name}
-            </label>
-          ))}
-        </details>
+        <BackupBanner />
       </div>
     </div>
   );

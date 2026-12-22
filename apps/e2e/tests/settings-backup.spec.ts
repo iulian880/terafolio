@@ -6,6 +6,7 @@ import {
   createClient,
   field,
   onboard,
+  settings,
   protocolNumber,
   q1,
   synced,
@@ -19,11 +20,7 @@ const PDF = Buffer.from(`%PDF-1.4\n% ${MARKER}\n%%EOF\n`, 'latin1');
 const BACKUP_PASSWORD = 'parola-backup-e2e-42';
 
 async function backupSettings(page: Page) {
-  await page.getByRole('link', { name: 'Setări', exact: true }).click();
-  await page
-    .getByRole('link', { name: /^Backup/ })
-    .first()
-    .click();
+  await settings(page, 'Backup');
   await expect(page).toHaveURL(/setari\/backup$/);
   await expect(page.getByRole('heading', { name: 'Importă backup' })).toBeVisible();
 }

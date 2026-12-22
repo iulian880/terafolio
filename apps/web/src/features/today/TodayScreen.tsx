@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { computeMonthlySummary } from '../../lib/financial';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { t } from '../../text/ro';
 import { Button, Icon } from '../../ui';
@@ -16,10 +15,6 @@ export function TodayScreen() {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   const byId = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
-  const unpaid = useMemo(
-    () => computeMonthlySummary(sessions, byId, today.slice(0, 7)).unpaidTotal,
-    [byId, sessions, today],
-  );
   const next = index.day.find((slot) => byId.has(slot.id));
   return (
     <WorkspaceShell>
@@ -32,7 +27,6 @@ export function TodayScreen() {
             sessions={sessions}
             next={next}
             hidden={hidden}
-            unpaid={unpaid}
           />
         ) : (
           <>

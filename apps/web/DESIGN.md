@@ -341,7 +341,7 @@ All three families are self-hosted woff2 files under the OFL with full Romanian 
 - **Caption** (Source Sans 3 400, 0.86 to 0.88rem, line-height 1.35, muted): row descriptions and badge text.
 - **Mono** (Source Code Pro 600, 1rem, line-height 1.6, tabular): code lists and secrets. Code cells use 1.25rem and keypad digits 1.15rem.
 
-**The Exact Figure Rule.** Any number the therapist must read or type exactly (PIN, 8-digit email code, TOTP, backup code, fee, `#001`, `0001`) is set in Source Code Pro with tabular figures.
+**The Exact Figure Rule.** Source Code Pro is only for what is typed or copied character by character: one-time codes, backup and recovery codes, the TOTP secret, the ACCPI number and the guest code of the portal. Money, dates, hours and dossier numbers use Source Sans 3 with tabular figures.
 
 ## Layout
 
@@ -366,6 +366,18 @@ Flat paper on canvas, separated by hairline linen borders first and shadows seco
 **The Paper Stack Rule.** Rows and list items never get their own shadow. They are separated by 1px linen hairlines inside one bordered container (the settings section list and the security ledger).
 
 On the landing, `.lp-sheet` takes shadow md and the pulled `.lp-page` floats with a deeper ambient shadow (`0 18px 40px rgb(0 0 0 / 0.34)`) because it sits on dark cloth. The brass ledge under the spines carries `0 8px 14px rgb(0 0 0 / 0.3)`. All three are soft and centred below; none is an offset.
+
+## Motion
+
+Motion says where something went. All of it lives in `styles/motion.css` and `ui/motion.ts`, uses transform, opacity and clip-path only, and is off with `prefers-reduced-motion`. No inline styles: keyframes, the Web Animations API and View Transitions.
+
+- **Between screens** (`shell/route-motion.ts`): neighbours in the navigation slide sideways, in the direction of their place in the bar. A dossier or a protocol comes closer, and moves away on return. On phones the chosen folder grows into the cover of its dossier and goes back to its place on the shelf; beside the shelf, on wide screens, the cover swings open.
+- **Selection:** the marker of a segmented control or of the navigation slides to the new item (360 ms).
+- **Sheets** rise with a little weight and leave as a picture of themselves, while the page is already usable.
+- **Theme:** a new theme spreads over the app in one circle, from the tile that was touched (620 ms).
+- **Astăzi:** the land rises in layers, then the light. Water, stars and northern lights keep moving for less than a minute.
+- **Never in the way:** a browser sends no touch to the page while a transition runs. `installPassThrough` ends the movement at the first touch and hands it to the button under the finger, so a quick user loses nothing. The second half of a double tap is ignored.
+- **Presses:** buttons give in to 96.5%. Nothing bounces, and nothing moves on its own while someone writes.
 
 ## Shapes
 
@@ -402,13 +414,14 @@ Quiet bookbinder's hardware: solid where it acts, paper where it waits.
 
 - **Page card:** paper, strong linen border, 14px radius, 1.5rem padding (clamp(1rem, 3vw, 2rem) in settings), sm shadow.
 - **Banner:** full 1px border plus a tinted fill plus a leading icon. Tones are info, success (pine), warning (brass border, warning text) and danger.
-- **Toast:** paper, md shadow, a tone-colored border and icon, bottom-right above the safe area.
+- **Toast:** a dark pill centred above the bottom bar, with at most one action (`Anulează`). A plain confirmation leaves after 3.5 s, one with an action after 8 s. Warnings and errors use the light card with a tone-colored border and stay longer.
 
 ### Navigation
 
 - **Rail (desktop):** forest bookcloth, 228px wide (68px collapsed, 160ms width transition), with a 2px brass right edge. Links are muted rail text. Hover uses the rail-hover fill. The current page gets a translucent brass fill (rgba(212,161,94,0.2)) with a brass border. The footer holds the sync indicator and a "Blochează acum" lock button.
 - **Mobile header and bottom bar:** a forest header with a 2px brass base. The bottom bar is paper with a strong top border, md shadow and safe-area padding. The active item gets a brass-soft fill with a brass border.
-- **Settings section list:** `.settings-row` items (icon, title with caption, chevron) inside one bordered 10px container. Hover is paper-alt. The current row gets brass-soft with an inset 1px brass ring.
+- **Settings:** five sections, `Cabinet`, `Aspect`, `Securitate`, `Backup` and `Ajutor`. On phones they are one row of icon tabs; on desktop a list with captions beside the open section. `Ștergerea contului` and `Ce vede serverul` are reached from Securitate.
+- **Segmented controls (`.segments`):** every choice between a few exclusive options uses the same track with a marker that slides to the selected item (`data-glide`).
 
 ### Signature: Lock card and PIN keypad
 
@@ -416,8 +429,8 @@ Users who explicitly choose access without a PIN get a single “Deschide seiful
 
 ### Signature: Save badge and security status
 
-- **Save badge:** a pill with a leading 0.5rem dot that says whether edits are safe. ok is pine-soft with a pine border and dot ("Salvat local și sincronizat"). pending is brass (saving, syncing, offline with a pending count). danger is the danger tint (save or sync error).
-- **Security status:** a small bordered card with a Literata heading and a definition list. Labels are muted on the left, values are 600 weight on the right, and confirmed values turn pine. Unknown values say so instead of guessing.
+- **Save badge:** saving is expected to work, so nothing is shown while it does. A pill with a leading dot appears only when edits are not safe or not synced: danger for a save or sync error, brass for work kept offline with its pending count. A passing sync never moves the page. The dot beside the product name (or in the rail) always shows the sync state and opens its details.
+- **Security status:** each row in Securitate ends with its own state word (`Setat`, `Activă`, `Configurat`).
 
 ### Signature: Security ledger
 
@@ -429,9 +442,11 @@ Custom dialogs only. Desktop dialogs are paper, 14px radius, lg shadow and 30rem
 
 ### Workspace appearance
 
-Setări → Profil → Aspect combines three independent radio groups. The first follows the system or selects light or dark. Each palette has a name, three ink and paper samples, and a check for selection. The design samples use the same cover styles as the library and fictional initials. “Aspect inițial” restores Pădure and Atelier while preserving the choice of light or dark.
+Setări → Aspect has four independent choices: light, dark or system; the theme; the style of the dossiers; the spacing. The theme gallery shows twelve small landscapes, each at the hour that suits it. “Revino la aspectul inițial” restores Pădure and Atelier and keeps the choice of light or dark.
 
-Pădure with Atelier retains the original bookcloth and brass identity. Trandafir, Lavandă, Piersică, Salvie, Ocean, Prună and Grafit map the same action, paper, ink and focus roles to their own colors. Petale introduces a pressed sprig, rounded stationery and serif initials. Studio uses sans-serif headings, compact ruled index cards and flat controls. Dossier status colors, ACCPI paper and exported documents keep their original definitions in every combination.
+The themes are Pădure, Trandafir, Lavandă, Piersică, Salvie, Ocean, Prună, Grafit, Auroră, Apus, Miezul nopții and Chihlimbar. Each is a pair of hues in `styles/palettes.css`: a cover color and a second light, plus the colors of its landscape. The picker, the workspace and the scene on Astăzi read the same values. All twelve were measured in both modes, at five hours of the day: 4.5:1 for text and 3:1 for control edges.
+
+Atelier is wood and bookcloth. Petale has a pressed sprig, rounded stationery and serif initials. Studio has sans-serif headings, compact index cards and flat controls. Dossier status colors, ACCPI paper and exported documents keep their original definitions in every combination.
 
 ### Library binders and list
 
@@ -439,13 +454,19 @@ The library opens at full width. Manila folders rest on pale oak shelves. A blue
 
 Keep status and supervision one tap away. The sort sheet combines appointment availability, marked folders and unfinished sessions. The encrypted profile stores the selected sort and the personal order. A 400ms hold lifts a folder. Drag to a slot or release and tap the destination. Space selects a folder, Alt + Left or Right moves it, and Escape cancels. Filtering preserves hidden slots. Reduced motion suppresses animated movement and vibration.
 
+### Astăzi
+
+The first screen after unlocking answers “what now”. The landscape carries the next session with `Începe ședința`; after the last one it says so and names the next appointment of the week. Below it come the agenda, unfinished protocols, what is to be collected and, when nothing is booked, the recent dossiers. The light follows the hour (5–9 dawn, 9–17 day, 17–21 dusk, 21–5 night) and words always sit on the dark side of the picture.
+
 ### Dossier tabs
 
-Six tabs (`Date generale`, `Ședințe`, `Plan terapeutic`, `Programări`, `Scale & Evoluție`, `Documente`) use two columns on narrow screens and adapt to the available space in the detail pane. Each tab is at least 44px high. A brass outline and tint mark the active panel. The header groups save status with the session count. New session is the forward action. `Ședințe` displays each protocol's payment pill (`Plătită`, `Neplătită`, `Pro bono`). `Programări` lists upcoming and past occurrences with one-tap protocol navigation. The delete dialog offers a pre-deletion financial `.csv` export before code confirmation.
+The dossier opens under its own cover: back, the name plate with status and session count, the bookmark, and one primary action, `+ Ședință nouă`. Four tabs fit in one row of a phone: `Rezumat`, the first two sections in the order chosen by the therapist (initially `Ședințe` and `Plan`) and `Mai multe`.
+
+`Rezumat` answers what is needed in the minutes before a session: an unfinished protocol, the next appointment, unpaid sessions, the conclusion of the last session and what to follow. `Ședințe` is a list of sessions with date, a line of preview and the payment. `Mai multe` holds the remaining sections, the case tools and the actions on the dossier. The delete dialog offers the `.csv` of payments before code confirmation.
 
 ### Calendar (Agendă, Săptămână, Lună)
 
-A three-way segmented switcher toggles between `Agendă` (5-day stream with an explicit `· Azi` brass pill on today's header), `Săptămână` (7-column desktop grid, stacked day cards on mobile) and `Lună` (7-column date grid with a day-detail panel). Outside-month cells use `paper-alt` with muted ink rather than reduced opacity so contrast stays AA in both themes. Appointment status pills pair semantic borders and soft tints with `--color-ink` on pine-soft (`Efectuată`) for AA contrast in light and dark modes.
+A three-way segmented switcher toggles between `Agendă` (days with a date stamp and an `Azi` mark), `Săptămână` (an hour grid on wide screens, a list on phones) and `Lună` (a date grid with the chosen day below). Free hours, the waiting list, working hours, Google and Apple sync and the `.ics` export sit in one menu, `Organizare`. The button carries a mark when something waits for an answer. Outside-month cells use `paper-alt` with muted ink rather than reduced opacity so contrast stays AA in both themes.
 
 ### Appointment sheet and `.ics` export
 
@@ -453,7 +474,11 @@ Creating or editing an appointment opens a Dialog on desktop or bottom Sheet on 
 
 ### Protocol payment bar and Financial summary
 
-Below the ACCPI sheet metadata sits a compact payment bar (`Plătită` / `Neplătită` / `Pro bono`, amount in mono tabular figures, payment method) that hides in Focus mode and saves without creating a clinical revision. The `/financiar` screen presents four KPI cards (`Încasat`, `Restanțe` highlighted in brass-soft when non-zero, `Total ședințe`, `Defalcare metode`), status filter chips, a hairline-bordered ledger table (collapsing to stacked cards on mobile with 44px link targets), inline quick-pay controls and UTF-8 BOM `.csv` export for the selected month or full history.
+A session has one ending. `Încheie` opens a sheet with the payment (status, method, amount) and an optional next appointment, then returns to the dossier. Answers save themselves, so there is no save button. Full screen, supervision, earlier versions, PDF and printing are in the `Mai multe opțiuni` menu. A finished session shows its payment below the sheet; changing it creates no clinical revision.
+
+`De încasat` follows one rule everywhere (`unpaidSessions`): marked unpaid, with an amount, and finished or dated before today. Astăzi, the dossier and Rapoarte → Încasări collect it in two taps, `Încasează` and then the method, and `Anulează` takes it back.
+
+`Încasări` shows one month: collected, to be collected, methods, and a table that becomes a list on phones. One control per row holds both status and method. The month or the whole history exports as UTF-8 BOM `.csv`.
 
 ### ACCPI sheet
 
@@ -485,7 +510,7 @@ A brass-soft `În supervizare` pill (`.dc-supervision-badge`) marks dossiers on 
 
 ### Reports dashboard
 
-`Rapoarte` is a two-link segmented header (`Dashboard` / `Financiar`). The dashboard opens with four KPI cards (`Dosare pe status`, `Ședințe luna curentă`, `Rata anulare & neprezentare (90 zile)`, `Programări următoarele 7 zile`) and two 12-month SVG bar charts (sessions; stacked revenue by payment method). Each month is a focusable group whose full-height hit rect spans its slot, and an `aria-live` tooltip announces the exact values. On narrow cards the chart keeps a 360px minimum and scrolls inside its frame, so the page itself never scrolls sideways. The upcoming list ends with a 44px `Deschide calendarul` link.
+`Rapoarte` has two pages, `Activitate` and `Încasări`. Activitate opens with three figures (`Dosare active`, `Ședințe luna aceasta`, `Rata anulare & neprezentare`) set in one ruled row, without cards, followed by two 12-month SVG bar charts (sessions; revenue by payment method). Each month is a focusable group whose full-height hit rect spans its slot, and an `aria-live` tooltip announces the exact values. On narrow screens the chart scrolls inside its frame and starts at the current month, so the page itself never scrolls sideways.
 
 ### Sessions panel
 
@@ -506,7 +531,7 @@ Progress appears in one `aria-live` line. Errors (wrong password, invalid file, 
 
 ### Backup banner
 
-When at least one dossier exists and the last backup on this device is older than 30 days (or there is none), a warning Banner shows at the top of the workspace. It has a `Fă un backup` link-button and an `Amână` ghost button, which hides the banner for 7 days. It never blocks the work underneath.
+When at least one dossier exists and the last backup on this device is older than 30 days (or there is none), one quiet line closes the Astăzi screen, with `Fă un backup` and `Amână`, which hides it for 7 days. It appears on no other screen.
 
 ### Account deletion
 
@@ -541,7 +566,7 @@ A plain reading page (`.dc-server-view`), reached from Securitate and from accou
 - **Do** meet WCAG 2.2 AA in both themes: 4.5:1 for text, 3:1 for control edges (#887d6a on paper), a visible 2px brass focus ring, targets of at least 44px, and respect for `prefers-reduced-motion`.
 - **Do** confirm, warn and collect input through the custom Dialog, Sheet, Banner and Toast components.
 - **Do** write all UI copy in Romanian with comma-below ș ț Ș Ț (never cedilla ş ţ), with dates as dd.mm.yyyy.
-- **Do** set codes, PINs and amounts in Source Code Pro with tabular figures.
+- **Do** keep Source Code Pro for codes that are copied character by character. Amounts, dates and hours are Source Sans 3 with tabular figures.
 - **Do** group related actions and settings as hairline-separated rows in one bordered 10px container.
 - **Do** underline text links in brass at a 0.28em offset, and style mode-switch ghost buttons the same way.
 - **Do** keep landing styles under `.lp` with the `lp-` prefix, and give a new binder a `.lp-c-<id>` class (`--h`, `--cloth`) rather than inline values.

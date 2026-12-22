@@ -5,6 +5,7 @@ import {
   button,
   createClient,
   onboard,
+  profile,
   protocolNumber,
   more,
   openAccpiHeader,
@@ -91,11 +92,7 @@ test('encrypted dossier documents with offline pin, and an encrypted practice lo
   await button(page, '+ Ședință nouă').click();
   await expect(protocolNumber(page)).toHaveValue('0001');
   await expect(page.locator('.dc-accpi-logo')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Setări', exact: true }).click();
-  await page
-    .getByRole('link', { name: /^Profil/ })
-    .first()
-    .click();
+  await profile(page);
   await page.getByLabel('Încarcă logo').setInputFiles({
     name: 'logo.png',
     mimeType: 'image/png',
@@ -113,11 +110,7 @@ test('encrypted dossier documents with offline pin, and an encrypted practice lo
   await openAccpiHeader(page);
   await expect(page.locator('img.dc-accpi-logo')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Setări', exact: true }).click();
-  await page
-    .getByRole('link', { name: /^Profil/ })
-    .first()
-    .click();
+  await profile(page);
   await button(page, 'Elimină logo').click();
   await expect(page.getByRole('img', { name: 'Previzualizare logo cabinet' })).toHaveCount(0);
   await expect.poll(async () => (await cachedBlobs(page)).length).toBe(0);

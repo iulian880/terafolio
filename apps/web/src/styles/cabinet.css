@@ -30,10 +30,6 @@
     gap: 0.8rem;
     border-radius: var(--radius-md);
   }
-  .dc-rail .dc-rail-link[aria-current='page'] {
-    background: color-mix(in srgb, var(--color-rail-text) 13%, transparent);
-    box-shadow: inset 3px 0 var(--color-rail-accent);
-  }
   .dc-rail .dc-rail-link .dc-icon {
     width: 1.25rem;
     height: 1.25rem;
@@ -53,6 +49,7 @@
     color: var(--color-rail-accent);
   }
   .dc-mobile-header .dc-rail-icon-btn {
+    background: transparent;
     border-color: transparent;
   }
   .dc-shell .dc-mobile-header {
@@ -69,23 +66,6 @@
   }
   .dc-shell .dc-shell-banner:not(:empty) {
     padding: 0.6rem clamp(1rem, 2vw, 1.5rem) 0;
-  }
-  .dc-shell .dc-backup-reminder {
-    padding: 0.16rem 0.45rem 0.16rem 0.8rem;
-    align-items: center;
-    font-size: var(--text-small);
-    min-width: 0;
-    border-color: color-mix(in srgb, var(--color-brass) 32%, transparent);
-  }
-  .dc-shell .dc-backup-reminder a {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-  .dc-shell .dc-backup-reminder .actions {
-    gap: 0;
   }
   .dc-shell .dc-page-card {
     box-shadow: 0 6px 24px #21150006;
@@ -146,43 +126,8 @@
   .dc-shell .dc-dossier-header {
     gap: 0.52rem;
   }
-  .dc-shell .dc-dossier-header :is(h1, h2) {
-    display: flex;
-    gap: 0.25rem 0.65rem;
-    align-items: baseline;
-    flex-wrap: wrap;
-    font-size: clamp(1.38rem, 4cqw, 1.75rem);
-  }
-  .dc-dossier-header :is(h1, h2) .dc-dossier-number {
-    font: 500 var(--text-small) var(--font-mono);
-    color: var(--color-ink-muted);
-    letter-spacing: 0;
-  }
   .dc-shell .dc-dossier-row {
     font-size: var(--text-body);
-  }
-  .dc-shell .dc-dossier-row .save-badge {
-    font-size: var(--text-note);
-    padding: 0.1rem 0.5rem;
-    margin-inline-start: auto;
-  }
-  /* The badge text changes while syncing. On narrow cards it keeps its own line, so a longer
-     message never wraps the row and moves the buttons below it under the finger. */
-  @container (max-width: 34rem) {
-    .dc-shell .dc-dossier-row:has(> .save-badge) {
-      row-gap: 0.15rem;
-    }
-    .dc-shell .dc-dossier-row:has(> .save-badge)::after {
-      content: '';
-      flex-basis: 100%;
-      order: 1;
-    }
-    .dc-shell .dc-dossier-row .save-badge {
-      order: 2;
-      min-height: 1.6rem;
-      max-width: 100%;
-      margin-inline-start: 0;
-    }
   }
   .dc-shell .dc-dossier-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -200,101 +145,6 @@
   .dc-shell .dc-dossier-fields label {
     line-height: 1.2;
   }
-  .dc-shell .dc-dossier .dc-tabs-list {
-    gap: 0.22rem;
-    background: color-mix(in srgb, var(--color-primary-soft) 50%, var(--color-bg));
-  }
-  .dc-shell .dc-tabs-list button {
-    font-size: var(--text-body);
-  }
-  .dc-shell .dc-tabs-list button[aria-selected='true'] {
-    color: var(--color-primary);
-    background: var(--color-surface);
-    box-shadow:
-      0 2px 6px #4230100d,
-      inset 0 -2px var(--color-primary);
-  }
-  .support-links a {
-    color: var(--color-primary);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
-  }
-  .support-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    border-top: 1px solid var(--color-border);
-    align-items: center;
-  }
-  .support-links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-  .dc-shell .dc-kpi {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    align-content: space-between;
-    overflow-wrap: anywhere;
-    gap: 0.45rem;
-  }
-  .dc-shell .dc-kpi:first-child {
-    background: var(--color-rail);
-    border-color: var(--color-rail);
-    color: var(--color-rail-text);
-  }
-  .dc-shell .dc-kpi:first-child :is(dt, dd, small) {
-    color: inherit;
-  }
-  .dc-shell .dc-kpi:not(:first-child) .dc-kpi-value {
-    color: var(--color-primary);
-  }
-  .dc-shell .dc-kpi-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  @media (max-width: 1180px) {
-    .dc-shell .dc-kpi-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (max-width: 680px) {
-    .dc-shell .dc-kpi-grid {
-      gap: 0.5rem;
-    }
-    .dc-shell .dc-kpi {
-      padding: 0.78rem 0.75rem;
-      align-content: start;
-    }
-    .dc-shell .dc-kpi .dc-kpi-value {
-      font-size: var(--text-title);
-    }
-    .dc-shell .dc-kpi .dc-kpi-value small {
-      font-size: var(--text-small);
-    }
-    .dc-shell .dc-backup-reminder {
-      font-size: var(--text-note);
-      padding: 0 0.2rem 0 0.55rem;
-    }
-    .dc-shell .dc-backup-reminder a {
-      padding-inline: 0.4rem;
-    }
-    .dc-shell .dc-reports-header {
-      gap: 0.65rem;
-      align-items: center;
-    }
-    .dc-shell .dc-reports-tabs {
-      gap: 0.25rem;
-    }
-    .dc-shell .dc-reports-tab {
-      font-size: var(--text-small);
-      gap: 0.27rem;
-      padding: 0.33rem 0.56rem;
-    }
-    .dc-shell .dc-reports-tab .dc-icon {
-      width: 1rem;
-    }
-  }
   @media (max-width: 370px) {
     .dc-shell .dc-mobile-header {
       padding-inline: 0.5rem;
@@ -311,9 +161,6 @@
     }
     .dc-shell .dc-dossier-fields {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .dc-shell .dc-dossier .dc-tabs-list button {
-      font-size: var(--text-note);
     }
     .dc-shell .dc-shell-banner:not(:empty) {
       padding-inline: 0.6rem;

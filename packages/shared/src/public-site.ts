@@ -97,7 +97,7 @@ export const screens = {
   k: 'Protocol',
   l: 'Calendar',
   m: 'Rapoarte',
-  n: 'Financiar',
+  n: 'Încasări',
   o: 'Setări',
   p: 'Backup',
   q: 'Recuperare',

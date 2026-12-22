@@ -101,6 +101,12 @@ function renderCalendar(
   );
 }
 
+/** Working hours, waiting list, sync and export share one menu. */
+async function organize(user: ReturnType<typeof userEvent.setup>, name: string | RegExp) {
+  await user.click(screen.getByRole('button', { name: /^Organizare/ }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
+}
+
 describe('CalendarScreen', () => {
   beforeEach(async () => {
     localStorage.clear();
@@ -132,7 +138,7 @@ describe('CalendarScreen', () => {
     const user = userEvent.setup();
     seedClient();
     renderCalendar({ pathname: '/calendar', state: { date: '2097-01-07' } });
-    await user.click(screen.getByRole('button', { name: 'Program de lucru' }));
+    await organize(user, /^Program de lucru/);
     const dialog = within(screen.getByRole('dialog'));
     await user.click(dialog.getByRole('checkbox', { name: 'Luni' }));
     const start = dialog.getByLabelText('Marți · Început');
@@ -144,7 +150,7 @@ describe('CalendarScreen', () => {
     const profile = selectProfile(useEntities.getState());
     expect(profile.calendar?.days[0]).toBeNull();
     expect(profile.calendar?.bufferMin).toBe(15);
-    await user.click(screen.getByRole('button', { name: 'Ore libere' }));
+    await organize(user, /^Ore libere/);
     expect(screen.getByRole('button', { name: /Luni.*Zi liberă/ })).toBeDisabled();
     const times = within(screen.getByRole('dialog'));
     await user.click(times.getByRole('button', { name: 'Creează link' }));
@@ -163,7 +169,7 @@ describe('CalendarScreen', () => {
     const client = seedClient({ displayName: 'Exemplu privat' });
     useNamesHidden.setState(true);
     renderCalendar({ pathname: '/calendar', state: { date: '2097-01-07' } });
-    await user.click(screen.getByRole('button', { name: 'Lista de așteptare · 0' }));
+    await organize(user, /^Lista de așteptare/);
     await user.selectOptions(screen.getByLabelText('Adaugă pe listă'), client.id);
     await user.click(screen.getByRole('button', { name: 'Adaugă pe lista de așteptare' }));
     const schedule = screen.getByRole('button', { name: /^Programează/ });
@@ -226,7 +232,7 @@ describe('CalendarScreen', () => {
     expect(selectAppointment(useEntities.getState(), row.id)?.data.startTime).toBe('15:00');
   });
 
-  it('afișează Agenda grupată pe zile cu marcajul explicit „· Azi” și status prezență', () => {
+  it('afișează Agenda grupată pe zile cu marcajul „Azi” și statusurile care spun ceva', () => {
     const today = todayIsoDate();
     const tomorrow = addDaysIso(today, 1);
     const clientA = seedClient({ number: 1, code: 'AM' });
@@ -249,7 +255,11 @@ describe('CalendarScreen', () => {
     const { container } = renderCalendar('/calendar');
 
     expect(screen.getByRole('heading', { level: 1, name: t.calendar.title })).toBeInTheDocument();
-    expect(screen.getByText(t.calendar.todayBadge)).toBeInTheDocument();
+    expect(container.querySelector('.dc-agenda-day[data-today]')).toHaveTextContent(
+      t.calendar.todayBadge,
+    );
+    // „Programată” is the default, so only the other states are written on the card.
+    expect(screen.queryByText(t.calendar.status.programata)).toBeNull();
     expect(screen.getAllByText('10:00–10:50')).toHaveLength(4);
     expect(screen.getAllByText('#001 · AM')).toHaveLength(4);
     expect(screen.getByText('14:00–14:50')).toBeInTheDocument();
@@ -413,7 +423,7 @@ describe('CalendarScreen', () => {
     });
 
     // Open ICS export dialog
-    await user.click(screen.getByRole('button', { name: t.calendar.exportIcs }));
+    await organize(user, t.calendar.exportIcs);
     expect(screen.getByRole('heading', { name: t.calendar.exportIcsTitle })).toBeInTheDocument();
   });
 

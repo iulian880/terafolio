@@ -41,7 +41,7 @@ function mockMatchMedia(matchesDesktop: boolean) {
 describe('NAV_ITEMS', () => {
   it('starts the day first and keeps every destination in order', () => {
     expect(NAV_ITEMS.map(({ id, to, icon }) => [id, to, icon])).toEqual([
-      ['astazi', '/astazi', 'sun'],
+      ['astazi', '/astazi', 'today'],
       ['calendar', '/calendar', 'calendar'],
       ['biblioteca', '/biblioteca', 'library'],
       ['rapoarte', '/rapoarte', 'barChart'],
