@@ -62,8 +62,9 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     log('Sar peste: folderul nu este pe ramura main.');
     return 'skipped';
   }
-  if (git('citirea stării', 'status', '--porcelain', '--untracked-files=no') !== '') {
-    log('Sar peste: există modificări locale nesalvate.');
+  // Untracked files count too: the image is built from the whole folder.
+  if (git('citirea stării', 'status', '--porcelain', '--untracked-files=normal') !== '') {
+    log('Sar peste: există modificări locale nesalvate sau fișiere noi.');
     return 'skipped';
   }
   git('git fetch', 'fetch', '--no-tags', 'origin', 'main');

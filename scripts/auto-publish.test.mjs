@@ -19,7 +19,7 @@ function computer({ ci = 'completed success', fail = () => false, state = {}, di
   let saved = state;
   const answers = {
     'git rev-parse --abbrev-ref HEAD': () => 'main',
-    'git status --porcelain --untracked-files=no': () => dirty,
+    'git status --porcelain --untracked-files=normal': () => dirty,
     'git rev-parse refs/remotes/origin/main': () => NEW,
     'git rev-parse HEAD': () => head,
     'docker inspect --format {{.Image}} terafolio-api': () => image('1'),
@@ -89,9 +89,11 @@ test('does not take the CI result of another commit', async () => {
 });
 
 test('leaves local changes and other branches alone', async () => {
-  const dirty = computer({ dirty: ' M README.md' });
-  assert.equal(await autoPublish(dirty.deps), 'skipped');
-  assert.equal(at(dirty.calls, 'git fetch'), -1);
+  for (const status of [' M README.md', '?? apps/web/public/draft.png']) {
+    const dirty = computer({ dirty: status });
+    assert.equal(await autoPublish(dirty.deps), 'skipped');
+    assert.equal(at(dirty.calls, 'git fetch'), -1);
+  }
   const ahead = computer({ fail: (line) => line.startsWith('git merge-base') });
   assert.equal(await autoPublish(ahead.deps), 'skipped');
   assert.equal(at(ahead.calls, 'docker'), -1);
