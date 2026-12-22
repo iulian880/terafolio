@@ -188,6 +188,27 @@ describe('device calendar connection', () => {
     await runBridge('apple');
     expect(network).toHaveBeenCalledTimes(2);
   });
+  it('starts the first sync as soon as a vault refresh that interrupted it has finished', async () => {
+    useSyncStatus.setState({ state: 'offline' });
+    await connect();
+    expect(useBridge.getState().apple).toMatchObject({ connected: true, syncedAt: undefined });
+    stop = startCalendarSync();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+        useSyncStatus.setState({ state: 'syncing' });
+        return fakeApi(url, init);
+      }),
+    );
+    await waitFor(() => expect(useBridge.getState().apple.working).toBe(false));
+    useSyncStatus.setState({ state: 'idle' });
+    await waitFor(() => expect(calls.length).toBeGreaterThan(1));
+    await waitFor(() => expect(useBridge.getState().apple.working).toBe(false), { timeout: 3000 });
+    expect(useBridge.getState().apple.syncedAt).toBeUndefined();
+    vi.stubGlobal('fetch', vi.fn(fakeApi));
+    useSyncStatus.setState({ state: 'idle' });
+    await waitFor(() => expect(useBridge.getState().apple.syncedAt).toBeDefined());
+  });
   it('suspends a rejected credential across restarts until the user disconnects', async () => {
     await connect();
     const network = vi.fn(async () => reply({ kind: 'failure', reason: 'auth' }));

@@ -130,10 +130,13 @@ export async function more(page: Page, entry?: string | RegExp) {
 /** On phones the calendar tools sit in one menu. */
 export async function calendarTool(page: Page, name: string, phoneName = name) {
   const menu = page.getByRole('button', { name: /^Organizare/ });
+  const tool = button(page, name);
+  // The screen renders shortly after its link is clicked, so wait for one of the two first.
+  await menu.or(tool).filter({ visible: true }).first().waitFor();
   if (await menu.isVisible()) {
     await menu.click();
     await page.getByRole('dialog').getByRole('button', { name: phoneName }).click();
-  } else await button(page, name).click();
+  } else await tool.click();
 }
 /** Phones show the ACCPI header as one row until it is opened. */
 export async function openAccpiHeader(page: Page) {

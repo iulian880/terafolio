@@ -146,6 +146,8 @@ export class SyncEngine {
   private reconciling = false;
   private afterSyncDone = false;
   private timer?: ReturnType<typeof setTimeout>;
+  private retryTimer?: ReturnType<typeof setTimeout>;
+  private failures = 0;
   private cleanup?: () => void;
   private refreshVersion = 0;
   private refreshSettled: Promise<void> = Promise.resolve();
@@ -221,6 +223,7 @@ export class SyncEngine {
     if (this.stopped) return;
     this.stopped = true;
     clearTimeout(this.timer);
+    clearTimeout(this.retryTimer);
     this.cleanup?.();
     this.cleanup = undefined;
   }
@@ -258,10 +261,23 @@ export class SyncEngine {
     else useSyncStatus.setState({ state: 'error', error: t.sync.error });
     if (error instanceof ApiError && error.code === 'unauthorized') {
       globalThis.window?.dispatchEvent(new Event('dc-unauthorized'));
+      return;
     }
     if (error instanceof ApiError && error.code === 'account_deleted') {
       globalThis.window?.dispatchEvent(new Event('dc-account-deleted'));
+      return;
     }
+    this.retryLater();
+  }
+
+  /** A passing failure heals in seconds instead of waiting for the next minute's refresh. */
+  private retryLater() {
+    if (!this.cleanup || !this.active() || globalThis.navigator?.onLine === false) return;
+    clearTimeout(this.retryTimer);
+    const delay = Math.min(3000 * 2 ** this.failures++, 48000);
+    this.retryTimer = setTimeout(() => {
+      if (!this.running) void this.syncNow('background');
+    }, delay);
   }
 
   private async owned<T>(mode: 'r' | 'rw', work: () => Promise<T>) {
@@ -397,6 +413,8 @@ export class SyncEngine {
     } finally {
       if (this.active()) await this.refresh(await this.readReplica());
     }
+    this.failures = 0;
+    clearTimeout(this.retryTimer);
     if (this.active()) useSyncStatus.setState({ state: 'idle', lastSyncAt: Date.now() });
     if (this.active() && !this.afterSyncDone && this.deps.afterSync) {
       const pending = await this.owned('r', () =>
