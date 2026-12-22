@@ -37,6 +37,12 @@ export function appointmentCaption(when: string | undefined, today: string) {
   );
 }
 
+/** Every dossier keeps the same bookcloth wherever it stands on the shelf. */
+export const CLOTHS = 6;
+export function clothOf(data: { number: number }) {
+  return String(data.number % CLOTHS);
+}
+
 export function practiceIndex(
   appointments: readonly AppointmentRecord[],
   sessions: readonly SessionRecord[],

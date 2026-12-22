@@ -224,9 +224,9 @@ describe('blobs, encrypted LRU cache, scales, documents & cascade delete', () =>
       // Back online -> cacheOnly still throws offline_not_cached, normal download fetches from FakeServer
       vi.stubGlobal('navigator', { onLine: true });
       server.offline = false;
-      await expect(
-        downloadEncryptedBlob(uploaded.blobId, { cacheOnly: true }),
-      ).rejects.toThrow('offline_not_cached');
+      await expect(downloadEncryptedBlob(uploaded.blobId, { cacheOnly: true })).rejects.toThrow(
+        'offline_not_cached',
+      );
 
       const fromRemote = await downloadEncryptedBlob(uploaded.blobId);
       expect(fromRemote).toEqual(pdf);
@@ -234,7 +234,9 @@ describe('blobs, encrypted LRU cache, scales, documents & cascade delete', () =>
     });
 
     it('rejects SVG, HTML, unknown binary magic bytes, empty files, and oversized files', async () => {
-      const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+      const svg = new TextEncoder().encode(
+        '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+      );
       await expect(
         uploadEncryptedBlob(svg, {
           maxBytes: MAX_DOCUMENT_BYTES,
@@ -291,10 +293,38 @@ describe('blobs, encrypted LRU cache, scales, documents & cascade delete', () =>
       const bPinned = uuid7();
 
       await localDb.blobs.bulkPut([
-        { id: b1, iv: new Uint8Array(12), ciphertext: new Uint8Array(100), size: 100, lastAccessedAt: 100, pinned: 0 },
-        { id: b2, iv: new Uint8Array(12), ciphertext: new Uint8Array(100), size: 100, lastAccessedAt: 200, pinned: 0 },
-        { id: b3, iv: new Uint8Array(12), ciphertext: new Uint8Array(100), size: 100, lastAccessedAt: 300, pinned: 0 },
-        { id: bPinned, iv: new Uint8Array(12), ciphertext: new Uint8Array(500), size: 500, lastAccessedAt: 50, pinned: 1 },
+        {
+          id: b1,
+          iv: new Uint8Array(12),
+          ciphertext: new Uint8Array(100),
+          size: 100,
+          lastAccessedAt: 100,
+          pinned: 0,
+        },
+        {
+          id: b2,
+          iv: new Uint8Array(12),
+          ciphertext: new Uint8Array(100),
+          size: 100,
+          lastAccessedAt: 200,
+          pinned: 0,
+        },
+        {
+          id: b3,
+          iv: new Uint8Array(12),
+          ciphertext: new Uint8Array(100),
+          size: 100,
+          lastAccessedAt: 300,
+          pinned: 0,
+        },
+        {
+          id: bPinned,
+          iv: new Uint8Array(12),
+          ciphertext: new Uint8Array(500),
+          size: 500,
+          lastAccessedAt: 50,
+          pinned: 1,
+        },
       ]);
 
       await evictBlobCacheLru(150);

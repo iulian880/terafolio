@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
 import { configurePasskey } from '../../local/passkey';
-import { Button, PasswordField, Sheet, toast } from '../../ui';
+import { Icon, PasswordField, Sheet, toast } from '../../ui';
 import { Form, FormError, useAction, useCountdown } from '../forms';
 import { useOnIdle } from '../../lock/use-on-idle';
 import { useSession } from './auth-state';
@@ -99,15 +99,23 @@ export function DeviceUnlockSettings() {
     );
   }
   return (
-    <div>
-      <Button
-        onPress={() => {
+    <li>
+      <button
+        type="button"
+        className="ledger-row"
+        aria-label={label}
+        onClick={() => {
           action.setError('');
           setOpen(true);
         }}
       >
-        {label}
-      </Button>
+        <span className="ledger-text">
+          <strong>{label}</strong>
+          <small>Face ID, amprentă sau codul dispozitivului.</small>
+        </span>
+        <span className="ledger-state">{enabled ? t.settings.active : t.settings.inactive}</span>
+        <Icon name="chevronRight" className="dc-icon-sm" />
+      </button>
       <Sheet
         isOpen={open}
         title={label}
@@ -148,6 +156,6 @@ export function DeviceUnlockSettings() {
           {timer.seconds > 0 && <p role="status">{t.access.cooldown(timer.seconds)}</p>}
         </Form>
       </Sheet>
-    </div>
+    </li>
   );
 }

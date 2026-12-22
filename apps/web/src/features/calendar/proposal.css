@@ -22,7 +22,7 @@
   gap: 0.6rem;
   background: var(--color-rail);
   color: var(--color-rail-text);
-  font: 600 1.125rem var(--font-serif);
+  font: 600 var(--text-lead) var(--font-serif);
   position: relative;
 }
 .dc-proposal header svg {

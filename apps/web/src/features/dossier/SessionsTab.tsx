@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { formatProtocolNumber, sessionPreview, type SessionData } from '@dc/shared';
 import type { SessionRecord } from '../../local/entities';
 import { t } from '../../text/ro';
+import { CollectPayment, unpaidSessions } from '../financial/CollectPayment';
 
 const copy = t.dossier.sessions;
 function displayDate(iso: string) {
@@ -19,6 +20,8 @@ function formatPaymentBadge(data: SessionData): string {
       ? `${base} · ${t.financial.methods[data.paymentMethod]}`
       : base;
   }
+  if (data.paymentAmount === 0)
+    return `${t.financial.status.neplatita} · ${t.financial.feeUnset.toLowerCase()}`;
   return `${t.financial.status.neplatita} · ${data.paymentAmount} ${t.library.currency}`;
 }
 
@@ -41,37 +44,52 @@ export function SessionsTab({
       b.data.sessionNo - a.data.sessionNo || b.createdAt - a.createdAt || b.id.localeCompare(a.id),
   );
   return (
-    <div className="dc-session-cards">
-      {ordered.map(({ data, id, conflicts }) => {
+    <ul className="dc-session-cards">
+      {ordered.map((session) => {
+        const { data, id, conflicts } = session;
         const preview = sessionPreview(data);
+        const owed = unpaidSessions([session]).length > 0;
         return (
-          <Link key={id} className="dc-session-card" to={'/protocoale/' + id}>
-            <div className="dc-dossier-row">
-              <strong>{copy.sessionTitle(data.sessionNo)}</strong>
-              <time dateTime={data.date}>{displayDate(data.date)}</time>
-              <span className="dc-dossier-tag">{copy.status[data.status]}</span>
-              {data.supervision && (
-                <span className="dc-supervision-badge">{t.supervision.sessionBadge}</span>
-              )}
-              <span className="dc-payment-badge" data-payment-status={data.paymentStatus}>
-                {formatPaymentBadge(data)}
+          <li key={id}>
+            <Link className="dc-session-card" to={'/protocoale/' + id}>
+              <span className="session-head">
+                <strong>{copy.sessionTitle(data.sessionNo)}</strong>
+                <time dateTime={data.date}>{displayDate(data.date)}</time>
+                {data.status === 'in_lucru' && (
+                  <span className="dc-dossier-tag">{copy.status.in_lucru}</span>
+                )}
+                {data.protocolProvisional && (
+                  <span className="dc-dossier-tag">{t.library.provisional}</span>
+                )}
+                {data.supervision && (
+                  <span className="dc-supervision-badge">{t.supervision.sessionBadge}</span>
+                )}
               </span>
-            </div>
-            <div className="dc-dossier-row">
-              {data.protocolProvisional ? (
-                <span className="dc-dossier-tag">{t.library.provisional}</span>
-              ) : (
-                <span className="dc-dossier-number">
-                  {copy.protocolLabel(formatProtocolNumber(data.protocolNo))}
+              {preview && <span className="session-preview">{preview}</span>}
+              <span className="session-foot">
+                {!data.protocolProvisional && (
+                  <span>{copy.protocolLabel(formatProtocolNumber(data.protocolNo))}</span>
+                )}
+                {!owed && (data.status === 'finalizata' || data.paymentStatus !== 'neplatita') && (
+                  <span className="dc-payment-badge" data-payment-status={data.paymentStatus}>
+                    {formatPaymentBadge(data)}
+                  </span>
+                )}
+                {data.editedAfterFinalizeAt !== null && <span>{copy.editedAfterFinalize}</span>}
+                {conflicts.length > 0 && <span>{t.conflicts.bannerTitle}</span>}
+              </span>
+            </Link>
+            {owed && (
+              <div className="session-owed">
+                <span className="dc-payment-badge" data-payment-status="neplatita">
+                  {formatPaymentBadge(data)}
                 </span>
-              )}
-              {data.editedAfterFinalizeAt !== null && <small>{copy.editedAfterFinalize}</small>}
-              {conflicts.length > 0 && <small>{t.conflicts.bannerTitle}</small>}
-            </div>
-            {preview && <p className="muted">{preview}</p>}
-          </Link>
+                <CollectPayment session={session} label={copy.sessionTitle(data.sessionNo)} />
+              </div>
+            )}
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

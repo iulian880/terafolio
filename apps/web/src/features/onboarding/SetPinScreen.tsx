@@ -13,12 +13,7 @@ export function SetPinScreen() {
   const me = useSession((s) => s.me);
   if (!vault.isUnlocked()) return <Navigate to="/deblocare?mod=parola" replace />;
   return (
-    <Entry
-      step={me?.totpEnabled ? 6 : 4}
-      total={me?.totpEnabled ? 6 : 4}
-      title={t.onboarding.pinStepTitle}
-      hint={t.onboarding.pinStepDescription}
-    >
+    <Entry step={4} title={t.onboarding.pinStepTitle} hint={t.onboarding.pinStepDescription}>
       <Form
         action={action}
         disabled={pin.length < 4}

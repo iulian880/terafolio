@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/csp';
-import { button, field, onboard, createClient, profile } from '../fixtures/flow';
+import { button, field, onboard, createClient, settings } from '../fixtures/flow';
 test('proposal works without authentication, tracking calls or background data', async ({
   page,
 }) => {
@@ -35,7 +35,7 @@ test('a virtual authenticator can enroll, unlock and revoke the local vault key'
   });
   await onboard(page);
   await createClient(page, 'PRF');
-  await profile(page);
+  await settings(page, 'Securitate');
   const enable = 'Activează cheia de acces';
   await button(page, enable).click();
   const d = page.getByRole('dialog');
@@ -44,8 +44,8 @@ test('a virtual authenticator can enroll, unlock and revoke the local vault key'
   await expect(button(page, 'Dezactivează cheia de acces')).toBeVisible();
   await button(page, 'Blochează acum').click();
   await button(page, 'Deblochează cu dispozitivul').click();
-  await expect(page.getByTestId('binder-shelf')).toContainText('PRF');
-  await profile(page);
+  await expect(page.locator('.day-recent strong')).toHaveText('PRF');
+  await settings(page, 'Securitate');
   const disable = 'Dezactivează cheia de acces';
   await button(page, disable).click();
   await d.getByLabel('PIN curent', { exact: true }).fill('124678');

@@ -153,7 +153,6 @@
 }
 .lp-guide h2 span {
   margin-right: 0.9rem;
-  font: 600 0.95rem var(--font-mono);
   color: var(--color-primary);
 }
 .lp-guide .lp-lead {
@@ -182,6 +181,8 @@
 .lp-top nav a {
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
   min-height: 2.75rem;
 }
 .lp-top nav a:is(:hover, [aria-current]) {
@@ -520,7 +521,6 @@
 }
 
 .lp-num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 

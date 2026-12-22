@@ -1,4 +1,4 @@
-import { useLayoutEffect, useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import {
   addDaysIso,
@@ -17,7 +17,7 @@ import { saveQueue } from '../../local/save-queue';
 import { todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { fmtDate, t } from '../../text/ro';
-import { AutoGrowTextarea, Button, Icon, Sheet, SelectField, toast } from '../../ui';
+import { AutoGrowTextarea, Button, Icon, Sheet, toast } from '../../ui';
 import { pulse } from '../../ui/haptics';
 import { collectOccurrencesInRange, shiftMonthIso } from '../calendar/calendar-utils';
 import { Dictation } from './Dictation';
@@ -41,16 +41,28 @@ const roTime = new Intl.DateTimeFormat('ro-RO', {
   minute: '2-digit',
   hourCycle: 'h23',
 });
-type Props = { id: string; data: SessionData; client: ClientRecord; busy: boolean; focus: boolean };
+type Props = { id: string; data: SessionData; client: ClientRecord };
 export function SessionStudio({
   id,
   data,
   client,
+  name,
   busy,
   focus,
   end,
   setEnd,
-}: Props & { end: boolean; setEnd: (value: boolean) => void }) {
+  back,
+  more,
+}: Omit<Props, 'client'> & {
+  client: ClientRecord | undefined;
+  name: string;
+  busy: boolean;
+  focus: boolean;
+  end: boolean;
+  setEnd: (value: boolean) => void;
+  back: ReactNode;
+  more: () => void;
+}) {
   const [now, setNow] = useState(() => Date.now());
   const [notes, setNotes] = useState(false);
 
@@ -90,12 +102,12 @@ export function SessionStudio({
   return (
     <>
       <section className="studio-bar" aria-label="Instrumente de ședință" data-focus={focus}>
-        <div className="studio-clock" data-end={elapsed >= total}>
-          <div>
-            <span>{running ? 'Ședința ' + data.sessionNo : 'Ședință finalizată'}</span>
-            <strong>{data.timer ? clockLabel(elapsed) : data.durationMin + ' min'}</strong>
-          </div>
-          {running && (
+        {back}
+        <span className="studio-title">
+          <strong>{name}</strong> Ședința {data.sessionNo}
+        </span>
+        <div className="studio-clock" data-end={elapsed >= total} data-active={active}>
+          {running ? (
             <button
               className="studio-play"
               type="button"
@@ -103,29 +115,48 @@ export function SessionStudio({
               onClick={toggle}
               disabled={busy}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
                 <path
                   fill="currentColor"
                   d={active ? 'M3 2H6V14H3ZM10 2H13V14H10Z' : 'M3 1L14 8L3 15Z'}
                 />
               </svg>
-              <span>{label}</span>
+              <strong>{data.timer ? clockLabel(elapsed) : data.durationMin + ' min'}</strong>
             </button>
+          ) : (
+            <strong>Încheiată{data.timer ? ' · ' + clockLabel(elapsed) : ''}</strong>
           )}
         </div>
         <div className="studio-actions">
-          <button type="button" aria-expanded={notes} onClick={() => setNotes(!notes)}>
-            <Icon name="edit" />
-            {data.noteDraft?.trim() ? 'Notițe •' : 'Notițe'}
+          {(running || data.noteDraft?.trim()) && (
+            <button
+              type="button"
+              aria-label="Notițe"
+              aria-expanded={notes}
+              data-filled={!!data.noteDraft?.trim() || undefined}
+              onClick={() => setNotes(!notes)}
+            >
+              <Icon name="edit" />
+              <span>Notițe</span>
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={t.protocol.menu}
+            title={t.protocol.menu}
+            aria-haspopup="dialog"
+            onClick={more}
+          >
+            <Icon name="more" />
           </button>
-          {running && (
+          {running && client && (
             <button
               type="button"
               className="studio-complete"
               onClick={() => setEnd(true)}
               disabled={busy}
             >
-              Încheie <Icon name="check" />
+              Încheie
             </button>
           )}
         </div>
@@ -147,7 +178,9 @@ export function SessionStudio({
           {running && !end && !busy && <Dictation id={id} />}
         </section>
       )}
-      {end && <Checkout id={id} client={client} data={data} close={() => setEnd(false)} />}
+      {end && client && (
+        <Checkout id={id} client={client} data={data} close={() => setEnd(false)} />
+      )}
     </>
   );
 }
@@ -166,12 +199,7 @@ function matchesReceipt(data: SessionData, intent: Receipt) {
     data.paymentAmount === intent.paymentAmount
   );
 }
-function Checkout({
-  id,
-  client,
-  data,
-  close,
-}: Omit<Props, 'focus' | 'busy'> & { close: () => void }) {
+function Checkout({ id, client, data, close }: Props & { close: () => void }) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<PaymentStatus>(data.paymentStatus);
   const [method, setMethod] = useState<PaymentMethod>(data.paymentMethod ?? 'cash');
@@ -328,7 +356,12 @@ function Checkout({
           <p role="alert">Ședința s-a schimbat pe alt dispozitiv. Închide și verifică datele.</p>
         ) : (
           <>
-            <div className="checkout-choices" role="group" aria-label="Plată">
+            <div
+              className="segments"
+              data-glide="checkout"
+              role="group"
+              aria-label={t.financial.fields.status}
+            >
               {statusOptions.map((value) => (
                 <button
                   type="button"
@@ -341,33 +374,39 @@ function Checkout({
                 </button>
               ))}
             </div>
-            {status !== 'pro_bono' && (
-              <div className="checkout-fields">
-                <label className="dc-field">
-                  <span className="dc-label">Sumă (RON)</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    className="dc-input"
-                    value={amount}
-                    aria-invalid={invalid}
-                    onChange={(e) => setAmount(e.target.value)}
+            {status === 'platita' && (
+              <div
+                className="segments"
+                data-glide="checkout-method"
+                role="group"
+                aria-label={t.financial.collect.method}
+              >
+                {methodOptions.map((value) => (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-pressed={method === value}
+                    onClick={() => setMethod(value)}
                     disabled={busy}
-                  />
-                </label>
-                {status === 'platita' && (
-                  <SelectField
-                    label="Metoda de plată"
-                    value={method}
-                    onChange={setMethod}
-                    options={methodOptions.map((value) => ({
-                      value,
-                      label: t.financial.methods[value],
-                    }))}
-                    disabled={busy}
-                  />
-                )}
+                  >
+                    {t.financial.methods[value]}
+                  </button>
+                ))}
               </div>
+            )}
+            {status !== 'pro_bono' && (
+              <label className="dc-field">
+                <span className="dc-label">Sumă (RON)</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  className="dc-input"
+                  value={amount}
+                  aria-invalid={invalid}
+                  onChange={(e) => setAmount(e.target.value)}
+                  disabled={busy}
+                />
+              </label>
             )}
             {invalid && <p role="alert">Introdu un număr întreg între 0 și 100.000.</p>}
             {upcoming && (
@@ -385,11 +424,6 @@ function Checkout({
               />
               {upcoming ? 'Adaugă încă o programare' : 'Programează următoarea ședință'}
             </label>
-            {schedule && (
-              <p className="muted">
-                După încheiere alegi data și ora. Programarea se salvează separat.
-              </p>
-            )}
           </>
         )}
         <Button

@@ -27,7 +27,7 @@ export function CaseStudio({ client, sessions, save }: Props) {
   const [active, setActive] = useState<(typeof tools)[number]>();
   return (
     <>
-      <div className="case-studio" role="group" aria-label="Instrumente de lucru">
+      <div className="more-list" role="group" aria-label="Instrumente de lucru">
         {tools.map((label, i) => (
           <button type="button" onClick={() => setActive(label)} key={label}>
             <svg
@@ -40,10 +40,12 @@ export function CaseStudio({ client, sessions, save }: Props) {
               width="20"
               height="20"
               aria-hidden="true"
+              className="dc-icon"
             >
               <path d={paths[i]} />
             </svg>
-            {label}
+            <span>{label}</span>
+            <Icon name="chevronRight" />
           </button>
         ))}
       </div>

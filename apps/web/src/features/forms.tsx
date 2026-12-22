@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, NetworkError } from '../api/client';
-import { t } from '../text/ro';
+import { ONBOARDING_STEPS, t } from '../text/ro';
 import { Button, Banner, PasswordField, TextField, CodeInput, Icon } from '../ui';
 import { ContactLinks } from './contact/ContactLinks';
 import { LegalLinks } from './legal/LegalLinks';
@@ -36,14 +36,15 @@ export function Entry({
   title,
   hint,
   step,
-  total = 4,
+  optional = false,
   legal = true,
   children,
 }: {
   title: string;
   hint?: string;
   step?: number;
-  total?: number;
+  /** An extra screen inside a step, such as two-factor setup; it never changes the count. */
+  optional?: boolean;
   /** Links to the legal documents; off where the consent boxes already link to them. */
   legal?: boolean;
   children: ReactNode;
@@ -73,8 +74,8 @@ export function Entry({
           </div>
           {step && (
             <div className="progress">
-              {t.access.progress(step, total)}
-              <progress value={step} max={total} />
+              {t.access.progress(step, optional)}
+              <progress value={step} max={ONBOARDING_STEPS} />
             </div>
           )}
           <h1>{title}</h1>

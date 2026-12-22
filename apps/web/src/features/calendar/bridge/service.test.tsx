@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CalendarCommand, CLIENT_DEFAULTS, uuid7, type CalendarEvent } from '@dc/shared';
@@ -9,7 +10,7 @@ import { useEntities } from '../../../local/entities';
 import { saveQueue } from '../../../local/save-queue';
 import { todayIsoDate } from '../../../local/numbering';
 import { useSyncStatus } from '../../../sync/status';
-import { BridgeControl } from './BridgeControl';
+import { BridgeSheet } from './BridgeControl';
 import { runBridge, startCalendarSync, useBridge } from './service';
 import { keyFor, openStorage } from './storage';
 
@@ -188,6 +189,27 @@ describe('device calendar connection', () => {
     await runBridge('apple');
     expect(network).toHaveBeenCalledTimes(2);
   });
+  it('starts the first sync as soon as a vault refresh that interrupted it has finished', async () => {
+    useSyncStatus.setState({ state: 'offline' });
+    await connect();
+    expect(useBridge.getState().apple).toMatchObject({ connected: true, syncedAt: undefined });
+    stop = startCalendarSync();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+        useSyncStatus.setState({ state: 'syncing' });
+        return fakeApi(url, init);
+      }),
+    );
+    await waitFor(() => expect(useBridge.getState().apple.working).toBe(false));
+    useSyncStatus.setState({ state: 'idle' });
+    await waitFor(() => expect(calls.length).toBeGreaterThan(1));
+    await waitFor(() => expect(useBridge.getState().apple.working).toBe(false), { timeout: 3000 });
+    expect(useBridge.getState().apple.syncedAt).toBeUndefined();
+    vi.stubGlobal('fetch', vi.fn(fakeApi));
+    useSyncStatus.setState({ state: 'idle' });
+    await waitFor(() => expect(useBridge.getState().apple.syncedAt).toBeDefined());
+  });
   it('suspends a rejected credential across restarts until the user disconnects', async () => {
     await connect();
     const network = vi.fn(async () => reply({ kind: 'failure', reason: 'auth' }));
@@ -237,15 +259,16 @@ describe('device calendar connection', () => {
   });
 });
 
+function OpenBridge() {
+  const [open, setOpen] = useState(true);
+  return open ? <BridgeSheet onOpenChange={setOpen} /> : null;
+}
 describe('calendar control', () => {
   it.each([null, 'invalid', undefined])(
     'keeps iCloud available with incomplete Google setup (%s)',
     async (clientId) => {
       config = { clientId };
-      render(<BridgeControl />);
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Sincronizare Google și Apple Calendar' }),
-      );
+      render(<OpenBridge />);
       expect(await screen.findByText(/Google va fi disponibilă/)).toBeVisible();
       expect(screen.queryByText('Continuă cu Google')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Apple' }));

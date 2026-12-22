@@ -49,6 +49,7 @@ export function mountDiscovery(app: Hono<AppEnv>, root: string, origin: string) 
     'User-agent: *',
     'Allow: /',
     'Disallow: /api/',
+    'Disallow: /astazi',
     'Disallow: /biblioteca',
     'Disallow: /dosare/',
     'Disallow: /protocoale/',

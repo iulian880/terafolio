@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { api } from '../../../api/client';
-import { Button, Icon, Sheet } from '../../../ui';
+import { Button, Sheet } from '../../../ui';
 import { vault } from '../../../local/vault';
 import { selectAppointment, selectClient, useEntities } from '../../../local/entities';
 import { availableGoogleClient, beginGoogle } from './oauth';
@@ -293,88 +293,65 @@ function ConnectionPanel({ p }: { p: Provider }) {
     </section>
   );
 }
-export function BridgeControl() {
-  const [open, setOpen] = useState(false);
-  const [selected, select] = useState<Provider>('google');
+/** What waits in the connected calendars: a number of suggestions, "!" for an error, or nothing. */
+export function useBridgeBadge() {
   const state = useBridge();
+  const total = providers.reduce((sum, p) => sum + (state[p].result?.suggestions.length ?? 0), 0);
+  if (total) return String(total);
+  return providers.some((p) => state[p].connected && state[p].error) ? '!' : undefined;
+}
+
+export function BridgeSheet({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+  const state = useBridge();
+  const close = useRef(onOpenChange);
+  useEffect(() => {
+    close.current = onOpenChange;
+  });
+  useEffect(() => vault.onLock(() => close.current(false)), []);
   const count = (p: Provider) => state[p].result?.suggestions.length ?? 0;
-  const total = count('google') + count('apple');
-  useEffect(
-    () =>
-      vault.onLock(() => {
-        setOpen(false);
-        select('google');
-      }),
-    [],
+  const [selected, select] = useState<Provider>(() =>
+    count('apple') || (!state.google.connected && state.apple.connected) ? 'apple' : 'google',
   );
-  const issue = providers.some((p) => state[p].connected && state[p].error);
   return (
-    <>
-      <button
-        type="button"
-        aria-label="Sincronizare Google și Apple Calendar"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => {
-          select(
-            count('apple') || (!state.google.connected && state.apple.connected)
-              ? 'apple'
-              : 'google',
-          );
-          setOpen(true);
-        }}
-      >
-        <Icon name="refresh" className="dc-icon-sm" /> Sincronizare{' '}
-        {total || issue ? <span>{total || '!'}</span> : null}
-      </button>
-      {open && (
-        <Sheet title="Sincronizare calendare" isOpen onOpenChange={setOpen}>
-          <div className="bridge-view">
-            {!state[selected].connected && (
-              <div className="bridge-intro">
-                <strong>„Ședință · AX7”</strong>
-                <p>
-                  Exemplu de eveniment în calendarul „Terafolio”. Apar ora, durata și codul
-                  pacientului. Numele și notițele rămân în dosar.
-                </p>
-              </div>
-            )}
-            <div className="bridge-tabs" role="group" aria-label="Furnizor de calendar">
-              {providers.map((p) => (
-                <button
-                  type="button"
-                  key={p}
-                  aria-pressed={p === selected}
-                  onClick={() => select(p)}
-                >
-                  {p === 'apple' ? 'Apple' : 'Google'}
-                  {state[p].suspended ? ' !' : state[p].connected ? ' ✓' : ''}
-                  {count(p) ? ' (' + count(p) + ')' : ''}
-                </button>
-              ))}
-            </div>
-            <ConnectionPanel key={selected + ':' + state[selected].connected} p={selected} />
-            <details>
-              <summary>Cum se sincronizează?</summary>
-              <p>
-                Astăzi și următoarele 60 de zile se actualizează cât timp aplicația este vizibilă și
-                deblocată pe acest dispozitiv. Terafolio trimite schimbările locale, inclusiv
-                anulările. Verifică și acceptă aici orice mutare sau anulare venită din exterior.
-              </p>
-              <p>
-                Evenimentele adăugate direct în calendarul dedicat ocupă orele libere. Celelalte
-                calendare rămân separate.
-              </p>
-              <p>
-                Datele de conectare sunt păstrate criptat pe dispozitiv. La sincronizare, serverul
-                transmite cererile către furnizor, inclusiv datele de acces, ora și codul, fără să
-                le salveze. Folosește un cod discret și un singur dispozitiv pentru fiecare
-                conexiune.
-              </p>
-            </details>
+    <Sheet title="Sincronizare calendare" isOpen onOpenChange={onOpenChange}>
+      <div className="bridge-view">
+        {!state[selected].connected && (
+          <div className="bridge-intro">
+            <strong>„Ședință · AX7”</strong>
+            <p>
+              Exemplu de eveniment în calendarul „Terafolio”. Apar ora, durata și codul pacientului.
+              Numele și notițele rămân în dosar.
+            </p>
           </div>
-        </Sheet>
-      )}
-    </>
+        )}
+        <div className="bridge-tabs" role="group" aria-label="Furnizor de calendar">
+          {providers.map((p) => (
+            <button type="button" key={p} aria-pressed={p === selected} onClick={() => select(p)}>
+              {p === 'apple' ? 'Apple' : 'Google'}
+              {state[p].suspended ? ' !' : state[p].connected ? ' ✓' : ''}
+              {count(p) ? ' (' + count(p) + ')' : ''}
+            </button>
+          ))}
+        </div>
+        <ConnectionPanel key={selected + ':' + state[selected].connected} p={selected} />
+        <details>
+          <summary>Cum se sincronizează?</summary>
+          <p>
+            Astăzi și următoarele 60 de zile se actualizează cât timp aplicația este vizibilă și
+            deblocată pe acest dispozitiv. Terafolio trimite schimbările locale, inclusiv anulările.
+            Verifică și acceptă aici orice mutare sau anulare venită din exterior.
+          </p>
+          <p>
+            Evenimentele adăugate direct în calendarul dedicat ocupă orele libere. Celelalte
+            calendare rămân separate.
+          </p>
+          <p>
+            Datele de conectare sunt păstrate criptat pe dispozitiv. La sincronizare, serverul
+            transmite cererile către furnizor, inclusiv datele de acces, ora și codul, fără să le
+            salveze. Folosește un cod discret și un singur dispozitiv pentru fiecare conexiune.
+          </p>
+        </details>
+      </div>
+    </Sheet>
   );
 }

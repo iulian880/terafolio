@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/csp';
-import { button, field, onboard, protocolNumber, q1, synced } from '../fixtures/flow';
+import { button, field, onboard, protocolNumber, q1, synced, more } from '../fixtures/flow';
 
 test('Ctrl+K finds dossiers, protocols and appointments and clears clinical content on lock', async ({
   page,
@@ -19,10 +19,11 @@ test('Ctrl+K finds dossiers, protocols and appointments and clears clinical cont
   await field(page, 'Tarif / ședință (RON)').fill(fee);
   await button(page, 'Creează dosarul').click();
   await expect(page.getByRole('heading', { name: new RegExp('Dosar .*' + code) })).toBeVisible();
+  await more(page, 'Date generale');
   await field(page, 'Motivul prezentării').fill(reason);
 
   // Create appointment with distinct time and clinical note
-  await page.getByRole('tab', { name: /Programări/ }).click();
+  await more(page, /Programări/);
   await button(page, '+ Programare').click();
   await field(page, 'Ora de început').fill(appointmentTime);
   await field(page, 'Notițe programare').fill(appointmentNote);
@@ -45,6 +46,7 @@ test('Ctrl+K finds dossiers, protocols and appointments and clears clinical cont
   }
 
   await command(code, /#001 · QZ89/);
+  await more(page, 'Date generale');
   await expect(field(page, 'Motivul prezentării')).toHaveValue(reason);
 
   await command('0001', /Protocol 0001/);

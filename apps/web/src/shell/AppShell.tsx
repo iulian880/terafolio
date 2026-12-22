@@ -66,6 +66,7 @@ function MobileNavigation() {
       data-testid="mobile-bottom-nav"
       aria-label={t.nav.mobileNavLabel}
       className="dc-bottom-nav"
+      data-glide="dock"
     >
       {NAV_ITEMS.map((item) => (
         <NavLink key={item.id} to={item.to} className="dc-bottom-link" onClick={() => pulse()}>
@@ -174,7 +175,7 @@ export function AppShell({
               </AriaButton>
             </div>
 
-            <nav aria-label={t.nav.mainNavLabel} className="dc-rail-nav">
+            <nav aria-label={t.nav.mainNavLabel} className="dc-rail-nav" data-glide="rail">
               {NAV_ITEMS.map((item) => (
                 <NavLink
                   key={item.id}

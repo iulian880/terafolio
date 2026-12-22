@@ -17,6 +17,10 @@ export const PALETTES = [
   'ocean',
   'plum',
   'graphite',
+  'aurora',
+  'sunset',
+  'midnight',
+  'amber',
 ] as const;
 export const DESIGNS = ['atelier', 'petals', 'studio'] as const;
 export type Palette = (typeof PALETTES)[number];
@@ -87,9 +91,10 @@ export const ProfileDataSchema = z.object({
   practiceName: z.string().max(120),
   autoLockMin: AutoLockMinSchema,
   theme: ThemeSchema,
-  // Keep old profiles and backups valid, and sync each choice independently.
-  palette: z.enum(PALETTES).optional(),
-  design: z.enum(DESIGNS).optional(),
+  // Keep old profiles and backups valid, and sync each choice independently. A look added in a
+  // newer version falls back to the default instead of making the whole profile unreadable.
+  palette: z.enum(PALETTES).optional().catch(undefined),
+  design: z.enum(DESIGNS).optional().catch(undefined),
   density: z.enum(['comfortable', 'compact']).optional(),
   dossierSections: z.array(z.enum(DOSSIER_SECTIONS)).max(DOSSIER_SECTIONS.length).optional(),
   shelfOrder: z.array(z.string().uuid()).optional(),

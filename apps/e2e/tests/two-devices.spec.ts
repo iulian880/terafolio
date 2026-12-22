@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
 import {
   profile,
+  settings,
   digits,
   field,
   login,
@@ -43,13 +44,16 @@ test('two devices merge field edits and the last writer wins on the same field',
     // Different fields edited concurrently, one device offline: both edits survive.
     await a.context().setOffline(true);
     await field(a, 'Denumire cabinet').fill('Cabinet Aurora');
+    await settings(a, 'Aspect');
     await a.getByRole('radio', { name: 'Piersică' }).check();
     await field(b, 'Nume psihoterapeut').fill('Ioana Pop');
+    await settings(b, 'Aspect');
     await b.getByRole('radio', { name: 'Studio' }).check();
     await synced(b);
     await a.context().setOffline(false);
     await settled(a);
     for (const page of [a, b]) {
+      await profile(page);
       await expect(field(page, 'Denumire cabinet')).toHaveValue('Cabinet Aurora', {
         timeout: 15000,
       });

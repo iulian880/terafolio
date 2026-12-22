@@ -22,7 +22,9 @@ export function installAppMonitoring() {
     else if (event.target instanceof HTMLScriptElement || event.target instanceof HTMLLinkElement)
       increment('resource');
   };
-  const onRejection = () => increment('promise');
+  const onRejection = (event: Event) => {
+    if (!event.defaultPrevented) increment('promise');
+  };
   window.addEventListener('error', onError, true);
   window.addEventListener('unhandledrejection', onRejection);
   return () => {

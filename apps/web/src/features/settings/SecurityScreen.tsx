@@ -1,10 +1,13 @@
 import { Link } from 'react-router';
 import { useEffect, useState, type ComponentType } from 'react';
+import { AUTO_LOCK_MINUTES, PROFILE_ID } from '@dc/shared';
+import { selectProfile, useEntities } from '../../local/entities';
 import { hasPin } from '../../local/pin';
 import { t } from '../../text/ro';
 import { Banner, Button, Icon, Sheet, toast } from '../../ui';
 import { logout, refreshMe, useSession } from '../auth/auth-state';
 import { useAction } from '../forms';
+import { DeviceUnlockSettings } from '../auth/DeviceUnlockSettings';
 import { AuditLogPanel } from './AuditLogPanel';
 import { ChangePasswordSheet } from './ChangePasswordSheet';
 import { ChangePinSheet } from './ChangePinSheet';
@@ -13,7 +16,6 @@ import { Reconfigure2faSheet } from './Reconfigure2faSheet';
 import { RegenerateBackupCodesSheet } from './RegenerateBackupCodesSheet';
 import { RegenerateRecoveryCodeSheet } from './RegenerateRecoveryCodeSheet';
 import { SessionsPanel } from './SessionsPanel';
-import { SecurityStatus } from './SettingsStatus';
 
 type SheetContentProps = {
   onDone: () => void;
@@ -64,6 +66,7 @@ export function SecurityScreen() {
   const [sheetLocked, setSheetLocked] = useState(false);
   const [pin, setPin] = useState<boolean>();
   const me = useSession((s) => s.me);
+  const autoLock = useEntities((state) => selectProfile(state).autoLockMin);
   const action = useAction();
   useEffect(() => {
     let live = true;
@@ -97,6 +100,8 @@ export function SecurityScreen() {
         : me.totpEnabled
           ? t.settings.active
           : t.settings.inactive;
+    if (option.Content === RegenerateRecoveryCodeSheet && me)
+      return me.recoverySet ? t.settings.configured : t.settings.missing;
     return undefined;
   };
   const rows = (more: boolean) =>
@@ -130,27 +135,69 @@ export function SecurityScreen() {
       ));
   return (
     <section className="stack">
-      <ul className="ledger">{rows(false)}</ul>
+      <ul className="ledger">
+        {rows(false)}
+        <DeviceUnlockSettings />
+      </ul>
       {action.error && <Banner tone="danger">{action.error}</Banner>}
-      <div className="actions ledger-exit">
-        <Button variant="danger" isDisabled={action.busy} onPress={() => void action.run(logout)}>
+      <fieldset className="auto-lock">
+        <legend>{t.settings.autoLockLabel}</legend>
+        <div className="segments" data-glide="lock">
+          {AUTO_LOCK_MINUTES.map((minutes) => (
+            <label key={minutes}>
+              <input
+                type="radio"
+                name="lock"
+                aria-label={t.settings.autoLockMinutes(minutes)}
+                checked={autoLock === minutes}
+                onChange={() =>
+                  useEntities.getState().put('profile', PROFILE_ID, { autoLockMin: minutes })
+                }
+              />
+              {t.settings.autoLockShort(minutes)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <SessionsPanel />
+      <details className="disclosure">
+        <summary>
+          <Icon name="key" />
+          Recuperare și coduri de rezervă
+          <Icon name="chevronRight" />
+        </summary>
+        <div>
+          <ul className="ledger">{rows(true)}</ul>
+          <p className="muted">{t.security.totalLoss}</p>
+        </div>
+      </details>
+      <details className="disclosure">
+        <summary>
+          <Icon name="history" />
+          Jurnal de securitate
+          <Icon name="chevronRight" />
+        </summary>
+        <div>
+          <AuditLogPanel />
+        </div>
+      </details>
+      <nav className="rows security-more" aria-label="Contul tău">
+        <Link to="/setari/server">
+          <Icon name="eye" />
+          {t.serverView.title}
+          <Icon name="chevronRight" />
+        </Link>
+        <Link to="/setari/cont" data-tone="danger">
+          <Icon name="trash" />
+          {t.settings.accountRow}
+          <Icon name="chevronRight" />
+        </Link>
+      </nav>
+      <div className="actions">
+        <Button isDisabled={action.busy} onPress={() => void action.run(logout)}>
           {t.settings.logout}
         </Button>
       </div>
-      <SessionsPanel />
-      <details className="dc-advanced">
-        <summary>Recuperare și coduri de rezervă</summary>
-        <ul className="ledger">{rows(true)}</ul>
-        <p className="muted">{t.security.totalLoss}</p>
-      </details>
-      <details className="dc-advanced">
-        <summary>Jurnal și detalii de securitate</summary>
-        <SecurityStatus key={selected?.label} />
-        <p className="muted dc-server-link">
-          <Link to="/setari/server">{t.serverView.title}</Link>
-        </p>
-        <AuditLogPanel />
-      </details>
       {selected && (
         <Sheet
           isOpen

@@ -1,0 +1,618 @@
+/* Time grid for the week. Rows come from data attributes, because the page allows no inline styles. */
+@container calendar (min-width: 61rem) {
+  .dc-week-grid[data-from='0'] {
+    --from: 0;
+  }
+  .dc-week-grid[data-from='1'] {
+    --from: 1;
+  }
+  .dc-week-grid[data-from='2'] {
+    --from: 2;
+  }
+  .dc-week-grid[data-from='3'] {
+    --from: 3;
+  }
+  .dc-week-grid[data-from='4'] {
+    --from: 4;
+  }
+  .dc-week-grid[data-from='5'] {
+    --from: 5;
+  }
+  .dc-week-grid[data-from='6'] {
+    --from: 6;
+  }
+  .dc-week-grid[data-from='7'] {
+    --from: 7;
+  }
+  .dc-week-grid[data-from='8'] {
+    --from: 8;
+  }
+  .dc-week-grid[data-from='9'] {
+    --from: 9;
+  }
+  .dc-week-grid[data-from='10'] {
+    --from: 10;
+  }
+  .dc-week-grid[data-from='11'] {
+    --from: 11;
+  }
+  .dc-week-grid[data-from='12'] {
+    --from: 12;
+  }
+  .dc-week-grid[data-from='13'] {
+    --from: 13;
+  }
+  .dc-week-grid[data-from='14'] {
+    --from: 14;
+  }
+  .dc-week-grid[data-from='15'] {
+    --from: 15;
+  }
+  .dc-week-grid[data-from='16'] {
+    --from: 16;
+  }
+  .dc-week-grid[data-from='17'] {
+    --from: 17;
+  }
+  .dc-week-grid[data-from='18'] {
+    --from: 18;
+  }
+  .dc-week-grid[data-from='19'] {
+    --from: 19;
+  }
+  .dc-week-grid[data-from='20'] {
+    --from: 20;
+  }
+  .dc-week-grid[data-from='21'] {
+    --from: 21;
+  }
+  .dc-week-grid[data-from='22'] {
+    --from: 22;
+  }
+  .dc-week-grid[data-from='23'] {
+    --from: 23;
+  }
+  .dc-week-grid[data-to='1'] {
+    --to: 1;
+  }
+  .dc-week-grid[data-to='2'] {
+    --to: 2;
+  }
+  .dc-week-grid[data-to='3'] {
+    --to: 3;
+  }
+  .dc-week-grid[data-to='4'] {
+    --to: 4;
+  }
+  .dc-week-grid[data-to='5'] {
+    --to: 5;
+  }
+  .dc-week-grid[data-to='6'] {
+    --to: 6;
+  }
+  .dc-week-grid[data-to='7'] {
+    --to: 7;
+  }
+  .dc-week-grid[data-to='8'] {
+    --to: 8;
+  }
+  .dc-week-grid[data-to='9'] {
+    --to: 9;
+  }
+  .dc-week-grid[data-to='10'] {
+    --to: 10;
+  }
+  .dc-week-grid[data-to='11'] {
+    --to: 11;
+  }
+  .dc-week-grid[data-to='12'] {
+    --to: 12;
+  }
+  .dc-week-grid[data-to='13'] {
+    --to: 13;
+  }
+  .dc-week-grid[data-to='14'] {
+    --to: 14;
+  }
+  .dc-week-grid[data-to='15'] {
+    --to: 15;
+  }
+  .dc-week-grid[data-to='16'] {
+    --to: 16;
+  }
+  .dc-week-grid[data-to='17'] {
+    --to: 17;
+  }
+  .dc-week-grid[data-to='18'] {
+    --to: 18;
+  }
+  .dc-week-grid[data-to='19'] {
+    --to: 19;
+  }
+  .dc-week-grid[data-to='20'] {
+    --to: 20;
+  }
+  .dc-week-grid[data-to='21'] {
+    --to: 21;
+  }
+  .dc-week-grid[data-to='22'] {
+    --to: 22;
+  }
+  .dc-week-grid[data-to='23'] {
+    --to: 23;
+  }
+  .dc-week-grid[data-to='24'] {
+    --to: 24;
+  }
+  .dc-week-grid [data-h='0'] {
+    --h: 0;
+  }
+  .dc-week-grid [data-h='1'] {
+    --h: 1;
+  }
+  .dc-week-grid [data-h='2'] {
+    --h: 2;
+  }
+  .dc-week-grid [data-h='3'] {
+    --h: 3;
+  }
+  .dc-week-grid [data-h='4'] {
+    --h: 4;
+  }
+  .dc-week-grid [data-h='5'] {
+    --h: 5;
+  }
+  .dc-week-grid [data-h='6'] {
+    --h: 6;
+  }
+  .dc-week-grid [data-h='7'] {
+    --h: 7;
+  }
+  .dc-week-grid [data-h='8'] {
+    --h: 8;
+  }
+  .dc-week-grid [data-h='9'] {
+    --h: 9;
+  }
+  .dc-week-grid [data-h='10'] {
+    --h: 10;
+  }
+  .dc-week-grid [data-h='11'] {
+    --h: 11;
+  }
+  .dc-week-grid [data-h='12'] {
+    --h: 12;
+  }
+  .dc-week-grid [data-h='13'] {
+    --h: 13;
+  }
+  .dc-week-grid [data-h='14'] {
+    --h: 14;
+  }
+  .dc-week-grid [data-h='15'] {
+    --h: 15;
+  }
+  .dc-week-grid [data-h='16'] {
+    --h: 16;
+  }
+  .dc-week-grid [data-h='17'] {
+    --h: 17;
+  }
+  .dc-week-grid [data-h='18'] {
+    --h: 18;
+  }
+  .dc-week-grid [data-h='19'] {
+    --h: 19;
+  }
+  .dc-week-grid [data-h='20'] {
+    --h: 20;
+  }
+  .dc-week-grid [data-h='21'] {
+    --h: 21;
+  }
+  .dc-week-grid [data-h='22'] {
+    --h: 22;
+  }
+  .dc-week-grid [data-h='23'] {
+    --h: 23;
+  }
+  .dc-week-grid [data-eh='0'] {
+    --eh: 0;
+  }
+  .dc-week-grid [data-eh='1'] {
+    --eh: 1;
+  }
+  .dc-week-grid [data-eh='2'] {
+    --eh: 2;
+  }
+  .dc-week-grid [data-eh='3'] {
+    --eh: 3;
+  }
+  .dc-week-grid [data-eh='4'] {
+    --eh: 4;
+  }
+  .dc-week-grid [data-eh='5'] {
+    --eh: 5;
+  }
+  .dc-week-grid [data-eh='6'] {
+    --eh: 6;
+  }
+  .dc-week-grid [data-eh='7'] {
+    --eh: 7;
+  }
+  .dc-week-grid [data-eh='8'] {
+    --eh: 8;
+  }
+  .dc-week-grid [data-eh='9'] {
+    --eh: 9;
+  }
+  .dc-week-grid [data-eh='10'] {
+    --eh: 10;
+  }
+  .dc-week-grid [data-eh='11'] {
+    --eh: 11;
+  }
+  .dc-week-grid [data-eh='12'] {
+    --eh: 12;
+  }
+  .dc-week-grid [data-eh='13'] {
+    --eh: 13;
+  }
+  .dc-week-grid [data-eh='14'] {
+    --eh: 14;
+  }
+  .dc-week-grid [data-eh='15'] {
+    --eh: 15;
+  }
+  .dc-week-grid [data-eh='16'] {
+    --eh: 16;
+  }
+  .dc-week-grid [data-eh='17'] {
+    --eh: 17;
+  }
+  .dc-week-grid [data-eh='18'] {
+    --eh: 18;
+  }
+  .dc-week-grid [data-eh='19'] {
+    --eh: 19;
+  }
+  .dc-week-grid [data-eh='20'] {
+    --eh: 20;
+  }
+  .dc-week-grid [data-eh='21'] {
+    --eh: 21;
+  }
+  .dc-week-grid [data-eh='22'] {
+    --eh: 22;
+  }
+  .dc-week-grid [data-eh='23'] {
+    --eh: 23;
+  }
+  .dc-week-grid [data-eh='24'] {
+    --eh: 24;
+  }
+  .dc-week-grid [data-m='0'] {
+    --m: 0;
+  }
+  .dc-week-grid [data-m='5'] {
+    --m: 5;
+  }
+  .dc-week-grid [data-m='10'] {
+    --m: 10;
+  }
+  .dc-week-grid [data-m='15'] {
+    --m: 15;
+  }
+  .dc-week-grid [data-m='20'] {
+    --m: 20;
+  }
+  .dc-week-grid [data-m='25'] {
+    --m: 25;
+  }
+  .dc-week-grid [data-m='30'] {
+    --m: 30;
+  }
+  .dc-week-grid [data-m='35'] {
+    --m: 35;
+  }
+  .dc-week-grid [data-m='40'] {
+    --m: 40;
+  }
+  .dc-week-grid [data-m='45'] {
+    --m: 45;
+  }
+  .dc-week-grid [data-m='50'] {
+    --m: 50;
+  }
+  .dc-week-grid [data-m='55'] {
+    --m: 55;
+  }
+  .dc-week-grid [data-em='0'] {
+    --em: 0;
+  }
+  .dc-week-grid [data-em='5'] {
+    --em: 5;
+  }
+  .dc-week-grid [data-em='10'] {
+    --em: 10;
+  }
+  .dc-week-grid [data-em='15'] {
+    --em: 15;
+  }
+  .dc-week-grid [data-em='20'] {
+    --em: 20;
+  }
+  .dc-week-grid [data-em='25'] {
+    --em: 25;
+  }
+  .dc-week-grid [data-em='30'] {
+    --em: 30;
+  }
+  .dc-week-grid [data-em='35'] {
+    --em: 35;
+  }
+  .dc-week-grid [data-em='40'] {
+    --em: 40;
+  }
+  .dc-week-grid [data-em='45'] {
+    --em: 45;
+  }
+  .dc-week-grid [data-em='50'] {
+    --em: 50;
+  }
+  .dc-week-grid [data-em='55'] {
+    --em: 55;
+  }
+  .dc-week-grid [data-lane='0'] {
+    --lane: 0;
+  }
+  .dc-week-grid [data-lane='1'] {
+    --lane: 1;
+  }
+  .dc-week-grid [data-lane='2'] {
+    --lane: 2;
+  }
+  .dc-week-grid [data-lane='3'] {
+    --lane: 3;
+  }
+  .dc-week-grid [data-lanes='1'] {
+    --lanes: 1;
+  }
+  .dc-week-grid [data-lanes='2'] {
+    --lanes: 2;
+  }
+  .dc-week-grid [data-lanes='3'] {
+    --lanes: 3;
+  }
+  .dc-week-grid [data-lanes='4'] {
+    --lanes: 4;
+  }
+}
+.dc-week-axis,
+.dc-week-open,
+.dc-week-ghost,
+.dc-week-now {
+  display: none;
+}
+.dc-week-body {
+  display: contents;
+}
+@container calendar (min-width: 61rem) {
+  .dc-week-grid {
+    --hour: 3.75rem;
+    --head: 3.25rem;
+    grid-template-columns: 3.25rem repeat(7, minmax(0, 1fr));
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+  .dc-week-grid [data-h] {
+    --top: calc((var(--h) + var(--m) / 60 - var(--from)) * var(--hour));
+    position: absolute;
+    top: var(--top);
+  }
+  .dc-week-grid [data-eh] {
+    height: calc((var(--eh) + var(--em) / 60 - var(--h) - var(--m) / 60) * var(--hour));
+  }
+  .dc-week-axis {
+    display: block;
+    position: relative;
+    margin-top: var(--head);
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink-muted);
+  }
+  .dc-week-axis span {
+    right: 0.5rem;
+    line-height: 1;
+    transform: translateY(0.3rem);
+  }
+  .dc-week-grid .dc-week-day {
+    border: 0;
+    border-left: 1px solid var(--color-border);
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .dc-week-grid .dc-week-day-header {
+    height: var(--head);
+    background: none;
+  }
+  .dc-week-day[data-today='true'] .dc-week-day-header {
+    background: var(--color-primary-soft);
+    border-bottom-color: var(--color-border);
+  }
+  .dc-week-grid .dc-week-day-num {
+    font: 600 var(--text-title)/1.2 var(--font-serif);
+  }
+  .dc-week-body {
+    display: block;
+    position: relative;
+    height: calc((var(--to) - var(--from)) * var(--hour));
+    background: var(--color-surface-alt);
+    cursor: copy;
+  }
+  /* Hour rules sit above the working-hours band and never catch the pointer. */
+  .dc-week-body::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(var(--color-border) 0 1px, transparent 1px var(--hour));
+  }
+  .dc-week-body > * {
+    pointer-events: none;
+  }
+  .dc-week-open {
+    display: block;
+    inset-inline: 0;
+    background: var(--color-surface);
+  }
+  .dc-week-ghost {
+    display: block;
+    inset-inline: 3px;
+    z-index: 1;
+    height: calc(var(--hour) / 2);
+    padding: 0.2rem 0.45rem;
+    border: 2px dashed var(--color-primary);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-primary);
+    font: 600 var(--text-note)/1.2 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .dc-week-now {
+    display: block;
+    inset-inline: 0;
+    z-index: 3;
+    height: 2px;
+    background: var(--color-danger);
+  }
+  .dc-week-now::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: inherit;
+  }
+  .dc-week-grid .dc-week-items {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 0;
+  }
+  .dc-week-items > li {
+    left: calc(100% / var(--lanes) * var(--lane));
+    width: calc(100% / var(--lanes));
+    min-height: 1.75rem;
+    padding: 1px 3px 1px 2px;
+    pointer-events: auto;
+  }
+  .dc-week-items > li :is(.dc-appt-swipe, .dc-appt-face, .dc-week-event, .dc-week-appt-btn) {
+    height: 100%;
+    min-height: 0;
+  }
+  .dc-week-grid .dc-week-appt-btn {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    gap: 0 0.35rem;
+    padding: 0.25rem 0.4rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-surface));
+    border-left: 4px solid var(--color-primary);
+    background: var(--color-primary-soft);
+    line-height: 1.25;
+  }
+  .dc-week-grid .dc-week-appt-btn:hover {
+    border-color: var(--color-primary);
+  }
+  .dc-week-grid .dc-week-event:has(.dc-move-grip) .dc-week-appt-btn {
+    padding-right: 1.5rem;
+  }
+  .dc-week-grid .dc-week-event .dc-week-appt-top {
+    grid-row: 2;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+  }
+  .dc-week-grid .dc-appt-time {
+    font: 400 var(--text-note)/1.25 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .dc-week-grid .dc-appt-repeat svg {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+  .dc-week-grid .dc-appt-client {
+    grid-column: 1 / -1;
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--text-small);
+  }
+  .dc-week-grid .dc-appt-client strong {
+    font-size: var(--text-small);
+  }
+  .dc-week-grid .dc-appt-client strong {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .dc-week-grid .dc-appt-client strong + span {
+    display: none;
+  }
+  .dc-week-grid .dc-appt-status {
+    grid-row: 2;
+    align-self: center;
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-ink-muted);
+    font: 400 var(--text-note)/1.25 var(--font-sans);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dc-week-items
+    > li:is([data-appt-status='anulata'], [data-appt-status='neprezentare'])
+    .dc-week-appt-btn {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-alt);
+    color: var(--color-ink-muted);
+  }
+  .dc-week-items > li[data-appt-status='anulata'] .dc-appt-time {
+    text-decoration: line-through;
+  }
+  .dc-week-grid .dc-move-grip {
+    min-width: 24px;
+    min-height: 24px;
+    height: 100%;
+    max-height: 44px;
+  }
+  .dc-week-grid .dc-move-grip svg {
+    width: 12px;
+    height: 18px;
+  }
+  .dc-week-grid .dc-week-empty {
+    position: absolute;
+    inset: 0.5rem 0 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  /* The band already draws the working hours; only a day off needs the words. */
+  .dc-week-day:not([data-off]) .dc-week-empty {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+  }
+}

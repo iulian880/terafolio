@@ -1,6 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../fixtures/csp';
-import { button, field, onboard, protocolNumber, submit, synced } from '../fixtures/flow';
+import {
+  button,
+  field,
+  onboard,
+  protocolNumber,
+  still,
+  submit,
+  synced,
+  calendarTool,
+} from '../fixtures/flow';
 
 function bucharestTodayIso(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -34,9 +43,9 @@ test('recurring calendar, library today counter, view persistence, single overri
   await field(page, 'Notițe programare').fill('Notă confidențială programare');
   await button(page, 'Salvează').click();
 
-  // 3a. Agenda shows · Azi marker and #001 · CL31
+  // 3a. Agenda shows the Azi marker and #001 · CL31
   const todaySection = page.locator('.dc-agenda-day[data-today="true"]');
-  await expect(todaySection).toContainText('· Azi');
+  await expect(todaySection).toContainText('Azi');
   await expect(todaySection).toContainText('#001 · CL31');
   await expect(todaySection).toContainText('10:00');
   await expect(page.locator('.dc-agenda-day')).toHaveCount(5);
@@ -92,13 +101,15 @@ test('recurring calendar, library today counter, view persistence, single overri
 
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
   await expect(todaySection).toContainText('Efectuată');
+  // A locator that retries during the transition scrolls the row sideways, like a swipe.
+  await still(page);
   await todaySection.getByRole('button', { name: 'Deschide protocolul' }).click();
   await expect(protocolNumber(page)).toHaveValue('0001');
   expect(page.url()).toBe(firstProtocolUrl);
 
   // 3f. Export .ics: privacy warning banner + real downloaded .ics content check
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
-  await button(page, 'Exportă .ics').click();
+  await calendarTool(page, 'Exportă .ics');
   const icsDialog = page.getByRole('dialog');
   await expect(icsDialog).toBeVisible();
   await expect(icsDialog).toContainText('Fișierul .ics nu este criptat');

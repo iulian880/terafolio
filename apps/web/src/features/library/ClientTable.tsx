@@ -127,7 +127,11 @@ const ClientRow = memo(function ClientRow({
       </td>
       <td className="dc-table-cell-frequency">{when || '—'}</td>
       <td className="dc-table-cell-fee dc-table-num">
-        <span className="dc-table-mono">{`${client.data.fee} ${t.library.currency}`}</span>
+        {client.data.fee > 0 ? (
+          <span className="dc-table-mono">{`${client.data.fee} ${t.library.currency}`}</span>
+        ) : (
+          <span className="muted">{t.financial.feeUnset}</span>
+        )}
       </td>
       <td className="dc-table-cell-pin">
         <button

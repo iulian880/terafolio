@@ -105,6 +105,8 @@ function ready() {
     navigator.onLine !== false
   );
 }
+const interrupted = (e: unknown) =>
+  e instanceof Error && (e.message === 'not-ready' || e.message === 'stale');
 function randomId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
     b.toString(16).padStart(2, '0'),
@@ -291,7 +293,14 @@ export async function runBridge(p: Provider, task: Task = { type: 'sync' }, auto
         }
       }
     };
-    const result = await sync();
+    const result = await sync().catch(async (e: unknown) => {
+      // Yielding to a vault refresh is not a failed attempt: resume as soon as it settles.
+      if (automatic && interrupted(e) && current()) {
+        c.attemptedAt = undefined;
+        await storage.persist(c);
+      }
+      throw e;
+    });
     c.syncedAt = Date.now();
     c.links = result.links;
     await storage.persist(c);
@@ -306,8 +315,7 @@ export async function runBridge(p: Provider, task: Task = { type: 'sync' }, auto
       });
     else await run();
   } catch (e) {
-    if (!(automatic && e instanceof Error && (e.message === 'not-ready' || e.message === 'stale')))
-      patch({ error: problem(e) });
+    if (!(automatic && interrupted(e))) patch({ error: problem(e) });
   } finally {
     patch({ working: false });
   }

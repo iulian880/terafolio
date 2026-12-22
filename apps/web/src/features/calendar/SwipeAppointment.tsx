@@ -8,6 +8,8 @@ import { pulse } from '../../ui/haptics';
 import { formatAppointmentClient } from './calendar-utils';
 import { deleteWithUndo } from './delete-with-undo';
 
+const isOpen = (el: HTMLElement) => el.scrollLeft > (el.scrollWidth - el.clientWidth) / 2;
+
 type Props = { occurrence: ExpandedOccurrence; children: ReactNode };
 
 // Native scroll snapping lets the browser distinguish a horizontal swipe
@@ -59,8 +61,7 @@ export function SwipeAppointment({ occurrence, children }: Props) {
         className="dc-appt-swipe"
         data-revealed={revealed || undefined}
         onScroll={(event) => {
-          const el = event.currentTarget;
-          const open = el.scrollLeft > (el.scrollWidth - el.clientWidth) / 2;
+          const open = isOpen(event.currentTarget);
           if (open !== revealed) {
             setRevealed(open);
             if (open) pulse();
@@ -70,10 +71,11 @@ export function SwipeAppointment({ occurrence, children }: Props) {
         <div
           className="dc-appt-face"
           onClickCapture={(event) => {
-            if (revealed && event.detail > 0) {
-              event.stopPropagation();
-              close();
-            }
+            if (!revealed || event.detail === 0 || !row.current) return;
+            // The row can be back in place without a last scroll event to say so.
+            if (!isOpen(row.current)) return setRevealed(false);
+            event.stopPropagation();
+            close();
           }}
         >
           {children}

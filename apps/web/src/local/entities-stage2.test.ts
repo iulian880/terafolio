@@ -166,13 +166,21 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
     const sOther = uuid7();
 
     vi.spyOn(Date, 'now').mockReturnValueOnce(1000);
-    useEntities.getState().create('session', s1, makeSessionData(clientA, { sessionNo: 1, protocolNo: 1 }));
+    useEntities
+      .getState()
+      .create('session', s1, makeSessionData(clientA, { sessionNo: 1, protocolNo: 1 }));
     vi.spyOn(Date, 'now').mockReturnValueOnce(2000);
-    useEntities.getState().create('session', s2, makeSessionData(clientA, { sessionNo: 2, protocolNo: 2 }));
+    useEntities
+      .getState()
+      .create('session', s2, makeSessionData(clientA, { sessionNo: 2, protocolNo: 2 }));
     vi.spyOn(Date, 'now').mockReturnValueOnce(3000);
-    useEntities.getState().create('session', s3, makeSessionData(clientA, { sessionNo: 2, protocolNo: 3 }));
+    useEntities
+      .getState()
+      .create('session', s3, makeSessionData(clientA, { sessionNo: 2, protocolNo: 3 }));
     vi.spyOn(Date, 'now').mockReturnValueOnce(4000);
-    useEntities.getState().create('session', sOther, makeSessionData(clientB, { sessionNo: 1, protocolNo: 4 }));
+    useEntities
+      .getState()
+      .create('session', sOther, makeSessionData(clientB, { sessionNo: 1, protocolNo: 4 }));
 
     expect(selectAllSessions(useEntities.getState())).toHaveLength(4);
     expect(selectSession(useEntities.getState(), s2)?.data.protocolNo).toBe(2);
@@ -185,7 +193,10 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
 
     useEntities.getState().remove('session', s2);
     expect(selectSession(useEntities.getState(), s2)).toBeUndefined();
-    expect(selectSessionsForClient(useEntities.getState(), clientA).map((s) => s.id)).toEqual([s3, s1]);
+    expect(selectSessionsForClient(useEntities.getState(), clientA).map((s) => s.id)).toEqual([
+      s3,
+      s1,
+    ]);
   });
 
   it('checks isClientCodeTaken case-insensitively for non-closed clients (activ and pauza) and respects excludeId', () => {
@@ -193,9 +204,15 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
     const pausedId = uuid7();
     const closedId = uuid7();
 
-    useEntities.getState().create('client', activeId, makeClientData({ number: 1, code: 'AB', status: 'activ' }));
-    useEntities.getState().create('client', pausedId, makeClientData({ number: 2, code: 'CD', status: 'pauza' }));
-    useEntities.getState().create('client', closedId, makeClientData({ number: 3, code: 'EF', status: 'incheiat' }));
+    useEntities
+      .getState()
+      .create('client', activeId, makeClientData({ number: 1, code: 'AB', status: 'activ' }));
+    useEntities
+      .getState()
+      .create('client', pausedId, makeClientData({ number: 2, code: 'CD', status: 'pauza' }));
+    useEntities
+      .getState()
+      .create('client', closedId, makeClientData({ number: 3, code: 'EF', status: 'incheiat' }));
 
     const state = useEntities.getState();
     expect(isClientCodeTaken(state, ' ab ')).toBe(true);
@@ -210,7 +227,13 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
   it('appendRevision appends unique revisions, updates editedAfterFinalizeAt and HLCs, and persists', async () => {
     const clientId = uuid7();
     const sessionId = uuid7();
-    useEntities.getState().create('session', sessionId, makeSessionData(clientId, { status: 'finalizata', finalizedAt: 1000 }));
+    useEntities
+      .getState()
+      .create(
+        'session',
+        sessionId,
+        makeSessionData(clientId, { status: 'finalizata', finalizedAt: 1000 }),
+      );
 
     const rev1 = makeRevision({ savedAt: 2000, q1: 'Snapshot 1' });
     const rev2 = makeRevision({ savedAt: 3000, q1: 'Snapshot 2' });
@@ -234,7 +257,9 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
     expect(updated.data.revisions.map((r) => r.id)).toEqual([rev1.id, rev2.id]);
     expect(updated.data.editedAfterFinalizeAt).toBe(3500);
     expect(must(updated.fields.revisions) > must(beforeFields.revisions)).toBe(true);
-    expect(must(updated.fields.editedAfterFinalizeAt) > must(beforeFields.editedAfterFinalizeAt)).toBe(true);
+    expect(
+      must(updated.fields.editedAfterFinalizeAt) > must(beforeFields.editedAfterFinalizeAt),
+    ).toBe(true);
 
     await saveQueue.flush();
     useEntities.getState().reset();
@@ -348,11 +373,23 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
     const sessionId = uuid7();
     const base = useEntities
       .getState()
-      .create('session', sessionId, makeSessionData(clientId, { status: 'finalizata', finalizedAt: 1000 }));
+      .create(
+        'session',
+        sessionId,
+        makeSessionData(clientId, { status: 'finalizata', finalizedAt: 1000 }),
+      );
     await saveQueue.flush();
 
-    const revTabA = makeRevision({ id: '018f0000-0000-7000-8000-000000000201', savedAt: 2000, q1: 'Tab A' });
-    const revTabB = makeRevision({ id: '018f0000-0000-7000-8000-000000000202', savedAt: 3000, q1: 'Tab B' });
+    const revTabA = makeRevision({
+      id: '018f0000-0000-7000-8000-000000000201',
+      savedAt: 2000,
+      q1: 'Tab A',
+    });
+    const revTabB = makeRevision({
+      id: '018f0000-0000-7000-8000-000000000202',
+      savedAt: 3000,
+      q1: 'Tab B',
+    });
 
     // Tab A appends revTabA and flushes to IndexedDB
     useEntities.getState().appendRevision(sessionId, revTabA, 2500);
@@ -375,7 +412,11 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
     const sessionId = uuid7();
     const initial = useEntities
       .getState()
-      .create('session', sessionId, makeSessionData(clientId, { q1: 'Inițial Q1', q2: 'Inițial Q2' }));
+      .create(
+        'session',
+        sessionId,
+        makeSessionData(clientId, { q1: 'Inițial Q1', q2: 'Inițial Q2' }),
+      );
     await saveQueue.flush();
 
     // User starts a debounced local edit on q2 (pending in saveQueue, not yet flushed)
@@ -549,8 +590,20 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
       const hlcB = createHlc('dev-b', () => 1);
       const storeA = createStore(() => ({ records: new Map<string, Payload>() }));
       const storeB = createStore(() => ({ records: new Map<string, Payload>() }));
-      const engineA = new SyncEngine({ api: server, localDb: dbA, vault, entities: storeA, hlc: hlcA });
-      const engineB = new SyncEngine({ api: server, localDb: dbB, vault, entities: storeB, hlc: hlcB });
+      const engineA = new SyncEngine({
+        api: server,
+        localDb: dbA,
+        vault,
+        entities: storeA,
+        hlc: hlcA,
+      });
+      const engineB = new SyncEngine({
+        api: server,
+        localDb: dbB,
+        vault,
+        entities: storeB,
+        hlc: hlcB,
+      });
 
       const clientId = uuid7();
       const sessionId = uuid7();
@@ -591,8 +644,16 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
       await engineB.syncNow();
 
       // Both devices edit q1 and append distinct revisions offline
-      const revA = makeRevision({ id: '018f0000-0000-7000-8000-000000000301', savedAt: 2000, q1: 'Rev A' });
-      const revB = makeRevision({ id: '018f0000-0000-7000-8000-000000000302', savedAt: 2100, q1: 'Rev B' });
+      const revA = makeRevision({
+        id: '018f0000-0000-7000-8000-000000000301',
+        savedAt: 2000,
+        q1: 'Rev A',
+      });
+      const revB = makeRevision({
+        id: '018f0000-0000-7000-8000-000000000302',
+        savedAt: 2100,
+        q1: 'Rev B',
+      });
 
       const curA = storeA.getState().records.get(sessionId) as SessionRecord;
       await writeRow(dbA, storeA, {

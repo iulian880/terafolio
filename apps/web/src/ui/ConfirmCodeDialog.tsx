@@ -95,12 +95,7 @@ function ConfirmCodeDialogContent({
           <Button variant="secondary" isDisabled={busy} onPress={() => onOpenChange(false)}>
             {cancelLabel ?? t.common.cancel}
           </Button>
-          <Button
-            variant="danger"
-            isDisabled={!canConfirm}
-            loading={busy}
-            onPress={handleConfirm}
-          >
+          <Button variant="danger" isDisabled={!canConfirm} loading={busy} onPress={handleConfirm}>
             {confirmLabel}
           </Button>
         </>

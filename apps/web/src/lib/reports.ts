@@ -1,11 +1,9 @@
 import { addDaysIso, expandAppointmentOccurrences, type ClientStatus } from '@dc/shared';
 import type { AppointmentRecord, ClientRecord, SessionRecord } from '../local/entities';
-import { formatAppointmentClient } from '../features/calendar/calendar-utils';
 import { currentYearMonth, shiftYearMonth } from './financial';
 
 export const REPORT_MONTHS = 12;
 export const CANCELLATION_WINDOW_DAYS = 90;
-export const UPCOMING_DAYS = 7;
 
 export interface RevenueMonth {
   yearMonth: string;
@@ -16,14 +14,6 @@ export interface RevenueMonth {
   total: number;
 }
 
-export interface UpcomingAppointment {
-  appointmentId: string;
-  clientId: string;
-  clientLabel: string;
-  date: string;
-  startTime: string;
-}
-
 export interface PracticeReport {
   byStatus: Record<ClientStatus, number>;
   sessionsThisMonth: number;
@@ -32,7 +22,6 @@ export interface PracticeReport {
   /** Past occurrences in the window; the rate is null when there were none (no 0/0). */
   windowOccurrences: number;
   cancellationRate: number | null;
-  upcoming: UpcomingAppointment[];
   sessionsByMonth: { yearMonth: string; count: number }[];
   revenueByMonth: RevenueMonth[];
   revenueByMethod: Omit<RevenueMonth, 'yearMonth'>;
@@ -45,10 +34,10 @@ export function computePracticeReport(
   todayIso: string,
 ): PracticeReport {
   const byStatus: Record<ClientStatus, number> = { activ: 0, pauza: 0, incheiat: 0 };
-  const clientById = new Map<string, ClientRecord>();
+  const known = new Set<string>();
   for (const c of clients) {
     byStatus[c.data.status] += 1;
-    clientById.set(c.id, c);
+    known.add(c.id);
   }
 
   const thisMonth = currentYearMonth(todayIso);
@@ -69,7 +58,7 @@ export function computePracticeReport(
   let sessionsThisMonth = 0;
 
   for (const s of sessions) {
-    if (!clientById.has(s.data.clientId)) continue;
+    if (!known.has(s.data.clientId)) continue;
     const ym = s.data.date.slice(0, 7);
     if (ym === thisMonth) sessionsThisMonth += 1;
     const index = monthIndex.get(ym);
@@ -87,36 +76,17 @@ export function computePracticeReport(
   }
 
   const windowStart = addDaysIso(todayIso, -(CANCELLATION_WINDOW_DAYS - 1));
-  const upcomingEnd = addDaysIso(todayIso, UPCOMING_DAYS - 1);
   let cancelled = 0;
   let noShow = 0;
   let windowOccurrences = 0;
-  const upcoming: UpcomingAppointment[] = [];
   for (const appt of appointments) {
-    const client = clientById.get(appt.data.clientId);
-    if (!client) continue;
+    if (!known.has(appt.data.clientId)) continue;
     for (const occ of expandAppointmentOccurrences(appt.id, appt.data, windowStart, todayIso)) {
       windowOccurrences += 1;
       if (occ.status === 'anulata') cancelled += 1;
       if (occ.status === 'neprezentare') noShow += 1;
     }
-    for (const occ of expandAppointmentOccurrences(appt.id, appt.data, todayIso, upcomingEnd)) {
-      if (occ.status === 'anulata' || occ.status === 'neprezentare') continue;
-      upcoming.push({
-        appointmentId: appt.id,
-        clientId: client.id,
-        clientLabel: formatAppointmentClient(client),
-        date: occ.effectiveDate,
-        startTime: occ.startTime,
-      });
-    }
   }
-  upcoming.sort(
-    (a, b) =>
-      a.date.localeCompare(b.date) ||
-      a.startTime.localeCompare(b.startTime) ||
-      a.appointmentId.localeCompare(b.appointmentId),
-  );
 
   return {
     byStatus,
@@ -125,7 +95,6 @@ export function computePracticeReport(
     noShow,
     windowOccurrences,
     cancellationRate: windowOccurrences === 0 ? null : (cancelled + noShow) / windowOccurrences,
-    upcoming,
     sessionsByMonth,
     revenueByMonth,
     revenueByMethod,

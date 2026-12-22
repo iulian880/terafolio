@@ -45,6 +45,8 @@ const routes = new Map<string, ScreenCode>([
   ['/inregistrare', 'e'],
   ['/inregistrare/verificare', 'f'],
   ['/deblocare', 'h'],
+  // Both are the workspace's front door; the stored vocabulary has no letter of its own for today.
+  ['/astazi', 'i'],
   ['/biblioteca', 'i'],
   ['/calendar', 'l'],
   ['/rapoarte', 'm'],

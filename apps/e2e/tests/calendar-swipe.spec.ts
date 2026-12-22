@@ -1,7 +1,16 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
-import { button, createClient, field, onboard, submit, synced } from '../fixtures/flow';
+import {
+  button,
+  createClient,
+  field,
+  onboard,
+  submit,
+  synced,
+  calendarTool,
+  more,
+} from '../fixtures/flow';
 
 async function swipe(page: Page, row: Locator, touch: boolean, vertical = false) {
   await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
@@ -43,6 +52,7 @@ test('named appointments: swipe targets a single date, respects vertical scrolli
   await onboard(page);
   await createClient(page, 'PL1');
   const name = 'Ștefania Lupu';
+  await more(page, 'Date generale');
   await field(page, 'Nume pacient').fill(name);
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
   await button(page, '+ Programare').first().click();
@@ -106,8 +116,7 @@ test('named appointments: swipe targets a single date, respects vertical scrolli
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
   await expect(dates).toHaveText(remaining);
   await synced(page);
-  if (isMobile) await button(page, 'Exportă .ics').tap();
-  else await button(page, 'Exportă .ics').click();
+  await calendarTool(page, 'Exportă .ics');
   await expect(page.getByRole('dialog')).toBeVisible();
   const download = page.waitForEvent('download');
   await button(page, 'Descarcă .ics').click();

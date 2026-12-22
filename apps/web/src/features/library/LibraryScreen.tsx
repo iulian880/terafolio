@@ -1,28 +1,13 @@
-import { Today, StartHere } from './Today';
-import { useNamesHidden, visibleClient } from '../../shell/discretion';
-import {
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { PROFILE_ID, DEFAULT_APPOINTMENT_TZ, type ShelfSort } from '@dc/shared';
+import { StartHere } from '../today/StartHere';
+import { usePractice } from './usePractice';
+import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { PROFILE_ID, type ShelfSort } from '@dc/shared';
 import { pulse } from '../../ui/haptics';
 import { LibraryPreferences } from './LibraryPreferences';
 import { Outlet, useNavigate, useParams } from 'react-router';
-import {
-  selectAllSessions,
-  selectClients,
-  selectAppointments,
-  selectProfile,
-  useEntities,
-  type ClientRecord,
-} from '../../local/entities';
-import { todayIsoDate } from '../../local/numbering';
+import { selectProfile, useEntities, type ClientRecord } from '../../local/entities';
 import { useMediaQuery } from '../../shell/useMediaQuery';
+import { markFolder } from '../../shell/route-motion';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { t } from '../../text/ro';
 import { Button, Icon } from '../../ui';
@@ -34,7 +19,6 @@ import {
   matchesFilters,
   moveVisible,
   orderClients,
-  practiceIndex,
   sortLabels,
   scheduleLabels,
   type Filters,
@@ -59,12 +43,6 @@ const STATUS_FILTERS: readonly {
   { value: 'incheiat', label: t.library.status.incheiat },
 ];
 
-const time = new Intl.DateTimeFormat('ro-RO', {
-  timeZone: DEFAULT_APPOINTMENT_TZ,
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
 export function LibraryScreen() {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const { clientId } = useParams<{ clientId?: string }>();
@@ -97,34 +75,13 @@ export function LibraryScreen() {
         }
       }
     } else {
+      markFolder(selected);
       (selected ?? search.current)?.focus();
     }
   }, [clientId, isDesktop]);
 
-  const records = useEntities((s) => s.records);
-  const hidden = useNamesHidden();
-  const allClients = useMemo(
-    () => selectClients({ records }).map((c) => visibleClient(c, hidden)),
-    [records, hidden],
-  );
-  const allSessions = useMemo(() => selectAllSessions({ records }), [records]);
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const update = () => setNow(new Date());
-    const timer = window.setInterval(update, 60000);
-    document.addEventListener('visibilitychange', update);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', update);
-    };
-  }, []);
-  const today = todayIsoDate(now);
-  const at = time.format(now);
+  const { records, clients: allClients, today, index } = usePractice();
   const { shelfOrder, shelfSort: sort = 'standard' } = selectProfile({ records });
-  const index = useMemo(
-    () => practiceIndex(selectAppointments({ records }), allSessions, today, at),
-    [records, allSessions, today, at],
-  );
   const sessionCounts = index.counts;
   const todayAppointmentsCount = useMemo(
     () => allClients.filter((c) => index.todayIds.has(c.id)).length,
@@ -235,19 +192,6 @@ export function LibraryScreen() {
         </Button>
       </header>
 
-      {!clientId && allClients.length > 0 && (
-        <Today
-          clients={allClients}
-          sessions={allSessions}
-          today={today}
-          index={index}
-          hidden={hidden}
-          drafts={() => {
-            handleResetFilters();
-            setFilters({ ...clearFilters, drafts: true });
-          }}
-        />
-      )}
       {allClients.length > 0 && (
         <div className="dc-library-controls">
           <div className="dc-library-toolbar">
@@ -292,10 +236,14 @@ export function LibraryScreen() {
               <Icon name="tune" />
               <span>Sortare și filtre</span>
             </button>
-            <div className="dc-view-switch" role="group" aria-label={t.library.viewSwitchLabel}>
+            <div
+              className="segments dc-view-switch"
+              data-glide="library"
+              role="group"
+              aria-label={t.library.viewSwitchLabel}
+            >
               <button
                 type="button"
-                className="dc-view-switch-btn"
                 aria-label={t.library.viewShelf}
                 title={t.library.viewShelf}
                 aria-pressed={viewMode === 'raft'}
@@ -306,7 +254,6 @@ export function LibraryScreen() {
               </button>
               <button
                 type="button"
-                className="dc-view-switch-btn"
                 aria-label={t.library.viewList}
                 title={t.library.viewList}
                 aria-pressed={viewMode === 'lista'}
@@ -408,6 +355,7 @@ export function LibraryScreen() {
           next={index.next}
           today={today}
           showNext={sort === 'next' || filters.schedule === 'soon'}
+          drafts={index.drafts}
           clients={filteredClients}
           sessionCounts={sessionCounts}
           selectedClientId={clientId}

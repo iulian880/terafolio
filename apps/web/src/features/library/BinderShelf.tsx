@@ -2,9 +2,10 @@ import { memo } from 'react';
 import { Link } from 'react-router';
 import type { ClientRecord } from '../../local/entities';
 import { fmtCount, t } from '../../text/ro';
+import { markFolder } from '../../shell/route-motion';
 import { Icon } from '../../ui';
 import { useShelfMove } from './useShelfMove';
-import { appointmentCaption } from './library-utils';
+import { appointmentCaption, clothOf } from './library-utils';
 import './shelf.css';
 
 export interface BinderShelfProps {
@@ -14,7 +15,9 @@ export interface BinderShelfProps {
   move: (from: string, to: string) => void;
   today: string;
   next: ReadonlyMap<string, string>;
+  /** Any next appointment, not only one from today. */
   showNext: boolean;
+  drafts: ReadonlySet<string>;
 }
 
 export const BinderShelf = memo(function BinderShelf({
@@ -25,6 +28,7 @@ export const BinderShelf = memo(function BinderShelf({
   today,
   next,
   showNext,
+  drafts,
 }: BinderShelfProps) {
   const { grid, held, over, cancel, announcement, click, keyboard } = useShelfMove(clients, move);
   return (
@@ -48,7 +52,10 @@ export const BinderShelf = memo(function BinderShelf({
           const statusLabel = t.library.status[client.data.status];
           const sessions = fmtCount(count, 'ședință', 'ședințe');
           const name = client.data.displayName?.trim();
-          const when = showNext ? appointmentCaption(next.get(client.id), today) : '';
+          const upcoming = next.get(client.id);
+          const when =
+            showNext || upcoming?.startsWith(today) ? appointmentCaption(upcoming, today) : '';
+          const caption = when || (drafts.has(client.id) ? 'De finalizat' : '');
           const binderClass = isClosed ? 'dc-binder dc-binder-closed' : 'dc-binder';
 
           return (
@@ -58,7 +65,10 @@ export const BinderShelf = memo(function BinderShelf({
                 data-held={held === client.id}
                 data-over={over === client.id && held !== client.id}
                 aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Space"
-                onClick={(e) => click(e, client.id)}
+                onClick={(e) => {
+                  markFolder(e.currentTarget);
+                  click(e, client.id);
+                }}
                 onKeyDown={(e) => keyboard(e, client.id)}
                 onContextMenu={(e) => {
                   if (held) e.preventDefault();
@@ -66,6 +76,7 @@ export const BinderShelf = memo(function BinderShelf({
                 to={`/biblioteca/${client.id}`}
                 className={binderClass}
                 data-folder={client.data.folderColor}
+                data-cloth={clothOf(client.data)}
                 title={name ? name + ' · ' + sessions : sessions}
                 data-status={client.data.status}
                 data-pinned={String(client.data.pinned)}
@@ -92,10 +103,14 @@ export const BinderShelf = memo(function BinderShelf({
                 </div>
 
                 <div className="dc-binder-meta">
-                  <span className="dc-status-pill" data-status={client.data.status}>
+                  <span
+                    className="dc-status-pill"
+                    data-status={client.data.status}
+                    data-note={when ? 'next' : caption ? 'draft' : undefined}
+                  >
                     <span className="dc-status-dot" aria-hidden="true" />
-                    <span className={when ? 'sr-only' : undefined}>{statusLabel}</span>
-                    {when && <span>{when}</span>}
+                    <span className={caption ? 'sr-only' : undefined}>{statusLabel}</span>
+                    {caption && <span>{caption}</span>}
                   </span>
                   <span className="sr-only">{sessions}</span>
                   {client.data.supervision ? (

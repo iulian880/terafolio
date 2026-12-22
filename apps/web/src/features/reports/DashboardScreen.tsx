@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router';
 import { computePracticeReport } from '../../lib/reports';
 import {
   selectAllSessions,
@@ -9,10 +8,10 @@ import {
 } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
 import { t } from '../../text/ro';
+import { money } from '../financial/CollectPayment';
 import { MonthBarChart, type BarSeries } from './MonthBarChart';
 
 const r = t.reports;
-const money = (n: number) => n.toLocaleString('ro-RO') + ' ' + t.library.currency;
 const revenueSeries: BarSeries[] = [
   { key: 'cash', label: t.financial.methods.cash, tone: 'cash' },
   { key: 'card', label: t.financial.methods.card, tone: 'card' },
@@ -22,7 +21,6 @@ const revenueSeries: BarSeries[] = [
 const sessionSeries: BarSeries[] = [
   { key: 'count', label: r.kpi.sessionsThisMonth, tone: 'sessions' },
 ];
-const displayDate = (iso: string) => iso.split('-').reverse().join('.');
 
 export function DashboardScreen() {
   const records = useEntities((s) => s.records);
@@ -42,34 +40,30 @@ export function DashboardScreen() {
 
   return (
     <div className="dc-dashboard">
-      <dl className="dc-kpi-grid">
-        <div className="dc-kpi">
-          <dt>{r.kpi.dossiersByStatus}</dt>
-          <dd className="dc-kpi-value tabular-nums">
-            {report.byStatus.activ} <small>{r.kpi.activeDossiers.toLowerCase()}</small>
+      <dl className="figures">
+        <div>
+          <dt>{r.kpi.activeDossiers}</dt>
+          <dd>
+            <strong>{report.byStatus.activ}</strong>
           </dd>
-          <dd className="dc-kpi-detail">
-            {r.activeDetail(report.byStatus.pauza, report.byStatus.incheiat)}
-          </dd>
+          <dd>{r.activeDetail(report.byStatus.pauza, report.byStatus.incheiat)}</dd>
         </div>
-        <div className="dc-kpi">
+        <div>
           <dt>{r.kpi.sessionsThisMonth}</dt>
-          <dd className="dc-kpi-value tabular-nums">{report.sessionsThisMonth}</dd>
-        </div>
-        <div className="dc-kpi">
-          <dt>{r.kpi.cancellationNoShowRate}</dt>
-          <dd className="dc-kpi-value tabular-nums">
-            {rate === null ? '—' : rate.toString().replace('.', ',') + '%'}
+          <dd>
+            <strong>{report.sessionsThisMonth}</strong>
           </dd>
-          <dd className="dc-kpi-detail">
+        </div>
+        <div>
+          <dt>{r.kpi.cancellationNoShowRate}</dt>
+          <dd>
+            <strong>{rate === null ? '—' : rate.toString().replace('.', ',') + '%'}</strong>
+          </dd>
+          <dd>
             {rate === null
               ? r.noRate
               : r.rateDetail(report.cancelled, report.noShow, report.windowOccurrences)}
           </dd>
-        </div>
-        <div className="dc-kpi">
-          <dt>{r.kpi.upcomingAppointments}</dt>
-          <dd className="dc-kpi-value tabular-nums">{report.upcoming.length}</dd>
         </div>
       </dl>
 
@@ -96,29 +90,6 @@ export function DashboardScreen() {
           emptyText={r.charts.empty}
         />
       </div>
-
-      <section className="dc-dashboard-upcoming" aria-labelledby="dc-upcoming-title">
-        <div className="dc-chart-header">
-          <h2 id="dc-upcoming-title" className="dc-chart-title">
-            {r.kpi.upcomingAppointments}
-          </h2>
-          <Link to="/calendar">{r.openCalendar}</Link>
-        </div>
-        {report.upcoming.length === 0 ? (
-          <p className="muted">{r.kpi.upcomingEmpty}</p>
-        ) : (
-          <ul className="dc-upcoming-list">
-            {report.upcoming.map((u) => (
-              <li key={u.appointmentId + u.date}>
-                <time dateTime={u.date + 'T' + u.startTime} className="tabular-nums">
-                  {displayDate(u.date)} · {u.startTime}
-                </time>
-                <Link to={'/biblioteca/' + u.clientId}>{u.clientLabel}</Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }

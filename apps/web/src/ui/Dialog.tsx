@@ -3,6 +3,7 @@ import { Overlay, useOverlay } from 'react-aria';
 import { Button as AriaButton, Dialog as AriaDialog, Heading } from 'react-aria-components';
 import { t } from '../text/ro';
 import { Icon } from './Icons';
+import { dismiss } from './motion';
 
 export interface DialogProps {
   isOpen: boolean;
@@ -41,7 +42,7 @@ export function DialogSurface({
       for (const child of background) child.removeAttribute('inert');
     };
   }, []);
-  const close = () => onOpenChange(false);
+  const close = () => dismiss(() => onOpenChange(false));
   const { overlayProps, underlayProps } = useOverlay(
     { isOpen: true, isDismissable, isKeyboardDismissDisabled: !isDismissable, onClose: close },
     ref,

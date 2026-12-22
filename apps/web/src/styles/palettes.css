@@ -1,0 +1,194 @@
+/* Every theme is a pair of hues: the cover color and a second, warmer or cooler light.
+   The picker, the workspace and the landscape on „Astăzi” share these values. */
+[data-palette='forest'],
+[data-swatch='forest'] {
+  --palette-rail: #173c34;
+  --palette-rail-2: #10343a;
+  --palette-night: #142621;
+  --palette-ink: #17684f;
+  --palette-bright: #50be94;
+  --palette-mid: #a7d6ba;
+  --palette-paper: #daecdd;
+  --palette-accent: #d4a15e;
+  --palette-horizon: #5fa07a;
+  --palette-sun: #fff0c4;
+  --palette-far: #3f7f61;
+  --palette-land: #265c49;
+  --palette-near: #123229;
+}
+[data-palette='rose'],
+[data-swatch='rose'] {
+  --palette-rail: #53243a;
+  --palette-rail-2: #3b1f42;
+  --palette-night: #331c2a;
+  --palette-ink: #9d2857;
+  --palette-bright: #ff96b7;
+  --palette-mid: #ef94ad;
+  --palette-paper: #ffdce4;
+  --palette-accent: #f2a766;
+  --palette-horizon: #d9768a;
+  --palette-sun: #ffe6d2;
+  --palette-far: #ab5470;
+  --palette-land: #7c3454;
+  --palette-near: #421f38;
+}
+[data-palette='lavender'],
+[data-swatch='lavender'] {
+  --palette-rail: #392c57;
+  --palette-rail-2: #2a2f5e;
+  --palette-night: #241d35;
+  --palette-ink: #6943a0;
+  --palette-bright: #c7a6ff;
+  --palette-mid: #b59cde;
+  --palette-paper: #e9dfff;
+  --palette-accent: #f4b67f;
+  --palette-horizon: #a487d3;
+  --palette-sun: #fff0d0;
+  --palette-far: #8468bb;
+  --palette-land: #594494;
+  --palette-near: #2c234f;
+}
+[data-palette='peach'],
+[data-swatch='peach'] {
+  --palette-rail: #582d26;
+  --palette-rail-2: #4b2338;
+  --palette-night: #351e18;
+  --palette-ink: #a14325;
+  --palette-bright: #ffab85;
+  --palette-mid: #f3ab86;
+  --palette-paper: #ffdfca;
+  --palette-accent: #f6c177;
+  --palette-horizon: #ec9567;
+  --palette-sun: #fff2d2;
+  --palette-far: #cb7049;
+  --palette-land: #934630;
+  --palette-near: #481f20;
+}
+[data-palette='sage'],
+[data-swatch='sage'] {
+  --palette-rail: #2e412b;
+  --palette-rail-2: #223b38;
+  --palette-night: #1a2c20;
+  --palette-ink: #45662e;
+  --palette-bright: #afcf8d;
+  --palette-mid: #9cbd83;
+  --palette-paper: #deeccf;
+  --palette-accent: #e59f6f;
+  --palette-horizon: #aec27e;
+  --palette-sun: #fff8d4;
+  --palette-far: #82a05f;
+  --palette-land: #567440;
+  --palette-near: #253a22;
+}
+[data-palette='ocean'],
+[data-swatch='ocean'] {
+  --palette-rail: #133c56;
+  --palette-rail-2: #0c2e55;
+  --palette-night: #122b40;
+  --palette-ink: #10648b;
+  --palette-bright: #79cef4;
+  --palette-mid: #82bddf;
+  --palette-paper: #d4edf9;
+  --palette-accent: #ff9f7c;
+  --palette-horizon: #5fb1cf;
+  --palette-sun: #fff2cc;
+  --palette-far: #3289ad;
+  --palette-land: #1d6389;
+  --palette-near: #0d3350;
+}
+[data-palette='plum'],
+[data-swatch='plum'] {
+  --palette-rail: #49203f;
+  --palette-rail-2: #321d49;
+  --palette-night: #32192e;
+  --palette-ink: #863669;
+  --palette-bright: #e796d0;
+  --palette-mid: #cb86b4;
+  --palette-paper: #f3d9ee;
+  --palette-accent: #f0b84f;
+  --palette-horizon: #b95f8a;
+  --palette-sun: #ffe5bb;
+  --palette-far: #824470;
+  --palette-land: #5b2e56;
+  --palette-near: #2b1730;
+}
+[data-palette='graphite'],
+[data-swatch='graphite'] {
+  --palette-rail: #2d3542;
+  --palette-rail-2: #212c3b;
+  --palette-night: #20242d;
+  --palette-ink: #425368;
+  --palette-bright: #b4cbe4;
+  --palette-mid: #9dacc1;
+  --palette-paper: #dce3ed;
+  --palette-accent: #f2ab45;
+  --palette-horizon: #8597af;
+  --palette-sun: #fff5e2;
+  --palette-far: #64768f;
+  --palette-land: #46566e;
+  --palette-near: #202835;
+}
+[data-palette='aurora'],
+[data-swatch='aurora'] {
+  --palette-rail: #10303f;
+  --palette-rail-2: #2a2058;
+  --palette-night: #101a2c;
+  --palette-ink: #0d6e66;
+  --palette-bright: #5fe3c0;
+  --palette-mid: #7cc9c4;
+  --palette-paper: #d3f1ea;
+  --palette-accent: #c79bff;
+  --palette-horizon: #2f8f8a;
+  --palette-sun: #e6fff4;
+  --palette-far: #2b5273;
+  --palette-land: #1f3a59;
+  --palette-near: #0f1f36;
+}
+[data-palette='sunset'],
+[data-swatch='sunset'] {
+  --palette-rail: #4a1f4f;
+  --palette-rail-2: #7a2b4a;
+  --palette-night: #2b1530;
+  --palette-ink: #ae3549;
+  --palette-bright: #ffa08c;
+  --palette-mid: #f0a08f;
+  --palette-paper: #ffe2d5;
+  --palette-accent: #ffc061;
+  --palette-horizon: #f2835c;
+  --palette-sun: #ffe28f;
+  --palette-far: #b34c66;
+  --palette-land: #70305a;
+  --palette-near: #341a3d;
+}
+[data-palette='midnight'],
+[data-swatch='midnight'] {
+  --palette-rail: #1c2150;
+  --palette-rail-2: #12163a;
+  --palette-night: #12152b;
+  --palette-ink: #3f49b5;
+  --palette-bright: #aab4ff;
+  --palette-mid: #98a2e6;
+  --palette-paper: #e1e4fb;
+  --palette-accent: #f0c96a;
+  --palette-horizon: #4f59ad;
+  --palette-sun: #fbeecb;
+  --palette-far: #3a428f;
+  --palette-land: #282f6e;
+  --palette-near: #13173b;
+}
+[data-palette='amber'],
+[data-swatch='amber'] {
+  --palette-rail: #3d2a1e;
+  --palette-rail-2: #4d1f23;
+  --palette-night: #261a14;
+  --palette-ink: #8a4510;
+  --palette-bright: #f7b860;
+  --palette-mid: #dba569;
+  --palette-paper: #f8e6c8;
+  --palette-accent: #f0ad45;
+  --palette-horizon: #e29a45;
+  --palette-sun: #fff3cd;
+  --palette-far: #bd7335;
+  --palette-land: #84482a;
+  --palette-near: #3a2119;
+}

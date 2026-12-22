@@ -259,17 +259,19 @@ describe('Stage 2 navigation & focusMode', () => {
     vi.unstubAllGlobals();
   });
 
-  it('NAV_ITEMS contains exact [biblioteca, calendar, rapoarte, setari] in order with zero cedilla characters', () => {
+  it('NAV_ITEMS contains exact [astazi, calendar, biblioteca, rapoarte, setari] in order with zero cedilla characters', () => {
     expect(NAV_ITEMS.map((item) => item.id)).toEqual([
-      'biblioteca',
+      'astazi',
       'calendar',
+      'biblioteca',
       'rapoarte',
       'setari',
     ]);
-    expect(NAV_ITEMS[0]).toMatchObject({ id: 'biblioteca', to: '/biblioteca', icon: 'library' });
+    expect(NAV_ITEMS[0]).toMatchObject({ id: 'astazi', to: '/astazi', icon: 'today' });
+    expect(NAV_ITEMS[2]).toMatchObject({ id: 'biblioteca', to: '/biblioteca', icon: 'library' });
     expect(NAV_ITEMS[1]).toMatchObject({ id: 'calendar', to: '/calendar', icon: 'calendar' });
-    expect(NAV_ITEMS[2]).toMatchObject({ id: 'rapoarte', to: '/rapoarte', icon: 'barChart' });
-    expect(NAV_ITEMS[3]).toMatchObject({ id: 'setari', to: '/setari', icon: 'settings' });
+    expect(NAV_ITEMS[3]).toMatchObject({ id: 'rapoarte', to: '/rapoarte', icon: 'barChart' });
+    expect(NAV_ITEMS[4]).toMatchObject({ id: 'setari', to: '/setari', icon: 'settings' });
 
     const cedillaRe = /[\u015f\u0163\u015e\u0162]/;
     for (const item of NAV_ITEMS) {
@@ -318,8 +320,8 @@ describe('Stage 2 navigation & focusMode', () => {
     expect(t.scales.severity.moderate).toBe('Moderată');
     expect(t.scales.severity.moderately_severe).toBe('Moderat-severă');
     expect(t.scales.severity.severe).toBe('Severă');
-    expect(t.reports.tabs.dashboard).toBe('Dashboard');
-    expect(t.reports.tabs.financial).toBe('Financiar');
+    expect(t.reports.tabs.dashboard).toBe('Activitate');
+    expect(t.reports.tabs.financial).toBe('Încasări');
     expect(t.supervision.pdfTitle).toBeTruthy();
     expect(t.documents.quotaTitle).toBeTruthy();
     expect(t.profile.logoTitle).toBeTruthy();

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { startCalendarSync } from '../calendar/bridge/service';
 import { Navigate, Outlet, useLocation, useNavigationType } from 'react-router';
 import { AUTO_LOCK_MINUTES, PROFILE_DEFAULTS, PROFILE_ID, publicPage } from '@dc/shared';
@@ -17,6 +17,7 @@ import { useEntities } from '../../local/entities';
 import { onRemoteLock } from '../../lock/broadcast';
 import { IDLE_EVENT, startIdleLock } from '../../lock/idle';
 import { Spinner, toast } from '../../ui';
+import { HOME_PATH } from '../../shell/nav';
 import { t } from '../../text/ro';
 import { isLegalPath, TERMS_UPDATE_ROUTE } from '../legal/legal-meta';
 import { usePageMetadata } from '../landing/usePageMetadata';
@@ -31,6 +32,7 @@ const publicPaths = [
   '/2fa-pierdut',
 ];
 const workspacePrefixes = [
+  HOME_PATH,
   '/biblioteca',
   '/dosare',
   '/protocoale',
@@ -61,6 +63,14 @@ export function AuthGate() {
     route === '/deblocare' &&
     !signingOut &&
     (returning || path === '/' || path === '/deblocare' || isWorkspacePath(path));
+  // Another screen starts at its top; Back keeps the browser's own position.
+  const screen = path.split('/')[1];
+  const shown = useRef(screen);
+  useLayoutEffect(() => {
+    if (shown.current === screen) return;
+    shown.current = screen;
+    if (navigation === 'PUSH') window.scrollTo(0, 0);
+  }, [screen, navigation]);
   useEffect(() => {
     if (!resume) return;
     const visible = () => {
@@ -160,7 +170,7 @@ export function AuthGate() {
         <Spinner label={t.app.loading} />
       </main>
     );
-  const isWorkspaceRoute = route === '/biblioteca' || route === '/setari/profil';
+  const isWorkspaceRoute = route === HOME_PATH || route === '/setari/profil';
   const needsVault =
     isWorkspaceRoute ||
     route === '/inregistrare/kit-recuperare' ||
@@ -168,7 +178,7 @@ export function AuthGate() {
     route === TERMS_UPDATE_ROUTE;
   const targetRoute = needsVault && !vault.isUnlocked() ? '/deblocare?mod=parola' : route;
   const ready =
-    (targetRoute === '/biblioteca' || targetRoute === '/setari/profil') && vault.isUnlocked();
+    (targetRoute === HOME_PATH || targetRoute === '/setari/profil') && vault.isUnlocked();
   // A device that never had an account sees the landing first, even when an old tab or a
   // remembered address opens the sign-in page directly ("default" = first load, no in-app history).
   // Arriving from the landing's "Am deja cont" link carries its own key, also across a reload.

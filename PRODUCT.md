@@ -34,7 +34,7 @@ Arhitectură **Zero-Knowledge / End-to-End Encrypted (E2EE)**: tot conținutul c
 
 - **Funcționalități planificate (5 etape):**
   - Etapa 1 (curentă): cont complet (email verificat cu cod 8 cifre, 2FA opțional cu 10 coduri de rezervă, kit de recuperare PDF, PIN opțional sau acces printr-o apăsare în sesiunea online), login, auto-blocare, recuperare prin email, „Am pierdut 2FA” (așteptare 7 zile), profil sincronizat criptat, PWA offline.
-  - Etapa 2: bibliotecă (Mod Raft + Mod Listă), dosar client, protocol ACCPI cu Mod Focus, PDF A4 și printare, command palette (`Ctrl/Cmd+K`).
+  - Etapa 2: bibliotecă (raft și listă), dosar client, protocol ACCPI cu ecran complet, PDF A4 și printare, command palette (`Ctrl/Cmd+K`).
   - Etapa 3: calendar (Agendă, Săptămână, Lună, recurențe, export `.ics` local anonimizat) și evidență financiară (CSV contabilitate local).
   - Etapa 4: scale clinice oficiale RO (PHQ-9, GAD-7, stres 1–10), supervizare (PDF rezumat de caz), documente atașate criptate (250 MB/cont), rapoarte.
   - Etapa 5: setări complete, backup `.json` criptat, audit, ștergere cont (`ȘTERG`), producție Caddy.

@@ -17,7 +17,7 @@
 }
 @container (max-width: 20rem) {
   .dc-library-header .dc-library-heading h1 {
-    font-size: 1.26rem;
+    font-size: var(--text-title);
   }
   .dc-library-master .dc-library-header .dc-create-client {
     padding-inline: 0.5rem;
@@ -41,7 +41,7 @@
   background: color-mix(in srgb, var(--color-primary-soft) 46%, transparent);
 }
 .dc-import .muted {
-  font-size: 0.9rem;
+  font-size: var(--text-small);
 }
 .dc-import-rows {
   gap: 0;

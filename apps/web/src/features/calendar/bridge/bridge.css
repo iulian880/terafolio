@@ -14,7 +14,7 @@
 .bridge-view p {
   line-height: 1.5;
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--text-body);
 }
 .bridge-intro,
 .bridge-review {
@@ -23,7 +23,7 @@
   border-radius: var(--radius-md);
 }
 .bridge-intro strong {
-  font-size: 1.24rem;
+  font-size: var(--text-lead);
   font-family: var(--font-serif);
   color: var(--color-primary);
   display: block;
@@ -69,7 +69,7 @@
 }
 .bridge-name span,
 .bridge-view details p {
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 .bridge-error {
   color: var(--color-danger);
@@ -117,7 +117,7 @@
   }
   .bridge-view p {
     line-height: 1.42;
-    font-size: 0.925rem;
+    font-size: var(--text-body);
   }
 }
 @container calendar (max-width: 51.999rem) {

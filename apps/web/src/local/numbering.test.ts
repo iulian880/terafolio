@@ -34,7 +34,6 @@ import {
   createClientRecord,
   createSessionRecord,
   deleteClientCascade,
-  finalizeAndOpenNext,
   reconcileProvisionals,
   todayIsoDate,
 } from './numbering';
@@ -562,28 +561,6 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
     expect(await closeOrDiscardSession(uuid7(), server)).toBe('saved');
   });
 
-  it('finalizeAndOpenNext marks session finalizata, flushes, and creates next session with sessionNo + 1 and new protocolNo', async () => {
-    const clientId = await createClientRecord(makeClientInput({ code: 'EF' }), server);
-    const s1Id = await createSessionRecord(clientId, undefined, server);
-    useEntities.getState().put('session', s1Id, { q1: 'Prima ședință' });
-
-    const s2Id = await finalizeAndOpenNext(s1Id, server);
-    const s1 = must(selectSession(useEntities.getState(), s1Id));
-    const s2 = must(selectSession(useEntities.getState(), s2Id));
-
-    expect(s1.data.status).toBe('finalizata');
-    expect(s1.data.finalizedAt).toEqual(expect.any(Number));
-    const s1Row = must(await localDb.records.get(s1Id));
-    const s1Persisted = await vault.decrypt(s1Id, must(s1Row.env));
-    expect(s1Persisted.kind === 'session' && s1Persisted.data.status).toBe('finalizata');
-
-    expect(s2.data.clientId).toBe(clientId);
-    expect(s2.data.sessionNo).toBe(2);
-    expect(s2.data.protocolNo).toBe(2);
-    expect(s2.data.status).toBe('in_lucru');
-    expect(s2.data.finalizedAt).toBeNull();
-  });
-
   it('deleteClientCascade deletes client and all its sessions without releasing the client counter', async () => {
     const postSpy = vi.spyOn(server, 'post');
     const c1Id = await createClientRecord(makeClientInput({ code: 'AA' }), server);
@@ -805,7 +782,6 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
     await expect(createClientRecord(makeClientInput(), server)).rejects.toThrow('locked');
     await expect(createSessionRecord(uuid7(), undefined, server)).rejects.toThrow('locked');
     await expect(deleteClientCascade(uuid7())).rejects.toThrow('locked');
-    await expect(finalizeAndOpenNext(uuid7(), server)).rejects.toThrow('locked');
     expect(await reconcileProvisionals(server)).toBe(false);
   });
 

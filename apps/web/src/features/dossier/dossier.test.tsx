@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { addDaysIso, CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useParams } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -16,6 +16,7 @@ import {
 } from '../../local/entities';
 import { createSessionRecord, todayIsoDate } from '../../local/numbering';
 import { saveQueue } from '../../local/save-queue';
+import { openMore } from '../../test-dossier';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
 import { clearToasts, ToastRegion } from '../../ui';
@@ -66,6 +67,7 @@ afterEach(async () => {
 });
 it('keeps edits recoverable in the encrypted note history, including manual snapshots and undo', async () => {
   const user = open();
+  openMore('Date generale');
   edit(fields.notes, 'Prima notă');
   fireEvent.blur(screen.getByLabelText(fields.notes));
   edit(fields.notes, 'Altă notă');
@@ -91,21 +93,27 @@ it('keeps edits recoverable in the encrypted note history, including manual snap
 });
 it('applies the individual color and shared section order and ignores swipes within fields', async () => {
   const user = open();
-  await user.click(screen.getByRole('button', { name: 'Personalizează dosarul' }));
+  openMore('Personalizează dosarul');
   await user.click(screen.getByRole('radio', { name: 'Salvie' }));
   await user.click(screen.getByRole('button', { name: 'Mută mai sus Plan terapeutic' }));
   await user.click(screen.getByRole('button', { name: 'Aplică' }));
   expect(selectClient(useEntities.getState(), id)?.data.folderColor).toBe('sage');
-  expect(screen.getAllByRole('tab')[1]).toHaveTextContent('Plan terapeutic');
+  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+    'Rezumat',
+    'Plan',
+    'Ședințe',
+    'Mai multe',
+  ]);
   const swipe = (element: HTMLElement, start = 200) => {
     fireEvent.touchStart(element, { touches: [{ clientX: start, clientY: 100, identifier: 1 }] });
     fireEvent.touchEnd(element, { changedTouches: [{ clientX: 90, clientY: 104, identifier: 1 }] });
   };
-  swipe(screen.getByLabelText(fields.notes));
+  await user.click(screen.getByRole('tab', { name: 'Rezumat' }));
+  swipe(screen.getByLabelText('Observații din dosar'));
   swipe(screen.getByRole('tablist'), 10);
-  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Date generale');
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Rezumat');
   swipe(screen.getByRole('tablist'));
-  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Plan terapeutic');
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Plan');
 });
 it('persists pin, general details and all plan fields encrypted across tab changes', async () => {
   await createSessionRecord(id);
@@ -114,6 +122,7 @@ it('persists pin, general details and all plan fields encrypted across tab chang
   expect(screen.getByText('1 ședință')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Marchează' }));
   expect(selectClient(useEntities.getState(), id)?.data.pinned).toBe(true);
+  openMore('Date generale');
   edit(fields.code, ' br ');
   edit(fields.status, 'pauza');
   edit(fields.age, '31');
@@ -123,15 +132,14 @@ it('persists pin, general details and all plan fields encrypted across tab chang
   edit(fields.reason, 'Motiv privat');
   edit(fields.notes, 'Note private');
   expect(document.querySelector('[style]')).toBeNull();
-  const tab = screen.getByRole('tab', { name: 'Date generale' });
-  tab.focus();
-  await user.keyboard('{ArrowLeft}');
-  expect(screen.getByRole('tab', { name: 'Documente (0)' })).toHaveFocus();
-  await user.keyboard('{ArrowLeft}');
-  expect(screen.getByRole('tab', { name: 'Scale & Evoluție (0)' })).toHaveFocus();
-  await user.keyboard('{ArrowLeft}');
-  expect(screen.getByRole('tab', { name: 'Programări (0)' })).toHaveFocus();
-  await user.keyboard('{ArrowLeft}');
+  await user.click(screen.getByRole('button', { name: /^Înapoi la „Mai multe”/ }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Date generale' })).toHaveFocus());
+  screen.getByRole('tab', { name: 'Mai multe' }).focus();
+  await user.keyboard('{ArrowRight}');
+  expect(screen.getByRole('tab', { name: 'Rezumat' })).toHaveFocus();
+  await user.keyboard('{ArrowRight}');
+  expect(screen.getByRole('tab', { name: 'Ședințe (1)' })).toHaveFocus();
+  await user.keyboard('{ArrowRight}');
   expect(screen.getByRole('tab', { name: 'Plan terapeutic' })).toHaveFocus();
   for (const label of Object.values(t.dossier.plan)) edit(label, label);
   await act(async () => saveQueue.flush());
@@ -162,6 +170,7 @@ it('blocks duplicate codes and reopening with an occupied code, and follows exte
     .getState()
     .create('client', uuid7(), { ...data, number: 2, code: 'XX', status: 'pauza' });
   open();
+  openMore('Date generale');
   edit(fields.code, 'xx');
   expect(screen.getByText(t.library.codeDuplicateError)).toBeVisible();
   expect(selectClient(useEntities.getState(), id)?.data.code).toBe('AM');
@@ -202,11 +211,12 @@ it('orders protocols by session number and previews the first nonempty answer', 
   for (const label of [
     'Protocol 0001',
     '02.01.2026',
-    'Finalizată',
     'Modificat după finalizare',
     'a'.repeat(139) + '…',
   ])
     expect(links[1]).toHaveTextContent(label);
+  // Only unfinished work is marked; a finished protocol is the normal case.
+  expect(links[1]).not.toHaveTextContent('În lucru');
 });
 it('creates one session and opens its protocol', async () => {
   const user = open();
@@ -240,6 +250,7 @@ it('ignores a protocol reservation completed after locking', async () => {
 });
 it('respects optional ages 1–120 and nonnegative integer fees', () => {
   open();
+  openMore('Date generale');
   edit(fields.age, '120');
   edit(fields.age, '0');
   edit(fields.fee, '-10');
@@ -258,13 +269,14 @@ it('permite încheierea și reactivarea dosarului fără a pierde ședințele sa
     startTime: '10:00',
   });
   const user = open();
-  await user.click(screen.getByRole('button', { name: t.dossier.deleteDossier }));
+  openMore(t.dossier.deleteDossier);
   const dialog = within(screen.getByRole('dialog'));
   await user.click(dialog.getByRole('button', { name: 'Marchează ca încheiat' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(selectClient(useEntities.getState(), id)?.data.status).toBe('incheiat');
   expect(useEntities.getState().records.has(sessionId)).toBe(true);
   expect(useEntities.getState().records.has(appointmentId)).toBe(true);
+  openMore('Date generale');
   await user.selectOptions(screen.getByLabelText(fields.status), 'activ');
   expect(selectClient(useEntities.getState(), id)?.data.status).toBe('activ');
 });
@@ -272,7 +284,7 @@ it('requires the code and tombstones the dossier and sessions without releasing 
   const ids = [id, await createSessionRecord(id), await createSessionRecord(id)];
   vi.mocked(api.post).mockClear();
   const user = open();
-  await user.click(screen.getByRole('button', { name: t.dossier.deleteDossier }));
+  openMore(t.dossier.deleteDossier);
   const dialog = within(screen.getByRole('dialog'));
   const button = dialog.getByRole('button', { name: t.dossier.deleteConfirm });
   expect(button).toBeDisabled();
@@ -294,7 +306,7 @@ it('warns when a session tombstone fails even if the client write succeeds', asy
     throw new Error('Storage unavailable');
   });
   const user = open();
-  await user.click(screen.getByRole('button', { name: t.dossier.deleteDossier }));
+  openMore(t.dossier.deleteDossier);
   const dialog = within(screen.getByRole('dialog'));
   await user.type(dialog.getByRole('textbox'), 'AM');
   await user.click(dialog.getByRole('button', { name: t.dossier.deleteConfirm }));
@@ -365,6 +377,22 @@ it('displays payment badges on session cards for paid, unpaid and pro bono sessi
   expect(document.querySelector('[style]')).toBeNull();
 });
 
+it('says the fee is missing instead of showing an unpaid zero', async () => {
+  useEntities.getState().put('client', id, { fee: 0 });
+  const user = open();
+  openMore('Date generale');
+  const fee = screen.getByLabelText(fields.fee);
+  expect(fee).toHaveValue('');
+  edit(fields.fee, '180');
+  expect(selectClient(useEntities.getState(), id)?.data.fee).toBe(180);
+  edit(fields.fee, '');
+  expect(selectClient(useEntities.getState(), id)?.data.fee).toBe(0);
+  expect(screen.queryByText(t.library.feeRangeError)).toBeNull();
+  useEntities.getState().put('session', await createSessionRecord(id), { status: 'finalizata' });
+  await user.click(await screen.findByRole('tab', { name: 'Ședințe (1)' }));
+  expect(screen.getByText('Neplătită · tarif nesetat')).toBeVisible();
+});
+
 it('shows upcoming and recent appointments, allows creating a client-bound appointment and opening protocol', async () => {
   const today = todayIsoDate();
   const in3Days = addDaysIso(today, 3);
@@ -416,8 +444,7 @@ it('shows upcoming and recent appointments, allows creating a client-bound appoi
 
   const user = open();
   // Upcoming non-cancelled count: today + 2 recurring occurrences (in3Days, in10Days) = 3 (in5Days is anulata)
-  const apptsTab = screen.getByRole('tab', { name: 'Programări (3)' });
-  await user.click(apptsTab);
+  openMore('Programări (3)');
 
   const panel = screen.getByRole('tabpanel');
   const upcomingGroup = within(panel).getByRole('region', { name: 'Următoarele' });
@@ -488,7 +515,7 @@ it('delete dialog warns about sessions, payments and appointments, exports CSV w
   vi.mocked(api.post).mockClear();
 
   const user = open();
-  await user.click(screen.getByRole('button', { name: t.dossier.deleteDossier }));
+  openMore(t.dossier.deleteDossier);
   const dialogEl = screen.getByRole('dialog');
   const dialog = within(dialogEl);
 
@@ -520,4 +547,36 @@ it('delete dialog warns about sessions, payments and appointments, exports CSV w
     expect(useEntities.getState().records.has(key)).toBe(false);
     expect((await localDb.records.get(key))?.deleted).toBeTruthy();
   }
+});
+
+it('opens on a summary with the next session, the draft and what the last session concluded', async () => {
+  const done = await createSessionRecord(id, { date: '2026-04-10' });
+  useEntities.getState().put('session', done, {
+    status: 'finalizata',
+    q3: 'A povestit despre mutare',
+    q5: 'Revenim la jurnal',
+  });
+  const draft = await createSessionRecord(id, { date: '2026-04-17' });
+  useEntities.getState().put('client', id, { planFollowUp: 'Somnul' });
+  createAppointmentRecord({
+    clientId: id,
+    date: addDaysIso(todayIsoDate(), 1),
+    startTime: '10:00',
+  });
+  const user = open();
+  const panel = within(screen.getByRole('tabpanel'));
+  expect(panel.getByText('Mâine, 10:00')).toBeVisible();
+  expect(panel.getByText('Revenim la jurnal')).toBeVisible();
+  expect(panel.queryByText('A povestit despre mutare')).toBeNull();
+  expect(panel.getByText('Somnul')).toBeVisible();
+  expect(panel.getByRole('link', { name: /Continuă ședința 2/ })).toHaveAttribute(
+    'href',
+    '/protocoale/' + draft,
+  );
+  await user.click(panel.getByRole('button', { name: 'Vezi programările' }));
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Mai multe');
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /^Înapoi la „Mai multe”/ })).toHaveFocus(),
+  );
+  expect(screen.getByRole('region', { name: 'Următoarele' })).toBeVisible();
 });

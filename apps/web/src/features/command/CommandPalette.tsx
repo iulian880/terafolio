@@ -74,6 +74,8 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
     if (item.group !== 'actions')
       return navigate((item.group === 'dossiers' ? '/biblioteca/' : '/protocoale/') + item.id);
     switch (item.action) {
+      case 'today':
+        return navigate('/astazi');
       case 'library':
         return navigate('/biblioteca');
       case 'calendar':

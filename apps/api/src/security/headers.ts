@@ -28,7 +28,7 @@ export function securityHeaders(config: Pick<Config, 'publicOrigin'>): Middlewar
       c.res.status === 200 &&
       !publicPage(c.req.path) &&
       !/^\/calendar\/(?:propunere|google)\/*$/i.test(c.req.path) &&
-      /^\/(?:autentificare|inregistrare|recuperare|2fa-pierdut|deblocare|offline-prima-autentificare|documente-actualizate|biblioteca|dosare|protocoale|calendar|rapoarte|financiar|setari)(?:\/|$)/.test(
+      /^\/(?:autentificare|inregistrare|recuperare|2fa-pierdut|deblocare|offline-prima-autentificare|documente-actualizate|astazi|biblioteca|dosare|protocoale|calendar|rapoarte|financiar|setari)(?:\/|$)/.test(
         c.req.path,
       )
     ) {

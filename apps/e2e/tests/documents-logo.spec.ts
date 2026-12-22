@@ -1,7 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
-import { button, createClient, onboard, protocolNumber } from '../fixtures/flow';
+import {
+  button,
+  createClient,
+  onboard,
+  profile,
+  protocolNumber,
+  more,
+  openAccpiHeader,
+} from '../fixtures/flow';
 
 const MARKER = 'CONSIMTAMANT-CONFIDENTIAL-E2E';
 const PDF = Buffer.from(`%PDF-1.4\n% ${MARKER}\n%%EOF\n`, 'latin1');
@@ -40,7 +48,7 @@ test('encrypted dossier documents with offline pin, and an encrypted practice lo
   await onboard(page);
   await createClient(page, 'DC');
 
-  await page.getByRole('tab', { name: /^Documente/ }).click();
+  await more(page, /^Documente/);
   await expect(page.getByText('Nu există documente atașate')).toBeVisible();
   await page.getByLabel('Încarcă document').setInputFiles({
     name: 'scan.pdf',
@@ -48,7 +56,9 @@ test('encrypted dossier documents with offline pin, and an encrypted practice lo
     buffer: PDF,
   });
   await expect(page.getByText('scan.pdf')).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Documente (1)' })).toBeVisible();
+  await more(page);
+  await expect(button(page, 'Documente (1)')).toBeVisible();
+  await button(page, 'Documente (1)').click();
 
   // Disallowed content is refused before encryption, whatever the extension claims.
   await page.getByLabel('Încarcă document').setInputFiles({
@@ -82,11 +92,7 @@ test('encrypted dossier documents with offline pin, and an encrypted practice lo
   await button(page, '+ Ședință nouă').click();
   await expect(protocolNumber(page)).toHaveValue('0001');
   await expect(page.locator('.dc-accpi-logo')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Setări', exact: true }).click();
-  await page
-    .getByRole('link', { name: /^Profil/ })
-    .first()
-    .click();
+  await profile(page);
   await page.getByLabel('Încarcă logo').setInputFiles({
     name: 'logo.png',
     mimeType: 'image/png',
@@ -101,13 +107,10 @@ test('encrypted dossier documents with offline pin, and an encrypted practice lo
   await expect(page.getByRole('heading', { name: /Dosar .*DC/ })).toBeVisible();
   await page.getByRole('tab', { name: /Ședințe/ }).click();
   await page.getByRole('link', { name: /Protocol 0001/ }).click();
+  await openAccpiHeader(page);
   await expect(page.locator('img.dc-accpi-logo')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Setări', exact: true }).click();
-  await page
-    .getByRole('link', { name: /^Profil/ })
-    .first()
-    .click();
+  await profile(page);
   await button(page, 'Elimină logo').click();
   await expect(page.getByRole('img', { name: 'Previzualizare logo cabinet' })).toHaveCount(0);
   await expect.poll(async () => (await cachedBlobs(page)).length).toBe(0);

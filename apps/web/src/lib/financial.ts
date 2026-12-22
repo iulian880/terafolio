@@ -227,9 +227,7 @@ export function buildFinancialCsv(
     const amountForCsv = paymentStatus === 'pro_bono' ? '0' : String(paymentAmount);
     const statusLabel = STATUS_LABELS[paymentStatus];
     const methodLabel =
-      paymentStatus === 'platita' && paymentMethod !== null
-        ? METHOD_LABELS[paymentMethod]
-        : '';
+      paymentStatus === 'platita' && paymentMethod !== null ? METHOD_LABELS[paymentMethod] : '';
 
     const cells = [
       formatDateRo(date),

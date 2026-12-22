@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/csp';
-import { profile, button, field, onboard, pin, submit, synced } from '../fixtures/flow';
+import { profile, settings, button, field, onboard, pin, submit, synced } from '../fixtures/flow';
 
 test('auto-locks after inactivity, throttles wrong PINs and falls back to the password', async ({
   page,
@@ -9,6 +9,7 @@ test('auto-locks after inactivity, throttles wrong PINs and falls back to the pa
   const account = await onboard(page);
   await profile(page);
   await field(page, 'Nume psihoterapeut').fill('Ioana Pop');
+  await settings(page, 'Securitate');
   await page.getByRole('radio', { name: '1 minut' }).check();
   await synced(page);
 

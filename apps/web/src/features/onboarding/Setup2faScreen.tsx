@@ -74,7 +74,7 @@ export function ResumeBackup() {
   const [codes, setCodes] = useState<string[]>();
   const action = useAction();
   return (
-    <Entry step={4} total={6} title={t.access.backups}>
+    <Entry step={2} optional title={t.access.backups}>
       {codes ? (
         <BackupCodesScreen codes={codes} onDone={finishBackup} />
       ) : (
@@ -107,15 +107,15 @@ export function Setup2faScreen() {
   }, [setSetup]);
   if (codes)
     return (
-      <Entry title={t.access.backups} step={4} total={6}>
+      <Entry title={t.access.backups} step={2} optional>
         <BackupCodesScreen codes={codes} onDone={finishBackup} />
       </Entry>
     );
   return (
     <Entry
       title={t.onboarding.totpStepTitle}
-      step={3}
-      total={6}
+      step={2}
+      optional
       hint={t.onboarding.totpStepDescription}
     >
       {error ? (

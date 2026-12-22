@@ -19,7 +19,7 @@
   display: grid;
   gap: 0.3rem;
   min-width: min(100%, 16rem);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 
 .dc-documents-quota-title {
@@ -40,7 +40,7 @@
 }
 
 .dc-documents-hint {
-  font-size: 0.8125rem;
+  font-size: var(--text-note);
 }
 
 .dc-document-list {
@@ -79,14 +79,14 @@
   flex: 1;
   gap: 0.15rem;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-small);
 }
 
 .dc-document-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.95rem;
+  font-size: var(--text-body);
   color: var(--color-ink);
 }
 

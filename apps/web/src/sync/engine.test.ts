@@ -240,6 +240,25 @@ it('waits for connectivity before streaming or pulling, then resumes without dup
   expect(server.subscribers.size).toBe(0);
 });
 
+it('recovers by itself shortly after a passing failure, waiting longer each time', async () => {
+  const a = await device();
+  let failures = 2;
+  server.afterPull = async () => {
+    if (failures-- > 0) throw Error('storage hiccup');
+  };
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  a.engine.start();
+  await vi.waitFor(() => expect(useSyncStatus.getState().state).toBe('error'));
+  await vi.advanceTimersByTimeAsync(3000);
+  await vi.waitFor(() => expect(server.pulls).toHaveLength(2));
+  await vi.waitFor(() => expect(useSyncStatus.getState().state).toBe('error'));
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(server.pulls).toHaveLength(2);
+  await vi.advanceTimersByTimeAsync(3000);
+  await vi.waitFor(() => expect(useSyncStatus.getState().state).toBe('idle'));
+  expect(server.pulls).toHaveLength(3);
+});
+
 it('coalesces repeated events and reschedules an event received during a slow pull', async () => {
   const a = await device();
   const waiting = Promise.withResolvers<undefined>();

@@ -29,6 +29,7 @@ import { loadAll } from '../../local/entities';
 import { createSyncEngine, type SyncEngine } from '../../sync/engine';
 import { nextOnboardingStep } from '../onboarding/onboarding-flow';
 import { FormError, type Factor } from '../forms';
+import { HOME_PATH } from '../../shell/nav';
 import { t } from '../../text/ro';
 import { broadcastLock } from '../../lock/broadcast';
 import { clearToasts, toast } from '../../ui';
@@ -68,10 +69,10 @@ export function decideRoute({ me, local }: Input) {
     if ('emailVerified' in me) {
       return (
         nextOnboardingStep(me, !!(local.hasPin || local.shortcut) && local.userId === me.userId) ??
-        '/biblioteca'
+        HOME_PATH
       );
     }
-    return '/biblioteca';
+    return HOME_PATH;
   }
   return (local.hasPin || local.shortcut) && local.userId === me.userId
     ? '/deblocare'
@@ -290,7 +291,7 @@ export async function enter() {
   engine.start();
   // The data is loaded first, so an account that does not accept new legal documents can still
   // export a backup and delete itself from the update screen.
-  set({ route: termsAccepted(userId) ? '/biblioteca' : TERMS_UPDATE_ROUTE, engine });
+  set({ route: termsAccepted(userId) ? HOME_PATH : TERMS_UPDATE_ROUTE, engine });
   if (navigator.onLine && !useSession.getState().me) {
     void refreshMeIfOnline();
   }
@@ -305,7 +306,7 @@ export async function acceptTerms() {
   await submit('/auth/terms', { version: LEGAL_VERSION });
   await refreshMe();
   if (!vault.isUnlocked()) return;
-  if (useSession.getState().engine) set({ route: '/biblioteca' });
+  if (useSession.getState().engine) set({ route: HOME_PATH });
   else await enter();
 }
 export async function advance(replacePin = false) {

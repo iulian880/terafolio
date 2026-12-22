@@ -1,5 +1,14 @@
 import { test, expect } from '../fixtures/csp';
-import { button, createClient, field, onboard, submit, synced } from '../fixtures/flow';
+import {
+  button,
+  createClient,
+  field,
+  onboard,
+  still,
+  submit,
+  synced,
+  more,
+} from '../fixtures/flow';
 
 test('library views, status and pin, persisted dossier and confirmed deletion', async ({
   page,
@@ -9,6 +18,7 @@ test('library views, status and pin, persisted dossier and confirmed deletion', 
   await createClient(page, 'MN21');
   await back.click();
   await createClient(page, 'XZ63');
+  await more(page, 'Date generale');
   await field(page, 'Nume pacient').fill('Ștefania Pop');
   await field(page, 'Status').selectOption('pauza');
   await field(page, 'Observații generale').fill('Reper clinic individual');
@@ -17,7 +27,7 @@ test('library views, status and pin, persisted dossier and confirmed deletion', 
   await field(page, 'Obiective').fill('Exercițiu de respirație');
   await synced(page);
   await back.click();
-  await button(page, 'Mod Raft').click();
+  await button(page, 'Raft').click();
   await expect(page.getByTestId('binder-shelf').getByRole('link')).toHaveCount(2);
   await field(page, 'Caută dosare').fill('stefania');
   const shelf = page.getByTestId('binder-shelf');
@@ -25,7 +35,7 @@ test('library views, status and pin, persisted dossier and confirmed deletion', 
   await expect(shelf).toContainText('Ștefania Pop');
   await expect(shelf).not.toContainText('Dosar #');
   await button(page, 'Șterge căutarea').click();
-  await button(page, 'Mod Listă').click();
+  await button(page, 'Listă').click();
   const codes = page.getByRole('table').locator('.dc-table-code');
   await expect(codes).toHaveText(['MN21', 'XZ63']);
   await field(page, 'Caută dosare').fill('mn2');
@@ -40,13 +50,15 @@ test('library views, status and pin, persisted dossier and confirmed deletion', 
   await page.reload();
   await field(page, 'PIN de deblocare').fill('124678');
   await submit(page);
+  await back.click();
   await expect(button(page, 'Scoate marcajul XZ63')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('table').getByRole('link').first().click();
+  await more(page, 'Date generale');
   await expect(field(page, 'Nume pacient')).toHaveValue('Ștefania Pop');
   await expect(field(page, 'Observații generale')).toHaveValue('Reper clinic individual');
   await plan.click();
   await expect(field(page, 'Obiective')).toHaveValue('Exercițiu de respirație');
-  await button(page, 'Șterge dosarul').click();
+  await more(page, 'Șterge dosarul');
   const confirm = button(page, 'Șterge definitiv');
   await expect(confirm).toBeDisabled();
   const code = field(page, 'Tastează codul XZ63 pentru a confirma');
@@ -69,6 +81,8 @@ test('hold to move a folder, persist the order, then combine sorting and filters
   }
   const codes = page.locator('.dc-binder-code');
   await expect(codes).toHaveText(['ZO', 'AA', 'ML']);
+  // Raw touches reach a folder only after the screen has settled.
+  await still(page);
   const point = (i: number) =>
     codes.nth(i).evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -96,6 +110,7 @@ test('hold to move a folder, persist the order, then combine sorting and filters
   await page.reload();
   await field(page, 'PIN de deblocare').fill('124678');
   await submit(page);
+  await back.click();
   await expect(codes).toHaveText(['AA', 'ML', 'ZO']);
   await page.locator('.dc-binder').nth(1).press('Alt+ArrowLeft');
   await expect(codes).toHaveText(['ML', 'AA', 'ZO']);

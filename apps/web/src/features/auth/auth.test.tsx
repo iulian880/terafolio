@@ -378,20 +378,21 @@ it('refreshes me on online reconnect after offline PIN unlock and renders Pendin
   await waitFor(() => expect(useSession.getState().me?.pendingTotpReset).not.toBeNull());
 });
 
-it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in AuthGate', async () => {
+it('lands on /astazi after unlock and allows Stage 2 workspace routes in AuthGate', async () => {
   expect(
     decideRoute({
       online: true,
       me: full,
       local: { userId: 'u1', hasPin: true, unlocked: true },
     }),
-  ).toBe('/biblioteca');
+  ).toBe('/astazi');
 
   const userId = crypto.randomUUID();
   await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
-  useSession.setState({ me: null, route: '/biblioteca', epoch: vault.epoch });
+  useSession.setState({ me: null, route: '/astazi', epoch: vault.epoch });
 
   const cases = [
+    ['/astazi', 'ok-astazi'],
     ['/biblioteca', 'ok-biblioteca'],
     ['/biblioteca/c1', 'ok-biblioteca-dosar'],
     ['/dosare/c1', 'ok-dosar'],
@@ -408,6 +409,7 @@ it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in Aut
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route element={<AuthGate />}>
+            <Route path="/astazi" element={<p>ok-astazi</p>} />
             <Route path="/biblioteca" element={<p>ok-biblioteca</p>} />
             <Route path="/biblioteca/:clientId" element={<p>ok-biblioteca-dosar</p>} />
             <Route path="/dosare/:clientId" element={<p>ok-dosar</p>} />
@@ -430,9 +432,10 @@ it('lands on /biblioteca after unlock and allows Stage 2 workspace routes in Aut
 
 it('redirects locked vault away from workspace routes to /deblocare', async () => {
   await vault.lock();
-  useSession.setState({ me: null, route: '/biblioteca', epoch: vault.epoch });
+  useSession.setState({ me: null, route: '/astazi', epoch: vault.epoch });
 
   for (const path of [
+    '/astazi',
     '/biblioteca',
     '/dosare/c1',
     '/protocoale/s1',
@@ -445,6 +448,7 @@ it('redirects locked vault away from workspace routes to /deblocare', async () =
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route element={<AuthGate />}>
+            <Route path="/astazi" element={<p>ok-astazi</p>} />
             <Route path="/biblioteca" element={<p>ok-biblioteca</p>} />
             <Route path="/dosare/:clientId" element={<p>ok-dosar</p>} />
             <Route path="/protocoale/:sessionId" element={<p>ok-protocol</p>} />
@@ -458,6 +462,7 @@ it('redirects locked vault away from workspace routes to /deblocare', async () =
       </MemoryRouter>,
     );
     expect(screen.getByText('locked')).toBeVisible();
+    expect(screen.queryByText('ok-astazi')).toBeNull();
     expect(screen.queryByText('ok-biblioteca')).toBeNull();
     expect(screen.queryByText('ok-dosar')).toBeNull();
     expect(screen.queryByText('ok-protocol')).toBeNull();
@@ -472,7 +477,7 @@ it('redirects locked vault away from workspace routes to /deblocare', async () =
 it('redirects /financiar to /rapoarte/financiar and renders /rapoarte placeholder inside WorkspaceShell', async () => {
   const userId = crypto.randomUUID();
   await vault.unlock({ userId, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
-  useSession.setState({ me: null, route: '/biblioteca', epoch: vault.epoch });
+  useSession.setState({ me: null, route: '/astazi', epoch: vault.epoch });
 
   const routerFin = createMemoryRouter(routes, { initialEntries: ['/financiar'] });
   const viewFin = render(<RouterProvider router={routerFin} />);

@@ -116,9 +116,7 @@ describe('BackupScreen — export', () => {
     await waitFor(() => expect(downloadBlob).toHaveBeenCalledTimes(1));
     expect(vi.mocked(backup.exportBackup).mock.calls[0]?.[0]).toBe(PASSWORD);
     expect(backup.markBackupSaved).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(downloadBlob).mock.calls[0]?.[1]).toBe(
-      'Backup-Terafolio-2026-12-14.json',
-    );
+    expect(vi.mocked(downloadBlob).mock.calls[0]?.[1]).toBe('Backup-Terafolio-2026-12-14.json');
     expect(await screen.findByText(b.exported)).toBeVisible();
     expect(await screen.findByText(b.lastBackup('14.12.2026, 11:00'))).toBeVisible();
     expect(screen.getByLabelText(b.passwordLabel)).toHaveValue('');

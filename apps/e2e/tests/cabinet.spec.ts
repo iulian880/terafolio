@@ -1,5 +1,15 @@
 import { test, expect } from '../fixtures/csp';
-import { field, button, onboard, createClient, profile, q1, synced } from '../fixtures/flow';
+import {
+  field,
+  button,
+  onboard,
+  createClient,
+  profile,
+  q1,
+  synced,
+  more,
+  leaveSession,
+} from '../fixtures/flow';
 import { measureFields } from '../capture/field-layout';
 
 test('daily overview, discreet display, notes and non-destructive protocol template', async ({
@@ -10,19 +20,19 @@ test('daily overview, discreet display, notes and non-destructive protocol templ
   await profile(page);
   await page.getByText('Șablon pentru protocoale', { exact: true }).click();
   await q1(page).fill('Reper de început');
-  await page.locator('.session-brief textarea').nth(1).fill('Tema ședinței');
+  await page.locator('.protocol-template textarea').nth(1).fill('Tema ședinței');
   await library.click();
   await createClient(page, 'Z84');
   const name = 'Exemplu Ștefania';
-  await field(page, 'Nume pacient').fill(name);
-  await page.getByText('Pregătirea ședinței', { exact: true }).click();
   await field(page, 'Observații din dosar').fill('Reper sintetic');
+  await more(page, 'Date generale');
+  await field(page, 'Nume pacient').fill(name);
   await expect(field(page, 'Observații generale')).toHaveValue('Reper sintetic');
   await button(page, 'Ascunde numele pacienților').click();
   await expect(field(page, 'Nume pacient')).toHaveCount(0);
   await expect(page.locator('.dc-dossier-header')).not.toContainText(name);
   await library.click();
-  await button(page, 'Mod Raft').click();
+  await button(page, 'Raft').click();
   const binder = page.getByTestId('binder-shelf').getByRole('link').first();
   await expect(binder).not.toContainText(name);
   await expect(binder).not.toHaveAttribute('title', /Ștefania/);
@@ -34,12 +44,13 @@ test('daily overview, discreet display, notes and non-destructive protocol templ
   await button(page, 'Aplică șablonul').click();
   await expect(q1(page)).toHaveValue('De păstrat');
   await expect(page.getByRole('article').locator('textarea').nth(1)).toHaveValue('Tema ședinței');
-  await button(page, 'Salvează și închide').click();
+  await leaveSession(page);
   await library.click();
   await synced(page);
-  await page.locator('.today button.today-count').click();
-  await expect(binder).toBeVisible();
-  for (const width of [320, 375, 430, 768, 1024, 1440]) {
+  for (const [link, width] of ['Astăzi', 'Bibliotecă'].flatMap((name) =>
+    [320, 375, 430, 768, 1024, 1440].map((size) => [name, size] as const),
+  )) {
+    await page.getByRole('link', { name: link, exact: true }).click();
     await page.setViewportSize({ width, height: 844 });
     await page.evaluate(() => document.fonts.ready);
     await expect

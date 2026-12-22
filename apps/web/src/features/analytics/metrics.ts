@@ -123,12 +123,12 @@ const labels: Record<string, string> = {
 };
 
 export const features = {
-  i: 'Bibliotecă',
+  i: 'Bibliotecă și Astăzi',
   j: 'Dosare',
   k: 'Protocoale',
   l: 'Calendar',
   m: 'Rapoarte',
-  n: 'Financiar',
+  n: 'Încasări',
   o: 'Setări',
   p: 'Backup',
 };

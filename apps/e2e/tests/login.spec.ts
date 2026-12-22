@@ -66,7 +66,7 @@ test('login requires TOTP, rejects a wrong code and accepts a fresh one', async 
   await expect(page).toHaveURL(/deblocare$/);
   await page.getByLabel('PIN de deblocare', { exact: true }).fill('124678');
   await submit(page);
-  await expect(page).toHaveURL(/biblioteca$/);
+  await expect(page).toHaveURL(/astazi$/);
   await profile(page);
 });
 

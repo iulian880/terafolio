@@ -184,16 +184,17 @@ it('restores focus on Escape, resets the query and closes on lock', async () => 
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByDisplayValue('AM')).toBeNull();
 });
-it('keeps the shortcut in Focus and dismisses only the palette on Escape', async () => {
+it('keeps the shortcut in full screen and dismisses only the palette on Escape', async () => {
   const user = open('/protocoale/' + id);
-  await user.keyboard(shortcut + 'focus{Enter}');
-  expect(screen.getByText(t.protocol.focusExit)).toBeVisible();
+  const exit = () => screen.queryByRole('button', { name: t.protocol.focusExit });
+  await user.keyboard(shortcut + 'ecran{Enter}');
+  expect(exit()).toBeVisible();
   await user.keyboard(shortcut);
   expect(input()).toHaveFocus();
   await user.keyboard('{Escape}');
-  expect(screen.getByText(t.protocol.focusExit)).toBeVisible();
-  await user.keyboard(shortcut + 'focus{Enter}');
-  expect(screen.getByText(t.protocol.focusEnter)).toBeVisible();
+  expect(exit()).toBeVisible();
+  await user.keyboard(shortcut + 'ecran{Enter}');
+  expect(exit()).toBeNull();
 });
 it('creates a session for the active dossier', async () => {
   const user = open('/biblioteca/' + clientId);

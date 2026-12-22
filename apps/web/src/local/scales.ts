@@ -1,9 +1,4 @@
-import {
-  ScaleResultDataSchema,
-  scoreScale,
-  uuid7,
-  type ScaleKind,
-} from '@dc/shared';
+import { ScaleResultDataSchema, scoreScale, uuid7, type ScaleKind } from '@dc/shared';
 import { selectClient, useEntities } from './entities';
 import { todayIsoDate } from './numbering';
 import { vault } from './vault';
