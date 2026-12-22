@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "test": "pnpm --filter !@dc/e2e -r test && node --test scripts/check-diacritics.test.mjs",
+    "test": "pnpm --filter !@dc/e2e -r test && node --test scripts/check-diacritics.test.mjs scripts/auto-publish.test.mjs",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "check:diacritics": "node scripts/check-diacritics.mjs",

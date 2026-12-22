@@ -103,6 +103,15 @@ Varianta fără VPS și fără domeniu: serverul rulează în Docker Desktop pe 
   ```
   Funnel cere o singură dată activarea în consola Tailscale (HTTPS + Funnel). Cu `--bg`, setarea rămâne și după repornire.
 - **Oprire:** `docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml --env-file dosare-clienti-server/.env -p terafolio down` (volumele externe se păstrează). Funnel se oprește cu `tailscale funnel --tls-terminated-tcp=443 off`.
+- **Publicarea automată (opțional):** `scripts/auto-publish.mjs` verifică `main` și publică un commit nou numai dacă CI-ul lui a trecut pe `main`.
+  - Ordinea: backup cu restaurare de probă, păstrarea imaginilor sub numele `:inainte`, construire, pornire, smoke test pe adresa publică.
+  - Dacă un pas de după backup eșuează, revine la imaginile și la commitul de dinainte și nu mai încearcă același commit. Baza de date nu se restaurează automat: o migrare deja aplicată rămâne.
+  - Dacă PC-ul se oprește în timpul publicării, următoarea verificare revine singură la versiunea veche.
+  - Nu face nimic dacă folderul are modificări nesalvate, fișiere noi sau nu este pe `main`.
+  - Jurnalul este `dosare-clienti-server/logs/auto-publish.log`. Conține pași, commituri și coduri de ieșire, fără rezultatul comenzilor.
+  - Probă, fără nicio schimbare: `node scripts/auto-publish.mjs --dry-run`.
+  - Sarcina programată, la 15 minute: `pwsh -File deploy/windows/auto-publish-task.ps1` o creează oprită, `-Enable` o pornește, `-Remove` o șterge. Are nevoie de `gh` autentificat și de utilizatorul conectat în Windows.
+  - Oricine poate scrie pe `main` poate publica pe site. Protejează ramura și contul GitHub.
 - **Calculatorul trebuie să fie pornit și treaz** pentru sincronizare. Când e oprit, aplicația merge offline pe celelalte dispozitive și se sincronizează la repornire.
 
 ## Teste și verificări
