@@ -13,6 +13,7 @@ import { t } from '../../text/ro';
 import { clearToasts, ToastRegion } from '../../ui';
 import { accountDeleted, useSession } from '../auth/auth-state';
 import { DeleteAccountScreen } from './DeleteAccountScreen';
+import { HelpScreen } from './HelpScreen';
 import { ServerViewScreen } from './ServerViewScreen';
 import { MeResponse } from '@dc/shared';
 
@@ -190,7 +191,34 @@ describe('ServerViewScreen', () => {
     const calendar = t.serverView.items.find((item) => item.includes('Google sau Apple'));
     expect(calendar).toContain('codul clientului');
     expect(calendar).toContain('Nu le păstrăm');
+    expect(calendar).toContain('adresa contului Apple');
     // Codes and appointments stay unseen only as long as no outside calendar is connected.
     expect(t.serverView.never).toContain('Fără sincronizarea cu Google sau Apple');
+  });
+
+  it('says what is counted for this account and that the administrator sees it', () => {
+    const use = t.serverView.items.find((item) => item.includes('numărul autentificărilor'));
+    expect(use).toContain('timpul total');
+    expect(use).toContain('spațiul ocupat');
+    expect(use).toContain('Administratorul');
+    const code = t.serverView.items.find((item) => item.startsWith('Codul de recuperare'));
+    expect(code).toContain('de fiecare dată când se generează unul nou');
+  });
+
+  it('is not contradicted by the help page, which leads to the part about these data', () => {
+    render(
+      <MemoryRouter>
+        <HelpScreen />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/câte autentificări are contul tău/)).toHaveTextContent('în total');
+    expect(screen.getByRole('link', { name: 'Cum folosim aceste date' })).toHaveAttribute(
+      'href',
+      '/confidentialitate#date',
+    );
+  });
+
+  it('warns before deletion that the events sent to an outside calendar stay there', () => {
+    expect(a.consequences).toContain('calendarul Google sau Apple rămân acolo');
   });
 });

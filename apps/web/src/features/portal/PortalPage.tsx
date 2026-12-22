@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { addMinutesToLocalTime, DEFAULT_APPOINTMENT_TZ, zonedDateTimeToUtc } from '@dc/shared';
 import { t } from '../../text/ro';
+import { LEGAL_PATHS } from '../legal/legal-meta';
 import { AutoGrowTextarea, Banner, Button, Icon } from '../../ui';
 import { formatRomanianDayHeading } from '../calendar/calendar-utils';
 import { openPatient, readInvite, type Access } from './access';
@@ -221,6 +222,21 @@ function AccessForm({ gate, enter }: { gate: Gate; enter: (code: string) => Prom
             <p className="dc-guest-hint">
               <Icon name="shield" />
               Păstrează linkul și codul doar pentru tine.
+            </p>
+            <p className="dc-guest-hint">
+              <Icon name="lock" />
+              <span>
+                Răspunsurile tale se criptează pe acest dispozitiv și le poate citi numai terapeutul
+                tău.{' '}
+                <a
+                  href={LEGAL_PATHS.confidentialitate + '#pacienti'}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Cum sunt folosite datele tale
+                  <span className="sr-only"> (se deschide într-o filă nouă)</span>
+                </a>
+              </span>
             </p>
           </>
         ) : (

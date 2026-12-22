@@ -4,7 +4,7 @@ Document intern. Nu se publică. Se pune la dispoziția ANSPDCP la cerere (art. 
 terapeuților care cer informații potrivit Acordului de prelucrare a datelor (secțiunea „Informații și
 audit”).
 
-- **Versiune:** 2026-12-22. Documentele acceptate la înregistrare au data din `LEGAL_VERSION`, iar
+- **Versiune:** 2026-12-23. Documentele acceptate la înregistrare au data din `LEGAL_VERSION`, iar
   politica de confidențialitate are data din `PRIVACY_NOTICE_VERSION`, ambele în
   `packages/shared/src/legal.ts`.
 - **Responsabil:** Iulian Petcu.
@@ -32,14 +32,16 @@ corectează amândouă în același commit.
 | A2  | Autentificare și chei               | autentificarea și deblocarea datelor                                                        | lit. b)                  | titularii de cont                                                   | amprenta cheii de autentificare, cheia datelor împachetată (parolă, cod de recuperare), sare și parametri de derivare, amprenta de confirmare a cheii, opțiunea de autentificare și, dacă este activată 2FA, secretul 2FA criptat și amprentele codurilor de rezervă | —                   | cât timp există contul                                                                                                    |
 | A3  | Sincronizarea conținutului          | păstrarea și sincronizarea datelor criptate între dispozitive                               | lit. b)                  | titularii de cont (conținutul privește clienții lor, vezi partea B) | înregistrări și documente criptate, mărime, momentul modificării, contoarele de dosare și protocoale                                                                                                         | —                   | cât timp există contul                                                                                                    |
 | A4  | Sesiuni și evenimente de securitate | dispozitive conectate, istoric de securitate, prevenirea accesului neautorizat              | lit. b), f)              | titularii de cont                                                   | IP trunchiat, browser și sistem de operare, momentele evenimentelor, durata aleasă pentru sesiune                                                                                                                                          | —                   | sesiuni: la expirare (implicit 30 de zile de inactivitate, cel mult 90 de zile, opțional 30 sau 90 de zile fixe ori 365 de zile cu reînnoire la acces) sau la o zi după închidere; evenimente: 90 de zile |
-| A5  | Limitarea încercărilor              | prevenirea ghicirii parolelor și a abuzurilor                                               | lit. f)                  | titulari de cont și vizitatori                                      | contoare legate de IP trunchiat sau de o amprentă a emailului                                                                                                                                                | —                   | cel mult 2 zile                                                                                                           |
-| A6  | Emailuri despre cont                | coduri, kit de recuperare, anunțuri de securitate, de serviciu și despre documentele legale | lit. b), f)              | titularii de cont                                                   | email, conținutul emailului (codurile de unică folosință; codul de recuperare doar în tranzit)                                                                                                               | Brevo               | coduri: la o zi după expirare; codul de recuperare nu se păstrează; la Brevo, potrivit condițiilor Brevo                  |
+| A5  | Limitarea încercărilor              | prevenirea ghicirii parolelor și a abuzurilor                                               | lit. f)                  | titulari de cont și vizitatori                                      | contoare legate de IP trunchiat, de o amprentă a emailului, de cont sau de sesiune                                                                                                                                                | —                   | cel mult 2 zile                                                                                                           |
+| A6  | Emailuri despre cont                | coduri, codul de recuperare (la înregistrare și la fiecare cod nou), anunțuri de securitate (inclusiv la fiecare conectare, cu tipul browserului), de serviciu și despre documentele legale | lit. b), f)              | titularii de cont                                                   | email, conținutul emailului (codurile de unică folosință; codul de recuperare doar în tranzit)                                                                                                               | Brevo               | coduri: la o zi după expirare; codul de recuperare nu se păstrează; la Brevo, potrivit termenului setat în contul Brevo (vezi „De făcut înainte de publicare”)                  |
 | A7  | Jurnale tehnice                     | funcționarea și securitatea serviciului, investigarea erorilor                              | lit. f)                  | titulari de cont și vizitatori                                      | Caddy: IP trunchiat (/24, /48), data și ora, adresa fără parametri, rezultatul, antetele fără cookie, autentificare, Referer sau Origin (rămâne browserul); API: metoda, adresa, rezultatul, durata          | —                   | rotație Docker `json-file`: 3 × 10 MB pentru fiecare container                                                            |
 | A8  | Corespondență                       | răspunsul la mesaje                                                                         | lit. b), f)              | cei care ne scriu sau ne sună                                       | email sau telefon, conținutul mesajului                                                                                                                                                                      | Apple (iCloud Mail) | cel mult 2 ani de la ultimul mesaj, cu excepția apărării unui drept                                                       |
 | A9  | Copii de siguranță                  | refacerea serviciului după un incident                                                      | lit. f)                  | toate de mai sus                                                    | baza de date în aceeași formă ca pe server (conținutul rămâne criptat)                                                                                                                                       | —                   | 30 de zile (`dosare-clienti-server/backup.ps1`, sarcina programată „Dosare clienti - backup zilnic”)                      |
 | A10 | După ștergerea contului             | golirea datelor de pe celelalte dispozitive                                                 | lit. f)                  | foștii titulari de cont                                             | amprentele sesiunilor șterse, fără email                                                                                                                                                                     | —                   | 90 de zile sau până la expirarea sesiunii „Mereu” dacă aceasta este mai lungă (cel mult 365 de zile) |
 | A11 | Portalul pacientului, partea tehnică | găzduirea invitației trimise de terapeut                                                    | lit. b)                  | titularii de cont; pacienții numai prin A5 și A7                    | dosarul criptat de care ține invitația, data expirării, mărimea conținutului, numărul modificărilor, dacă există un răspuns, amprenta dovezii de acces; pagina și răspunsul sunt criptate (partea B)            | —                   | la retragerea accesului, la ștergerea dosarului sau după expirare (7, 30 sau 90 de zile, job orar)                         |
-| A12 | Sincronizarea cu Google sau Apple   | transmiterea programărilor spre calendarul ales de terapeut, numai dacă îl conectează        | lit. b)                  | titularii de cont (programările privesc clienții lor, vezi partea B) | în tranzit, în memoria serverului: autorizarea pentru calendar, ora, durata și codul clientului                                                                                                              | Google sau Apple    | nu se stochează și nu se jurnalizează; contoarele de limitare: cel mult 2 zile                                            |
+| A12 | Sincronizarea cu Google sau Apple   | transmiterea programărilor spre calendarul ales de terapeut, numai dacă îl conectează        | lit. b)                  | titularii de cont (programările privesc clienții lor, vezi partea B) | în tranzit, în memoria serverului: autorizarea pentru calendar, ora, durata și codul clientului, orele evenimentelor din calendarul „Terafolio”; la reconectarea Google, adresa contului; la Apple, adresa contului și parola specifică aplicației, iar la conectare și numele calendarelor                                                                                                              | Google sau Apple    | nu se stochează și nu se jurnalizează; contoarele de limitare: cel mult 2 zile                                            |
+| A13 | Folosirea contului | administrarea conturilor și a spațiului, înțelegerea folosirii, prioritățile de dezvoltare | lit. f) | titularii de cont | numărul autentificărilor, timpul total cu aplicația deblocată, online și vizibilă, prima și ultima zi de folosire, ultima activitate, spațiul ocupat; administratorul vede lângă email autentificările, timpul total și ultima activitate, restul doar în totaluri; conturile conectate acum apar într-o listă care nu se păstrează | — | cât timp există contul |
+| A14 | Statistici, prezență și vot | înțelegerea navigării, a stării serviciului și a priorităților | lit. f) | titulari de cont și vizitatori | totaluri zilnice fără identificatori; în memorie: ecranele vizibile și durata lor în vizita curentă; la vot, doar totalul pe zi și categorie | — | totalurile: pe durata serviciului (secvențele de ecrane fără dată după 90 de zile); prezența: cel mult 40 de secunde de la ultimul semnal; contorul de vot: cel mult 2 zile |
 
 ### Destinatari și transferuri
 
@@ -48,7 +50,7 @@ corectează amândouă în același commit.
 | Brevo (Sendinblue SAS, 9-17 rue Salneuve, 75017 Paris) | persoană împuternicită pentru A6                 | email, conținutul emailurilor despre cont                                                | Franța (UE)  | acordul de prelucrare al Brevo, din condițiile lor                             |
 | Tailscale Inc.                                         | persoană împuternicită pentru conexiune (Funnel) | IP și date tehnice despre conexiune; conținutul trece criptat (TLS se termină pe server) | SUA          | DPA-ul Tailscale cu clauzele contractuale standard (art. 46 alin. (2) lit. c)) |
 | Apple (iCloud Mail)                                    | furnizorul căsuței de email                      | mesajele primite pe email                                                                | SUA, posibil | condițiile și politica de confidențialitate Apple                              |
-| Google sau Apple (calendar)                            | destinatar ales de terapeut, prin contul lui     | ora, durata și codul clientului din programările sincronizate                            | SUA, posibil | condițiile acceptate de terapeut la acel furnizor                              |
+| Google sau Apple (calendar)                            | destinatar ales de terapeut, prin contul lui     | ora, durata și codul clientului din programările sincronizate | SUA, posibil | condițiile acceptate de terapeut la acel furnizor                              |
 | Autorități publice                                     | destinatar                                       | ce cere legea                                                                            | România      | doar cu temei legal                                                            |
 
 ### Interesul legitim (art. 6 alin. (1) lit. f)), pe scurt
@@ -59,13 +61,20 @@ corectează amândouă în același commit.
 - **Copii de siguranță:** protejează chiar datele titularilor. Conținutul rămâne criptat, termenul este
   de 30 de zile, iar accesul îl are doar operatorul.
 - **Dovada acceptării termenilor:** sunt păstrate doar versiunea și momentul, cât timp există contul.
+- **Folosirea contului (A13):** fără aceste totaluri nu știm dacă un cont este abandonat, cât spațiu
+  ocupă sau dacă aplicația este folosită. Se păstrează doar sume, fără istoric pe zile sau pe ecrane,
+  și numai administratorul are acces. Titularul le găsește descrise în politică și în „Ce vede
+  serverul”. Se poate opune prin Do Not Track, Global Privacy Control sau un mesaj.
+- **Statistici, prezență și vot (A14):** totalurile nu identifică pe nimeni. Prezența stă doar în
+  memorie. Când sunt puține conturi conectate, administratorul o poate lega de lista conturilor
+  conectate; politica spune asta.
 
 Concluzie: interesele și drepturile persoanelor vizate nu prevalează. Se reevaluează la orice
 schimbare a acestor prelucrări.
 
 ### Evaluarea impactului (art. 35)
 
-Pentru datele contului (A1–A12), riscul nu este ridicat, așa că nu se face o evaluare a impactului.
+Pentru datele contului (A1–A14), riscul nu este ridicat, așa că nu se face o evaluare a impactului.
 Pentru datele clienților, evaluarea ține de terapeuți, ca operatori. Furnizorul îi ajută cu Anexa 2 a
 acordului și cu această evidență (art. 28 alin. (3) lit. f)).
 
@@ -99,8 +108,10 @@ acordului și cu această evidență (art. 28 alin. (3) lit. f)).
   și codul clientului trec prin memoria serverului spre furnizor. Nu se stochează și nu se
   jurnalizează.
 - **Subprocesatori:** Tailscale Inc. (SUA), doar pentru datele de conexiune, cu clauzele contractuale
-  standard. Brevo nu primește date ale clienților.
-- **Transferuri:** datele criptate sunt stocate în România. Conexiunea trece prin Tailscale (SUA).
+  standard. Brevo nu primește date ale clienților, dar trimite emailul cu codul de recuperare al
+  contului. Google și Apple nu sunt subprocesatori: terapeutul îi alege și folosește contul lui.
+- **Transferuri:** datele criptate sunt stocate în România. Conexiunea trece prin Tailscale (SUA). La
+  cererea terapeutului, programările ajung la Google sau Apple, posibil și în afara SEE.
 - **Măsuri de securitate:** Anexa 2 a acordului, plus:
   - containerele Docker rulează read-only, fără capabilități (`cap_drop: ALL`) și cu
     `no-new-privileges`;
@@ -157,10 +168,34 @@ potrivit acordului.
    aplicație până nu acceptă. Pot exporta un backup sau își pot șterge contul.
 4. Se etichetează commit-ul cu `legal-<versiune>` și se actualizează această evidență.
 
-### De completat la următoarea versiune a documentelor acceptate
+### Versiunea 2026-12-23: ce s-a schimbat
 
-- [ ] Acordul de prelucrare spune că datele clienților ajung la furnizor „doar criptate” și că
-      operațiunile sunt stocarea, sincronizarea și ștergerea. Nu amintește portalul pacientului și
-      nici sincronizarea cu Google sau Apple, unde ora, durata și codul trec necriptate prin memoria
-      serverului. Politica de confidențialitate și ecranul „Ce vede serverul” le descriu din
-      2026-12-22.
+Textul anunțului pentru titularii de cont este în [anunt-2026-12-23.md](anunt-2026-12-23.md).
+
+- **Termeni:** portalul nu este un canal pentru urgențe; ce trebuie să le spună terapeutul clienților;
+  excepția de la criptare pentru calendar; codul de recuperare din email; exportul și plecarea la alt
+  serviciu; punctul de contact, sesizările și contestarea unei suspendări (Regulamentul (UE)
+  2022/2065, art. 11, 12, 14, 16 și 17); modelul de acord terapeutic.
+- **Acordul de prelucrare:** portalul și calendarul, la operațiuni, durată, date, instrucțiuni,
+  subprocesatori, încălcări, ștergere și transferuri; codul de recuperare în anexe.
+- **Politica de confidențialitate:** folosirea contului (A13), contoarele, emailurile, ce se citește
+  din Google și Apple, votul, deblocarea cu amprenta sau fața, dreptul de opoziție, secțiunea pentru
+  clientul care primește un link.
+
+### De făcut înainte de publicare
+
+- [ ] **Verificarea unui jurist.** Întrebările principale: rolul Google și Apple (destinatari aleși de
+      terapeut sau subprocesatori); temeiul pentru A13; limitarea răspunderii la 500 de lei; dacă
+      Regulamentul (UE) 2023/2854 (Data Act, art. 23–31) se aplică unui serviciu gratuit în beta și
+      ce clauze despre trecerea la alt furnizor mai trebuie (art. 25).
+- [ ] **Domiciliul sau sediul furnizorului.** Legea 365/2002, art. 5 alin. (1) lit. b) îl cere printre
+      datele afișate. Textele publicate au numele, emailul și telefonul, dar nu și adresa.
+- [ ] **Termenul de păstrare din Brevo.** De verificat în contul Brevo cât se păstrează jurnalele și
+      conținutul emailurilor și de ales cel mai scurt termen: un email conține codul de recuperare.
+- [ ] **Declarația către Google.** Politica spune că respectăm cerințele „Limited Use”. Codul folosește
+      datele numai pentru sincronizare; de recitit la fiecare schimbare a integrării.
+- [ ] **Limba engleză** la punctul de contact (termenii, secțiunea 1): se păstrează numai dacă
+      furnizorul răspunde și în engleză.
+- [ ] **Data versiunii.** `LEGAL_VERSION` și `PRIVACY_NOTICE_VERSION` se schimbă în ziua publicării,
+      dacă aceasta nu este 23 decembrie 2026. La fel, denumirea anunțului și această secțiune.
+- [ ] **Anunțul** trimis titularilor de cont cu cel puțin 30 de zile înainte de publicare.

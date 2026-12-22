@@ -4,7 +4,7 @@ import type { AgreementSigner, ClientFrequency, ProfileData } from '@dc/shared';
  * Raised whenever an original text below changes in meaning, so that the therapist is asked to
  * read it again before the next agreement is prepared.
  */
-export const AGREEMENT_VERSION = '2026-12-22';
+export const AGREEMENT_VERSION = '2026-12-23';
 
 export type AgreementPart = 'agreement' | 'data' | 'choices';
 export interface AgreementSection {
@@ -132,7 +132,7 @@ export const ORIGINAL: readonly AgreementSection[] = [
     id: 'recipients',
     part: 'data',
     title: 'Cine mai are acces',
-    body: 'Nu vând și nu public datele. Contabilul vede numai datele de pe facturi. Dosarul electronic este criptat pe dispozitivul meu: furnizorul aplicației îl găzduiește în România, dar nu îl poate citi. Autoritățile primesc date numai când legea o cere.\nMementourile trec prin serviciul ales, de exemplu WhatsApp, iar portalul online folosește furnizori de internet. Aceștia pot prelucra unele date și în afara Spațiului Economic European, cu garanțiile cerute de GDPR.',
+    body: 'Nu vând și nu public datele. Contabilul vede numai datele de pe facturi. Dosarul electronic este criptat pe dispozitivul meu: furnizorul aplicației îl găzduiește în România, dar nu îl poate citi. Autoritățile primesc date numai când legea o cere. Mementourile trec prin serviciul ales, de exemplu WhatsApp, iar portalul, prin furnizori de internet. În calendarul Google sau Apple, dacă îl folosesc, apar numai ora, durata și un cod, fără nume. Aceștia pot prelucra unele date și în afara Spațiului Economic European, cu garanțiile cerute de GDPR.',
   },
   {
     id: 'retention',

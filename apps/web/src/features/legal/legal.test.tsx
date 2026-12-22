@@ -1,9 +1,15 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router';
-import { b64u, KDF_DEFAULT, LEGAL_VERSION, type MeResponse } from '@dc/shared';
+import {
+  b64u,
+  KDF_DEFAULT,
+  LEGAL_VERSION,
+  PRIVACY_NOTICE_VERSION,
+  type MeResponse,
+} from '@dc/shared';
 import { routes } from '../../router';
 import { enter, useSession } from '../auth/auth-state';
 import { vault } from '../../local/vault';
@@ -11,12 +17,13 @@ import { wipeLocal } from '../../local/db';
 import { api, ApiError } from '../../api/client';
 import { t } from '../../text/ro';
 import { RegisterScreen } from '../onboarding/RegisterScreen';
-import { LEGAL_DOCS, type LegalDoc } from './legal-docs';
+import { LEGAL_DOCS, type LegalDoc, type LegalSection } from './legal-docs';
 import {
   EXPRESS_CLAUSES_SECTION,
   LEGAL_PATHS,
   legalVersionLabel,
   TERMS_UPDATE_ROUTE,
+  type LegalDocId,
 } from './legal-meta';
 
 vi.mock('../../sync/engine', () => ({
@@ -42,17 +49,26 @@ const TITLES = {
   'acord-prelucrare': t.legal.dpa,
 } as const;
 
+function sectionText(section: LegalSection): string {
+  return section.blocks
+    .flatMap((block) =>
+      typeof block === 'string' ? block : 'list' in block ? block.list : block.sub,
+    )
+    .join('\n');
+}
 function docText(doc: LegalDoc): string {
-  const parts: string[] = [doc.title, ...doc.intro];
-  for (const section of [...doc.sections, ...(doc.annexes ?? [])]) {
-    parts.push(section.title);
-    for (const block of section.blocks) {
-      if (typeof block === 'string') parts.push(block);
-      else if ('list' in block) parts.push(...block.list);
-      else parts.push(block.sub);
-    }
-  }
-  return parts.join('\n');
+  return [
+    doc.title,
+    ...doc.intro,
+    ...[...doc.sections, ...(doc.annexes ?? [])].flatMap((s) => [s.title, sectionText(s)]),
+  ].join('\n');
+}
+/** One section, so that a promise is checked where the reader looks for it. */
+function part(id: LegalDocId, section: string): string {
+  const doc = LEGAL_DOCS[id];
+  const found = [...doc.sections, ...(doc.annexes ?? [])].find((s) => s.id === section);
+  if (!found) throw Error(`${id} has no section ${section}`);
+  return sectionText(found);
 }
 
 afterEach(async () => {
@@ -73,7 +89,9 @@ describe('legal documents', () => {
     expect(router.state.location.pathname).toBe(path);
     expect(
       screen.getByText(
-        t.legal.version(id === 'confidentialitate' ? '22 decembrie 2026' : legalVersionLabel()),
+        t.legal.version(
+          legalVersionLabel(id === 'confidentialitate' ? PRIVACY_NOTICE_VERSION : LEGAL_VERSION),
+        ),
       ),
     ).toBeVisible();
   });
@@ -88,7 +106,7 @@ describe('legal documents', () => {
   });
 
   it('shows the version date in Romanian', () => {
-    expect(legalVersionLabel()).toBe('17 decembrie 2026');
+    expect(legalVersionLabel('2026-12-17')).toBe('17 decembrie 2026');
   });
 
   it('lists the clauses that need express acceptance in the section the consent box names', () => {
@@ -166,6 +184,195 @@ describe('legal documents', () => {
     ]);
   });
 
+  describe('match what the application does', () => {
+    it.each<[string, LegalDocId, string, RegExp]>([
+      // What is kept for each account, next to its email address (registered-accounts.ts, presence.ts).
+      [
+        'the use of each account, and that the administrator sees it',
+        'confidentialitate',
+        'date',
+        /numărul autentificărilor[^]*timpul total[^]*prima și ultima zi[^]*Administratorul[^]*emailul[^]*numai în totaluri/,
+      ],
+      [
+        'how to stop the measuring of time',
+        'confidentialitate',
+        'date',
+        /Do Not Track[^]*timpul[^]*numărul autentificărilor rămâne/,
+      ],
+      [
+        'what the counters against abuse are tied to',
+        'confidentialitate',
+        'date',
+        /IP-ul trunchiat, de o amprentă a adresei de email, de cont sau de sesiune/,
+      ],
+      [
+        'the vote on improvements',
+        'confidentialitate',
+        'date',
+        /votezi[^]*totalul pe zi și categorie/,
+      ],
+      // recovery.ts, recovery-rotate: the code is emailed every time it changes.
+      [
+        'every email with the recovery code',
+        'confidentialitate',
+        'date',
+        /la înregistrare și de fiecare dată când se generează unul nou/,
+      ],
+      ['the notice of every sign-in', 'confidentialitate', 'date', /fiecare conectare/],
+      // google.ts, apple.ts
+      [
+        'what is read from the connected calendar',
+        'confidentialitate',
+        'date',
+        /orele evenimentelor[^]*numai la calendarele create de Terafolio[^]*Limited Use/,
+      ],
+      ['the Apple app password', 'confidentialitate', 'date', /parola specifică aplicației/],
+      // passkey.ts, library-utils.ts, calendar-utils.ts, discretion.ts
+      [
+        'unlocking with a fingerprint or a face',
+        'confidentialitate',
+        'dispozitiv',
+        /amprenta sau fața[^]*nu ajung la noi/,
+      ],
+      ['display preferences', 'confidentialitate', 'dispozitiv', /preferințe de afișare/],
+      // Regulamentul (UE) 2016/679, art. 13 alin. (2) lit. e) și art. 21 alin. (4).
+      ['which data an account needs', 'confidentialitate', 'date', /fără ele nu putem crea contul/],
+      [
+        'the right to object, apart from the others',
+        'confidentialitate',
+        'drepturi',
+        /Dreptul de a te opune[^]*interesul nostru legitim/,
+      ],
+      // The patient has no account and never sees the other sections.
+      [
+        'whom a patient asks, and what the server keeps about the visit',
+        'confidentialitate',
+        'pacienti',
+        /Terapeutul tău este operatorul[^]*nu le putem citi[^]*copiile de siguranță[^]*IP trunchiată[^]*Linkul și codul nu apar[^]*112/,
+      ],
+      [
+        'that the portal is not for emergencies',
+        'termeni',
+        'destinatie',
+        /nu este un canal pentru urgențe[^]*numai când deschizi aplicația[^]*Nu trimitem alerte/,
+      ],
+      ['who fills in the scales', 'termeni', 'destinatie', /completate de tine sau de client/],
+      [
+        'the recovery code in the mailbox',
+        'termeni',
+        'cont',
+        /prin email[^]*nu îl păstrăm[^]*șterge mesajul/,
+      ],
+      [
+        'what clients must be told about',
+        'termeni',
+        'date-clienti',
+        /portalul[^]*mementourile[^]*calendarul Google sau Apple/,
+      ],
+      ['the calendar exception', 'termeni', 'continut', /ora, durata și codul clientului/],
+      ['that the agreement is only a model', 'termeni', 'garantii', /acordul terapeutic/],
+      // Regulamentul (UE) 2022/2065, art. 11, 12, 14 și 17.
+      [
+        'the point of contact',
+        'termeni',
+        'furnizor',
+        /punctul unic de contact[^]*română[^]*engleză/,
+      ],
+      ['how misuse is looked into', 'termeni', 'utilizare', /o analizează o persoană/],
+      ['why an account is suspended', 'termeni', 'suspendare', /motivul[^]*contesta/],
+      ['what stays in the outside calendar', 'termeni', 'suspendare', /rămân în acel calendar/],
+      ['leaving with all the data', 'termeni', 'backup', /pleca oricând[^]*fără costuri/],
+      [
+        'the operations of the portal and of the calendar',
+        'acord-prelucrare',
+        'obiect',
+        /portal[^]*Google sau Apple[^]*la cererea Operatorului/,
+      ],
+      [
+        'how long an invitation lasts',
+        'acord-prelucrare',
+        'durata',
+        /cel mult 90 de zile[^]*copiile de siguranță/,
+      ],
+      [
+        'the calendar exception',
+        'acord-prelucrare',
+        'date',
+        /cu o singură excepție[^]*ora, durata și codul clientului[^]*Nu se păstrează/,
+      ],
+      [
+        'what the instructions include',
+        'acord-prelucrare',
+        'instructiuni',
+        /portal[^]*calendarului/,
+      ],
+      [
+        'that Google and Apple are not subprocessors',
+        'acord-prelucrare',
+        'subprocesatori',
+        /Google și Apple nu sunt subprocesatori/,
+      ],
+      [
+        'what a breach of the server may reveal',
+        'acord-prelucrare',
+        'incalcari',
+        /aflate în tranzit[^]*codul de recuperare/,
+      ],
+      ['the end of the invitations', 'acord-prelucrare', 'stergere', /invitațiile din portal/],
+      [
+        'the calendar outside the EEA',
+        'acord-prelucrare',
+        'transferuri',
+        /Google sau Apple[^]*SEE/,
+      ],
+      [
+        'that one email carries the recovery code',
+        'acord-prelucrare',
+        'anexa-1',
+        /codul de recuperare[^]*Brevo nu are acces la datele criptate/,
+      ],
+      [
+        'that the code passes through',
+        'acord-prelucrare',
+        'anexa-2',
+        /doar cât durează trimiterea/,
+      ],
+    ])('and say %s (%s, %s)', (_, id, section, said) => {
+      expect(part(id, section)).toMatch(said);
+    });
+
+    it('and no longer say what stopped being true', () => {
+      const all = Object.values(LEGAL_DOCS).map(docText).join('\n');
+      for (const old of [
+        'ajung la Persoana împuternicită doar criptate',
+        'o singură dată, la înregistrare',
+        'scale clinice completate de tine,',
+        'nu are cheile',
+        'chei pe care Persoana împuternicită nu le cunoaște;',
+      ])
+        expect(all).not.toContain(old);
+    });
+  });
+
+  it('opens at the section a link names', async () => {
+    const seen: string[] = [];
+    Element.prototype.scrollIntoView = function () {
+      seen.push(this.id);
+    };
+    try {
+      useSession.setState({ me: null, route: '/bun-venit', epoch: vault.epoch });
+      const router = createMemoryRouter(routes, {
+        initialEntries: [LEGAL_PATHS.confidentialitate + '#pacienti'],
+      });
+      render(<RouterProvider router={router} />);
+      await screen.findByRole('heading', { level: 1, name: t.legal.privacy });
+      // The heading is on the page one moment before the effect that scrolls.
+      await waitFor(() => expect(seen).toContain('pacienti'));
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
   it('creates an account only after the documents and the express clauses are accepted', async () => {
     const user = userEvent.setup();
     const post = vi.spyOn(api, 'post').mockRejectedValue(new ApiError(409, 'email_taken'));
@@ -227,6 +434,14 @@ describe('legal documents', () => {
       await screen.findByRole('heading', { level: 1, name: t.legal.update.title }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe(TERMS_UPDATE_ROUTE);
+    // What is new, before the documents themselves; only the accepted ones are named as accepted.
+    const news = screen.getByRole('region', { name: t.legal.update.changesTitle });
+    expect(
+      within(news)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([...t.legal.update.changes]);
+    expect(t.legal.update.hint('1 mai 2027')).not.toContain('politicii de confidențialitate se');
 
     for (const exit of ['/setari/backup', '/setari/cont']) {
       await act(() => router.navigate(exit));
