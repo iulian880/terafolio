@@ -226,8 +226,8 @@ function AccessForm({ gate, enter }: { gate: Gate; enter: (code: string) => Prom
             <p className="dc-guest-hint">
               <Icon name="lock" />
               <span>
-                Răspunsurile tale se criptează pe acest dispozitiv și le poate citi numai terapeutul
-                tău.{' '}
+                Răspunsurile tale se criptează pe acest dispozitiv. Le pot citi terapeutul tău și
+                cine are atât linkul, cât și codul.{' '}
                 <a
                   href={LEGAL_PATHS.confidentialitate + '#pacienti'}
                   target="_blank"

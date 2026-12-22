@@ -95,7 +95,7 @@ describe('Portalul invitatului', () => {
   it('spune cine poate citi răspunsurile înainte să ceară ceva, fără să închidă portalul', () => {
     render(<PortalPage />);
     expect(screen.getByText(/se criptează pe acest dispozitiv/)).toHaveTextContent(
-      'numai terapeutul tău',
+      'terapeutul tău și cine are atât linkul, cât și codul',
     );
     const more = screen.getByRole('link', { name: /Cum sunt folosite datele tale/ });
     expect(more).toHaveAttribute('href', '/confidentialitate#pacienti');
