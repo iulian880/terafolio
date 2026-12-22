@@ -563,7 +563,8 @@ export async function applySuggestion(
   );
   await saveQueue.flush(link.appointmentId);
   bridge.active();
-  if (saveQueue.has(link.appointmentId)) throw Error('not-ready');
+  // The new time is already in place, so this must not read as a request to retry.
+  if (saveQueue.has(link.appointmentId)) throw Error('unsaved');
   const stored = selectAppointment(useEntities.getState(), link.appointmentId);
   if (!stored || clientCode(stored) !== visit.code || stored.data.clientId !== original.clientId)
     throw Error('stale');
