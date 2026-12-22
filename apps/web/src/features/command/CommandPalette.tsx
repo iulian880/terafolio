@@ -15,17 +15,29 @@ import { t } from '../../text/ro';
 import { Button, Dialog, Icon, toast } from '../../ui';
 import { lock } from '../auth/auth-state';
 import { NewClientSheet } from '../library/NewClientSheet';
-import { createCommandIndex, type CommandItem } from './search-index';
+import {
+  createCommandIndex,
+  excerpt,
+  placeOf,
+  type CommandItem,
+  type Passage,
+} from './search-index';
 import './command.css';
 
 const copy = t.command;
 const pageSize = 60;
+
+/** Opens the search with words already typed. They stay in memory, never in an address. */
+export function searchFor(query: string) {
+  window.dispatchEvent(new CustomEvent('dc-search', { detail: query }));
+}
 
 export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void) {
   const [panel, setPanel] = useState<'search' | 'client' | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const creating = useRef<symbol | null>(null);
+  const [asked, setAsked] = useState('');
   const { clientId, sessionId } = useParams();
   const activeSession = useEntities((s) => (sessionId ? selectSession(s, sessionId) : undefined));
   const dossierId = clientId ?? activeSession?.data.clientId;
@@ -33,8 +45,10 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
     dossierId ? selectClient(s, dossierId)?.id : undefined,
   );
   const close = () => setPanel(null);
-  const open = () => {
-    if (vault.isUnlocked() && !creating.current) setPanel('search');
+  const open = (query = '') => {
+    if (!vault.isUnlocked() || creating.current) return;
+    setAsked(query);
+    setPanel('search');
   };
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -50,10 +64,15 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
       event.preventDefault();
       if (!document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]')) open();
     }
+    const search = (event: Event) => {
+      if (event instanceof CustomEvent) open(String(event.detail));
+    };
     window.addEventListener('keydown', shortcut);
+    window.addEventListener('dc-search', search);
     const off = vault.onLock(close);
     return () => {
       window.removeEventListener('keydown', shortcut);
+      window.removeEventListener('dc-search', search);
       off();
     };
   }, []);
@@ -72,7 +91,9 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
       return;
     }
     if (item.group !== 'actions')
-      return navigate((item.group === 'dossiers' ? '/biblioteca/' : '/protocoale/') + item.id);
+      return navigate((item.group === 'dossiers' ? '/biblioteca/' : '/protocoale/') + item.id, {
+        state: item.passage?.end ? { find: placeOf(item.passage) } : null,
+      });
     switch (item.action) {
       case 'today':
         return navigate('/astazi');
@@ -122,7 +143,7 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+k Meta+k"
       title={copy.trigger + ' (' + copy.shortcutHint + ')'}
-      onClick={open}
+      onClick={() => open()}
     >
       <Icon name="search" className="dc-icon-sm" />
       <span>{copy.trigger}</span>
@@ -132,6 +153,7 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
   const overlay =
     panel === 'search' ? (
       <CommandPalette
+        asked={asked}
         focusMode={focusMode}
         activeClientId={activeClientId}
         activeSessionId={onToggleFocus ? activeSession?.id : undefined}
@@ -149,13 +171,26 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
 }
 
 interface Props {
+  asked: string;
   focusMode: boolean;
   activeClientId: string | undefined;
   activeSessionId: string | undefined;
   close: () => void;
   execute: (item: CommandItem) => void;
 }
+function Excerpt({ passage }: { passage: Passage }) {
+  const { before, match, after } = excerpt(passage);
+  return (
+    <span className="dc-command-excerpt">
+      {before}
+      {match && <mark>{match}</mark>}
+      {after}
+    </span>
+  );
+}
+
 export function CommandPalette({
+  asked,
   close,
   execute,
   activeClientId,
@@ -163,7 +198,7 @@ export function CommandPalette({
   focusMode,
 }: Props) {
   const records = useEntities((s) => s.records);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(asked);
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useId();
@@ -182,6 +217,12 @@ export function CommandPalette({
       }),
     [activeClientId, activeSessionId, focusMode, records, hidden, todayIso],
   );
+  useEffect(() => {
+    let timer = window.setTimeout(function step() {
+      if (!search.prepare(performance.now() + 8)) timer = window.setTimeout(step);
+    });
+    return () => window.clearTimeout(timer);
+  }, [search]);
   const items = useMemo(() => search(query), [query, search]);
   const index = Math.min(cursor, items.length - 1);
   const start = Math.floor(Math.max(0, index) / pageSize) * pageSize;
@@ -193,13 +234,15 @@ export function CommandPalette({
   const selected = items[index];
   const activeId = selected ? list + '-' + index : undefined;
   useEffect(() => {
-    input.current?.focus();
+    const field = input.current;
+    field?.focus();
+    field?.setSelectionRange(field.value.length, field.value.length);
   }, []);
   useLayoutEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
   }, [activeId, query]);
   return (
-    <Dialog isOpen title={copy.title} onOpenChange={close}>
+    <Dialog isOpen size="lg" title={copy.title} onOpenChange={close}>
       <input
         className="dc-input"
         ref={input}
@@ -258,6 +301,7 @@ export function CommandPalette({
               {(i === start || items[i - 1]?.group !== item.group) && (
                 <div aria-hidden="true" className="dc-command-group">
                   {copy.groups[item.group]}
+                  {query.trim() && ` (${items.filter((x) => x.group === item.group).length})`}
                 </div>
               )}
               <div
@@ -268,8 +312,8 @@ export function CommandPalette({
                 id={list + '-' + i}
                 onClick={() => execute(item)}
               >
-                <strong>{item.label}</strong>
-                {item.detail && <small>{item.detail}</small>}
+                <strong>{item.label}</strong> {item.detail && <small>{item.detail}</small>}{' '}
+                {item.passage && <Excerpt passage={item.passage} />}
               </div>
             </Fragment>
           );

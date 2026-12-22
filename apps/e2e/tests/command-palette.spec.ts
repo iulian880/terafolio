@@ -11,7 +11,8 @@ test('Ctrl+K finds dossiers, protocols and appointments and clears clinical cont
   const observation = 'ParagrafConfidențial962';
   const appointmentNote = 'Notă secretă paletă';
   const appointmentTime = '14:35';
-  const markers = [code, fee, reason, observation, appointmentNote, appointmentTime];
+  const dream = 'A visat un tren albăstrui.';
+  const markers = [code, fee, reason, observation, appointmentNote, appointmentTime, dream];
 
   // Create dossier with synthetic fee and reason
   await button(page, '+ Client nou').click();
@@ -33,6 +34,10 @@ test('Ctrl+K finds dossiers, protocols and appointments and clears clinical cont
   // Create protocol with distinct clinical observation
   await button(page, '+ Ședință nouă').click();
   await q1(page).fill(observation);
+  const conclusion = page.getByLabel(/^5\. Cu ce rămân/);
+  await conclusion.fill(
+    'Am urmărit respirația și somnul din ultima săptămână. '.repeat(40) + dream,
+  );
   await synced(page);
 
   async function command(query: string, result: RegExp) {
@@ -52,6 +57,16 @@ test('Ctrl+K finds dossiers, protocols and appointments and clears clinical cont
   await command('0001', /Protocol 0001/);
   await expect(protocolNumber(page)).toHaveValue('0001');
   await expect(q1(page)).toHaveValue(observation);
+
+  // A word deep in an answer opens the protocol right there, on a phone too
+  await command('calendar', /Calendar/);
+  await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible();
+  await command('tren albastrui', /A visat un tren albăstrui/);
+  const found = page.locator('.dc-autogrow-mirror mark');
+  await expect(found).toHaveText('tren albăstrui');
+  await expect(found).toBeInViewport({ ratio: 1 });
+  await expect(conclusion).not.toBeFocused();
+  expect(await page.evaluate(() => JSON.stringify(history.state))).not.toMatch(/tren|visat/);
 
   // Ctrl+K finds the appointment by time and navigates to /calendar via location.state with zero query params in URL
   await command(appointmentTime, /14:35 · #001 · QZ89/);

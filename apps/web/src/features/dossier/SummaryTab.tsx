@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { addDaysIso, type ClientData, type DossierSection } from '@dc/shared';
+import { useFound } from '../../lib/found';
 import type { ClientRecord, SessionRecord } from '../../local/entities';
 import { fmtDate, t } from '../../text/ro';
 import { AutoGrowTextarea, Button, Icon } from '../../ui';
@@ -35,6 +36,7 @@ export function SummaryTab({
   open: (section: DossierSection) => void;
 }) {
   const { data } = client;
+  const { mark } = useFound();
   const ordered = [...sessions].sort(
     (a, b) => b.data.date.localeCompare(a.data.date) || b.data.sessionNo - a.data.sessionNo,
   );
@@ -119,6 +121,7 @@ export function SummaryTab({
         label="Observații din dosar"
         value={data.notes}
         onChange={(notes) => save({ notes })}
+        mark={mark('notes', data.notes)}
         maxLength={20000}
       />
     </div>

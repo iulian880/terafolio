@@ -92,6 +92,69 @@ it('keeps edits recoverable in the encrypted note history, including manual snap
     },
   });
 });
+it.each([
+  ['notes', 'Rezumat', 'Observații din dosar'],
+  ['planGoals', 'Plan', t.dossier.plan.goals],
+  ['reason', 'Mai multe', fields.reason],
+] as const)('deschide secțiunea în care s-a găsit textul: %s', (field, tab, label) => {
+  const text = 'Vrea să doarmă mai bine';
+  useEntities.getState().put('client', id, { [field]: text });
+  render(
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: '/biblioteca/' + id,
+          state: { find: { field, start: 8, end: 15, length: text.length } },
+        },
+      ]}
+    >
+      <Routes>
+        <Route path="/biblioteca/:clientId" element={<DossierScreen />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(tab);
+  const mark = document.querySelector('mark');
+  expect(mark).toHaveTextContent('doarmă');
+  expect(screen.getByLabelText(label).parentElement).toContainElement(mark);
+});
+it('uită locul găsit când se trece la altă secțiune, iar tastatura rămâne pe file', async () => {
+  const text = 'Vrea să doarmă mai bine';
+  useEntities.getState().put('client', id, { planGoals: text });
+  render(
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: '/biblioteca/' + id,
+          state: { find: { field: 'planGoals', start: 8, end: 15, length: text.length } },
+        },
+      ]}
+    >
+      <Routes>
+        <Route path="/biblioteca/:clientId" element={<DossierScreen />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const user = userEvent.setup();
+  expect(document.querySelector('mark')).not.toBeNull();
+  await user.click(screen.getByRole('tab', { name: 'Rezumat' }));
+  await user.keyboard('{ArrowRight}{ArrowRight}');
+  const plan = screen.getByRole('tab', { selected: true });
+  expect(plan).toHaveTextContent('Plan');
+  expect(plan).toHaveFocus();
+  expect(document.querySelector('mark')).toBeNull();
+});
+it('caută în ședințele unui client dintr-un tap, după numărul dosarului', async () => {
+  for (let i = 0; i < 4; i++) await createSessionRecord(id);
+  const asked: unknown[] = [];
+  const listen = (event: Event) => asked.push(event instanceof CustomEvent && event.detail);
+  window.addEventListener('dc-search', listen);
+  const user = open();
+  await user.click(screen.getByRole('tab', { name: /Ședințe/ }));
+  await user.click(screen.getByRole('button', { name: 'Caută în ședințe' }));
+  window.removeEventListener('dc-search', listen);
+  expect(asked).toEqual(['#001 ']);
+});
 it('applies the individual color and shared section order and ignores swipes within fields', async () => {
   const user = open();
   openMore('Personalizează dosarul');

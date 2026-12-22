@@ -25,7 +25,7 @@ jobs:
       - run: pnpm build
       - run: pnpm -F @dc/e2e exec playwright install --with-deps chromium webkit --only-shell
       - name: Cabinet, recovery and offline conflict checks
-        run: pnpm -F @dc/e2e test cabinet.spec.ts calendar-portal.spec.ts session-studio.spec.ts device-proposal.spec.ts calendar-swipe.spec.ts settings-backup.spec.ts offline-provisional-conflict.spec.ts easy-access.spec.ts --timeout=150000
+        run: pnpm -F @dc/e2e test cabinet.spec.ts calendar-portal.spec.ts session-studio.spec.ts command-palette.spec.ts device-proposal.spec.ts calendar-swipe.spec.ts settings-backup.spec.ts offline-provisional-conflict.spec.ts easy-access.spec.ts --timeout=150000
       - name: Touch controls and writing on a narrow WebKit screen
         env:
           DC_WEBKIT: '1'

@@ -735,7 +735,7 @@ export const t = {
     trigger: 'Căutare rapidă',
     shortcutHint: 'Ctrl+K',
     title: 'Căutare rapidă și acțiuni',
-    placeholder: 'Caută un dosar, un protocol sau o acțiune…',
+    placeholder: 'Nume, dată sau cuvinte din ședințe…',
     empty: 'Niciun rezultat găsit.',
     groups: {
       actions: 'Acțiuni rapide',

@@ -455,6 +455,27 @@
   text-underline-offset: 0.2em;
 }
 
+/* Looks like the search field it opens. */
+.session-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 0.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.session-search:hover {
+  border-color: var(--color-brass);
+  color: var(--color-ink);
+}
 /* One session per row. Only what still needs attention gets a color. */
 .dc-session-cards {
   margin: 0;

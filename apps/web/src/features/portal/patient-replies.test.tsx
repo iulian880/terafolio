@@ -96,10 +96,10 @@ describe('răspunsurile pacienților pe primul ecran', () => {
   });
   afterEach(async () => {
     vi.restoreAllMocks();
-    clearToasts();
     await saveQueue.flush().catch(() => {});
     await vault.lock();
     await wipeLocal();
+    clearToasts();
   });
   const names = (id: string) => (id === maria ? 'Maria Exemplu' : 'AC');
   /** A visit booked for tomorrow, as the patient sees it. */
@@ -182,6 +182,7 @@ describe('răspunsurile pacienților pe primul ecran', () => {
     await waitFor(() =>
       expect(selectClient(useEntities.getState(), maria)?.data.seenReply).toBe('m'.repeat(16)),
     );
+    expect(await screen.findByText(/^Calendar actualizat/)).toBeVisible();
     // The sheet stays, so the change can still be published in the portal.
     const sheet = screen.getByRole('dialog', { name: 'Maria Exemplu' });
     expect(within(sheet).queryByRole('button', { name: 'Am citit' })).toBeNull();
@@ -207,6 +208,7 @@ describe('răspunsurile pacienților pe primul ecran', () => {
     expect(status()).toBe('programata');
     await user.click(screen.getByRole('button', { name: 'Confirmă anularea' }));
     await waitFor(() => expect(status()).toBe('anulata'));
+    expect(await screen.findByText(/^Calendar actualizat/)).toBeVisible();
     expect(selectClient(useEntities.getState(), maria)?.data.seenReply).toBeUndefined();
     expect(await screen.findByRole('button', { name: 'Am citit' })).toBeVisible();
   });

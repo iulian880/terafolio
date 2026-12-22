@@ -1,3 +1,4 @@
+import { searchFor } from '../command/CommandPalette';
 import { StartHere } from '../today/StartHere';
 import { usePractice } from './usePractice';
 import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -345,6 +346,11 @@ export function LibraryScreen() {
           <Icon name="search" className="dc-icon-lg dc-library-empty-icon" />
           <h2>{t.library.emptyFilteredTitle}</h2>
           <p className="muted">{t.library.emptyFilteredDescription}</p>
+          {query.trim().length > 2 && (
+            <Button variant="primary" onPress={() => searchFor(query.trim())}>
+              Caută „{query.trim()}” în protocoale
+            </Button>
+          )}
           <Button variant="secondary" onPress={handleResetFilters}>
             {t.library.resetFilters}
           </Button>
