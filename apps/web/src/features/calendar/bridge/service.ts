@@ -52,6 +52,7 @@ export function problem(error: unknown): string {
     case 'stale':
       return 'Programarea s-a schimbat între timp. Sincronizează din nou.';
     case 'not-ready':
+    case 'unsaved':
       return 'Așteaptă să se salveze modificările din Terafolio.';
     case 'invalid':
       return 'Verifică datele de conectare și calendarul selectat.';
@@ -202,14 +203,17 @@ export async function runBridge(p: Provider, task: Task = { type: 'sync' }, auto
       return;
     }
     // Returning from an authorization tab and focusing the main page triggers a
-    // vault refresh. Give that refresh a chance to finish before a manual sync.
-    for (let i = 0; !automatic && !ready() && i < 16; i++) {
-      if (!current()) return;
-      const replica = useSyncStatus.getState();
-      if (replica.state !== 'syncing' && !replica.pending && !useSaveStatus.getState().pending)
-        break;
-      await new Promise((resolve) => setTimeout(resolve, 125));
-    }
+    // vault refresh. Give that refresh a chance to finish before a manual task.
+    const settle = async () => {
+      for (let i = 0; !automatic && !ready() && i < 16; i++) {
+        if (!current()) return;
+        const replica = useSyncStatus.getState();
+        if (replica.state !== 'syncing' && !replica.pending && !useSaveStatus.getState().pending)
+          break;
+        await new Promise((resolve) => setTimeout(resolve, 125));
+      }
+    };
+    await settle();
     if (!current()) return;
     if (!ready()) {
       if (automatic || task.type === 'connect') return;
@@ -255,8 +259,29 @@ export async function runBridge(p: Provider, task: Task = { type: 'sync' }, auto
         await storage.persist(connection);
       },
     };
+    // A background vault refresh can begin between listing events and making the
+    // first change. Re-list after a short quiet period, never replay a write.
+    const steady = async <T>(work: () => Promise<T>) => {
+      for (let retries = 0; ; retries++) {
+        try {
+          return await work();
+        } catch (e) {
+          if (
+            !(e instanceof Error && e.message === 'not-ready') ||
+            retries >= 2 ||
+            !current() ||
+            document.hidden
+          )
+            throw e;
+          await new Promise((resolve) => setTimeout(resolve, 450));
+          await settle();
+          await storage.check();
+        }
+      }
+    };
     if (task.type === 'resolve') {
-      await applySuggestion(opts, task.suggestion, task.choice);
+      const { suggestion, choice } = task;
+      await steady(() => applySuggestion({ ...opts, links: connection.links }, suggestion, choice));
       if (!current()) return;
       const result = useBridge.getState()[p].result;
       if (result)
@@ -274,33 +299,16 @@ export async function runBridge(p: Provider, task: Task = { type: 'sync' }, auto
       patch({ error: undefined });
       return;
     }
-    // A background vault refresh can begin between listing events and sending
-    // the first edit. Re-list after a short quiet period, never replay a write.
-    const sync = async () => {
-      for (let retries = 0; ; retries++) {
-        try {
-          return await syncCalendar({ ...opts, links: connection.links });
-        } catch (e) {
-          if (
-            !(e instanceof Error && e.message === 'not-ready') ||
-            retries >= 2 ||
-            !current() ||
-            document.hidden
-          )
-            throw e;
-          await new Promise((resolve) => setTimeout(resolve, 450));
-          await storage.check();
+    const result = await steady(() => syncCalendar({ ...opts, links: connection.links })).catch(
+      async (e: unknown) => {
+        // Yielding to a vault refresh is not a failed attempt: resume as soon as it settles.
+        if (automatic && interrupted(e) && current()) {
+          c.attemptedAt = undefined;
+          await storage.persist(c);
         }
-      }
-    };
-    const result = await sync().catch(async (e: unknown) => {
-      // Yielding to a vault refresh is not a failed attempt: resume as soon as it settles.
-      if (automatic && interrupted(e) && current()) {
-        c.attemptedAt = undefined;
-        await storage.persist(c);
-      }
-      throw e;
-    });
+        throw e;
+      },
+    );
     c.syncedAt = Date.now();
     c.links = result.links;
     await storage.persist(c);

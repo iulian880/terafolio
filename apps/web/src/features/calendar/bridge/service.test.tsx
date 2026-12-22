@@ -6,7 +6,7 @@ import { CalendarCommand, CLIENT_DEFAULTS, uuid7, type CalendarEvent } from '@dc
 import { vault } from '../../../local/vault';
 import { createAppointmentRecord } from '../../../local/appointments';
 import { localDb, wipeLocal } from '../../../local/db';
-import { useEntities } from '../../../local/entities';
+import { selectAppointments, useEntities } from '../../../local/entities';
 import { saveQueue } from '../../../local/save-queue';
 import { todayIsoDate } from '../../../local/numbering';
 import { useSyncStatus } from '../../../sync/status';
@@ -209,6 +209,41 @@ describe('device calendar connection', () => {
     vi.stubGlobal('fetch', vi.fn(fakeApi));
     useSyncStatus.setState({ state: 'idle' });
     await waitFor(() => expect(useBridge.getState().apple.syncedAt).toBeDefined());
+  });
+  it('applies a proposed time even when a vault refresh starts in the middle of it', async () => {
+    await connect();
+    const [event] = events.values();
+    if (!event) throw Error('missing event');
+    const later = (time: string) => new Date(Date.parse(time) + 3600000).toISOString();
+    events.set(event.key, {
+      ...event,
+      start: later(event.start),
+      end: later(event.end),
+      etag: 'moved',
+    });
+    await runBridge('apple');
+    const suggestion = useBridge.getState().apple.result?.suggestions[0];
+    if (!suggestion) throw Error('missing suggestion');
+    let refreshes = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+        const answer = await fakeApi(url, init);
+        if (refreshes++ === 0) {
+          useSyncStatus.setState({ state: 'syncing' });
+          setTimeout(() => useSyncStatus.setState({ state: 'idle', lastSyncAt: Date.now() }), 900);
+        }
+        return answer;
+      }),
+    );
+    await runBridge('apple', { type: 'resolve', suggestion, choice: 'remote' });
+    expect(useBridge.getState().apple).toMatchObject({
+      working: false,
+      error: undefined,
+      result: { suggestions: [] },
+    });
+    expect(selectAppointments(useEntities.getState())[0]?.data.startTime).toBe('11:00');
+    expect(calls.filter((c) => c.op === 'sync' && c.action.op === 'put')).toHaveLength(1);
   });
   it('suspends a rejected credential across restarts until the user disconnects', async () => {
     await connect();
