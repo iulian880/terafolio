@@ -64,6 +64,38 @@ describe('Resurse publice', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['chestionar portal', PUBLIC_PAGES.scales],
+    ['memento whatsapp', PUBLIC_PAGES.calendar],
+  ])('finds the guide for "%s"', async (words, href) => {
+    const user = open('help');
+    await user.type(screen.getByRole('searchbox'), words);
+    const guides = within(screen.getByRole('navigation', { name: 'Ghiduri' }));
+    expect(guides.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([href]);
+  });
+
+  it.each([
+    ['raspuns pacient', 'Cum aflu că mi-a răspuns un pacient?'],
+    ['scris sedinta', 'Cum găsesc ceva ce am scris într-o ședință?'],
+    ['acord terapeutic', 'Are aplicația un model de acord terapeutic?'],
+  ])('answers "%s"', async (words, question) => {
+    const user = open('help');
+    await user.type(screen.getByRole('searchbox'), words);
+    expect(screen.getByText(question)).toBeVisible();
+  });
+
+  it('opens the news with what is new in the practice', () => {
+    open('updates');
+    const [, ...news] = screen.getAllByRole('heading').map((heading) => heading.textContent);
+    expect(news.slice(0, 5)).toEqual([
+      'Răspunsurile pacienților, în Astăzi',
+      'PHQ-9 și GAD-7, completate acasă',
+      'Mementouri pentru mâine',
+      'Căutare în tot ce ai scris',
+      'Acord terapeutic și informare GDPR',
+    ]);
+  });
+
   it('places focus immediately on the chosen example without stealing it from the first edit', async () => {
     const user = open('demo');
     const demo = within(screen.getByRole('region', { name: 'Cabinet demonstrativ' }));

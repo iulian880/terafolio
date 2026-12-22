@@ -63,6 +63,10 @@ export const guides = {
         'Dacă o ședință a fost anulată, deschide programarea respectivă și schimbă-i starea. Așa păstrezi istoricul anulărilor. Pentru o intrare adăugată din greșeală, glisează spre stânga în Agendă și verifică data înainte să confirmi ștergerea.',
       ],
       [
+        'Amintește-le clienților de ședință',
+        'În Astăzi, la „Mementouri pentru mâine”, apasă WhatsApp în dreptul clientului. Mesajul este deja scris. În WhatsApp alegi destinatarul și confirmi trimiterea. Pentru SMS sau email, copiază mementoul. Aplicația ține minte pentru cine l-ai pregătit.',
+      ],
+      [
         'Exportă calendarul',
         'Alege „Exportă .ics” (pe telefon, din meniul cu trei puncte) și importă fișierul în aplicația de calendar. Titlurile folosesc numărul dosarului, fără numele clientului. Exportul este o copie la momentul descărcării. Modificările ulterioare rămân în Terafolio.',
       ],
@@ -120,6 +124,10 @@ export const guides = {
         'În dosarul clientului, alege „Scale & Evoluție”, apoi „Evaluare nouă”. Selectează PHQ-9 sau GAD-7 și verifică data evaluării înainte să introduci scorul.',
       ],
       [
+        'Trimite chestionarul acasă',
+        'Pacientul poate completa singur PHQ-9 sau GAD-7, pe telefonul lui. În dosar, deschide „Mai multe”, apoi „Portal pacient”, bifează chestionarul și creează invitația. Trimite linkul, iar codul de acces spune-l separat. Răspunsul apare în Astăzi, cu scorul calculat, și îl adaugi în dosar cu o apăsare. Aplicația nu te alertează dacă răspunsul arată un risc, așa că stabilește din timp cu pacientul pe cine sună într-o urgență.',
+      ],
+      [
         'Adaugă context',
         'Notează în observații ce vrei să reții când vei reciti evaluarea. Pentru o scală proprie, alege „Scală personalizată”, introdu denumirea și scorul maxim. Păstrează aceeași denumire și aceeași limită la evaluările următoare.',
       ],
@@ -168,5 +176,17 @@ export const questions = [
   [
     'Pot folosi același cont pe telefon și pe calculator?',
     'Da. Autentifică-te pe fiecare dispozitiv și lasă datele să se sincronizeze. Pentru deblocare fără internet, configurează un PIN separat pe fiecare dispozitiv.',
+  ],
+  [
+    'Cum aflu că mi-a răspuns un pacient?',
+    'Răspunsul din portal te așteaptă în Astăzi, iar în meniu rămâne un punct până îl marchezi ca citit. Trebuie să deschizi aplicația: nu trimitem notificări, SMS-uri sau emailuri.',
+  ],
+  [
+    'Cum găsesc ceva ce am scris într-o ședință?',
+    'Deschide căutarea rapidă și scrie unul sau mai multe cuvinte, cu sau fără diacritice. Găsești pasajul în protocoale, în notițe, în motivul prezentării și în planul terapeutic. Căutarea se face pe dispozitivul tău.',
+  ],
+  [
+    'Are aplicația un model de acord terapeutic?',
+    'Da. În dosar, la „Mai multe”, găsești acordul terapeutic și informarea despre date, completate cu ce ai scris deja. Le descarci în PDF, le tipărești și notezi când au fost semnate. Textul este un model: adaptează-l în Setări și arată-l unui jurist înainte să îl folosești.',
   ],
 ] as const;

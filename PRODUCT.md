@@ -38,6 +38,7 @@ Arhitectură **Zero-Knowledge / End-to-End Encrypted (E2EE)**: tot conținutul c
   - Etapa 3: calendar (Agendă, Săptămână, Lună, recurențe, export `.ics` local anonimizat) și evidență financiară (CSV contabilitate local).
   - Etapa 4: scale clinice oficiale RO (PHQ-9, GAD-7, stres 1–10), supervizare (PDF rezumat de caz), documente atașate criptate (250 MB/cont), rapoarte.
   - Etapa 5: setări complete, backup `.json` criptat, audit, ștergere cont (`ȘTERG`), producție Caddy.
+  - După etape: portalul pacientului (răspunsuri în Astăzi, PHQ-9 și GAD-7 completate de pacient), mementouri pentru ziua următoare, căutare în tot textul ședințelor, acord terapeutic și informare GDPR ca PDF A4.
 - **Constrângeri tehnice nenegociabile:**
   - CSP strict fără stiluri injectate la rulare (`style-src 'self'`, `font-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`); fonturi auto-găzduite local cu suport complet `ș ț Ș Ț ă â î Ă Â Î`.
   - Fără dialoguri native (`alert`/`confirm`/`prompt`); toate dialogurile, confirmările, sheet-urile și toast-urile sunt componente custom accesibile.

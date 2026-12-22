@@ -227,6 +227,8 @@ const privacy: LegalDoc = {
         {
           list: [
             'Conținutul dosarelor (date despre clienți, protocoale, programări, plăți, scale, documente) se criptează pe dispozitivul tău. Serverul îl păstrează doar criptat și nu îl poate citi.',
+            'Pagina pe care i-o trimiți unui pacient prin portal și răspunsul lui sunt și ele criptate.',
+            'Dacă îți conectezi calendarul Google sau Apple, ora, durata și codul clientului din fiecare programare trec prin server spre acel furnizor. Nu le păstrăm.',
             'Pe server păstrăm necriptate emailul contului și câteva date tehnice. Le găsești pe toate în aplicație, la Setări › Securitate › Ce vede serverul.',
             'Nu folosim cookie-uri de analiză sau de publicitate, nu facem profilare, nu trimitem mesaje de marketing și nu vindem date.',
             'Îți poți exporta datele și îți poți șterge contul oricând, direct din aplicație.',
@@ -244,6 +246,11 @@ const privacy: LegalDoc = {
         'Amprenta cheii tale de autentificare (nu parola), cheia datelor împachetată (criptată) cu parola și cu codul de recuperare, sarea și parametrii de derivare a cheilor, o amprentă care confirmă cheia, opțiunea de autentificare și, dacă ai activat 2FA, secretul 2FA criptat și amprentele codurilor de rezervă. Le folosim pentru autentificare și deblocarea datelor (art. 6 alin. (1) lit. b) din GDPR). Le păstrăm cât timp ai cont.',
         { sub: 'Conținutul criptat' },
         'Înregistrările și documentele tale, criptate pe dispozitiv, împreună cu mărimea lor, momentul modificării și valoarea contoarelor de dosare și de protocoale. Nu știm ce conțin. Le păstrăm cât timp ai cont, ca să le sincronizăm între dispozitivele tale (art. 6 alin. (1) lit. b) din GDPR).',
+        { sub: 'Portalul pacientului' },
+        'Când trimiți o invitație în portal, pagina pregătită de tine (programări, fișă de lucru, chestionare, mesaj) se criptează pe dispozitivul tău, iar răspunsul se criptează în browserul pacientului. Linkul complet și codul de acces nu ajung la noi, așa că nu putem citi nici pagina, nici răspunsul. Pentru ele, tu ești operatorul, iar noi le găzduim ca persoană împuternicită.',
+        'Pe server se văd doar dosarul criptat de care ține invitația, data expirării, mărimea conținutului, numărul modificărilor și dacă există un răspuns (art. 6 alin. (1) lit. b) din GDPR). Invitația este valabilă 7, 30 sau 90 de zile, după cum alegi. Pagina și răspunsul se șterg când retragi accesul, când ștergi dosarul sau, automat, după expirare. Pacientul nu își face cont și nu îi cerem numele sau emailul. Vizitei lui i se aplică numai jurnalele tehnice și contoarele descrise mai jos.',
+        { sub: 'Sincronizarea cu Google sau Apple' },
+        'Este oprită până îți conectezi tu calendarul. Atunci, ora, durata și codul clientului din fiecare programare ajung la furnizorul ales, fără numele clientului și fără notițe. Cererile trec prin serverul nostru, împreună cu autorizarea pentru acel calendar, doar cât durează sincronizarea (art. 6 alin. (1) lit. b) din GDPR). Nu le păstrăm și nu le scriem în jurnale. Autorizarea rămâne criptată pe dispozitivul tău și se șterge de acolo când te deconectezi.',
         { sub: 'Sesiuni și evenimente de securitate' },
         'Pentru fiecare sesiune și pentru evenimentele de securitate (autentificări, schimbarea parolei, a 2FA sau a codurilor, închiderea sesiunilor) păstrăm adresa IP trunchiată, fără ultima parte, și tipul de browser și de sistem de operare. Le folosim ca să îți arătăm dispozitivele conectate și istoricul de securitate și ca să prevenim accesul neautorizat (art. 6 alin. (1) lit. b) și f) din GDPR). În mod obișnuit, sesiunile expiră după 30 de zile de inactivitate sau după cel mult 90 de zile. Dacă alegi să ținem minte dispozitivul, păstrăm opțiunea pentru acea sesiune. Sesiunea expiră după 30 sau 90 de zile de la autentificare, în funcție de alegere. Pentru „Mereu”, termenul este de 365 de zile și se reînnoiește când redeschizi aplicația online. Sesiunile se șterg la expirare sau la o zi după ce le închizi. Evenimentele de securitate se șterg după 90 de zile.',
         'Ca să limităm încercările repetate, de exemplu de ghicire a parolei, păstrăm temporar contoare legate de IP-ul trunchiat sau de o amprentă a adresei de email. Se șterg automat în cel mult două zile.',
@@ -286,6 +293,7 @@ const privacy: LegalDoc = {
             'către Brevo (Sendinblue SAS, 9-17 rue Salneuve, 75017 Paris, Franța), care trimite emailurile despre cont în numele nostru și primește adresa ta de email și conținutul acestor emailuri;',
             'către Tailscale Inc. (SUA), prin a cărei rețea serverul este accesibil pe internet; Tailscale vede adresa IP și date tehnice despre conexiune, dar nu și conținutul, care rămâne criptat (TLS) până la server;',
             'către Apple (iCloud Mail), care ne găzduiește căsuța de email și primește mesajele pe care ni le trimiți pe email;',
+            'către Google sau Apple, numai dacă îți conectezi calendarul: ora, durata și codul clientului din fiecare programare;',
             'autorităților publice, numai când legea ne obligă.',
           ],
         },
@@ -297,6 +305,7 @@ const privacy: LegalDoc = {
       title: 'Transferuri în afara Spațiului Economic European',
       blocks: [
         'Tailscale Inc. are sediul în SUA. Transferul datelor de conexiune către Tailscale are la bază clauzele contractuale standard adoptate de Comisia Europeană (art. 46 alin. (2) lit. c) din GDPR), incluse în acordul de prelucrare a datelor al Tailscale. Ne poți cere o copie a acestor garanții.',
+        'Dacă îți conectezi calendarul, Google sau Apple pot prelucra programările sincronizate și în afara SEE, potrivit condițiilor contului tău de la acel furnizor.',
         'Apple poate prelucra mesajele de email și în afara SEE, inclusiv în SUA, cu garanțiile descrise în propria politică de confidențialitate. Brevo este o societate din Uniunea Europeană și aplică garanțiile prevăzute de GDPR pentru eventualele transferuri ale furnizorilor săi.',
       ],
     },
@@ -332,7 +341,7 @@ const privacy: LegalDoc = {
       id: 'decizii',
       title: 'Decizii automate și profilare',
       blocks: [
-        'Nu luăm decizii bazate exclusiv pe prelucrarea automată care să producă efecte juridice asupra ta și nu facem profilare. Scorurile scalelor se calculează pe dispozitivul tău și ajung la server doar criptate.',
+        'Nu luăm decizii bazate exclusiv pe prelucrarea automată care să producă efecte juridice asupra ta și nu facem profilare. Scorurile scalelor, inclusiv ale chestionarelor completate de pacient în portal, se calculează pe dispozitivul tău și ajung la server doar criptate.',
       ],
     },
     {

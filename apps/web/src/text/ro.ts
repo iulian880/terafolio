@@ -26,6 +26,8 @@ export const t = {
       'Amprenta cheii de autentificare, cheia datelor împachetată (criptată), amprenta dovezii de cheie, saltul și parametrii de derivare, secretul 2FA criptat.',
       'Numărul, mărimea și momentul modificării înregistrărilor și documentelor criptate, fără tipul sau conținutul lor.',
       'Valoarea contoarelor de protocoale și de dosare, adică numărul lor.',
+      'Pentru fiecare invitație în portalul pacientului: dosarul criptat de care ține, data expirării, numărul modificărilor și dacă există un răspuns. Pagina și răspunsul sunt criptate, iar serverul nu cunoaște linkul sau codul de acces.',
+      'Dacă îți conectezi calendarul Google sau Apple: ora, durata și codul clientului din fiecare programare, împreună cu autorizarea pentru acel calendar, doar cât durează sincronizarea. Nu le păstrăm.',
       'Codul de recuperare, doar în tranzit, cât durează trimiterea emailului; nu este stocat.',
       'IP-ul trunchiat și browserul la autentificări și la evenimentele de securitate, păstrate 90 de zile.',
       'Versiunea documentelor legale pe care le-ai acceptat și momentul acceptării.',
@@ -34,7 +36,7 @@ export const t = {
     ],
     neverTitle: 'Ce nu vede niciodată',
     never:
-      'Codurile, numele și celelalte date ale clienților, protocoalele, programările, plățile, scalele, documentele, logoul, numele tău și parolele (inclusiv parola de backup).',
+      'Numele și celelalte date ale clienților, protocoalele, plățile, scalele, răspunsurile din portal, documentele, logoul, numele tău, parola contului și parola de backup. Fără sincronizarea cu Google sau Apple, nici codurile clienților și programările.',
     operatorBackups:
       'Operatorul face copii de siguranță ale bazei de date, păstrate 30 de zile. În ele, conținutul clinic rămâne criptat, iar emailul și datele tehnice de mai sus apar așa cum sunt pe server. După ștergerea contului, datele tale dispar din copii în cel mult 30 de zile.',
   },

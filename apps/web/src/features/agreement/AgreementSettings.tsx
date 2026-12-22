@@ -28,6 +28,7 @@ const TO_CHECK = [
   'Cine semnează pentru un minor, mai ales când părinții sunt despărțiți.',
   'Temeiul pentru datele despre sănătate: textul folosește îngrijirea oferită de un profesionist (art. 9 alin. (2) lit. h) din GDPR), nu consimțământul explicit (lit. a)).',
   'Cât timp păstrezi documentele contabile.',
+  'Cine mai are acces: dacă îți conectezi calendarul Google sau Apple, scrie acolo că furnizorul primește ora și codul clientului.',
   'Codul deontologic: textul îl numește pe cel al psihologilor. Dacă ai altă profesie, schimbă-l.',
 ];
 
