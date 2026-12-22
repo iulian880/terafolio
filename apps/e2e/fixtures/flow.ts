@@ -186,12 +186,12 @@ export async function openProtocol(page: Page, number: string) {
 
 /** Waits until the picture of the previous screen is gone, for gestures that depend on layout. */
 export async function still(page: Page) {
-  await page.waitForFunction(
-    () =>
-      !document
-        .getAnimations()
-        .some((one) =>
-          (one.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition'),
-        ),
-  );
+  // Its animations are not enough: there are none yet while the picture is being taken.
+  await page.waitForFunction(() => !document.activeViewTransition);
+}
+
+/** Resizes the window. Until the next frame the page is still laid out by the rules of the old width. */
+export async function resize(page: Page, width: number, height = 844) {
+  await page.setViewportSize({ width, height });
+  await page.evaluate(() => new Promise(requestAnimationFrame));
 }

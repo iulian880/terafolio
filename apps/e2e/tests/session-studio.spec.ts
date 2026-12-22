@@ -13,6 +13,7 @@ import {
   leaveSession,
   protocolTool,
   settings,
+  resize,
 } from '../fixtures/flow';
 import { pdfPages } from '../fixtures/pdf';
 import { measureFields } from '../capture/field-layout';
@@ -136,7 +137,7 @@ test('the therapy agreement, from the practice’s own text to the signed copy',
   await field(page, 'Plata').fill('Plata se face lunar, prin transfer.');
   await field(page, 'Ședințele online').fill('');
   await field(page, 'Am citit textul și îl folosesc').check();
-  await page.setViewportSize({ width: 320, height: 844 });
+  await resize(page, 320);
   expect((await page.evaluate(measureFields)).fieldIssues).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
@@ -206,7 +207,7 @@ test('the new session button stays in place while the dossier syncs', async ({ p
   const positions = async () => {
     const tops: number[] = [];
     for (const width of widths) {
-      await page.setViewportSize({ width, height: 844 });
+      await resize(page, width);
       // Narrow screens show the dossier alone; measure once the shelf beside it is gone.
       await expect(page.getByTestId('binder-shelf')).toHaveCount(0);
       tops.push(Math.round(await newSession.evaluate((el) => el.getBoundingClientRect().y)));
