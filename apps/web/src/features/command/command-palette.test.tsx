@@ -70,7 +70,15 @@ function open(path = '/biblioteca') {
             </WorkspaceShell>
           }
         />
-        <Route path="/protocoale/:sessionId" element={<ProtocolScreen />} />
+        <Route
+          path="/protocoale/:sessionId"
+          element={
+            <>
+              <ProtocolScreen />
+              <LocationProbe />
+            </>
+          }
+        />
         <Route path="/calendar" element={<LocationProbe />} />
         <Route path="/rapoarte" element={<LocationProbe />} />
         <Route path="/rapoarte/financiar" element={<LocationProbe />} />
@@ -166,6 +174,44 @@ it('filters by label, reason, protocol, preview and action, then navigates with 
   await user.keyboard('{ArrowDown}{ArrowDown}{Enter}');
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(await screen.findByDisplayValue('0014')).toBeVisible();
+});
+it('deschide protocolul la locul găsit, iar istoricul browserului nu primește textul', async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  const q3 = 'Am urmărit respirația. '.repeat(30) + 'A visat un tren albastru.';
+  useEntities.getState().put('session', id, { q3 });
+  const user = open();
+  await user.keyboard(shortcut + 'tren albastru');
+  const option = screen.getByRole('option');
+  expect(option).toHaveTextContent('Protocol 0014');
+  expect(option).toHaveTextContent('01.03.2026');
+  expect(option.querySelector('mark')).toHaveTextContent('tren albastru');
+  expect(document.querySelector('[style]')).toBeNull();
+  await user.keyboard('{Enter}');
+  const answer = await screen.findByLabelText(t.protocol.questions.q3);
+  const mark = () => document.querySelector('mark');
+  expect(mark()).toHaveTextContent('tren albastru');
+  expect(answer.parentElement).toContainElement(mark());
+  expect(scroll.mock.contexts).toContain(mark());
+  expect(scroll).toHaveBeenLastCalledWith({ block: 'center' });
+  // Focus lands on the question, not in the text: a key still held down must not write there.
+  expect(answer).not.toHaveFocus();
+  expect(document.activeElement).toContainElement(answer);
+  expect(JSON.parse(screen.getByTestId('location-state').textContent ?? 'null')).toEqual({
+    find: { field: 'q3', start: q3.indexOf('tren'), end: q3.length - 1, length: q3.length },
+  });
+  expect(screen.getByTestId('location')).toHaveTextContent('/protocoale/' + id);
+  await user.type(answer, ' Încă un gând.');
+  expect(mark()).toBeNull();
+  expect(answer).toHaveFocus();
+});
+it('deschide notițele rapide când cuvântul e acolo, chiar dacă protocolul e deja pe ecran', async () => {
+  useEntities.getState().put('session', id, { noteDraft: 'De întrebat despre bunica' });
+  const user = open('/protocoale/' + id);
+  expect(screen.queryByLabelText('Notițe rapide')).toBeNull();
+  await user.keyboard(shortcut + 'bunica{Enter}');
+  expect(await screen.findByLabelText('Notițe rapide')).toHaveValue('De întrebat despre bunica');
+  expect(document.querySelector('mark')).toHaveTextContent('bunica');
 });
 it('restores focus on Escape, resets the query and closes on lock', async () => {
   const user = open();

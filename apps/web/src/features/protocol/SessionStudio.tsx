@@ -13,6 +13,7 @@ import {
   selectAppointmentsForClient,
   useEntities,
 } from '../../local/entities';
+import { useFound } from '../../lib/found';
 import { saveQueue } from '../../local/save-queue';
 import { todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
@@ -65,6 +66,12 @@ export function SessionStudio({
 }) {
   const [now, setNow] = useState(() => Date.now());
   const [notes, setNotes] = useState(false);
+  const { found, key, mark } = useFound();
+  const [opened, setOpened] = useState<string>();
+  if (found?.field === 'noteDraft' && opened !== key) {
+    setOpened(key);
+    setNotes(true);
+  }
 
   const active = data.timer?.since != null && data.status === 'in_lucru';
   const elapsed = elapsedMs(data.timer, now);
@@ -170,6 +177,7 @@ export function SessionStudio({
             label="Notițe rapide"
             value={data.noteDraft ?? ''}
             onChange={(noteDraft) => change({ noteDraft })}
+            mark={mark('noteDraft', data.noteDraft ?? '')}
             rows={3}
             maxLength={8000}
             readOnly={!running}

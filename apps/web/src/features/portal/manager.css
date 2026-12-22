@@ -50,7 +50,110 @@
 .portal-manager [role='alert'] {
   color: var(--color-danger);
 }
+.portal-manager .portal-scales {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.portal-scales legend {
+  padding: 0;
+  font-weight: 700;
+}
+.portal-manager .portal-scales .case-check {
+  flex-wrap: nowrap;
+}
+.portal-scales small {
+  display: block;
+  color: var(--color-ink-muted);
+}
+.portal-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+.portal-note > :is(p, span) {
+  flex: 1 1 14rem;
+}
+.portal-note .dc-icon {
+  flex: none;
+  margin-top: 0.1rem;
+}
+.portal-scale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+}
+.portal-scale:not(:last-child) {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-primary), transparent 75%);
+}
+.portal-scale-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+}
+.portal-scale .dc-btn {
+  justify-self: start;
+}
+.portal-manager .portal-scale .dc-banner {
+  color: var(--color-ink);
+}
+.portal-manager .disclosure {
+  border-top: 0;
+}
+.portal-manager .disclosure > summary {
+  min-height: 44px;
+  padding: 0;
+}
+.portal-scale ol {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding-left: 1.4rem;
+  list-style: decimal;
+  line-height: 1.4;
+}
+.portal-scale li::marker {
+  color: var(--color-ink-muted);
+}
+.portal-scale li strong,
+.portal-scale details p strong {
+  display: block;
+}
+.portal-added {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+.portal-brief {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.portal-brief .portal-brief-main {
+  min-width: 9rem;
+  margin-right: auto;
+}
 @media (max-width: 40rem) {
+  .portal-brief .dc-btn {
+    flex: 1;
+  }
+  .portal-brief .portal-brief-main {
+    flex-basis: 100%;
+  }
   .case-flow.portal-manager {
     gap: 0.6rem;
   }

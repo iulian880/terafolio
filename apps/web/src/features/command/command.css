@@ -35,8 +35,11 @@
   color: var(--color-ink-muted);
 }
 .dc-command-results [role='option'] {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   align-content: center;
+  gap: 0.1rem 0.6rem;
   min-height: 44px;
   padding: 0.5rem 0.625rem;
   cursor: pointer;
@@ -44,9 +47,27 @@
   overflow-wrap: anywhere;
 }
 .dc-command-results small {
-  white-space: nowrap;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dc-command-excerpt {
+  flex: 1 0 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
   overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--color-ink-muted);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+.dc-command-excerpt:has(mark) {
+  -webkit-line-clamp: 2;
+}
+.dc-command-excerpt mark {
+  color: var(--color-ink);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--color-brass) 26%, transparent);
+  border-radius: 2px;
 }
 .dc-command-results [role='option']:hover {
   background: var(--color-surface-alt);

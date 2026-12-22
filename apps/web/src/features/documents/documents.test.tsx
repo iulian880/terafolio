@@ -179,10 +179,10 @@ describe('Documente criptate în dosar', () => {
 describe('Logo cabinet', () => {
   it('uploads an encrypted pinned logo, previews it, rejects bad files and removes it', async () => {
     render(
-      <>
+      <MemoryRouter>
         <ToastRegion />
         <ProfileScreen />
-      </>,
+      </MemoryRouter>,
     );
     const user = userEvent.setup();
     choose(t.profile.logoUpload, new File(['<svg/>'], 'logo.png', { type: 'image/png' }));

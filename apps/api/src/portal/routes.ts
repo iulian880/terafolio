@@ -1,5 +1,12 @@
-import { PortalGuestCommand, PortalOwnerCommand, PortalOwnerResult, PortalView } from '@dc/shared';
-import { and, eq, gt, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import {
+  MAX_PORTAL_REPLIES,
+  PortalGuestCommand,
+  PortalOwnerCommand,
+  PortalOwnerResult,
+  PortalReplies,
+  PortalView,
+} from '@dc/shared';
+import { and, desc, eq, gt, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import type { Context, Hono } from 'hono';
 import type { AppDeps } from '../app.js';
 import {
@@ -15,6 +22,7 @@ import { HttpError } from '../errors.js';
 import { ENUMERATION_FLOOR_MS, realLatency, withLatencyFloor } from '../security/latency.js';
 import { rateLimit } from '../security/rate-limit.js';
 import { hmac, ipTrunc } from '../security/server-crypto.js';
+import { getUserLastSeq } from '../sync/service.js';
 
 // Keep the guest projection independent of the owner response. Never select
 // proof_hash, even in the therapist's session.
@@ -135,13 +143,38 @@ async function owner(deps: AppDeps, userId: string, cmd: PortalOwnerCommand) {
   });
 }
 
+/** Only the first screen's question: which dossiers have a reply. Its text is read one by one. */
+async function replies(deps: AppDeps, userId: string) {
+  const rows = await withUser(deps.db, userId, (tx) =>
+    tx
+      .select({
+        recordId: portals.recordId,
+        iv: sql<string>`${portals.reply}->>'iv'`,
+        expiresAt: portals.expiresAt,
+      })
+      .from(portals)
+      .where(
+        and(
+          eq(portals.userId, userId),
+          isNotNull(portals.reply),
+          gt(portals.expiresAt, deps.clock.now()),
+        ),
+      )
+      .orderBy(desc(portals.expiresAt))
+      .limit(MAX_PORTAL_REPLIES),
+  );
+  return PortalReplies.parse({
+    replies: rows.map((row) => ({ ...row, expiresAt: row.expiresAt.toISOString() })),
+  });
+}
+
 async function guest(deps: AppDeps, cmd: PortalGuestCommand) {
   await limit(deps, 'link', cmd.locator, 12, 60);
   await limit(deps, 'hour', cmd.locator, 120, 3600);
   const hash = verifier(deps, cmd).toString('hex');
   // This transaction never adopts the owner's identity. PostgreSQL verifies
   // the keyed hash and account status before exposing any row to this scope.
-  return deps.db.transaction(async (tx) => {
+  const { view, recipient } = await deps.db.transaction(async (tx) => {
     await tx.execute(sql`select set_config('app.portal_locator',${cmd.locator},true),
                                  set_config('app.portal_hash',${hash},true)`);
     const matching = eq(portals.locator, cmd.locator);
@@ -152,18 +185,33 @@ async function guest(deps: AppDeps, cmd: PortalGuestCommand) {
       .for(cmd.op === 'open' ? 'share' : 'update');
     if (!current || current.expiresAt <= deps.clock.now()) missing();
     let result = current;
+    let userId: string | undefined;
     if (cmd.op === 'reply') {
       if (current.revision !== cmd.revision) conflict();
       const [saved] = await tx
         .update(portals)
         .set({ reply: cmd.reply, revision: cmd.revision + 1 })
         .where(and(matching, eq(portals.revision, cmd.revision)))
-        .returning(guestFields);
+        .returning({ ...guestFields, userId: portals.userId });
       if (!saved) missing();
-      result = saved;
+      ({ userId, ...result } = saved);
     }
-    return PortalView.parse({ ...result, expiresAt: result.expiresAt.toISOString() });
+    return {
+      view: PortalView.parse({ ...result, expiresAt: result.expiresAt.toISOString() }),
+      recipient: userId,
+    };
   });
+  if (recipient) await notify(deps, recipient);
+  return view;
+}
+
+/** Open devices look for the reply at once. The reply is already saved, so nothing may fail here. */
+async function notify(deps: AppDeps, userId: string) {
+  try {
+    deps.events?.publish(userId, await getUserLastSeq(deps.db, userId));
+  } catch {
+    // They find it at their next regular check.
+  }
 }
 
 export function registerPortal(app: Hono<AppEnv>, deps: AppDeps) {
@@ -174,6 +222,13 @@ export function registerPortal(app: Hono<AppEnv>, deps: AppDeps) {
     await limit(deps, 'owner', userId, 60, 60);
     const command = await parseJsonBody(c, PortalOwnerCommand, 72 * 1024);
     return c.json(await owner(deps, userId, command));
+  });
+  app.get('/api/portal/replies', requireSession(deps, 'full', { passive: true }), async (c) => {
+    const { userId } = getSession(c);
+    if (c.req.header('X-DC-User') !== userId) throw new HttpError(403, 'forbidden');
+    if (c.req.url.includes('?')) throw new HttpError(400, 'invalid_input');
+    await limit(deps, 'replies', userId, 60, 60);
+    return c.json(await replies(deps, userId));
   });
   // Deliberately independent of session cookies. The application's global
   // same-origin middleware still protects both JSON POST endpoints.

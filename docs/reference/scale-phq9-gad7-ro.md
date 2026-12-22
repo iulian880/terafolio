@@ -14,6 +14,7 @@
 - Textul de mai jos e **copiat exact** din sursă. Sursa folosește diacritice cu sedilă (ş, ţ).
 - În aplicație se face **doar normalizarea ortografică** ş→ș, ţ→ț (Ş→Ș, Ţ→Ț), fără nicio altă schimbare de formulare.
 - Excepție: dublura tipografică din GAD-7 itemul 5 (vezi nota de acolo).
+- Aceleași texte apar în formularul terapeutului și în portalul pacientului. Portalul nu îi arată pacientului scorul sau banda de severitate.
 
 ---
 
@@ -48,7 +49,7 @@ Variante: Deloc · Oarecum · Foarte mult · Extrem de mult
 | 15–19 | moderat-severă |
 | 20–27 | severă |
 
-**Semnal clinic:** itemul 9 > 0 aprinde semnalul vizibil pentru terapeut.
+**Semnal clinic:** itemul 9 > 0 aprinde semnalul vizibil pentru terapeut. În portal, același răspuns îi arată pacientului, sub întrebare, unde poate cere ajutor imediat (vezi [portalul pacientului](../calendar-portal.md#phq-9-și-gad-7-în-portal)).
 
 ---
 

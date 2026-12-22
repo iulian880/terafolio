@@ -7,7 +7,7 @@ import { z } from 'zod';
  */
 export const LEGAL_VERSION = '2026-12-17';
 /** The privacy notice is informational and dated separately from the agreements. */
-export const PRIVACY_NOTICE_VERSION = '2026-12-21';
+export const PRIVACY_NOTICE_VERSION = '2026-12-22';
 
 export const LegalVersionSchema = z.string().min(1).max(32);
 

@@ -3,15 +3,12 @@ import { useShallow } from 'zustand/react/shallow';
 import {
   ACCOUNT_BLOB_QUOTA_BYTES,
   ALLOWED_DOCUMENT_MIMES,
-  MAX_DOCUMENT_BYTES,
   detectSafeFileMime,
   type BlobQuotaResponse,
 } from '@dc/shared';
-import { ApiError } from '../../api/client';
 import { createDownloadUrl } from '../../lib/download-urls';
 import { downloadBlob } from '../../lib/download';
 import {
-  createDocumentRecord,
   deleteDocumentRecord,
   downloadEncryptedBlob,
   getBlobQuota,
@@ -22,6 +19,7 @@ import { selectDocumentsForClient, useEntities, type DocumentRecord } from '../.
 import { vault } from '../../local/vault';
 import { fmtDate, t } from '../../text/ro';
 import { Banner, Button, Dialog, Icon, toast } from '../../ui';
+import { fileDocument, online } from './file-document';
 import './documents.css';
 
 const d = t.documents;
@@ -33,16 +31,6 @@ export function formatBytes(bytes: number): string {
   if (bytes < MB) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
   return (bytes / MB).toFixed(1).replace('.', ',') + ' MB';
 }
-
-function uploadErrorText(error: unknown): string {
-  if (error instanceof ApiError && error.status === 413) return d.quotaExceeded;
-  const code = error instanceof Error ? error.message : '';
-  if (code === 'file_too_large') return d.fileTooLarge;
-  if (code === 'unsupported_file_type' || code === 'empty_file') return d.unsupportedType;
-  return d.toasts.uploadError;
-}
-
-const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 
 export function DocumentsTab({ clientId }: { clientId: string }) {
   const documents = useEntities(useShallow((state) => selectDocumentsForClient(state, clientId)));
@@ -78,20 +66,15 @@ export function DocumentsTab({ clientId }: { clientId: string }) {
     if (input.current) input.current.value = '';
     if (!file) return;
     setError(undefined);
-    if (file.size > MAX_DOCUMENT_BYTES) return setError(d.fileTooLarge);
-    if (!online()) return setError(d.offlineUploadBlocked);
     setUploading(true);
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      await createDocumentRecord(clientId, { name: file.name, mime: file.type, bytes });
-      if (!current()) return;
+    const problem = await fileDocument(clientId, file);
+    if (!current()) return;
+    if (problem) setError(problem);
+    else {
       toast(d.toasts.uploaded, { tone: 'success' });
       await refresh();
-    } catch (err) {
-      if (current()) setError(uploadErrorText(err));
-    } finally {
-      if (current()) setUploading(false);
     }
+    if (current()) setUploading(false);
   }
 
   async function fetchFile(doc: DocumentRecord): Promise<Blob | null> {

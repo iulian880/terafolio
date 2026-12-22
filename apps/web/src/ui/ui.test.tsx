@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { readFileSync } from 'node:fs';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fmtDate, fmtDateTime, t } from '../text/ro';
 import {
+  AutoGrowTextarea,
   Banner,
   Button,
   CodeInput,
@@ -288,6 +289,29 @@ describe('Toast', () => {
     expect(screen.getByText('Atenție')).toBeVisible();
   });
 
+  it('puts earlier confirmations away when a dialog opens and keeps what is said from it', () => {
+    toast('Salvat', { tone: 'success' });
+    toast('Șters', { tone: 'success', action: { label: 'Anulează', onClick: () => {} } });
+    toast('Atenție', { tone: 'warning' });
+    render(
+      <>
+        <ToastRegion />
+        <Dialog isOpen onOpenChange={() => {}} title="Foaie">
+          Text
+        </Dialog>
+      </>,
+    );
+    expect(screen.queryByText('Salvat')).toBeNull();
+    expect(screen.getByText('Șters')).toBeInTheDocument();
+    expect(screen.getByText('Atenție')).toBeInTheDocument();
+    act(() => void toast('Din foaie', { tone: 'success' }));
+    expect(screen.getByText('Din foaie')).toBeInTheDocument();
+    // No rule may hide it behind the dialog.
+    expect(readFileSync('src/styles/app.css', 'utf8')).not.toMatch(
+      /:has\(\.dc-modal-overlay\)[^{]*\.dc-toast/,
+    );
+  });
+
   it('toast renders in aria-live region', async () => {
     render(<ToastRegion />);
 
@@ -340,4 +364,31 @@ describe('Additional primitives smoke tests', () => {
     expect(screen.getByRole('status', { name: 'Se încarcă...' })).toBeInTheDocument();
     expect(container.querySelector('[style]')).toBeNull();
   });
+});
+
+it('arată cuvintele găsite și după o remontare, până la prima editare', async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  const place = { start: 3, end: 7 };
+  function Field() {
+    const [value, setValue] = useState('Un tren albastru');
+    return <AutoGrowTextarea label="Notițe" value={value} onChange={setValue} mark={place} />;
+  }
+  render(
+    <StrictMode>
+      <Field />
+    </StrictMode>,
+  );
+  const field = screen.getByLabelText('Notițe');
+  // Strict mode mounts twice. The screen around it may have moved in the meantime.
+  expect(scroll).toHaveBeenCalledTimes(2);
+  expect(document.querySelector('mark')).toHaveTextContent('tren');
+  expect(document.activeElement).toContainElement(field);
+  expect(field).not.toHaveFocus();
+  const user = userEvent.setup();
+  await user.type(field, 'x{Backspace}');
+  expect(field).toHaveValue('Un tren albastru');
+  expect(document.querySelector('mark')).toBeNull();
+  expect(field).toHaveFocus();
+  expect(scroll).toHaveBeenCalledTimes(2);
 });

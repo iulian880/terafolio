@@ -2,7 +2,7 @@
 
 **Terafolio** (până la 2026-12-15, „Dosare clienți”) este o aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
 
-Aplicația include dosare ACCPI, ședințe, scale clinice, documente, logo, calendar, evidență financiară, rapoarte, setări, backup criptat cu parolă, sesiuni active, jurnal de securitate și ștergerea contului. Pentru instalarea în producție, vezi instrucțiunile Docker și Caddy de mai jos.
+Aplicația include dosare ACCPI, ședințe, scale clinice, portal pentru pacienți, mementouri, acord terapeutic cu informare GDPR, documente, logo, calendar, evidență financiară, rapoarte, setări, backup criptat cu parolă, sesiuni active, jurnal de securitate și ștergerea contului. Pentru instalarea în producție, vezi instrucțiunile Docker și Caddy de mai jos.
 
 La actualizarea unei instalări existente, migrațiile se aplică automat: în producție, serviciul `migrate` din `docker-compose.prod.yml` rulează înainte de pornirea API-ului. Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului.
 

@@ -10,6 +10,7 @@ import {
 } from '@dc/shared';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { useFound } from '../../lib/found';
 import { shareOrDownloadPdf } from '../../lib/share-or-download';
 import { selectClient, selectProfile, selectSession, useEntities } from '../../local/entities';
 import { canExportProtocol, closeOrDiscardSession } from '../../local/numbering';
@@ -56,6 +57,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
   const session = useEntities((state) => selectSession(state, sessionId));
   const client = useEntities((state) => session && selectClient(state, session.data.clientId));
   const navigate = useNavigate();
+  const { mark } = useFound();
   const [focusMode, setFocusMode] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -460,6 +462,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
             className={'dc-accpi-box dc-accpi-box-' + (i + 1)}
             value={data[field]}
             onChange={(value) => save(field, value)}
+            mark={mark(field, data[field])}
             disabled={busy}
             ruled
             maxLength={20000}

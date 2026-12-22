@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 export interface AutoGrowTextareaProps {
   label?: string;
@@ -18,6 +18,8 @@ export interface AutoGrowTextareaProps {
   ariaLabel?: string;
   onBlur?: () => void;
   autoFocus?: boolean;
+  /** Words to point out and bring into view, until the text changes. */
+  mark?: { start: number; end: number } | undefined;
 }
 
 export function AutoGrowTextarea({
@@ -38,7 +40,18 @@ export function AutoGrowTextarea({
   ariaLabel,
   onBlur,
   autoFocus = false,
+  mark: found,
 }: AutoGrowTextareaProps) {
+  const field = useRef<HTMLDivElement>(null);
+  const [edited, setEdited] = useState<object>();
+  const mark = found === edited ? undefined : found;
+  useEffect(() => {
+    if (!mark) return;
+    // The field itself is not focused: that would open a keyboard over the words on a phone,
+    // and a key still held down after the search would write into them.
+    field.current?.focus({ preventScroll: true });
+    field.current?.querySelector('mark')?.scrollIntoView?.({ block: 'center' });
+  }, [mark]);
   const autoId = useId();
   const inputId = id ?? autoId;
   const descId = description ? `${inputId}-desc` : undefined;
@@ -54,7 +67,7 @@ export function AutoGrowTextarea({
   const wrapClass = ruled ? 'dc-autogrow dc-autogrow-ruled' : 'dc-autogrow';
 
   return (
-    <div className={containerClass}>
+    <div className={containerClass} ref={field} tabIndex={mark && -1}>
       {label ? (
         <label htmlFor={inputId} className="dc-label">
           {label}
@@ -63,7 +76,15 @@ export function AutoGrowTextarea({
       {descriptionFirst && hint}
       <div className={wrapClass}>
         <div className="dc-autogrow-mirror" aria-hidden="true">
-          {`${value}\n`}
+          {mark ? (
+            <>
+              {value.slice(0, mark.start)}
+              <mark>{value.slice(mark.start, mark.end)}</mark>
+              {`${value.slice(mark.end)}\n`}
+            </>
+          ) : (
+            `${value}\n`
+          )}
         </div>
         <textarea
           autoComplete="off"
@@ -72,7 +93,10 @@ export function AutoGrowTextarea({
           id={inputId}
           className="dc-autogrow-input"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            setEdited(found);
+            onChange(e.target.value);
+          }}
           onBlur={onBlur}
           placeholder={placeholder}
           rows={rows}

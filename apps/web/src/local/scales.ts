@@ -1,15 +1,24 @@
-import { ScaleResultDataSchema, scoreScale, uuid7, type ScaleKind } from '@dc/shared';
+import {
+  ScaleResultDataSchema,
+  scoreScale,
+  uuid7,
+  type ScaleKind,
+  type ScaleResultData,
+} from '@dc/shared';
 import { selectClient, useEntities } from './entities';
 import { todayIsoDate } from './numbering';
 import { vault } from './vault';
 
 export interface CreateScaleResultInput {
+  /** Only for results that must have the same id on every device. */
+  id?: string;
   clientId: string;
   sessionId?: string | null;
   scale: ScaleKind;
   answers: number[];
-  difficulty?: 0 | 1 | 2 | 3 | null;
+  difficulty?: number | null;
   date?: string;
+  source?: ScaleResultData['source'];
 }
 
 export function createScaleResult(input: CreateScaleResultInput): string {
@@ -26,8 +35,9 @@ export function createScaleResult(input: CreateScaleResultInput): string {
     score,
     difficulty: input.difficulty ?? null,
     date: input.date ?? todayIsoDate(),
+    ...(input.source && { source: input.source }),
   });
-  const id = uuid7();
+  const id = input.id ?? uuid7();
   useEntities.getState().create('scale', id, data);
   return id;
 }

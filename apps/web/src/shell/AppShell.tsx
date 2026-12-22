@@ -1,11 +1,12 @@
 import { useNamesHidden, toggleNames } from './discretion';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
-import { NavLink } from 'react-router';
-import { t } from '../text/ro';
+import { NavLink, useLocation } from 'react-router';
+import { hasRisk, useWaitingReplies } from '../features/portal/inbox';
+import { fmtCount, t } from '../text/ro';
 import { Icon } from '../ui/Icons';
 import { pulse } from '../ui/haptics';
-import { NAV_ITEMS } from './nav';
+import { HOME_PATH, NAV_ITEMS } from './nav';
 import { useMediaQuery } from './useMediaQuery';
 
 const SIDEBAR_STORAGE_KEY = 'dc.sidebar';
@@ -58,6 +59,21 @@ function keyboardCoversPage() {
   return layoutHeight - viewport.height * viewport.scale > 120;
 }
 
+/** A dot on the first screen's link while replies wait there and another screen is open. */
+function WaitingDot({ id }: { id: string }) {
+  const waiting = useWaitingReplies();
+  const { pathname } = useLocation();
+  if (!waiting.length || pathname === HOME_PATH) return null;
+  return (
+    <span className="dc-nav-dot" data-risk={waiting.some(hasRisk) || undefined}>
+      <span id={id} hidden>
+        {fmtCount(waiting.length, 'răspuns de la pacienți', 'răspunsuri de la pacienți')}
+      </span>
+    </span>
+  );
+}
+const DOT_ID = 'dc-nav-waiting';
+
 function MobileNavigation() {
   const typing = useSyncExternalStore(subscribeKeyboard, keyboardCoversPage, () => false);
   if (typing) return null;
@@ -69,9 +85,16 @@ function MobileNavigation() {
       data-glide="dock"
     >
       {NAV_ITEMS.map((item) => (
-        <NavLink key={item.id} to={item.to} className="dc-bottom-link" onClick={() => pulse()}>
+        <NavLink
+          key={item.id}
+          to={item.to}
+          className="dc-bottom-link"
+          aria-describedby={item.to === HOME_PATH ? DOT_ID : undefined}
+          onClick={() => pulse()}
+        >
           <Icon name={item.icon} />
           <span>{item.label}</span>
+          {item.to === HOME_PATH && <WaitingDot id={DOT_ID} />}
         </NavLink>
       ))}
     </nav>
@@ -183,9 +206,11 @@ export function AppShell({
                   className="dc-rail-link"
                   title={collapsed ? item.label : undefined}
                   aria-label={collapsed ? item.label : undefined}
+                  aria-describedby={item.to === HOME_PATH ? DOT_ID : undefined}
                 >
                   <Icon name={item.icon} />
                   {!collapsed ? <span>{item.label}</span> : null}
+                  {item.to === HOME_PATH && <WaitingDot id={DOT_ID} />}
                 </NavLink>
               ))}
             </nav>

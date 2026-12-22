@@ -125,6 +125,7 @@
   }
   .day-track,
   .day-recent,
+  .day-replies,
   .day-side > :is(section, a, .day-recall) {
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -190,6 +191,43 @@
     font-weight: 600;
     color: var(--color-primary);
   }
+  /* A patient waits for an answer: the only tinted card on the page. */
+  .day-replies {
+    padding: 0.85rem 1rem 0.35rem;
+    border-color: color-mix(in srgb, var(--color-primary), transparent 65%);
+    background: var(--color-primary-soft);
+  }
+  .day-replies .day-row {
+    width: 100%;
+    min-height: 56px;
+    padding: 0.4rem 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .day-replies .day-row + .day-row {
+    border-top: 1px solid color-mix(in srgb, var(--color-primary), transparent 80%);
+  }
+  .day-replies .day-row:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+  .day-replies .day-risk {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    color: var(--color-danger-hover);
+    font-size: var(--text-small);
+    line-height: 1.4;
+  }
+  .day-replies time {
+    font-size: var(--text-small);
+    color: var(--color-ink-muted);
+    white-space: nowrap;
+  }
   .day-side {
     display: grid;
     gap: 0.75rem;
@@ -215,7 +253,8 @@
   .day-row + .day-row {
     border-top: 1px solid var(--color-border);
   }
-  .day-row:hover strong,
+  :is(a, button).day-row:hover strong,
+  .day-row a:not(.dc-btn):hover strong,
   .day-heading a:hover,
   .day-track a:hover strong {
     text-decoration: underline;
@@ -258,15 +297,56 @@
     font-weight: 600;
     color: var(--color-primary);
   }
-  .day-owed {
+  .day-owed,
+  .day-reminders {
     padding: 0.35rem 1rem;
   }
-  .day-owed .day-heading {
-    border-bottom: 1px solid var(--color-border);
+  .day-heading + .day-row {
+    border-top: 1px solid var(--color-border);
   }
   .day-owed .day-heading strong {
     font-size: var(--text-lead);
     font-variant-numeric: tabular-nums;
+  }
+  .day-reminders .day-heading :is(strong, button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    color: var(--color-ink-muted);
+    font: 600 var(--text-small)/1.3 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .day-reminders .day-heading button {
+    padding: 0 0 0 0.75rem;
+    border: 0;
+    background: transparent;
+    color: var(--color-primary);
+    cursor: pointer;
+  }
+  .day-reminders .day-row {
+    min-height: 56px;
+    gap: 0.35rem;
+  }
+  .day-reminders .muted {
+    padding-block: 0.35rem 0.6rem;
+    font-size: var(--text-small);
+  }
+  .day-copy {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+  }
+  .day-copy:hover {
+    background: var(--color-surface-alt);
+    color: var(--color-ink);
   }
   .day-owed .day-row > a {
     flex: 1;
@@ -294,11 +374,28 @@
       grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
       gap: 1.25rem;
     }
-    .day-desk > :is(.day-scene, p) {
+    .day-desk > :is(.day-scene, .day-replies, p) {
       grid-column: 1 / -1;
     }
     .day-agenda + .day-side {
       padding-top: 44px;
+    }
+    /* Side by side, so the agenda stays in sight. */
+    .day-replies {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+      gap: 0.6rem;
+      padding: 0.85rem 1rem 1rem;
+    }
+    .day-replies h2 {
+      grid-column: 1 / -1;
+    }
+    .day-replies .day-row,
+    .day-replies .day-row + .day-row {
+      padding: 0.5rem 0.85rem;
+      border: 1px solid color-mix(in srgb, var(--color-primary), transparent 80%);
+      border-radius: var(--radius-md);
+      background: var(--color-surface);
     }
     .day-scene {
       min-height: 19rem;

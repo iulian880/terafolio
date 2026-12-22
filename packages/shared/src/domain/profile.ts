@@ -89,6 +89,18 @@ export const ProfileDataSchema = z.object({
     .optional(),
   therapistName: z.string().max(120),
   practiceName: z.string().max(120),
+  // Printed on the therapy agreement.
+  practiceAddress: z.string().max(200).optional(),
+  practicePhone: z.string().max(40).optional(),
+  practiceEmail: z.string().max(120).optional(),
+  practiceTaxId: z.string().max(40).optional(),
+  practiceLicence: z.string().max(120).optional(),
+  therapyForm: z.string().max(160).optional(),
+  inSupervision: z.boolean().optional(),
+  // Section → the practice's own text. An empty one leaves the section out of the document.
+  agreementText: z.record(z.string().max(40), z.string().max(4000)).optional(),
+  // The version of the original text that was read and accepted.
+  agreementReviewed: z.string().max(10).optional(),
   autoLockMin: AutoLockMinSchema,
   theme: ThemeSchema,
   // Keep old profiles and backups valid, and sync each choice independently. A look added in a

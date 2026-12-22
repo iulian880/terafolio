@@ -1,4 +1,5 @@
 import type { ClientData } from '@dc/shared';
+import { useFound } from '../../lib/found';
 import { t } from '../../text/ro';
 import { AutoGrowTextarea } from '../../ui';
 
@@ -17,6 +18,7 @@ export function PlanTab({
   data: ClientData;
   save: (patch: Partial<ClientData>) => void;
 }) {
+  const { mark } = useFound();
   return (
     <div className="dc-dossier-form">
       {sections.map(([key, label]) => (
@@ -25,6 +27,7 @@ export function PlanTab({
           label={label}
           value={data[key]}
           onChange={(value) => save({ [key]: value })}
+          mark={mark(key, data[key])}
           ruled
           maxLength={10000}
         />

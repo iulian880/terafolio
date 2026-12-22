@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { IsoDateSchema, LocalTimeSchema, B64u32 } from '@dc/shared';
+import { B64u32, GAD7_ITEMS, IsoDateSchema, LocalTimeSchema, PHQ9_ITEMS } from '@dc/shared';
+
+/** What a patient can be asked to fill in alone, always in this order. */
+export const PORTAL_SCALES = ['phq9', 'gad7'] as const;
+export type PortalScale = (typeof PORTAL_SCALES)[number];
+const once = (scales: readonly PortalScale[]) => new Set(scales).size === scales.length;
 const visit = z
   .object({
     key: B64u32,
@@ -18,9 +23,26 @@ export const PublishedPage = z
     worksheet: sheet.nullable(),
     message: z.string().max(1200),
     publishedAt: z.string().datetime(),
+    /** Left out when nothing is asked, so older pages stay as they are. */
+    scales: z.array(z.enum(PORTAL_SCALES)).min(1).refine(once).optional(),
   })
   .strict();
 export type PublishedPage = z.infer<typeof PublishedPage>;
+const filled = z
+  .object({
+    scale: z.enum(PORTAL_SCALES),
+    answers: z.array(z.number().int().min(0).max(3)),
+    difficulty: z.number().int().min(0).max(3).nullable(),
+    /** When these answers were first sent. A later reply that keeps them keeps this too. */
+    at: z.string().datetime(),
+  })
+  .strict()
+  .refine(({ scale, answers, difficulty }) =>
+    scale === 'phq9'
+      ? answers.length === PHQ9_ITEMS.length
+      : answers.length === GAD7_ITEMS.length && difficulty === null,
+  );
+export type FilledScale = z.infer<typeof filled>;
 export const PatientReply = z
   .object({
     answers: z
@@ -32,6 +54,11 @@ export const PatientReply = z
     work: z.string().max(4500),
     sentAt: z.string().datetime(),
     publishedAt: z.string().datetime(),
+    scales: z
+      .array(filled)
+      .min(1)
+      .refine((list) => once(list.map((item) => item.scale)))
+      .optional(),
   })
   .strict();
 export type PatientReply = z.infer<typeof PatientReply>;

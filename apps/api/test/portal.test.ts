@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { PortalOwnerResult, PortalView } from '@dc/shared';
+import { PortalOwnerResult, PortalReplies, PortalView } from '@dc/shared';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSession, SESSION_COOKIE } from '../src/auth/session.js';
 import { withUser } from '../src/db/client.js';
 import { portals, rateLimits, users } from '../src/db/schema.js';
@@ -14,6 +14,7 @@ import { createTestApp, type TestApp } from './helpers/test-app.js';
 
 const OWNER = '/api/portal/owner';
 const GUEST = '/api/portal/guest';
+const REPLIES = '/api/portal/replies';
 const DAY = 86_400_000;
 
 async function credentials(t: TestApp, userId: string, stage: 'full' | 'onboarding' = 'full') {
@@ -254,6 +255,87 @@ describe('encrypted patient portal', () => {
     expect((await owner({ ...create, patient: 'synthetic' })).status).toBe(400);
     expect((await owner(create)).status).toBe(200);
     await hidden(await t.post(GUEST, { ...open, extra: true }));
+  });
+
+  it('lists which dossiers have an unexpired reply, without any content', async () => {
+    const { userId, create, open, headers, owner, revoke } = await scenario(t);
+    const replies = async (h = headers) => {
+      const res = await t.get(REPLIES, h);
+      expect(res.status).toBe(200);
+      return PortalReplies.parse(await res.json()).replies;
+    };
+    expect((await owner(create)).status).toBe(200);
+    expect(await replies()).toEqual([]);
+    const second = randomUUID();
+    await sync(t, userId, second, 0);
+    const later = { ...create, recordId: second, locator: randomToken(), proof: randomToken() };
+    expect((await owner({ ...later, days: 30 })).status).toBe(200);
+    const reply = makeTestEnvelope();
+    await t.post(GUEST, { ...open, op: 'reply', revision: 1, reply });
+    const expiresAt = new Date(t.clock.now().getTime() + 7 * DAY).toISOString();
+    expect(await replies()).toEqual([{ recordId: create.recordId, iv: reply.iv, expiresAt }]);
+    const other = makeTestEnvelope();
+    const { locator, proof } = later;
+    await t.post(GUEST, { locator, proof, op: 'reply', revision: 1, reply: other });
+    expect((await replies()).map((r) => r.iv).sort()).toEqual([other.iv, reply.iv].sort());
+    // Publishing keeps the reply, so it must not look like a new one.
+    const publish = { ...revoke, op: 'publish', revision: 2, page: makeTestEnvelope() };
+    expect((await owner(publish)).status).toBe(200);
+    expect((await replies()).map((r) => r.iv).sort()).toEqual([other.iv, reply.iv].sort());
+
+    const stranger = await insertUser(t.db, { emailVerifiedAt: t.clock.now() });
+    expect(await replies(await credentials(t, stranger))).toEqual([]);
+    t.clock.advance(7 * DAY);
+    expect((await replies()).map((r) => r.recordId)).toEqual([second]);
+    await sync(t, userId, second, 2, true);
+    expect(await replies()).toEqual([]);
+  });
+
+  it('shows the list of replies only to the signed-in owner', async () => {
+    const { userId, headers } = await scenario(t);
+    expect((await t.get(REPLIES)).status).toBe(401);
+    expect((await t.get(REPLIES, { Cookie: headers.Cookie })).status).toBe(403);
+    expect((await t.get(REPLIES, { ...headers, 'X-DC-User': randomUUID() })).status).toBe(401);
+    expect((await t.get(REPLIES, await credentials(t, userId, 'onboarding'))).status).toBe(403);
+    expect((await t.get(REPLIES + '?x=1', headers)).status).toBe(400);
+    for (let i = 0; i < 59; i++) await t.get(REPLIES, headers);
+    expect((await t.get(REPLIES, headers)).status).toBe(200);
+    expect((await t.get(REPLIES, headers)).status).toBe(429);
+  });
+
+  it('keeps every portal request out of the server log', async () => {
+    const { create, open, headers, owner } = await scenario(t);
+    const lines: string[] = [];
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      lines.push(String(chunk));
+      return true;
+    });
+    try {
+      await owner(create);
+      await t.post(GUEST, open);
+      await t.get(REPLIES, headers);
+      await t.get('/api/healthz');
+    } finally {
+      write.mockRestore();
+    }
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('/api/healthz');
+  });
+
+  it('tells the open devices of that therapist about a saved reply, and nobody else', async () => {
+    const { userId, create, open, owner } = await scenario(t);
+    const stranger = await insertUser(t.db, { emailVerifiedAt: t.clock.now() });
+    const heard: string[] = [];
+    t.events.subscribe(userId, () => heard.push('owner'));
+    t.events.subscribe(stranger, () => heard.push('stranger'));
+    expect((await owner(create)).status).toBe(200);
+    expect((await t.post(GUEST, open)).status).toBe(200);
+    const answer = { ...open, op: 'reply', revision: 1, reply: makeTestEnvelope() };
+    await hidden(await t.post(GUEST, { ...answer, proof: randomToken() }));
+    expect((await t.post(GUEST, { ...answer, revision: 5 })).status).toBe(409);
+    expect(heard).toEqual([]);
+    expect((await t.post(GUEST, answer)).status).toBe(200);
+    expect(heard).toEqual(['owner']);
   });
 
   it('throttles by link across networks with non-identifying rate keys', async () => {

@@ -182,4 +182,15 @@ describe('ServerViewScreen', () => {
     expect(t.serverView.operatorBackups).not.toContain('sunt criptate');
     expect(t.serverView.operatorBackups).toContain('conținutul clinic');
   });
+
+  it('says what an invitation leaves on the server and what a calendar sync sends through it', () => {
+    const portal = t.serverView.items.find((item) => item.includes('portalul pacientului'));
+    expect(portal).toContain('data expirării');
+    expect(portal).toContain('nu cunoaște linkul sau codul de acces');
+    const calendar = t.serverView.items.find((item) => item.includes('Google sau Apple'));
+    expect(calendar).toContain('codul clientului');
+    expect(calendar).toContain('Nu le păstrăm');
+    // Codes and appointments stay unseen only as long as no outside calendar is connected.
+    expect(t.serverView.never).toContain('Fără sincronizarea cu Google sau Apple');
+  });
 });

@@ -82,6 +82,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
         '/api/analytics/live',
         '/api/portal/guest',
         '/api/portal/owner',
+        '/api/portal/replies',
         '/api/calendar/sync',
       ].includes(c.req.path)
     )

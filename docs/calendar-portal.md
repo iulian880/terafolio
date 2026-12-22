@@ -28,10 +28,23 @@ Din **Calendar → Sincronizare**, folosește un singur dispozitiv pentru fiecar
 
 ## Portalul pacientului
 
-1. În dosarul deja sincronizat, deschide **Portal pacient**. Alege până la 12 programări din următoarele 90 de zile, o fișă de lucru și/sau un mesaj. Verifică textul fișei înainte de publicare.
+1. În dosarul deja sincronizat, deschide **Mai multe → Portal pacient**. Alege până la 12 programări din următoarele 90 de zile, o fișă de lucru, chestionarele PHQ-9 și GAD-7 și/sau un mesaj. Verifică textul fișei înainte de publicare.
 2. Alege 7, 30 sau 90 de zile și apasă „Creează invitația”. Trimite linkul numai pacientului, iar codul de acces de opt cifre pe alt canal. Oricine deține ambele elemente poate deschide invitația. Codul de acces este distinct de codul pacientului din calendar.
-3. Pacientul deschide linkul și introduce codul. Poate confirma, solicita o altă dată sau anularea, completa fișa și trimite un mesaj. Portalul se blochează după cinci minute de inactivitate. Răspunsurile netrimise se pierd la închidere. După o reîncărcare completă se folosește din nou linkul original.
-4. În dosar, apasă „Reîncarcă” pentru a vedea ultimul răspuns. Verifică cererile și aplică decizia în calendar. Publică din nou conținutul pe care vrei să îl vadă pacientul după schimbări. Nu se trimit automat e-mailuri sau notificări.
-5. Păstrează în dosar informațiile de care ai nevoie ulterior. La retragerea accesului se șterg conținutul portalului și răspunsul. La expirare, accesul este refuzat, iar înregistrarea este eliminată prin curățarea periodică. Pentru schimbarea linkului sau a codului retrage invitația și creează una nouă.
+3. Pacientul deschide linkul și introduce codul. Poate confirma, solicita o altă dată sau anularea, completa fișa și chestionarele și trimite un mesaj. Portalul se blochează după cinci minute de inactivitate. Răspunsurile netrimise se pierd la închidere. După o reîncărcare completă se folosește din nou linkul original.
+4. Răspunsul apare singur în **Astăzi**, la „Răspunsuri de la pacienți”, iar în meniu rămâne un punct până apeși „Am citit”. Aplicația verifică la fiecare sincronizare cât timp este deschisă și deblocată. Din răspuns poți aplica o cerere în calendar și poți adăuga chestionarul în dosar. Publică din nou conținutul pe care vrei să îl vadă pacientul după schimbări. Nu se trimit e-mailuri, SMS-uri sau notificări.
+5. Păstrează în dosar informațiile de care ai nevoie ulterior. Un răspuns nou îl înlocuiește pe cel anterior. La retragerea accesului se șterg conținutul portalului și răspunsul. La expirare, accesul este refuzat, iar înregistrarea este eliminată prin curățarea periodică. Pentru schimbarea linkului sau a codului retrage invitația și creează una nouă.
 
 Serverul păstrează conținutul publicat și răspunsul criptate separat de dosar. Accesul pacientului nu oferă acces la seiful terapeutului. Linkul include un secret în fragmentul de după `#`, șters din bara de adrese la deschidere. Nu copia invitațiile sau codurile în jurnale ori solicitări de suport.
+
+### PHQ-9 și GAD-7 în portal
+
+- Pacientul vede textul oficial, neschimbat ([sursa](reference/scale-phq9-gad7-ro.md)). Poate trimite un chestionar doar dacă a răspuns la toate întrebările lui. Nu vede scorul.
+- Scorul se calculează pe dispozitivul terapeutului. În dosar ajunge numai când terapeutul apasă „Adaugă în dosar”, cu data la care a răspuns pacientul și mențiunea „Completat în portal”. Același răspuns adăugat de pe două dispozitive rămâne o singură evaluare.
+- **Nimeni nu este alertat pe loc.** Pacientul citește pe pagină că terapeutul vede răspunsurile când deschide aplicația, nu imediat, și că într-un pericol sună la 112. Dacă la întrebarea 9 alege orice în afară de „Deloc”, vede imediat unde poate cere ajutor, înainte să trimită.
+- La terapeut, un asemenea răspuns apare primul în Astăzi, cu „Semnal de risc la întrebarea 9”. Stabilește din timp cu pacientul ce face într-o criză. Pentru un pacient cu risc cunoscut, completați chestionarul împreună, în ședință.
+
+### Întreținere
+
+- **Numerele de ajutor** sunt în `apps/web/src/features/portal/questionnaires.ts` (`helpLines`): 112, depreHUB și TelVerde Antisuicid. Numerele și programul au fost verificate pe 22.12.2026 pe [antisuicid.ro](https://www.antisuicid.ro/) și [deprehub.ro](https://deprehub.ro/). Verifică-le din nou cel puțin de două ori pe an și actualizează data din comentariu.
+- **Versiunile aplicației.** Pacientul primește mereu ultima versiune. Un dispozitiv al terapeutului rămas pe o versiune dinainte de chestionare nu poate deschide o pagină care le conține. Închide și redeschide aplicația pe acel dispozitiv ca să se actualizeze.
+- **`SERVER_HMAC_SECRET`.** După rotirea lui, invitațiile existente nu se mai deschid. Terapeutul le retrage și creează altele.

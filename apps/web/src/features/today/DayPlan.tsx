@@ -16,8 +16,10 @@ import { collectOccurrencesInRange } from '../calendar/calendar-utils';
 import { Button, Icon, toast } from '../../ui';
 import { t, fmtDate, fmtCount } from '../../text/ro';
 import { CollectPayment, money, unpaidSessions } from '../financial/CollectPayment';
+import { PatientReplies } from '../portal/PatientReplies';
 import { BackupBanner } from '../settings/BackupBanner';
 import { dayPart, DayScene } from './DayScene';
+import { Reminders } from './Reminders';
 
 const weekday = new Intl.DateTimeFormat('ro-RO', {
   weekday: 'long',
@@ -253,6 +255,7 @@ export function DayPlan({ today, at, clients, sessions, next, hidden }: Props) {
         )}
       </DayScene>
       {busy && <p role="status">Se deschide protocolul…</p>}
+      <PatientReplies who={who} />
 
       {day.length > 0 && (
         <section className="day-agenda" aria-labelledby="day-agenda-title">
@@ -349,6 +352,7 @@ export function DayPlan({ today, at, clients, sessions, next, hidden }: Props) {
             <Link to={'/protocoale/' + last.id}>Protocolul din {fmtDate(last.data.date)}</Link>
           </details>
         )}
+        <Reminders today={today} clients={clients} who={who} />
         {drafts.length > 0 && (
           <section className="day-drafts" aria-labelledby="day-drafts-title">
             <h2 id="day-drafts-title">Protocoale de finalizat ({drafts.length})</h2>

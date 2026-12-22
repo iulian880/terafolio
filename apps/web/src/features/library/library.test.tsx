@@ -506,6 +506,18 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     expect(screen.getByText('IN')).toBeVisible();
   });
 
+  it('trimite mai departe în protocoale un cuvânt care nu e în niciun dosar', async () => {
+    const user = userEvent.setup();
+    const ana = seedClient({ code: 'AM' });
+    seedSession(ana.id, { q2: 'A visat un tren' });
+    renderLibrary();
+    await user.type(screen.getByRole('searchbox', { name: t.library.searchLabel }), 'tren');
+    await user.click(screen.getByRole('button', { name: 'Caută „tren” în protocoale' }));
+    const dialog = screen.getByRole('dialog', { name: t.command.title });
+    expect(within(dialog).getByRole('combobox')).toHaveValue('tren');
+    expect(within(dialog).getByRole('option')).toHaveTextContent('A visat un tren');
+  });
+
   it('orders pinned dossiers first with blue ribbon indicator and persists Pin toggle in table mode', async () => {
     const user = userEvent.setup();
     const c1 = seedClient({ number: 1, code: 'AA', status: 'activ', pinned: false });

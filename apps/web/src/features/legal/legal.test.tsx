@@ -73,7 +73,7 @@ describe('legal documents', () => {
     expect(router.state.location.pathname).toBe(path);
     expect(
       screen.getByText(
-        t.legal.version(id === 'confidentialitate' ? '21 decembrie 2026' : legalVersionLabel()),
+        t.legal.version(id === 'confidentialitate' ? '22 decembrie 2026' : legalVersionLabel()),
       ),
     ).toBeVisible();
   });
@@ -125,6 +125,21 @@ describe('legal documents', () => {
       '30 de zile',
     ])
       expect(text).toContain(needle);
+  });
+
+  it('says in the privacy notice who answers for the portal, what stays readable and until when', () => {
+    const text = docText(LEGAL_DOCS.confidentialitate);
+    expect(text).toContain('Portalul pacientului');
+    expect(text).toContain('se criptează în browserul pacientului');
+    expect(text).toContain('codul de acces nu ajung la noi');
+    expect(text).toContain('7, 30 sau 90 de zile');
+  });
+
+  it('says in the privacy notice what a connected Google or Apple calendar receives', () => {
+    const text = docText(LEGAL_DOCS.confidentialitate);
+    expect(text).toContain('către Google sau Apple, numai dacă îți conectezi calendarul');
+    expect(text).toContain('ora, durata și codul clientului');
+    expect(text).toContain('Nu le păstrăm');
   });
 
   it('covers in the processing agreement everything art. 28 GDPR asks for', () => {

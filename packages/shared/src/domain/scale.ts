@@ -109,6 +109,8 @@ export const ScaleResultDataSchema = z
     score: z.number().int().min(0).max(27),
     difficulty: z.number().int().min(0).max(3).nullable(),
     date: IsoDateSchema,
+    /** Filled in by the patient alone, in the portal. */
+    source: z.literal('portal').optional(),
   })
   .superRefine((data, ctx) => {
     if (data.scale === 'phq9') {

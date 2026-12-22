@@ -24,6 +24,26 @@ async function schedule(page: Page) {
   await expect(page.locator('.dc-agenda-day').first()).toContainText('10:00');
   await synced(page);
 }
+/** The clipboard is not readable in every browser, so what the app copies is kept on the page. */
+const keepCopied = (page: Page) =>
+  page.addInitScript(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value: string) => {
+          (window as Window & { sample?: string }).sample = value;
+        },
+      },
+    }),
+  );
+/** Creates the invitation from the open portal and returns what the patient receives. */
+async function invite(page: Page) {
+  await button(page, 'Creează invitația').click();
+  await button(page, 'Copiază linkul').click();
+  await button(page, 'Arată codul de acces').click();
+  const link = await page.evaluate(() => (window as Window & { sample?: string }).sample);
+  if (!link) throw Error('Missing local invitation');
+  return { link, code: await page.getByRole('dialog').locator('output').innerText() };
+}
 async function capture(page: Page, name: string) {
   if (process.env.DC_CP_PREVIEW && test.info().project.name.startsWith('chromium')) {
     await page.waitForTimeout(300);
@@ -38,15 +58,7 @@ test('patient opens only published data, replies, therapist confirms and revokes
   baseURL,
 }) => {
   const requests: string[] = [];
-  await page.addInitScript(() =>
-    Object.defineProperty(navigator, 'clipboard', {
-      value: {
-        writeText: async (value: string) => {
-          (window as Window & { sample?: string }).sample = value;
-        },
-      },
-    }),
-  );
+  await keepCopied(page);
   await onboard(page);
   await createClient(page, 'AX7');
   await field(page, 'Observații din dosar').fill('Observație privată din dosar');
@@ -66,12 +78,8 @@ test('patient opens only published data, replies, therapist confirms and revokes
   await field(page, 'Mesaj pentru pacient').fill('Exemplu de mesaj partajat');
   await width(page);
   await capture(page, 'owner');
-  await button(page, 'Creează invitația').click();
-  await button(page, 'Copiază linkul').click();
-  await button(page, 'Arată codul de acces').click();
-  const link = await page.evaluate(() => (window as Window & { sample?: string }).sample);
-  if (!link || !link.startsWith(baseURL + '/portal#v1.')) throw Error('Missing local invitation');
-  const code = await pane.locator('output').innerText();
+  const { link, code } = await invite(page);
+  expect(link.startsWith(baseURL + '/portal#v1.')).toBe(true);
   expect(code).toMatch(/^\d{8}$/);
   const guest = await browser.newPage({
     baseURL,
@@ -112,6 +120,8 @@ test('patient opens only published data, replies, therapist confirms and revokes
     await expect(pane).toContainText('Răspuns din fișa pacientului');
     await expect(pane).toContainText('Am confirmat vizita');
     await button(page, 'Confirmă în calendar').click();
+    // Said over the open sheet, which is still there.
+    await expect(page.getByText(/^Calendar actualizat\. Publică modificările/)).toBeVisible();
     await expect(button(page, 'Confirmă în calendar')).toHaveCount(0);
     await button(page, 'Retrage accesul').click();
     await button(page, 'Confirmă retragerea').click();
@@ -132,6 +142,183 @@ test('patient opens only published data, replies, therapist confirms and revokes
     ]) {
       expect(requests.some((req) => req.includes(text))).toBe(false);
     }
+  } finally {
+    await guest.close();
+  }
+});
+
+test('a reply reaches the first screen by itself and is settled there', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await keepCopied(page);
+  await onboard(page);
+  await createClient(page, 'AX7');
+  await schedule(page);
+  await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
+  await page.getByTestId('binder-shelf').getByRole('link').first().click();
+  await more(page, 'Portal pacient');
+  const pane = page.getByRole('dialog');
+  await pane.getByRole('checkbox', { name: /10:00/ }).check();
+  const { link, code } = await invite(page);
+  await pane.getByRole('button', { name: 'Închide', exact: true }).click();
+  await page.getByRole('link', { name: 'Astăzi', exact: true }).click();
+  const waiting = page.getByRole('region', { name: 'Răspunsuri de la pacienți (1)' });
+  await expect(page.getByRole('region', { name: 'Astăzi' })).toBeVisible();
+  await expect(waiting).toHaveCount(0);
+  const guest = await browser.newPage({
+    baseURL,
+    ignoreHTTPSErrors: true,
+    viewport: page.viewportSize(),
+  });
+  try {
+    await guest.goto(link);
+    await field(guest, 'Cod de acces').fill(code);
+    await button(guest, 'Deschide portalul').click();
+    await button(guest, 'Confirm').click();
+    const listed = page.waitForResponse(
+      async (res) =>
+        res.url().endsWith('/api/portal/replies') && (await res.text()).includes('recordId'),
+      { timeout: 45_000 },
+    );
+    await button(guest, 'Trimite răspunsul').click();
+    // The server only says which dossier has an answer, never what the answer is.
+    const { replies } = await (await listed).json();
+    expect(replies.map((row: object) => Object.keys(row).sort())).toEqual([
+      ['expiresAt', 'iv', 'recordId'],
+    ]);
+    await expect(waiting).toBeVisible();
+    await width(page);
+    await capture(page, 'first-screen');
+    await waiting.getByRole('button', { name: /AX7.*Confirmă programarea/ }).click();
+    await button(page, 'Confirmă în calendar').click();
+    // Nothing else to read, so the row leaves with the confirmation.
+    await button(page, 'Gata').click();
+    await expect(waiting).toHaveCount(0);
+    const reminders = page.getByRole('region', { name: 'Mementouri pentru mâine' });
+    await expect(reminders).toContainText('confirmată');
+    await page
+      .context()
+      .route('https://wa.me/**', (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<title>WhatsApp</title>' }),
+      );
+    const opened = page.waitForEvent('popup');
+    await reminders.getByRole('link', { name: /WhatsApp · AX7, 10:00/ }).click();
+    const target = new URL((await opened).url());
+    expect(target.searchParams.get('text')).toMatch(/^Bună ziua! .* la ora 10:00\.$/);
+    expect(target.href).not.toContain('AX7');
+    await (await opened).close();
+    await expect(reminders).toContainText('1 din 1');
+    await field(guest, 'Mesaj pentru terapeut').fill('Ajung cu zece minute mai târziu');
+    await button(guest, 'Actualizează răspunsul').click();
+    await expect(waiting).toBeVisible({ timeout: 45_000 });
+    await expect(waiting).not.toContainText('zece minute');
+    await waiting.getByRole('button', { name: /AX7/ }).click();
+    await expect(page.getByRole('dialog')).toContainText('Ajung cu zece minute mai târziu');
+    await width(page);
+    await capture(page, 'first-screen-reply');
+    await button(page, 'Am citit').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(waiting).toHaveCount(0);
+  } finally {
+    await guest.close();
+  }
+});
+
+test('PHQ-9 and GAD-7 filled in by the patient: help on question 9, first on the list, then filed', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const requests: string[] = [];
+  const record = (from: Page) =>
+    from.on('request', (req) => {
+      if (new URL(req.url()).pathname.startsWith('/api/')) requests.push(req.postData() ?? '');
+    });
+  await keepCopied(page);
+  await onboard(page);
+  await createClient(page, 'AX7');
+  // A portal is opened for a dossier that the server already keeps.
+  await synced(page);
+  record(page);
+  await more(page, 'Portal pacient');
+  const pane = page.getByRole('dialog');
+  await pane.getByRole('checkbox', { name: /^PHQ-9/ }).check();
+  await pane.getByRole('checkbox', { name: /^GAD-7/ }).check();
+  await expect(pane).toContainText('Nu primești o alertă');
+  await width(page);
+  const { link, code } = await invite(page);
+  await pane.getByRole('button', { name: 'Închide', exact: true }).click();
+  const guest = await browser.newPage({
+    baseURL,
+    ignoreHTTPSErrors: true,
+    viewport: page.viewportSize(),
+  });
+  record(guest);
+  const answer = async (scale: string, answers: string[], first = 1) => {
+    const list = guest.getByRole('region', { name: 'Chestionar ' + scale });
+    for (const [index, name] of answers.entries())
+      await list
+        .getByRole('group', { name: new RegExp('^' + (first + index) + '\\. ') })
+        .getByRole('radio', { name, exact: true })
+        .check();
+  };
+  try {
+    await guest.goto(link);
+    await field(guest, 'Cod de acces').fill(code);
+    await button(guest, 'Deschide portalul').click();
+    // Every patient reads this before answering anything.
+    await expect(guest.getByText('nu imediat')).toBeVisible();
+    await button(guest, 'Completează PHQ-9').click();
+    await answer('PHQ-9', ['Peste jumătate din zile', ...Array<string>(7).fill('Câteva zile')]);
+    const help = guest.getByRole('group', { name: /vorbește cu cineva acum/ });
+    await expect(help).toHaveCount(0);
+    await button(guest, 'Trimite răspunsul').click();
+    await expect(guest.getByRole('alert')).toContainText('PHQ-9');
+    const ninth = guest.getByRole('group', { name: /^9\. / });
+    await expect(ninth.getByRole('radio', { name: 'Deloc' })).toBeFocused();
+    await expect(ninth.getByRole('radio', { name: 'Deloc' })).toBeInViewport();
+    await answer('PHQ-9', ['Câteva zile'], 9);
+    await expect(help.getByRole('link', { name: /^112/ })).toHaveAttribute('href', 'tel:112');
+    await width(guest);
+    await capture(guest, 'scale');
+    await button(guest, 'Completează GAD-7').click();
+    await answer('GAD-7', Array<string>(7).fill('Câteva zile'));
+    await button(guest, 'Trimite răspunsul').click();
+    await expect(button(guest, 'Actualizează răspunsul')).toBeVisible();
+    // The help stays on the page, the scores are never on it.
+    await expect(help).toBeVisible();
+    await expect(guest.locator('body')).not.toContainText('Moderată');
+    // The dot on the navigation leads to the first screen, where the risk is named.
+    const today = page.getByRole('link', { name: 'Astăzi', exact: true });
+    await expect(today).toHaveAccessibleDescription(/1 răspuns de la pacienți/, {
+      timeout: 45_000,
+    });
+    await today.click();
+    const waiting = page.getByRole('region', { name: 'Răspunsuri de la pacienți (1)' });
+    await width(page);
+    await waiting.getByRole('button', { name: /AX7.*Semnal de risc la întrebarea 9/ }).click();
+    await expect(pane).toContainText('10 / 27');
+    await expect(pane).toContainText('7 / 21');
+    await width(page);
+    await capture(page, 'scale-reply');
+    await pane.getByRole('button', { name: 'Adaugă în dosar' }).first().click();
+    await expect(pane.getByRole('button', { name: 'Adaugă în dosar' })).toHaveCount(1);
+    await pane.getByRole('button', { name: 'Adaugă în dosar' }).click();
+    await expect(pane.getByText(/^În dosar, cu data/)).toHaveCount(2);
+    await button(page, 'Am citit').click();
+    await expect(waiting).toHaveCount(0);
+    await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
+    await page.getByTestId('binder-shelf').getByRole('link').first().click();
+    await more(page, /Scale & Evoluție/);
+    await expect(page.getByText('Completat în portal', { exact: true })).toHaveCount(2);
+    await expect(page.locator('.dc-dossier-header')).toContainText(
+      'Alertă clinică — PHQ-9 item 9 pozitiv',
+    );
+    await synced(page);
+    for (const text of ['phq9', 'gad7', 'answers', 'Câteva zile', code])
+      expect(requests.some((req) => req.includes(text))).toBe(false);
   } finally {
     await guest.close();
   }

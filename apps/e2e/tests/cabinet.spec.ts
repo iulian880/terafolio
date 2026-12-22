@@ -9,6 +9,7 @@ import {
   synced,
   more,
   leaveSession,
+  resize,
 } from '../fixtures/flow';
 import { measureFields } from '../capture/field-layout';
 
@@ -47,11 +48,13 @@ test('daily overview, discreet display, notes and non-destructive protocol templ
   await leaveSession(page);
   await library.click();
   await synced(page);
-  for (const [link, width] of ['Astăzi', 'Bibliotecă'].flatMap((name) =>
+  for (const [screen, width] of ['Astăzi', 'Bibliotecă'].flatMap((name) =>
     [320, 375, 430, 768, 1024, 1440].map((size) => [name, size] as const),
   )) {
-    await page.getByRole('link', { name: link, exact: true }).click();
-    await page.setViewportSize({ width, height: 844 });
+    const link = page.getByRole('link', { name: screen, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    await resize(page, width);
     await page.evaluate(() => document.fonts.ready);
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))

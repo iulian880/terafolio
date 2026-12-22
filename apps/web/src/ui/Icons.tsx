@@ -33,6 +33,7 @@ export type IconName =
   | 'printer'
   | 'download'
   | 'share'
+  | 'copy'
   | 'maximize'
   | 'minimize'
   | 'history'
@@ -51,6 +52,7 @@ export type IconName =
   | 'bookmark'
   | 'wifi'
   | 'image'
+  | 'phone'
   | 'flag';
 
 export interface IconProps {
@@ -62,6 +64,12 @@ export function Icon({ name, className }: IconProps) {
   const cls = className ? `dc-icon ${className}` : 'dc-icon';
 
   switch (name) {
+    case 'phone':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <path d="M6.2 3.5h2.9l1.7 4.3-2.2 1.7a12.4 12.4 0 0 0 5.9 5.9l1.7-2.2 4.3 1.7v2.9a2.2 2.2 0 0 1-2.4 2.2A15.8 15.8 0 0 1 4 5.9a2.2 2.2 0 0 1 2.2-2.4Z" />
+        </svg>
+      );
     case 'sun':
       return (
         <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
@@ -324,6 +332,13 @@ export function Icon({ name, className }: IconProps) {
           <path d="M12 3v12" />
           <path d="m7 8 5-5 5 5" />
           <path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" />
+        </svg>
+      );
+    case 'copy':
+      return (
+        <svg viewBox="0 0 24 24" className={cls} aria-hidden="true">
+          <rect x="9" y="9" width="12" height="12" rx="2" />
+          <path d="M5 15a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2" />
         </svg>
       );
     case 'maximize':

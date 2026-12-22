@@ -49,5 +49,7 @@ export const AppointmentDataSchema = z.object({
   series: AppointmentSeriesSchema.nullable(),
   overrides: z.record(IsoDateSchema, AppointmentOverrideSchema),
   sessionId: z.string().uuid().nullable(),
+  // Original date → the day and hour already announced to the client. A moved one asks again.
+  reminders: z.record(IsoDateSchema, z.string().max(16)).optional(),
 });
 export type AppointmentData = z.infer<typeof AppointmentDataSchema>;

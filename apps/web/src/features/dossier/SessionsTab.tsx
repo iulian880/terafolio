@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { formatProtocolNumber, sessionPreview, type SessionData } from '@dc/shared';
 import type { SessionRecord } from '../../local/entities';
 import { t } from '../../text/ro';
+import { Icon } from '../../ui';
+import { searchFor } from '../command/CommandPalette';
 import { CollectPayment, unpaidSessions } from '../financial/CollectPayment';
 
 const copy = t.dossier.sessions;
@@ -28,9 +30,11 @@ function formatPaymentBadge(data: SessionData): string {
 export function SessionsTab({
   sessions,
   newSession,
+  number,
 }: {
   sessions: readonly SessionRecord[];
   newSession: ReactNode;
+  number: string;
 }) {
   if (!sessions.length)
     return (
@@ -43,7 +47,7 @@ export function SessionsTab({
     (a, b) =>
       b.data.sessionNo - a.data.sessionNo || b.createdAt - a.createdAt || b.id.localeCompare(a.id),
   );
-  return (
+  const list = (
     <ul className="dc-session-cards">
       {ordered.map((session) => {
         const { data, id, conflicts } = session;
@@ -91,5 +95,14 @@ export function SessionsTab({
         );
       })}
     </ul>
+  );
+  if (sessions.length < 4) return list;
+  return (
+    <>
+      <button type="button" className="session-search" onClick={() => searchFor(number + ' ')}>
+        <Icon name="search" className="dc-icon-sm" /> Caută în ședințe
+      </button>
+      {list}
+    </>
   );
 }

@@ -76,7 +76,7 @@ Backup-urile conțin doar date deja criptate de client, plus metadatele descrise
 Secretele se generează fiecare separat: `node -e "console.log(crypto.randomBytes(32).toString('base64url'))"`.
 
 - [ ] **`DC_APP_PASSWORD` / `POSTGRES_PASSWORD`:** schimbă parola rolului în Postgres (`ALTER ROLE dc_app PASSWORD '…'`, respectiv pentru `postgres`), actualizează `.env`, apoi rulează `docker compose -f docker-compose.prod.yml up -d`.
-- [ ] **`SERVER_HMAC_SECRET`:** după rotire, codurile de email în curs și codurile de rezervă 2FA nu mai sunt valide. Utilizatorii își regenerează codurile de rezervă din Setări → Securitate. Anunță-i înainte.
+- [ ] **`SERVER_HMAC_SECRET`:** după rotire, codurile de email în curs, codurile de rezervă 2FA și invitațiile din portalul pacientului nu mai sunt valide. Utilizatorii își regenerează codurile de rezervă din Setări → Securitate și trimit pacienților invitații noi. Anunță-i înainte.
 - [ ] **`APP_ENCRYPTION_KEY`:** cu ea sunt sigilate secretele TOTP. **Nu există încă un script de re-sigilare cu cheie nouă.** Până la apariția lui, rotirea înseamnă că fiecare utilizator își reconfigurează 2FA. Rotește doar la suspiciune de compromitere.
 - [ ] **SMTP:** rotește parola la furnizor, actualizează `SMTP_URL` și repornește `api`.
 - [ ] Verificare după orice rotire: rulează smoke testul, apoi o autentificare completă cu 2FA pe un cont de test.

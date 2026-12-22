@@ -397,6 +397,22 @@ input:is([type='date'], [type='time']) {
   pointer-events: none;
 }
 
+/* A search result. The hidden copy lines up with the field, so it can point without typing. */
+.dc-autogrow-mirror mark {
+  color: inherit;
+  background: none;
+}
+@media screen {
+  .dc-autogrow-mirror mark {
+    position: relative;
+    visibility: visible;
+    color: transparent;
+    background: color-mix(in srgb, var(--color-brass) 26%, transparent);
+    box-shadow: 0 2px 0 var(--color-brass);
+    border-radius: 2px;
+  }
+}
+
 .dc-autogrow-input {
   resize: none;
   overflow: hidden;
@@ -750,10 +766,6 @@ html:has(.dc-modal-overlay) {
   justify-items: center;
   gap: 0.5rem;
   pointer-events: none;
-}
-/* Earlier confirmations must not obscure a new dialog or intercept its actions. */
-body:has(.dc-modal-overlay) .dc-toast-success:not([data-action]) {
-  display: none;
 }
 
 /* Confirmations are short and dark, like a label laid over the page. Problems keep a light card. */

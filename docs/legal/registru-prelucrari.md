@@ -4,7 +4,9 @@ Document intern. Nu se publică. Se pune la dispoziția ANSPDCP la cerere (art. 
 terapeuților care cer informații potrivit Acordului de prelucrare a datelor (secțiunea „Informații și
 audit”).
 
-- **Versiune:** 2026-12-15, aceeași cu `LEGAL_VERSION` din `packages/shared/src/legal.ts`.
+- **Versiune:** 2026-12-22. Documentele acceptate la înregistrare au data din `LEGAL_VERSION`, iar
+  politica de confidențialitate are data din `PRIVACY_NOTICE_VERSION`, ambele în
+  `packages/shared/src/legal.ts`.
 - **Responsabil:** Iulian Petcu.
 - **Revizuire:** la fiecare schimbare a documentelor legale, a infrastructurii sau a furnizorilor și
   cel puțin o dată pe an.
@@ -36,6 +38,8 @@ corectează amândouă în același commit.
 | A8  | Corespondență                       | răspunsul la mesaje                                                                         | lit. b), f)              | cei care ne scriu sau ne sună                                       | email sau telefon, conținutul mesajului                                                                                                                                                                      | Apple (iCloud Mail) | cel mult 2 ani de la ultimul mesaj, cu excepția apărării unui drept                                                       |
 | A9  | Copii de siguranță                  | refacerea serviciului după un incident                                                      | lit. f)                  | toate de mai sus                                                    | baza de date în aceeași formă ca pe server (conținutul rămâne criptat)                                                                                                                                       | —                   | 30 de zile (`dosare-clienti-server/backup.ps1`, sarcina programată „Dosare clienti - backup zilnic”)                      |
 | A10 | După ștergerea contului             | golirea datelor de pe celelalte dispozitive                                                 | lit. f)                  | foștii titulari de cont                                             | amprentele sesiunilor șterse, fără email                                                                                                                                                                     | —                   | 90 de zile sau până la expirarea sesiunii „Mereu” dacă aceasta este mai lungă (cel mult 365 de zile) |
+| A11 | Portalul pacientului, partea tehnică | găzduirea invitației trimise de terapeut                                                    | lit. b)                  | titularii de cont; pacienții numai prin A5 și A7                    | dosarul criptat de care ține invitația, data expirării, mărimea conținutului, numărul modificărilor, dacă există un răspuns, amprenta dovezii de acces; pagina și răspunsul sunt criptate (partea B)            | —                   | la retragerea accesului, la ștergerea dosarului sau după expirare (7, 30 sau 90 de zile, job orar)                         |
+| A12 | Sincronizarea cu Google sau Apple   | transmiterea programărilor spre calendarul ales de terapeut, numai dacă îl conectează        | lit. b)                  | titularii de cont (programările privesc clienții lor, vezi partea B) | în tranzit, în memoria serverului: autorizarea pentru calendar, ora, durata și codul clientului                                                                                                              | Google sau Apple    | nu se stochează și nu se jurnalizează; contoarele de limitare: cel mult 2 zile                                            |
 
 ### Destinatari și transferuri
 
@@ -44,6 +48,7 @@ corectează amândouă în același commit.
 | Brevo (Sendinblue SAS, 9-17 rue Salneuve, 75017 Paris) | persoană împuternicită pentru A6                 | email, conținutul emailurilor despre cont                                                | Franța (UE)  | acordul de prelucrare al Brevo, din condițiile lor                             |
 | Tailscale Inc.                                         | persoană împuternicită pentru conexiune (Funnel) | IP și date tehnice despre conexiune; conținutul trece criptat (TLS se termină pe server) | SUA          | DPA-ul Tailscale cu clauzele contractuale standard (art. 46 alin. (2) lit. c)) |
 | Apple (iCloud Mail)                                    | furnizorul căsuței de email                      | mesajele primite pe email                                                                | SUA, posibil | condițiile și politica de confidențialitate Apple                              |
+| Google sau Apple (calendar)                            | destinatar ales de terapeut, prin contul lui     | ora, durata și codul clientului din programările sincronizate                            | SUA, posibil | condițiile acceptate de terapeut la acel furnizor                              |
 | Autorități publice                                     | destinatar                                       | ce cere legea                                                                            | România      | doar cu temei legal                                                            |
 
 ### Interesul legitim (art. 6 alin. (1) lit. f)), pe scurt
@@ -60,7 +65,7 @@ schimbare a acestor prelucrări.
 
 ### Evaluarea impactului (art. 35)
 
-Pentru datele contului (A1–A10), riscul nu este ridicat, așa că nu se face o evaluare a impactului.
+Pentru datele contului (A1–A12), riscul nu este ridicat, așa că nu se face o evaluare a impactului.
 Pentru datele clienților, evaluarea ține de terapeuți, ca operatori. Furnizorul îi ajută cu Anexa 2 a
 acordului și cu această evidență (art. 28 alin. (3) lit. f)).
 
@@ -79,12 +84,20 @@ acordului și cu această evidență (art. 28 alin. (3) lit. f)).
   operator, dacă are unul, ni le comunică operatorul.
 - **Categorii de prelucrări:** stocarea criptată a înregistrărilor și documentelor, sincronizarea lor
   între dispozitivele operatorului, transmiterea prin rețea, copiile de siguranță (30 de zile) și
-  ștergerea la ștergerea contului.
+  ștergerea la ștergerea contului. În portalul pacientului: găzduirea paginii publicate de operator și
+  a răspunsului, până la retragerea accesului sau la expirare. La cererea operatorului: transmiterea
+  programărilor către calendarul lui Google sau Apple.
 - **Persoane vizate:** clienții operatorului și, după caz, aparținătorii lor sau alte persoane
   menționate în dosare.
 - **Date:** cele introduse de operator, inclusiv date privind sănătatea. La server ajung doar criptate
   pe dispozitiv (AES-256-GCM). Furnizorul vede doar metadatele tehnice: mărimea, momentul modificării
   și contoarele.
+- **Datele din portal:** programări, fișe de lucru, mesaje și răspunsurile pacientului, inclusiv la
+  PHQ-9 și GAD-7 (date privind sănătatea). Răspunsul se criptează în browserul pacientului, cu o cheie
+  derivată din link și din codul de acces. Serverul nu cunoaște niciunul dintre ele.
+- **Excepție de la criptare:** dacă operatorul își conectează calendarul Google sau Apple, ora, durata
+  și codul clientului trec prin memoria serverului spre furnizor. Nu se stochează și nu se
+  jurnalizează.
 - **Subprocesatori:** Tailscale Inc. (SUA), doar pentru datele de conexiune, cu clauzele contractuale
   standard. Brevo nu primește date ale clienților.
 - **Transferuri:** datele criptate sunt stocate în România. Conexiunea trece prin Tailscale (SUA).
@@ -133,10 +146,21 @@ potrivit acordului.
 
 ## E. Modificarea documentelor legale
 
-1. Se modifică textele din `legal-docs.ts` și se actualizează `LEGAL_VERSION`.
+1. Se modifică textele din `legal-docs.ts` și se actualizează `LEGAL_VERSION` (termenii și acordul de
+   prelucrare) sau `PRIVACY_NOTICE_VERSION` (politica de confidențialitate). Pașii 2–4 privesc
+   documentele acceptate. Politica este o informare și nu cere o nouă acceptare; despre schimbările
+   importante se trimite un email sau un anunț în aplicație.
 2. Pentru modificări în defavoarea utilizatorilor sau care schimbă prelucrarea datelor, titularii de
    cont primesc un email cu cel puțin 30 de zile înainte (termenii, secțiunea „Modificarea
    termenilor”). Lista adreselor se ia din tabelul `users`.
 3. La publicare, conturile existente văd ecranul „Am actualizat documentele legale” și nu pot intra în
    aplicație până nu acceptă. Pot exporta un backup sau își pot șterge contul.
 4. Se etichetează commit-ul cu `legal-<versiune>` și se actualizează această evidență.
+
+### De completat la următoarea versiune a documentelor acceptate
+
+- [ ] Acordul de prelucrare spune că datele clienților ajung la furnizor „doar criptate” și că
+      operațiunile sunt stocarea, sincronizarea și ștergerea. Nu amintește portalul pacientului și
+      nici sincronizarea cu Google sau Apple, unde ora, durata și codul trec necriptate prin memoria
+      serverului. Politica de confidențialitate și ecranul „Ce vede serverul” le descriu din
+      2026-12-22.

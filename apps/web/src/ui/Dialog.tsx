@@ -4,6 +4,7 @@ import { Button as AriaButton, Dialog as AriaDialog, Heading } from 'react-aria-
 import { t } from '../text/ro';
 import { Icon } from './Icons';
 import { dismiss } from './motion';
+import { dismissConfirmations } from './Toast';
 
 export interface DialogProps {
   isOpen: boolean;
@@ -31,6 +32,8 @@ export function DialogSurface({
   sheet = false,
 }: Omit<DialogProps, 'isOpen'> & { sheet?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  // An earlier confirmation must not cover the new dialog.
+  useLayoutEffect(dismissConfirmations, []);
   useLayoutEffect(() => {
     const overlay = ref.current?.parentElement;
     if (!overlay) return;

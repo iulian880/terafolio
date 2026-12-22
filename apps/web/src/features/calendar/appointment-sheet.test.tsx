@@ -227,6 +227,12 @@ describe('AppointmentSheet & IcsExportDialog', () => {
     expect(href.searchParams.get('text')).toContain('10:00');
     expect(href.searchParams.get('text')).not.toMatch(/ABCD|privat|001|terap/i);
     expect(download).not.toHaveBeenCalled();
+    // The list in "Astăzi" must not ask for the same reminder again.
+    await user.click(screen.getByRole('link', { name: /WhatsApp/ }));
+    const { date, startTime } = record.data;
+    expect(selectAppointment(useEntities.getState(), record.id)?.data.reminders).toEqual({
+      [date]: date + ' ' + startTime,
+    });
     await user.click(screen.getByRole('button', { name: 'Descarcă programarea (.ics)' }));
     const ics = await readBlobText(must(download.mock.calls[0]?.[0]));
     expect(ics).toContain('BEGIN:VEVENT');

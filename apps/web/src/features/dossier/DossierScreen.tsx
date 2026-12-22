@@ -11,10 +11,12 @@ import {
   DEFAULT_APPOINTMENT_TZ,
   expandAppointmentOccurrences,
   formatClientLabel,
+  formatDossierNumber,
   type ClientData,
   type DossierSection,
 } from '@dc/shared';
 import { downloadBlob } from '../../lib/download';
+import { useFound } from '../../lib/found';
 import { buildFinancialCsv, financialCsvFilename } from '../../lib/financial';
 import {
   hasClientPhq9Risk,
@@ -93,6 +95,12 @@ function Dossier({ clientId }: { clientId: string }) {
   const rest = order.slice(VISIBLE_SECTIONS);
   const [activeName, setActive] = useState<View>('summary');
   const [turn, setTurn] = useState<'next' | 'back'>();
+  const { found, key } = useFound();
+  const [opened, setOpened] = useState<string>();
+  if (found && opened !== key) {
+    setOpened(key);
+    setActive(found.field === 'notes' ? 'summary' : found.field === 'reason' ? 'general' : 'plan');
+  }
   // A section opened from the list keeps "Mai multe" selected.
   const active = tabs.includes(activeName) ? tabs.indexOf(activeName) : tabs.length - 1;
   const sectionHeading = useRef<HTMLButtonElement>(null);
@@ -111,6 +119,8 @@ function Dossier({ clientId }: { clientId: string }) {
       pulse();
       setTurn(index > active ? 'next' : 'back');
     }
+    // A place found by the search is behind once the person moves on by themselves.
+    if (found) void navigate('.', { replace: true });
     setActive(name);
     if (focus) document.getElementById(prefix + name)?.focus();
   }
@@ -253,7 +263,13 @@ function Dossier({ clientId }: { clientId: string }) {
   const panel = (name: View) => (
     <>
       {name === 'general' && <GeneralTab client={client} save={save} />}
-      {name === 'sessions' && <SessionsTab sessions={sessions} newSession={newSession} />}
+      {name === 'sessions' && (
+        <SessionsTab
+          sessions={sessions}
+          newSession={newSession}
+          number={formatDossierNumber(data.number)}
+        />
+      )}
       {name === 'plan' && <PlanTab data={data} save={save} />}
       {name === 'appointments' && <AppointmentsTab clientId={clientId} />}
       {name === 'scales' && <ScalesTab clientId={clientId} />}

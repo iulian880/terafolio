@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { DEFAULT_APPOINTMENT_TZ, type ExpandedOccurrence } from '@dc/shared';
+import { Link } from 'react-router';
+import { hasPhq9RiskSignal, type ExpandedOccurrence } from '@dc/shared';
 import { selectAppointment, useEntities, type ClientRecord } from '../../local/entities';
 import { vault } from '../../local/vault';
 import { updateAppointmentOccurrence } from '../../local/appointments';
 import { saveQueue } from '../../local/save-queue';
+import { t } from '../../text/ro';
 import { AutoGrowTextarea, Button, Icon, toast } from '../../ui';
+import { dismiss } from '../../ui/motion';
 import { CopyAction } from '../calendar/CopyAction';
-import { formatRomanianDayHeading } from '../calendar/calendar-utils';
-import type { PublishedPage } from './model';
+import { displayIsoDate } from '../scales/labels';
+import { markRead, putAway, remember } from './inbox';
+import { stamp, visitLabel } from './labels';
+import { PORTAL_SCALES, type PatientReply, type PortalScale, type PublishedPage } from './model';
 import {
   getPortal,
   managerProblem,
@@ -19,23 +23,10 @@ import {
   visitId,
   type OwnerInfo,
 } from './owner';
+import { questionnaires } from './questionnaires';
+import { ReplyView, undecided } from './ReplyView';
+import { addToDossier, dateOf, inDossier } from './results';
 import './manager.css';
-
-const label = (date: string, time: string) => formatRomanianDayHeading(date) + ' · ' + time;
-const stamp = (time: string) =>
-  new Date(time).toLocaleString('ro-RO', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: DEFAULT_APPOINTMENT_TZ,
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-const names = {
-  confirmed: 'Confirmare',
-  reschedule: 'Cerere de reprogramare',
-  cancel: 'Cerere de anulare',
-};
 
 function AccessPanel({ owner }: { owner: OwnerInfo }) {
   const [shown, setShown] = useState(false);
@@ -64,22 +55,40 @@ function AccessPanel({ owner }: { owner: OwnerInfo }) {
   );
 }
 
-export function PortalManager({ client }: { client: ClientRecord }) {
-  const [info, setInfo] = useState<OwnerInfo | null>();
+/** Which published visit is which booked one. A moved visit gets another key, so it matches none. */
+async function visitKeys(clientId: string) {
+  return new Map(
+    await Promise.all(
+      upcoming(useEntities.getState(), clientId).map(
+        async (o) => [(await publishedVisit(o)).key, visitId(o)] as const,
+      ),
+    ),
+  );
+}
+
+export function PortalManager({
+  client,
+  opened,
+}: {
+  client: ClientRecord;
+  /** From the first screen: only the reply, shown at once when this device already opened it. */
+  opened?: { info: OwnerInfo | undefined; close: () => void };
+}) {
+  const [brief, setBrief] = useState(!!opened);
+  const [info, setInfo] = useState<OwnerInfo | null | undefined>(opened?.info);
   const [fault, setFault] = useState('');
   const [working, setWorking] = useState(false);
   const [revoke, setRevoke] = useState(false);
   const [edit, setEdit] = useState(false);
   const [message, setMessage] = useState('');
   const [share, setShare] = useState<PublishedPage['worksheet']>(null);
+  const [scales, setScales] = useState<PortalScale[]>([]);
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const [choices, setChoices] = useState<string[]>([]);
   const [links, setLinks] = useState(new Map<string, string>());
-  const [pendingVisit, setPendingVisit] = useState('');
   const [epoch] = useState(vault.epoch);
   const live = useRef(false);
   const operation = useRef(0);
-  const navigate = useNavigate();
   const state = useEntities((s) => s.records);
   const matches = upcoming({ records: state }, client.id);
   const records = matches.slice(0, 100);
@@ -90,12 +99,17 @@ export function PortalManager({ client }: { client: ClientRecord }) {
   const session = access?.session;
   const reply = session?.reply;
   const page = session?.page;
+  const iv = info?.wire.reply?.iv;
+  const unread = !!iv && client.data.seenReply !== iv;
+  const received = reply?.scales ?? [];
+  const unsaved = received.filter((item) => !inDossier({ records: state }, client.id, item));
   const current = () => live.current && epoch === vault.epoch && vault.isUnlocked();
   // Sync may replace a worksheet while its checkbox is already selected.
   const changedSheet = !!share && (share.title !== title || share.body !== body);
   const changedVisits = checked.length !== choices.length;
   const stale = changedVisits || changedSheet;
-  const valid = !working && !stale && (!!checked.length || !!message.trim() || !!share);
+  const valid =
+    !working && !stale && (!!checked.length || !!message.trim() || !!share || !!scales.length);
   function prepare(previous: OwnerInfo | null, ids: Map<string, string>) {
     const old = previous?.access?.session.page;
     setMessage(old?.message ?? '');
@@ -110,7 +124,9 @@ export function PortalManager({ client }: { client: ClientRecord }) {
         ? old.worksheet
         : null,
     );
-    setPendingVisit('');
+    // Asked again only on purpose: the patient would have to start it over.
+    const answered = previous?.access?.session.reply?.scales ?? [];
+    setScales(old?.scales?.filter((scale) => !answered.some((a) => a.scale === scale)) ?? []);
     setRevoke(false);
   }
   async function run(kind: 'read' | 'publish' | 'revoke') {
@@ -129,20 +145,18 @@ export function PortalManager({ client }: { client: ClientRecord }) {
           visits: await Promise.all(checked.map(publishedVisit)),
           worksheet: share,
           publishedAt: new Date().toISOString(),
+          ...(scales.length > 0 && {
+            scales: PORTAL_SCALES.filter((scale) => scales.includes(scale)),
+          }),
         };
         next = await publishPage(client.id, info ?? null, data, days, active);
       } else return;
       if (!active()) return;
-      const ids = new Map(
-        await Promise.all(
-          upcoming(useEntities.getState(), client.id).map(
-            async (o) => [(await publishedVisit(o)).key, visitId(o)] as const,
-          ),
-        ),
-      );
+      const ids = await visitKeys(client.id);
       if (!active()) return;
       setLinks(ids);
       setInfo(next);
+      remember(client.id, next);
       prepare(next, ids);
       setEdit(!next);
       if (kind === 'publish')
@@ -160,7 +174,12 @@ export function PortalManager({ client }: { client: ClientRecord }) {
     live.current = true;
     let active = true;
     queueMicrotask(() => {
-      if (active) void run('read');
+      if (!active) return;
+      if (!opened?.info) void run('read');
+      else
+        void visitKeys(client.id).then((ids) => {
+          if (active && current()) setLinks(ids);
+        });
     });
     return () => {
       active = false;
@@ -186,7 +205,9 @@ export function PortalManager({ client }: { client: ClientRecord }) {
       setInfo(undefined);
       setRevoke(false);
       setShare(null);
+      setScales([]);
       setMessage('');
+      remember(client.id, null);
       setFault('Invitația a expirat. Reîncarcă portalul pentru a crea una nouă.');
     };
     timer = window.setTimeout(
@@ -198,7 +219,30 @@ export function PortalManager({ client }: { client: ClientRecord }) {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', check);
     };
-  }, [expiry]);
+  }, [expiry, client.id]);
+  /** Takes a reply off the first screen once nothing in it is left to read, keep or decide. */
+  function settle({ answers, note, work, publishedAt, scales: filled = [] }: PatientReply) {
+    const store = useEntities.getState();
+    const visits = upcoming(store, client.id);
+    const open =
+      publishedAt === page?.publishedAt &&
+      answers.some((a) =>
+        undecided(
+          a,
+          visits.find((x) => visitId(x) === links.get(a.key)),
+        ),
+      );
+    if (!iv || open || note || work) return;
+    if (filled.every((f) => !hasPhq9RiskSignal(f) && inDossier(store, client.id, f)))
+      markRead(client.id, iv);
+  }
+  async function keep() {
+    try {
+      for (const filled of unsaved) await addToDossier(client.id, filled);
+    } catch {
+      if (current()) setFault('Rezultatul nu a putut fi adăugat în dosar. Încearcă din nou.');
+    }
+  }
   async function apply(o: ExpandedOccurrence, key: string, status: 'confirmed' | 'cancel') {
     if (!info || !current() || working) return;
     setWorking(true);
@@ -223,15 +267,77 @@ export function PortalManager({ client }: { client: ClientRecord }) {
       });
       await saveQueue.flush();
       if (saveQueue.has(found.appointmentId)) throw Error('stale');
-      if (current()) {
-        toast('Calendar actualizat. Publică modificările și în portal.', { tone: 'success' });
-        setPendingVisit('');
-      }
+      if (!current()) return;
+      toast('Calendar actualizat. Publică modificările și în portal.', { tone: 'success' });
+      settle(latest.access.session.reply);
     } catch (e) {
       if (current()) setFault(managerProblem(e));
     } finally {
       if (current()) setWorking(false);
     }
+  }
+  const visitFor = (key: string) => matches.find((o) => visitId(o) === links.get(key));
+  const replyView = page && reply && (
+    <ReplyView
+      key={info?.wire.revision}
+      clientId={client.id}
+      page={page}
+      reply={reply}
+      visitFor={visitFor}
+      working={working}
+      apply={(visit, key, status) => void apply(visit, key, status)}
+      onAdded={() => settle(reply)}
+    />
+  );
+  const problem = fault && (
+    <div role="alert">
+      <p>{fault}</p>
+      <Button size="sm" isDisabled={working} onPress={() => void run('read')}>
+        Reîncarcă portalul
+      </Button>
+    </div>
+  );
+  if (brief && opened) {
+    const decide =
+      !!unsaved.length ||
+      (reply?.publishedAt === page?.publishedAt &&
+        reply?.answers.some((answer) => undecided(answer, visitFor(answer.key))));
+    return (
+      <div className="case-flow portal-manager">
+        {info === undefined && working && <p role="status">Se deschide răspunsul…</p>}
+        {problem}
+        {replyView ||
+          (info !== undefined && (
+            <p role="alert">
+              {info ? 'Răspunsul nu a putut fi deschis.' : 'Accesul a expirat sau a fost retras.'}
+            </p>
+          ))}
+        <div className="portal-brief">
+          <Button
+            className="portal-brief-main"
+            variant={decide ? 'secondary' : 'primary'}
+            onPress={() => {
+              if (unread) putAway(client.id, iv);
+              dismiss(opened.close);
+            }}
+          >
+            {unread ? 'Am citit' : 'Gata'}
+          </Button>
+          <Button
+            variant="ghost"
+            onPress={() => {
+              setBrief(false);
+              void run('read');
+            }}
+          >
+            Tot portalul
+          </Button>
+          <Link className="dc-btn dc-btn-ghost" to={'/biblioteca/' + client.id}>
+            Vezi dosarul
+          </Link>
+        </div>
+      </div>
+    );
   }
   return (
     <div className="case-flow portal-manager">
@@ -246,14 +352,7 @@ export function PortalManager({ client }: { client: ClientRecord }) {
         </h3>
       </div>
       {working && <p role="status">Se verifică portalul…</p>}
-      {fault && (
-        <div role="alert">
-          <p>{fault}</p>
-          <Button size="sm" isDisabled={working} onPress={() => void run('read')}>
-            Reîncarcă portalul
-          </Button>
-        </div>
-      )}
+      {problem}
       {info && !edit && (
         <>
           {access && page ? (
@@ -272,78 +371,23 @@ export function PortalManager({ client }: { client: ClientRecord }) {
               </div>
               {access.invalidReply ? (
                 <p role="alert">Răspunsul nu a putut fi deschis.</p>
-              ) : reply ? (
-                <div className="portal-response">
-                  <small>{stamp(reply.sentAt)}</small>
-                  {reply.publishedAt !== page.publishedAt && (
-                    <p>Răspunsul se referă la o versiune anterioară.</p>
-                  )}
-                  {reply.answers.map((a, i) => {
-                    const v = page.visits.find((x) => x.key === a.key);
-                    const visit = matches.find((x) => visitId(x) === links.get(a.key));
-                    const canApply =
-                      visit && !visit.sessionId && v && reply.publishedAt === page.publishedAt;
-                    return (
-                      <div key={a.key + i}>
-                        <strong>{names[a.status]}</strong>
-                        <p>{v ? label(v.date, v.time) : 'Programare din versiunea anterioară'}</p>
-                        {canApply && a.status === 'confirmed' && visit.status !== 'confirmata' && (
-                          <Button
-                            size="sm"
-                            isDisabled={working}
-                            onPress={() => void apply(visit, a.key, 'confirmed')}
-                          >
-                            Confirmă în calendar
-                          </Button>
-                        )}
-                        {canApply && a.status === 'reschedule' && (
-                          <Button
-                            size="sm"
-                            onPress={() =>
-                              void navigate('/calendar', {
-                                state: {
-                                  date: visit.effectiveDate,
-                                  appointmentId: visit.appointmentId,
-                                },
-                              })
-                            }
-                          >
-                            Deschide programarea
-                          </Button>
-                        )}
-                        {canApply && a.status === 'cancel' && (
-                          <Button
-                            size="sm"
-                            isDisabled={working}
-                            variant={pendingVisit === a.key ? 'danger' : 'secondary'}
-                            onPress={() =>
-                              pendingVisit === a.key
-                                ? void apply(visit, a.key, 'cancel')
-                                : setPendingVisit(a.key)
-                            }
-                          >
-                            {pendingVisit === a.key ? 'Confirmă anularea' : 'Anulează în calendar'}
-                          </Button>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {reply.note && <p>{reply.note}</p>}
-                  {reply.work && (
-                    <div>
-                      <strong>Răspuns la fișă</strong>
-                      <p>{reply.work}</p>
-                    </div>
-                  )}
-                </div>
               ) : (
-                <p className="muted">Încă nu ai primit un răspuns.</p>
+                replyView || <p className="muted">Încă nu ai primit un răspuns.</p>
               )}
-              <details>
-                <summary>Conținut publicat · {stamp(page.publishedAt)}</summary>
+              {unread && <Button onPress={() => putAway(client.id, iv)}>Am citit</Button>}
+              <details className="disclosure">
+                <summary>
+                  Conținut publicat · {stamp(page.publishedAt)}
+                  <Icon name="chevronRight" />
+                </summary>
                 {page.visits.map((v) => (
-                  <p key={v.key}>{label(v.date, v.time)}</p>
+                  <p key={v.key}>{visitLabel(v.date, v.time)}</p>
                 ))}
+                {page.scales && (
+                  <p>
+                    {'Chestionare: ' + page.scales.map((s) => questionnaires[s].name).join(', ')}
+                  </p>
+                )}
                 {page.message && <p>{page.message}</p>}
                 {page.worksheet && (
                   <div>
@@ -413,7 +457,7 @@ export function PortalManager({ client }: { client: ClientRecord }) {
                         setChoices(on ? choices.filter((x) => x !== id) : [...choices, id])
                       }
                     />
-                    {label(o.effectiveDate, o.startTime)} · {o.durationMin} min
+                    {visitLabel(o.effectiveDate, o.startTime)} · {o.durationMin} min
                   </label>
                 );
               })}
@@ -435,13 +479,54 @@ export function PortalManager({ client }: { client: ClientRecord }) {
                 Include fișa „{title}”
               </label>
               {share && (
-                <details>
-                  <summary>Verifică fișa</summary>
+                <details className="disclosure">
+                  <summary>
+                    Verifică fișa
+                    <Icon name="chevronRight" />
+                  </summary>
                   <p>{body}</p>
                 </details>
               )}
             </>
           )}
+          <fieldset className="portal-scales">
+            <legend>Chestionare</legend>
+            {PORTAL_SCALES.map((scale) => {
+              const on = scales.includes(scale);
+              const answered = received.find((item) => item.scale === scale);
+              return (
+                <label key={scale} className="case-check">
+                  <input
+                    type="checkbox"
+                    disabled={working}
+                    checked={on}
+                    onChange={() =>
+                      setScales(on ? scales.filter((other) => other !== scale) : [...scales, scale])
+                    }
+                  />
+                  <span>
+                    {t.scales.types[scale]} · {questionnaires[scale].items.length} întrebări{' '}
+                    {answered && (
+                      <small>
+                        completat pe {displayIsoDate(dateOf(answered))}; bifează ca să îl ceri din
+                        nou
+                      </small>
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+            {scales.includes('phq9') && (
+              <p className="portal-note">
+                <Icon name="alertTriangle" className="dc-icon-sm" />
+                <span>
+                  Întrebarea 9 este despre gânduri de moarte sau de auto-vătămare. Nu primești o
+                  alertă: un răspuns pozitiv apare primul în Astăzi, când deschizi aplicația.
+                  Pacientul vede pe loc unde poate cere ajutor.
+                </span>
+              </p>
+            )}
+          </fieldset>
           <AutoGrowTextarea
             label="Mesaj pentru pacient"
             rows={2}
@@ -484,6 +569,19 @@ export function PortalManager({ client }: { client: ClientRecord }) {
               </Button>
             </p>
           )}
+          {unsaved.length > 0 && (
+            <div className="portal-note">
+              <Icon name="alertTriangle" className="dc-icon-sm" />
+              <p>
+                {unsaved.map((item) => questionnaires[item.scale].name).join(' și ')}{' '}
+                {unsaved.length === 1 ? 'nu este' : 'nu sunt'} încă în dosar. Următorul răspuns al
+                pacientului {unsaved.length === 1 ? 'îl' : 'le'} înlocuiește.
+              </p>
+              <Button size="sm" onPress={() => void keep()}>
+                Adaugă în dosar
+              </Button>
+            </div>
+          )}
           {info && (
             <p>
               Noua selecție înlocuiește tot conținutul publicat. Pacientul va folosi același link și
@@ -491,7 +589,7 @@ export function PortalManager({ client }: { client: ClientRecord }) {
             </p>
           )}
           {!valid && !working && !stale && (
-            <small>Selectează o programare, adaugă o fișă sau scrie un mesaj.</small>
+            <small>Alege o programare, o fișă sau un chestionar ori scrie un mesaj.</small>
           )}
           <div className="case-actions">
             {info && (

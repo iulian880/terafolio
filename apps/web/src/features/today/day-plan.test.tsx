@@ -27,6 +27,7 @@ import { createSessionRecord } from '../../local/numbering';
 import { vault } from '../../local/vault';
 import { clearToasts, ToastRegion } from '../../ui';
 import { t } from '../../text/ro';
+import { useInbox } from '../portal/inbox';
 import { DayPlan, nextCaption } from './DayPlan';
 import { dayPart } from './DayScene';
 
@@ -307,6 +308,29 @@ describe('Astăzi în cabinet', () => {
       '/calendar' + JSON.stringify({ date: today, openNew: true }),
     );
   });
+  it('pune răspunsurile pacienților înaintea agendei și respectă numele ascunse', () => {
+    const client = seedClient();
+    appointment(client.id);
+    useInbox.setState({
+      items: [{ recordId: client.id, iv: 'm'.repeat(16), expiresAt: '2097-01-01T00:00:00.000Z' }],
+    });
+    const { unmount } = mount();
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(titles.slice(1, 3)).toEqual(['Răspunsuri de la pacienți (1)', 'Agenda zilei']);
+    expect(screen.getByRole('button', { name: /^Exemplu privat Răspuns nou/ })).toBeVisible();
+    unmount();
+    mount(true);
+    expect(screen.getByRole('button', { name: /^MX Răspuns nou/ })).toBeVisible();
+  });
+
+  it('are la îndemână mementourile pentru ședințele de mâine', () => {
+    const client = seedClient();
+    appointment(client.id, { date: '2027-01-06', startTime: '11:00' });
+    mount(true);
+    const region = screen.getByRole('region', { name: 'Mementouri pentru mâine' });
+    expect(within(region).getByRole('link', { name: /WhatsApp · MX, 11:00/ })).toBeVisible();
+  });
+
   it('arată concluzia ultimei ședințe finalizate, nu și când numele sunt ascunse', async () => {
     const user = userEvent.setup();
     const client = seedClient();

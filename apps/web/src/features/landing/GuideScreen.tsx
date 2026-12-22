@@ -35,6 +35,48 @@ function Updates() {
   return (
     <div className="lp-news">
       <section>
+        <h2>Răspunsurile pacienților, în Astăzi</h2>
+        <p>
+          Când un pacient confirmă ședința, cere altă dată sau îți trimite o fișă ori un mesaj prin
+          portal, răspunsul te așteaptă pe primul ecran. Un punct în meniu ți-l amintește până îl
+          citești.
+        </p>
+      </section>
+      <section>
+        <h2>PHQ-9 și GAD-7, completate acasă</h2>
+        <p>
+          Trimite chestionarul prin portal. Pacientul îl completează pe telefonul lui, iar tu vezi
+          scorul și îl adaugi în dosar cu o apăsare.
+        </p>
+        <Link className="lp-link" to={PUBLIC_PAGES.scales}>
+          Vezi cum trimiți un chestionar
+        </Link>
+      </section>
+      <section>
+        <h2>Mementouri pentru mâine</h2>
+        <p>
+          Clienții de mâine apar în Astăzi, fiecare cu mesajul deja scris pentru WhatsApp. Tu alegi
+          destinatarul și confirmi trimiterea.
+        </p>
+        <Link className="lp-link" to={PUBLIC_PAGES.calendar}>
+          Vezi cum trimiți un memento
+        </Link>
+      </section>
+      <section>
+        <h2>Căutare în tot ce ai scris</h2>
+        <p>
+          Căutarea rapidă găsește cuvinte din protocoale, notițe și planuri, cu sau fără diacritice,
+          și te duce direct la pasaj.
+        </p>
+      </section>
+      <section>
+        <h2>Acord terapeutic și informare GDPR</h2>
+        <p>
+          Se completează din dosar, se descarcă în PDF și îți amintim de ele până sunt semnate.
+          Textul este un model: îl adaptezi în Setări și îl verifici cu un jurist.
+        </p>
+      </section>
+      <section>
         <h2>Un cabinet de probă, fără cont</h2>
         <p>
           În demo poți trece de la un dosar fictiv la protocolul ACCPI și poți confirma întâlnirile

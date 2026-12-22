@@ -7,6 +7,7 @@ import {
   type ClientData,
   type ClientStatus,
 } from '@dc/shared';
+import { useFound } from '../../lib/found';
 import { isClientCodeTaken, useEntities, type ClientRecord } from '../../local/entities';
 import { t } from '../../text/ro';
 import { AutoGrowTextarea, SelectField, TextField } from '../../ui';
@@ -28,6 +29,7 @@ export function GeneralTab({
   save: (patch: Partial<ClientData>) => void;
 }) {
   const hidden = useNamesHidden();
+  const { mark } = useFound();
   const { data } = client;
   // put updates the live record immediately. The save queue debounces encryption by 400 ms.
   // Only invalid edits need local state, so unrelated sync changes stay visible.
@@ -155,6 +157,7 @@ export function GeneralTab({
         label={fields.reason}
         value={data.reason}
         onChange={(reason) => save({ reason })}
+        mark={mark('reason', data.reason)}
         maxLength={2000}
       />
       <AutoGrowTextarea

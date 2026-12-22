@@ -43,6 +43,10 @@ export const IsoDateSchema = z
   .regex(ISO_DATE_REGEX, 'Data trebuie să fie în format YYYY-MM-DD')
   .refine(isValidIsoCalendarDate, 'Dată calendaristică invalidă');
 
+/** Who signs the therapy agreement. For a minor, the parents do. */
+export const AGREEMENT_SIGNERS = ['client', 'minor', 'couple', 'family'] as const;
+export type AgreementSigner = (typeof AGREEMENT_SIGNERS)[number];
+
 export const ClientDataSchema = z.object({
   number: z.number().int().min(1),
   numberProvisional: z.boolean(),
@@ -75,6 +79,14 @@ export const ClientDataSchema = z.object({
   worksheet: z.string().max(16000).optional(),
   folderColor: z.enum(FOLDER_COLORS).optional(),
   noteHistory: z.array(NoteSnapshotSchema).max(NOTE_HISTORY_LIMIT).optional(),
+  // The last portal reply that was read, named by its IV. Every device then hides the same one.
+  seenReply: z.string().max(16).optional(),
+  // Present once the document was prepared. It is signed on paper, so only the day is kept.
+  // Null when no signature is awaited any more.
+  agreement: z
+    .object({ signer: z.enum(AGREEMENT_SIGNERS), signedOn: IsoDateSchema.nullable() })
+    .nullable()
+    .optional(),
   planGoals: z.string().max(10000),
   planApproach: z.string().max(10000),
   planEvolution: z.string().max(10000),

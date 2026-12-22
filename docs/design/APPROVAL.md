@@ -46,3 +46,14 @@ Toate cele 7 ecrane-cheie din `apps/web/.impeccable/mocks/atelier-mockups.html`:
 - **Douăsprezece teme**, fiecare cu două culori și un peisaj propriu. Patru sunt noi: Auroră, Apus, Miezul nopții, Chihlimbar.
 - **Mișcare:** regulile sunt în `apps/web/DESIGN.md`, secțiunea Motion.
 - **Neschimbate:** culorile de status, formularul ACCPI, tipărirea, PDF-urile și identificatorii interni.
+
+## Funcții pentru lucrul cu pacienții — 2026-12-22
+
+- **Aprobare:** utilizatorul a ales cele cinci funcții și a cerut execuția fără machete intermediare: `"implementeaza raspunsurile pacientilor / memento uri pentru maine / cautare in tot teztul protocoalelor / phq si gad completate de pacient in portal / acord terapeutic si gdpr"`.
+- **Răspunsurile pacienților** apar în Astăzi, sub ședința care urmează, și ca punct în navigație până la „Am citit”. Un semnal de risc la întrebarea 9 din PHQ-9 este mereu primul. Aplicația nu trimite notificări, iar pacientul citește asta pe pagina lui.
+- **Mementourile** pentru ziua următoare de lucru sunt tot în Astăzi. Mesajul este scris, terapeutul alege destinatarul în WhatsApp.
+- **Căutarea rapidă** caută în protocoale, notițe, motivul prezentării și plan, doar pe dispozitiv. Un rezultat deschide pasajul marcat.
+- **PHQ-9 și GAD-7** se completează în portal cu textul oficial. Pacientul nu vede scorul. Rezultatul intră în dosar numai prin „Adaugă în dosar”.
+- **Acordul terapeutic și informarea GDPR** se completează din dosar pe trei pagini A4. Textul este un model pe care terapeutul îl adaptează în Setări și îl verifică cu un jurist.
+- **Mesajele de confirmare** se văd și când este deschis un panou. Dispar când se deschide alt dialog.
+- **Neschimbate:** culorile de status, formularul ACCPI și PDF-ul lui, identificatorii interni.

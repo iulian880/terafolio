@@ -3,10 +3,12 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { selectScalesForClient } from '../../local/entities';
 import { api, ApiError } from '../../api/client';
 import { wipeLocal } from '../../local/db';
 import { selectClient, useEntities } from '../../local/entities';
 import { vault } from '../../local/vault';
+import type { FilledScale, PortalScale } from './model';
 import * as owner from './owner';
 import { PortalManager } from './PortalManager';
 
@@ -49,6 +51,25 @@ const invitation = (expiresAt: string): owner.OwnerInfo => {
     },
   };
 };
+/** The same invitation, with questionnaires asked and maybe already answered. */
+function withScales(asked: PortalScale[], answered: FilledScale[]) {
+  const info = invitation('2097-01-01T00:00:00.000Z');
+  const session = info.access?.session;
+  if (!session) throw Error('missing');
+  session.page.scales = asked;
+  if (answered.length) {
+    info.wire.reply = { v: 1, iv: 'R'.repeat(16), ct: 'B'.repeat(43) };
+    session.reply = {
+      answers: [],
+      note: '',
+      work: '',
+      sentAt: '2026-12-22T08:00:00.000Z',
+      publishedAt: session.page.publishedAt,
+      scales: answered,
+    };
+  }
+  return info;
+}
 describe('gestionarea portalului pacientului', () => {
   beforeEach(async () => {
     await vault.unlock({
@@ -131,5 +152,63 @@ describe('gestionarea portalului pacientului', () => {
     } finally {
       window.removeEventListener('dc-unauthorized', expire);
     }
+  });
+
+  it('publică doar chestionarele alese și spune ce se întâmplă la întrebarea 9', async () => {
+    vi.spyOn(owner, 'getPortal').mockResolvedValue(null);
+    const publish = vi.spyOn(owner, 'publishPage').mockResolvedValue(null);
+    render(<Manager />);
+    const phq9 = await screen.findByRole('checkbox', { name: /PHQ-9/ });
+    const create = screen.getByRole('button', { name: 'Creează invitația' });
+    fireEvent.click(screen.getByRole('checkbox', { name: /GAD-7/ }));
+    expect(create).toBeEnabled();
+    expect(screen.queryByText(/Nu primești o alertă/)).toBeNull();
+    fireEvent.click(phq9);
+    expect(screen.getByText(/Nu primești o alertă/)).toHaveTextContent('Întrebarea 9');
+    await act(async () => {
+      fireEvent.click(create);
+    });
+    expect(publish.mock.calls[0]?.[2].scales).toEqual(['phq9', 'gad7']);
+    publish.mockClear();
+    // Nothing is published now, so the form starts over with nothing asked.
+    expect(screen.getByRole('checkbox', { name: /PHQ-9/ })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /GAD-7/ })).not.toBeChecked();
+    fireEvent.change(screen.getByLabelText('Mesaj pentru pacient'), { target: { value: 'Bună' } });
+    await act(async () => {
+      fireEvent.click(create);
+    });
+    expect(publish.mock.calls[0]?.[2]).not.toHaveProperty('scales');
+  });
+
+  it('nu cere din nou, din greșeală, un chestionar completat și nu lasă răspunsurile să se piardă', async () => {
+    const filled: FilledScale = {
+      scale: 'gad7',
+      answers: [1, 1, 1, 1, 1, 1, 1],
+      difficulty: null,
+      at: '2026-12-22T08:00:00.000Z',
+    };
+    vi.spyOn(owner, 'getPortal').mockResolvedValue(withScales(['phq9', 'gad7'], [filled]));
+    render(<Manager />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Actualizează conținutul' }));
+    expect(screen.getByRole('checkbox', { name: /PHQ-9/ })).toBeChecked();
+    const gad7 = screen.getByRole('checkbox', { name: /GAD-7/ });
+    expect(gad7).not.toBeChecked();
+    expect(gad7).toHaveAccessibleName(/completat pe 22.12.2026/);
+    const warning = screen.getByText(/GAD-7 nu este încă în dosar/);
+    expect(warning).toHaveTextContent('Următorul răspuns al pacientului îl înlocuiește.');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Adaugă în dosar' }));
+    });
+    await vi.waitFor(() =>
+      expect(selectScalesForClient(useEntities.getState(), id)).toHaveLength(1),
+    );
+    expect(screen.queryByText(/nu este încă în dosar/)).toBeNull();
+  });
+
+  it('arată în conținutul publicat ce chestionare au fost cerute', async () => {
+    vi.spyOn(owner, 'getPortal').mockResolvedValue(withScales(['phq9', 'gad7'], []));
+    render(<Manager />);
+    fireEvent.click(await screen.findByText(/^Conținut publicat/));
+    expect(screen.getByText('Chestionare: PHQ-9, GAD-7')).toBeVisible();
   });
 });

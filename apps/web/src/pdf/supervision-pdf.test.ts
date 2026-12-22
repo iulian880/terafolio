@@ -1,9 +1,9 @@
 import { resolve } from 'node:path';
-import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { CLIENT_DEFAULTS, uuid7, type ClientData, type SessionData } from '@dc/shared';
 import { describe, expect, it } from 'vitest';
 import { pickSupervisionSessions, supervisionPdfFilename } from '../lib/supervision';
 import type { SessionRecord } from '../local/entities';
+import { texts } from '../test-pdf';
 import { registerPdfFonts } from './fonts';
 import { buildSupervisionPdf, supervisionDocument } from './supervision-pdf';
 
@@ -58,17 +58,6 @@ function session(no: number, patch: Partial<SessionData> = {}): SessionRecord {
     createdAt: no,
     updatedAt: no,
   };
-}
-
-/** Collects every literal string rendered by the react-pdf tree. */
-function texts(node: ReactNode): string[] {
-  if (node === null || node === undefined || typeof node === 'boolean') return [];
-  if (typeof node === 'string' || typeof node === 'number') return [String(node)];
-  if (Array.isArray(node)) return node.flatMap(texts);
-  if (!isValidElement(node)) return [];
-  const el = node as ReactElement<{ children?: ReactNode }>;
-  if (typeof el.type === 'function') return texts((el.type as (p: unknown) => ReactNode)(el.props));
-  return texts(el.props.children);
 }
 
 describe('supervision selection', () => {
