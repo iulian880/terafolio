@@ -12,10 +12,10 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
-  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -43,7 +43,7 @@ const COMPOSE = [
 ];
 const MINUTE = 60_000;
 const LOG_LIMIT = 1_000_000;
-const LOCK_MAX_AGE = 2 * 60 * MINUTE;
+const LOCK = '\\\\.\\pipe\\terafolio-auto-publish';
 
 class StepError extends Error {}
 
@@ -224,7 +224,6 @@ function systemDeps(root) {
   const logFile = join(logs, 'auto-publish.log');
   const stateFile = join(server, 'auto-publish.json');
   return {
-    lockFile: join(server, 'auto-publish.lock'),
     run(command, args, timeout) {
       const { status, stdout } = spawnSync(command, args, {
         cwd: root,
@@ -257,32 +256,22 @@ function systemDeps(root) {
   };
 }
 
-function isRunning(pid) {
+/**
+ * One check at a time. The lock is a pipe held by Windows, not a file: taking it is atomic, and it
+ * disappears together with its process, so a crash leaves nothing to clean up.
+ */
+export async function withLock(address, work) {
+  const server = createServer();
   try {
-    process.kill(pid, 0); // Signal 0 only asks whether the process exists.
-    return true;
+    await new Promise((done, failed) => server.once('error', failed).listen(address, done));
   } catch (error) {
-    return error.code === 'EPERM';
-  }
-}
-
-/** One check at a time. A lock left by a crash is ignored, at the latest after two hours. */
-export async function withLock(file, work) {
-  if (existsSync(file)) {
-    const pid = Number(readFileSync(file, 'utf8'));
-    const isOld = Date.now() - statSync(file).mtimeMs > LOCK_MAX_AGE;
-    if (isOld || (pid > 0 && !isRunning(pid))) rmSync(file);
-  }
-  try {
-    writeFileSync(file, String(process.pid), { flag: 'wx' });
-  } catch (error) {
-    if (error.code === 'EEXIST') return 'locked';
+    if (error.code === 'EADDRINUSE') return 'locked';
     throw error;
   }
   try {
     return await work();
   } finally {
-    rmSync(file, { force: true });
+    await new Promise((done) => server.close(done));
   }
 }
 
@@ -290,7 +279,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const deps = systemDeps(resolve(fileURLToPath(new URL('..', import.meta.url))));
   const dryRun = process.argv.includes('--dry-run');
   try {
-    const outcome = await withLock(deps.lockFile, () => autoPublish(deps, { dryRun }));
+    const outcome = await withLock(LOCK, () => autoPublish(deps, { dryRun }));
     if (dryRun) console.log('Rezultat: ' + outcome);
     if (outcome === 'rolled-back' || outcome === 'rollback-failed') process.exitCode = 1;
   } catch (error) {

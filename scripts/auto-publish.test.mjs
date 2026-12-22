@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -163,16 +162,20 @@ test('never removes volumes and never logs command output', async () => {
   }
 });
 
-test('one check at a time; a forgotten lock expires', async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'dc-lock-'));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  const lock = join(dir, 'lock');
+/** Like the pipe in production, both forms belong to the process that opened them. */
+const lockAddress = (name) =>
+  (process.platform === 'win32' ? '\\\\.\\pipe\\' : join(tmpdir(), '/')) +
+  `dc-${process.pid}-${name}`;
+
+test('one check at a time', async () => {
+  const lock = lockAddress('one');
   assert.equal(await withLock(lock, () => withLock(lock, () => 'second')), 'locked');
-  assert.equal(existsSync(lock), false);
-  await writeFile(lock, '1');
-  const old = new Date(Date.now() - 3 * 60 * 60 * 1000);
-  await utimes(lock, old, old);
   assert.equal(await withLock(lock, () => 'ran'), 'ran');
+  await assert.rejects(
+    withLock(lock, () => Promise.reject(new Error('step'))),
+    /step/,
+  );
+  assert.equal(await withLock(lock, () => 'ran again'), 'ran again');
 });
 
 test('returns to the old version even when the log and the state cannot be written', async () => {
@@ -276,13 +279,28 @@ test('a dry run does not undo anything either', async () => {
   assert.equal(pc.saved().pending.target, NEW);
 });
 
-test('a lock left by a process that no longer runs does not delay the recovery', async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'dc-lock-'));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  const lock = join(dir, 'lock');
-  await writeFile(lock, String(spawnSync(process.execPath, ['-e', '0']).pid));
-  assert.equal(await withLock(lock, () => 'ran'), 'ran');
-});
+test(
+  'a check that was killed does not block the next one',
+  { skip: process.platform === 'darwin' && 'no lock of this kind on macOS' },
+  async () => {
+    const lock =
+      process.platform === 'win32' ? lockAddress('killed') : `\0dc-${process.pid}-killed`;
+    const holder = spawn(process.execPath, [
+      '--input-type=module',
+      '-e',
+      `import { withLock } from ${JSON.stringify(new URL('./auto-publish.mjs', import.meta.url).href)};
+       await withLock(${JSON.stringify(lock)}, () => {
+         console.log('held');
+         return new Promise(() => setInterval(() => {}, 1000));
+       });`,
+    ]);
+    await once(holder.stdout, 'data');
+    assert.equal(await withLock(lock, () => 'ran'), 'locked');
+    holder.kill('SIGKILL');
+    await once(holder, 'exit');
+    assert.equal(await withLock(lock, () => 'ran'), 'ran');
+  },
+);
 
 test('notices a file added by hand while the publish is running', async () => {
   const addedAfter = (part) => {
