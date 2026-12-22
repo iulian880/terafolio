@@ -151,6 +151,31 @@
 [data-design='studio'] .dc-bottom-link[aria-current='page'] {
   font-weight: 700;
 }
+/* Patients' replies wait on the first screen while another one is open. */
+.dc-nav-dot {
+  position: absolute;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+.dc-rail-link .dc-nav-dot {
+  right: 0.85rem;
+  background: var(--color-rail-accent);
+}
+.dc-rail[data-collapsed='true'] .dc-nav-dot {
+  top: 0.4rem;
+  right: 0.4rem;
+}
+.dc-bottom-link .dc-nav-dot {
+  top: 0.3rem;
+  left: calc(50% + 0.5rem);
+  background: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+.dc-nav-dot[data-risk] {
+  background: var(--color-danger);
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
 
 /* Folded content: the whole row opens it and the arrow turns. */
 .disclosure {

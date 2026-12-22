@@ -17,13 +17,8 @@ import { deleteScaleResult } from '../../local/scales';
 import { t } from '../../text/ro';
 import { Button, Dialog, Icon, toast } from '../../ui';
 import { ScaleFormSheet } from './ScaleFormSheet';
-import {
-  displayIsoDate,
-  formatSeverityLabel,
-  SCALE_MAX_SCORE,
-  SCALE_SHORT_LABELS,
-  ScaleTrendChart,
-} from './ScaleTrendChart';
+import { displayIsoDate, formatSeverityLabel, SCALE_MAX_SCORE, SCALE_SHORT_LABELS } from './labels';
+import { ScaleTrendChart } from './ScaleTrendChart';
 import './scales.css';
 
 type ScaleFilter = 'all' | ScaleKind;
@@ -124,7 +119,7 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
           ) : (
             <ul className="dc-scale-list">
               {filtered.map((record) => {
-                const { scale, score, date, sessionId, difficulty } = record.data;
+                const { scale, score, date, sessionId, difficulty, source } = record.data;
                 const sev = scaleSeverity(scale, score);
                 const risk = hasPhq9RiskSignal(record.data);
                 const linkedSession = sessionId ? sessionMap.get(sessionId) : undefined;
@@ -167,8 +162,9 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
                       </button>
                     </div>
 
-                    {linkedSession || (scale === 'phq9' && difficulty !== null) ? (
+                    {source || linkedSession || (scale === 'phq9' && difficulty !== null) ? (
                       <div className="dc-scale-card-details">
+                        {source ? <span>Completat în portal</span> : null}
                         {linkedSession ? (
                           <span>
                             Ședința {linkedSession.sessionNo} · {displayIsoDate(linkedSession.date)}

@@ -1,7 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CLIENT_DEFAULTS } from '@dc/shared';
+import { useInbox, type WaitingReply } from '../features/portal/inbox';
+import { useEntities, type ClientRecord } from '../local/entities';
 import { AppShell } from './AppShell';
 import { NAV_ITEMS } from './nav';
 
@@ -88,6 +91,60 @@ describe('AppShell', () => {
       expect(brand?.textContent).not.toContain('DC');
       unmount();
     }
+  });
+
+  describe('cu răspunsuri necitite de la pacienți', () => {
+    const recordId = '01890000-0000-7000-8000-000000000001';
+    const dossier: ClientRecord = {
+      kind: 'client',
+      id: recordId,
+      data: { ...CLIENT_DEFAULTS, code: 'MP', number: 1, numberProvisional: false, startDate: '' },
+      fields: {},
+      conflicts: [],
+      deletedHlc: null,
+      createdAt: 0,
+      updatedAt: 0,
+    };
+    const row: WaitingReply = { recordId, iv: 'm'.repeat(16), expiresAt: '2097-01-01T00:00:00Z' };
+    afterEach(() => {
+      act(() => {
+        useInbox.setState({ items: [] });
+        useEntities.setState({ records: new Map() });
+      });
+    });
+
+    it('pune un semn pe „Astăzi” din orice alt ecran, fără să îi schimbe numele', () => {
+      useEntities.setState({ records: new Map([[recordId, dossier]]) });
+      for (const desktop of [false, true]) {
+        mockMatchMedia(desktop);
+        const { unmount } = render(
+          <MemoryRouter initialEntries={['/calendar']}>
+            <AppShell>Conținut</AppShell>
+          </MemoryRouter>,
+        );
+        const today = screen.getByRole('link', { name: 'Astăzi' });
+        expect(today).not.toHaveAccessibleDescription();
+        act(() => useInbox.setState({ items: [row] }));
+        expect(screen.getByRole('link', { name: 'Astăzi' })).toHaveAccessibleDescription(
+          '1 răspuns de la pacienți',
+        );
+        expect(screen.getByRole('link', { name: 'Calendar' })).not.toHaveAccessibleDescription();
+        unmount();
+        useInbox.setState({ items: [] });
+      }
+    });
+
+    it('nu mai arată semnul pe primul ecran, unde răspunsurile se văd', () => {
+      mockMatchMedia(false);
+      useEntities.setState({ records: new Map([[recordId, dossier]]) });
+      useInbox.setState({ items: [row] });
+      render(
+        <MemoryRouter initialEntries={['/astazi']}>
+          <AppShell>Conținut</AppShell>
+        </MemoryRouter>,
+      );
+      expect(screen.getByRole('link', { name: 'Astăzi' })).not.toHaveAccessibleDescription();
+    });
   });
 
   it('omits the desktop lock action without a handler', () => {

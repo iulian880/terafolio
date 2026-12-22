@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import type { ExpandedOccurrence } from '@dc/shared';
+import { hasPhq9RiskSignal, type ExpandedOccurrence } from '@dc/shared';
 import { selectAppointment, useEntities, type ClientRecord } from '../../local/entities';
 import { vault } from '../../local/vault';
 import { updateAppointmentOccurrence } from '../../local/appointments';
 import { saveQueue } from '../../local/save-queue';
+import { t } from '../../text/ro';
 import { AutoGrowTextarea, Button, Icon, toast } from '../../ui';
 import { dismiss } from '../../ui/motion';
 import { CopyAction } from '../calendar/CopyAction';
+import { displayIsoDate } from '../scales/labels';
 import { markRead, putAway, remember } from './inbox';
 import { stamp, visitLabel } from './labels';
-import type { PublishedPage } from './model';
+import { PORTAL_SCALES, type PatientReply, type PortalScale, type PublishedPage } from './model';
 import {
   getPortal,
   managerProblem,
@@ -21,7 +23,9 @@ import {
   visitId,
   type OwnerInfo,
 } from './owner';
+import { questionnaires } from './questionnaires';
 import { ReplyView, undecided } from './ReplyView';
+import { addToDossier, dateOf, inDossier } from './results';
 import './manager.css';
 
 function AccessPanel({ owner }: { owner: OwnerInfo }) {
@@ -78,6 +82,7 @@ export function PortalManager({
   const [edit, setEdit] = useState(false);
   const [message, setMessage] = useState('');
   const [share, setShare] = useState<PublishedPage['worksheet']>(null);
+  const [scales, setScales] = useState<PortalScale[]>([]);
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const [choices, setChoices] = useState<string[]>([]);
   const [links, setLinks] = useState(new Map<string, string>());
@@ -96,12 +101,15 @@ export function PortalManager({
   const page = session?.page;
   const iv = info?.wire.reply?.iv;
   const unread = !!iv && client.data.seenReply !== iv;
+  const received = reply?.scales ?? [];
+  const unsaved = received.filter((item) => !inDossier({ records: state }, client.id, item));
   const current = () => live.current && epoch === vault.epoch && vault.isUnlocked();
   // Sync may replace a worksheet while its checkbox is already selected.
   const changedSheet = !!share && (share.title !== title || share.body !== body);
   const changedVisits = checked.length !== choices.length;
   const stale = changedVisits || changedSheet;
-  const valid = !working && !stale && (!!checked.length || !!message.trim() || !!share);
+  const valid =
+    !working && !stale && (!!checked.length || !!message.trim() || !!share || !!scales.length);
   function prepare(previous: OwnerInfo | null, ids: Map<string, string>) {
     const old = previous?.access?.session.page;
     setMessage(old?.message ?? '');
@@ -116,6 +124,9 @@ export function PortalManager({
         ? old.worksheet
         : null,
     );
+    // Asked again only on purpose: the patient would have to start it over.
+    const answered = previous?.access?.session.reply?.scales ?? [];
+    setScales(old?.scales?.filter((scale) => !answered.some((a) => a.scale === scale)) ?? []);
     setRevoke(false);
   }
   async function run(kind: 'read' | 'publish' | 'revoke') {
@@ -134,6 +145,9 @@ export function PortalManager({
           visits: await Promise.all(checked.map(publishedVisit)),
           worksheet: share,
           publishedAt: new Date().toISOString(),
+          ...(scales.length > 0 && {
+            scales: PORTAL_SCALES.filter((scale) => scales.includes(scale)),
+          }),
         };
         next = await publishPage(client.id, info ?? null, data, days, active);
       } else return;
@@ -191,6 +205,7 @@ export function PortalManager({
       setInfo(undefined);
       setRevoke(false);
       setShare(null);
+      setScales([]);
       setMessage('');
       remember(client.id, null);
       setFault('Invitația a expirat. Reîncarcă portalul pentru a crea una nouă.');
@@ -205,6 +220,29 @@ export function PortalManager({
       document.removeEventListener('visibilitychange', check);
     };
   }, [expiry, client.id]);
+  /** Takes a reply off the first screen once nothing in it is left to read, keep or decide. */
+  function settle({ answers, note, work, publishedAt, scales: filled = [] }: PatientReply) {
+    const store = useEntities.getState();
+    const visits = upcoming(store, client.id);
+    const open =
+      publishedAt === page?.publishedAt &&
+      answers.some((a) =>
+        undecided(
+          a,
+          visits.find((x) => visitId(x) === links.get(a.key)),
+        ),
+      );
+    if (!iv || open || note || work) return;
+    if (filled.every((f) => !hasPhq9RiskSignal(f) && inDossier(store, client.id, f)))
+      markRead(client.id, iv);
+  }
+  async function keep() {
+    try {
+      for (const filled of unsaved) await addToDossier(client.id, filled);
+    } catch {
+      if (current()) setFault('Rezultatul nu a putut fi adăugat în dosar. Încearcă din nou.');
+    }
+  }
   async function apply(o: ExpandedOccurrence, key: string, status: 'confirmed' | 'cancel') {
     if (!info || !current() || working) return;
     setWorking(true);
@@ -231,15 +269,7 @@ export function PortalManager({
       if (saveQueue.has(found.appointmentId)) throw Error('stale');
       if (!current()) return;
       toast('Calendar actualizat. Publică modificările și în portal.', { tone: 'success' });
-      const { reply: answered } = latest.access.session;
-      const now = upcoming(useEntities.getState(), client.id);
-      const rest = answered.answers.some((a) =>
-        undecided(
-          a,
-          now.find((x) => visitId(x) === links.get(a.key)),
-        ),
-      );
-      if (iv && !rest && !answered.note && !answered.work) markRead(client.id, iv);
+      settle(latest.access.session.reply);
     } catch (e) {
       if (current()) setFault(managerProblem(e));
     } finally {
@@ -250,11 +280,13 @@ export function PortalManager({
   const replyView = page && reply && (
     <ReplyView
       key={info?.wire.revision}
+      clientId={client.id}
       page={page}
       reply={reply}
       visitFor={visitFor}
       working={working}
       apply={(visit, key, status) => void apply(visit, key, status)}
+      onAdded={() => settle(reply)}
     />
   );
   const problem = fault && (
@@ -267,8 +299,9 @@ export function PortalManager({
   );
   if (brief && opened) {
     const decide =
-      reply?.publishedAt === page?.publishedAt &&
-      reply?.answers.some((answer) => undecided(answer, visitFor(answer.key)));
+      !!unsaved.length ||
+      (reply?.publishedAt === page?.publishedAt &&
+        reply?.answers.some((answer) => undecided(answer, visitFor(answer.key))));
     return (
       <div className="case-flow portal-manager">
         {info === undefined && working && <p role="status">Se deschide răspunsul…</p>}
@@ -342,11 +375,19 @@ export function PortalManager({
                 replyView || <p className="muted">Încă nu ai primit un răspuns.</p>
               )}
               {unread && <Button onPress={() => putAway(client.id, iv)}>Am citit</Button>}
-              <details>
-                <summary>Conținut publicat · {stamp(page.publishedAt)}</summary>
+              <details className="disclosure">
+                <summary>
+                  Conținut publicat · {stamp(page.publishedAt)}
+                  <Icon name="chevronRight" />
+                </summary>
                 {page.visits.map((v) => (
                   <p key={v.key}>{visitLabel(v.date, v.time)}</p>
                 ))}
+                {page.scales && (
+                  <p>
+                    {'Chestionare: ' + page.scales.map((s) => questionnaires[s].name).join(', ')}
+                  </p>
+                )}
                 {page.message && <p>{page.message}</p>}
                 {page.worksheet && (
                   <div>
@@ -438,13 +479,54 @@ export function PortalManager({
                 Include fișa „{title}”
               </label>
               {share && (
-                <details>
-                  <summary>Verifică fișa</summary>
+                <details className="disclosure">
+                  <summary>
+                    Verifică fișa
+                    <Icon name="chevronRight" />
+                  </summary>
                   <p>{body}</p>
                 </details>
               )}
             </>
           )}
+          <fieldset className="portal-scales">
+            <legend>Chestionare</legend>
+            {PORTAL_SCALES.map((scale) => {
+              const on = scales.includes(scale);
+              const answered = received.find((item) => item.scale === scale);
+              return (
+                <label key={scale} className="case-check">
+                  <input
+                    type="checkbox"
+                    disabled={working}
+                    checked={on}
+                    onChange={() =>
+                      setScales(on ? scales.filter((other) => other !== scale) : [...scales, scale])
+                    }
+                  />
+                  <span>
+                    {t.scales.types[scale]} · {questionnaires[scale].items.length} întrebări{' '}
+                    {answered && (
+                      <small>
+                        completat pe {displayIsoDate(dateOf(answered))}; bifează ca să îl ceri din
+                        nou
+                      </small>
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+            {scales.includes('phq9') && (
+              <p className="portal-note">
+                <Icon name="alertTriangle" className="dc-icon-sm" />
+                <span>
+                  Întrebarea 9 este despre gânduri de moarte sau de auto-vătămare. Nu primești o
+                  alertă: un răspuns pozitiv apare primul în Astăzi, când deschizi aplicația.
+                  Pacientul vede pe loc unde poate cere ajutor.
+                </span>
+              </p>
+            )}
+          </fieldset>
           <AutoGrowTextarea
             label="Mesaj pentru pacient"
             rows={2}
@@ -487,6 +569,19 @@ export function PortalManager({
               </Button>
             </p>
           )}
+          {unsaved.length > 0 && (
+            <div className="portal-note">
+              <Icon name="alertTriangle" className="dc-icon-sm" />
+              <p>
+                {unsaved.map((item) => questionnaires[item.scale].name).join(' și ')}{' '}
+                {unsaved.length === 1 ? 'nu este' : 'nu sunt'} încă în dosar. Următorul răspuns al
+                pacientului {unsaved.length === 1 ? 'îl' : 'le'} înlocuiește.
+              </p>
+              <Button size="sm" onPress={() => void keep()}>
+                Adaugă în dosar
+              </Button>
+            </div>
+          )}
           {info && (
             <p>
               Noua selecție înlocuiește tot conținutul publicat. Pacientul va folosi același link și
@@ -494,7 +589,7 @@ export function PortalManager({
             </p>
           )}
           {!valid && !working && !stale && (
-            <small>Selectează o programare, adaugă o fișă sau scrie un mesaj.</small>
+            <small>Alege o programare, o fișă sau un chestionar ori scrie un mesaj.</small>
           )}
           <div className="case-actions">
             {info && (

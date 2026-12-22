@@ -215,6 +215,14 @@
     outline-offset: 2px;
     border-radius: var(--radius-sm);
   }
+  .day-replies .day-risk {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    color: var(--color-danger-hover);
+    font-size: var(--text-small);
+    line-height: 1.4;
+  }
   .day-replies time {
     font-size: var(--text-small);
     color: var(--color-ink-muted);

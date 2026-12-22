@@ -24,12 +24,7 @@ import { todayIsoDate } from '../../local/numbering';
 import { createScaleResult } from '../../local/scales';
 import { t } from '../../text/ro';
 import { Banner, Button, SelectField, Sheet, TextField, toast } from '../../ui';
-import {
-  displayIsoDate,
-  formatSeverityLabel,
-  SCALE_MAX_SCORE,
-  SCALE_SHORT_LABELS,
-} from './ScaleTrendChart';
+import { displayIsoDate, formatSeverityLabel, SCALE_MAX_SCORE, SCALE_SHORT_LABELS } from './labels';
 import './scales.css';
 
 export interface ScaleFormSheetProps {

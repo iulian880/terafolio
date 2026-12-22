@@ -140,6 +140,27 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     expect(document.querySelector('[style]')).toBeNull();
   });
 
+  it('arată în dosar ce evaluări au fost completate de pacient în portal', async () => {
+    const result = {
+      clientId,
+      sessionId: null,
+      scale: 'gad7' as const,
+      answers: [1, 1, 1, 1, 1, 1, 1],
+      score: 7,
+      difficulty: null,
+    };
+    const { create } = useEntities.getState();
+    create('scale', uuid7(), { ...result, date: '2026-04-10', source: 'portal' });
+    create('scale', uuid7(), { ...result, date: '2026-04-03' });
+    renderDossier();
+    openMore('Scale & Evoluție (2)');
+    const rows = screen.getAllByRole('listitem').filter((row) => /GAD-7/.test(row.textContent));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('10.04.2026');
+    expect(rows[0]).toHaveTextContent('Completat în portal');
+    expect(rows[1]).not.toHaveTextContent('Completat în portal');
+  });
+
   it('says next to the score that it is not a diagnosis', async () => {
     const user = renderDossier();
     openMore('Scale & Evoluție (0)');

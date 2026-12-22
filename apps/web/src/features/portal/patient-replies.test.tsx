@@ -5,13 +5,18 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDaysIso, CLIENT_DEFAULTS, DEFAULT_APPOINTMENT_TZ, uuid7 } from '@dc/shared';
 import { wipeLocal } from '../../local/db';
-import { selectAppointment, selectClient, useEntities } from '../../local/entities';
+import {
+  selectAppointment,
+  selectClient,
+  selectScalesForClient,
+  useEntities,
+} from '../../local/entities';
 import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
 import { clearToasts, ToastRegion } from '../../ui';
 import { calendarNow } from '../calendar/availability';
 import { useInbox } from './inbox';
-import type { PatientReply, PublishedPage } from './model';
+import type { FilledScale, PatientReply, PublishedPage } from './model';
 import * as owner from './owner';
 import { PatientReplies } from './PatientReplies';
 import { PortalManager } from './PortalManager';
@@ -252,6 +257,99 @@ describe('răspunsurile pacienților pe primul ecran', () => {
     await user.click(screen.getByRole('button', { name: 'Retrage accesul' }));
     await user.click(screen.getByRole('button', { name: 'Confirmă retragerea' }));
     await waitFor(() => expect(useInbox.getState().items).toEqual([]));
+  });
+
+  describe('cu chestionare', () => {
+    const at = '2026-12-21T22:30:00.000Z';
+    const phq9: FilledScale = {
+      scale: 'phq9',
+      answers: [2, 2, 1, 2, 1, 1, 1, 0, 1],
+      difficulty: 2,
+      at,
+    };
+    const gad7: FilledScale = {
+      scale: 'gad7',
+      answers: [0, 1, 2, 3, 0, 1, 2],
+      difficulty: null,
+      at,
+    };
+    const results = () =>
+      selectScalesForClient(useEntities.getState(), maria).map(({ data }) => [
+        data.scale,
+        data.score,
+      ]);
+    const seen = () => selectClient(useEntities.getState(), maria)?.data.seenReply;
+
+    it('semnalează riscul, arată scorul și răspunsurile și așteaptă decizia terapeutului', async () => {
+      const user = userEvent.setup();
+      const answer = info(maria, 'm', reply({ scales: [phq9, gad7] }));
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(answer);
+      receive(answer);
+      mount(names);
+      const row = screen.getByRole('button', { name: /Maria Exemplu/ });
+      expect(row).toHaveTextContent('Semnal de risc la întrebarea 9');
+      expect(row).toHaveTextContent('PHQ-9 și GAD-7 completate');
+      await user.click(row);
+      const sheet = screen.getByRole('dialog', { name: 'Maria Exemplu' });
+      const first = within(sheet).getByRole('group', { name: 'PHQ-9' });
+      expect(first).toHaveTextContent('11 / 27');
+      expect(first).toHaveTextContent('Moderată');
+      expect(within(first).getByRole('alert')).toHaveTextContent('Câteva zile');
+      const second = within(sheet).getByRole('group', { name: 'GAD-7' });
+      expect(second).toHaveTextContent('9 / 21');
+      expect(within(second).queryByRole('alert')).toBeNull();
+      await user.click(within(first).getByText('Răspunsurile pacientului'));
+      expect(
+        within(first).getByText('Senzația de oboseală sau lipsă de energie').closest('li'),
+      ).toHaveTextContent('Peste jumătate din zile');
+      expect(results()).toEqual([]);
+      await user.click(within(first).getByRole('button', { name: 'Adaugă în dosar' }));
+      expect(await within(first).findByText('În dosar, cu data 22.12.2026')).toBeVisible();
+      await user.click(within(second).getByRole('button', { name: 'Adaugă în dosar' }));
+      expect(await within(second).findByText('În dosar, cu data 22.12.2026')).toBeVisible();
+      expect(results()).toEqual(
+        expect.arrayContaining([
+          ['phq9', 11],
+          ['gad7', 9],
+        ]),
+      );
+      // A risk signal leaves the first screen only when the therapist says it was read.
+      expect(seen()).toBeUndefined();
+      await user.click(within(sheet).getByRole('button', { name: 'Am citit' }));
+      expect(seen()).toBe('m'.repeat(16));
+    });
+
+    it('închide singur răspunsul când nu mai este nimic de citit sau de hotărât', async () => {
+      const user = userEvent.setup();
+      receive(info(maria, 'm', reply({ scales: [gad7] })));
+      mount(names);
+      await user.click(screen.getByRole('button', { name: /GAD-7 completat/ }));
+      await user.click(screen.getByRole('button', { name: 'Adaugă în dosar' }));
+      await waitFor(() => expect(seen()).toBe('m'.repeat(16)));
+      expect(results()).toEqual([['gad7', 9]]);
+      expect(screen.getByRole('button', { name: 'Gata' })).toBeVisible();
+    });
+
+    it('nu scoate de pe ecran programarea confirmată cât timp chestionarul nu este în dosar', async () => {
+      const user = userEvent.setup();
+      const { visit, status } = await booked();
+      const answer = info(
+        maria,
+        'm',
+        reply({ answers: [{ key: visit.key, status: 'confirmed' }], scales: [gad7] }),
+        [visit],
+      );
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(answer);
+      receive(answer);
+      mount(names);
+      await user.click(screen.getByRole('button', { name: /GAD-7 completat/ }));
+      await user.click(await screen.findByRole('button', { name: 'Confirmă în calendar' }));
+      await waitFor(() => expect(status()).toBe('confirmata'));
+      expect(await screen.findByText(/^Calendar actualizat/)).toBeVisible();
+      expect(seen()).toBeUndefined();
+      await user.click(screen.getByRole('button', { name: 'Adaugă în dosar' }));
+      await waitFor(() => expect(seen()).toBe('m'.repeat(16)));
+    });
   });
 
   it('se închide odată cu dosarul șters de pe alt dispozitiv', async () => {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { selectClient, useEntities } from '../../local/entities';
 import { Icon, Sheet } from '../../ui';
-import { describeReply, replyOf, useWaitingReplies, type WaitingReply } from './inbox';
+import { describeReply, hasRisk, replyOf, useWaitingReplies, type WaitingReply } from './inbox';
 import { received } from './labels';
 import { PortalManager } from './PortalManager';
 
@@ -18,15 +18,24 @@ export function PatientReplies({ who }: { who: (clientId: string) => string | un
           <h2 id="day-replies-title">Răspunsuri de la pacienți ({waiting.length})</h2>
           {waiting.map((item) => {
             const sentAt = replyOf(item)?.sentAt;
+            const risk = hasRisk(item);
             return (
               <button
                 type="button"
                 className="day-row"
+                data-risk={risk || undefined}
                 key={item.recordId}
                 onClick={() => setOpen(item)}
               >
                 <span>
-                  <strong>{who(item.recordId)}</strong> <small>{describeReply(item)}</small>
+                  <strong>{who(item.recordId)}</strong>{' '}
+                  {risk && (
+                    <b className="day-risk">
+                      <Icon name="alertCircle" />
+                      Semnal de risc la întrebarea 9
+                    </b>
+                  )}{' '}
+                  <small>{describeReply(item)}</small>
                 </span>{' '}
                 {sentAt && <time dateTime={sentAt}>{received(sentAt)}</time>}
                 <Icon name="chevronRight" />

@@ -12,13 +12,31 @@ import { t } from '../../text/ro';
 import { AutoGrowTextarea, Banner, Button, Icon } from '../../ui';
 import { formatRomanianDayHeading } from '../calendar/calendar-utils';
 import { openPatient, readInvite, type Access } from './access';
-import type { PatientReply, PatientSession, PublishedPage } from './model';
+import type {
+  FilledScale,
+  PatientReply,
+  PatientSession,
+  PortalScale,
+  PublishedPage,
+} from './model';
+import {
+  draftsFrom,
+  filledFrom,
+  Questionnaire,
+  ReadLater,
+  sameDrafts,
+  unanswered,
+  unsentDrafts,
+  type ScaleDrafts,
+} from './Questionnaire';
+import { questionnaires } from './questionnaires';
 import './portal-guest.css';
 
 type Gate = 'ready' | 'idle' | 'expired' | 'absent' | 'logout';
 type Visit = PublishedPage['visits'][number];
 type Answer = PatientReply['answers'][number];
-type Draft = Pick<PatientReply, 'work' | 'note' | 'answers'>;
+type Draft = Pick<PatientReply, 'work' | 'note' | 'answers'> & { scales: ScaleDrafts };
+const NOTHING_ASKED: PortalScale[] = [];
 const MAX_IDLE = 5 * 60_000;
 const REFRESH = 45_000;
 const dateTime = new Intl.DateTimeFormat('ro-RO', {
@@ -45,11 +63,13 @@ const valid = (access: Access) => Date.parse(access.session.expiresAt) > Date.no
 const visitTime = (visit: Visit) => zonedDateTimeToUtc(visit.date, visit.time).getTime();
 
 function draftFrom({ page, reply }: PatientSession): Draft {
-  if (!reply || reply.publishedAt !== page.publishedAt) return { work: '', note: '', answers: [] };
+  if (!reply || reply.publishedAt !== page.publishedAt)
+    return { work: '', note: '', answers: [], scales: {} };
   return {
     note: reply.note,
     work: page.worksheet ? reply.work : '',
     answers: reply.answers.filter((a) => page.visits.some((v) => v.key === a.key)),
+    scales: draftsFrom(page.scales ?? NOTHING_ASKED, reply.scales),
   };
 }
 
@@ -292,10 +312,10 @@ function EarlierText({
   visits,
 }: {
   title: string;
-  text: Pick<Draft, 'work' | 'note'> & { answers?: Answer[] };
+  text: Pick<Draft, 'work' | 'note'> & { answers?: Answer[]; scales?: FilledScale[] | undefined };
   visits?: Visit[];
 }) {
-  if (!text.work && !text.note && !text.answers?.length) return null;
+  if (!text.work && !text.note && !text.answers?.length && !text.scales) return null;
   return (
     <details className="dc-guest-before">
       <summary>{title}</summary>
@@ -310,6 +330,9 @@ function EarlierText({
           </p>
         );
       })}
+      {text.scales?.map(({ scale }) => (
+        <p key={scale}>Chestionar {questionnaires[scale].name} completat</p>
+      ))}
       {text.work && (
         <>
           <strong>Răspuns la fișă</strong>
@@ -355,6 +378,12 @@ function GuestSession({
   const deadline = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const mask = useRef<HTMLElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const asked = page.scales ?? NOTHING_ASKED;
+  const [unfolded, setUnfolded] = useState<PortalScale[]>([]);
+  // Counts attempts to send while something started has no answer yet.
+  const [attempts, setAttempts] = useState(0);
+  const unfinished = asked.filter((scale) => unanswered(draft.scales[scale]));
   const visits = useMemo(
     () =>
       page.visits
@@ -369,12 +398,15 @@ function GuestSession({
     previous.answers.length !== draft.answers.length ||
     draft.answers.some(
       (a) => !previous.answers.some((b) => a.key === b.key && a.status === b.status),
-    );
+    ) ||
+    !sameDrafts(asked, previous.scales, draft.scales);
   const hasContent =
     draft.work.trim() ||
     draft.note.trim() ||
-    draft.answers.some((a) => visits.some((v) => v.key === a.key));
+    draft.answers.some((a) => visits.some((v) => v.key === a.key)) ||
+    asked.some((scale) => draft.scales[scale]);
   const frozen = stale || pending === 'send' || pending === 'review';
+  const current = reply?.publishedAt === page.publishedAt;
 
   const finish = useCallback(
     (reason: Gate) => {
@@ -389,6 +421,20 @@ function GuestSession({
     else if (Date.now() >= deadline.current) finish('idle');
     return mounted.current;
   }
+
+  function send() {
+    if (unfinished.length) {
+      setUnfolded(unfinished);
+      setAttempts(attempts + 1);
+    } else void perform('send');
+  }
+  useEffect(() => {
+    const question = attempts && form.current?.querySelector('[data-missing]');
+    if (!question) return;
+    // Safari brings a focused field into view later, unless anything else moves the page meanwhile.
+    question.querySelector('input')?.focus({ preventScroll: true });
+    question.scrollIntoView?.({ block: 'center' });
+  }, [attempts]);
 
   // Serialize checks and replies. A fresh revision is required immediately
   // before sending. The relay checks it again atomically with the write.
@@ -420,7 +466,15 @@ function GuestSession({
         if (updated) {
           if (changed) setSaved({ note: draft.note, work: draft.work });
           setAccess(latest);
-          setDraft(draftFrom(latest.session));
+          const next = draftFrom(latest.session);
+          const unsent = unsentDrafts(
+            latest.session.page.scales ?? NOTHING_ASKED,
+            draft.scales,
+            previous.scales,
+          );
+          setDraft({ ...next, scales: { ...next.scales, ...unsent } });
+          setUnfolded([]);
+          setAttempts(0);
           heading.current?.focus();
         }
         setStale(false);
@@ -434,16 +488,22 @@ function GuestSession({
           setFailure('O programare a început. Verifică răspunsul înainte de a trimite.');
           return;
         }
+        const sentAt = new Date().toISOString();
+        const earlier = (current && reply.scales) || [];
+        const scales = filledFrom(asked, draft.scales, earlier, sentAt);
         const next = await latest.send({
-          ...draft,
+          work: draft.work,
+          note: draft.note,
           answers: draft.answers.filter((a) => upcoming.some((v) => v.key === a.key)),
           publishedAt: page.publishedAt,
-          sentAt: new Date().toISOString(),
+          sentAt,
+          ...(scales.length > 0 && { scales }),
         });
         if (!active(next) || !visible()) return;
         setAccess(next);
         setDraft(draftFrom(next.session));
         setSaved(undefined);
+        setUnfolded([]);
       }
       setFailure('');
     } catch (error) {
@@ -565,7 +625,6 @@ function GuestSession({
       </section>
     );
   }
-  const current = reply?.publishedAt === page.publishedAt;
   return (
     <section
       ref={mask}
@@ -579,6 +638,7 @@ function GuestSession({
         <h1 ref={heading} tabIndex={-1}>
           Portalul tău
         </h1>
+        <ReadLater />
         {page.message && (
           <section className="dc-guest-letter">
             <h2>De la terapeut</h2>
@@ -595,11 +655,12 @@ function GuestSession({
         {saved && <EarlierText title="Text netrimis din versiunea anterioară" text={saved} />}
         {stale && review}
         <form
+          ref={form}
           className="dc-guest-reply"
           autoComplete="off"
           onSubmit={(e) => {
             e.preventDefault();
-            void perform('send');
+            send();
           }}
         >
           <div className="dc-guest-columns">
@@ -629,10 +690,34 @@ function GuestSession({
                 />
               </section>
             )}
-            {!visits.length && !page.worksheet && !page.message && (
+            {!visits.length && !page.worksheet && !page.message && !asked.length && (
               <p>Nu ai programări viitoare în portal.</p>
             )}
           </div>
+          {asked.length > 0 && (
+            <div className="dc-guest-scales">
+              {asked.map((scale) => (
+                <Questionnaire
+                  key={scale}
+                  scale={scale}
+                  draft={draft.scales[scale]}
+                  open={unfolded.includes(scale)}
+                  missing={attempts > 0}
+                  disabled={frozen}
+                  onOpen={(open) =>
+                    setUnfolded(
+                      open ? [...unfolded, scale] : unfolded.filter((other) => other !== scale),
+                    )
+                  }
+                  onChange={(next) => {
+                    const scales = { ...draft.scales, [scale]: next };
+                    setDraft({ ...draft, scales });
+                    if (!asked.some((other) => unanswered(scales[other]))) setAttempts(0);
+                  }}
+                />
+              ))}
+            </div>
+          )}
           <AutoGrowTextarea
             label="Mesaj pentru terapeut"
             placeholder="Scrie un mesaj, dacă dorești…"
@@ -654,6 +739,21 @@ function GuestSession({
             >
               {failure}
             </Banner>
+          )}
+          {attempts > 0 && unfinished.length > 0 && (
+            <div role="alert" className="dc-guest-unfinished">
+              {unfinished.map((scale) => {
+                const left = unanswered(draft.scales[scale]);
+                return (
+                  <p key={scale}>
+                    La {questionnaires[scale].name}{' '}
+                    {left === 1 ? 'a rămas o întrebare' : `mai sunt ${left} întrebări`} fără
+                    răspuns.
+                  </p>
+                );
+              })}
+              <p>Răspunde la toate sau golește chestionarul, iar restul se trimite fără el.</p>
+            </div>
           )}
           <div className="dc-guest-submit">
             <p role="status">

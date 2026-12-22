@@ -1,9 +1,17 @@
 import { StrictMode } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  GAD7_ITEMS,
+  PFIZER_SCALE_LICENSE,
+  PHQ9_DIFFICULTY_QUESTION,
+  PHQ9_INSTRUCTION,
+  PHQ9_ITEMS,
+  PHQ9_TITLE,
+} from '@dc/shared';
 import { openPatient, readInvite, type Access } from './access';
-import { PatientReply, type PatientSession } from './model';
+import { PatientReply, type FilledScale, type PatientSession, type PublishedPage } from './model';
 import { PortalPage } from './PortalPage';
 
 vi.mock('./access', () => ({ readInvite: vi.fn(), openPatient: vi.fn() }));
@@ -389,5 +397,170 @@ describe('Portalul invitatului', () => {
     });
     expect(screen.getByText('Acces încheiat')).toBeVisible();
     expect(screen.queryByLabelText('Cod de acces')).toBeNull();
+  });
+
+  describe('cu chestionare', () => {
+    const asked: PublishedPage = { ...page, scales: ['phq9', 'gad7'] };
+    const filled: FilledScale = {
+      scale: 'phq9',
+      answers: [1, 1, 1, 1, 1, 1, 1, 1, 0],
+      difficulty: 1,
+      at: reply.sentAt,
+    };
+    const question = (text: string) =>
+      screen.getByRole('group', { name: (name) => name.includes(text) });
+    const answer = (text: string, option: string) =>
+      fireEvent.click(within(question(text)).getByRole('radio', { name: option }));
+    const answerAll = (items: readonly string[], option: string) => {
+      for (const item of items) answer(item, option);
+    };
+    const last = PHQ9_ITEMS[8];
+    const help = () => screen.queryByRole('group', { name: /vorbește cu cineva acum/ });
+
+    it('trimite un chestionar întreg, cu textul oficial, și îl lasă deoparte pe cel neînceput', async () => {
+      const api = service({ page: asked });
+      await open(api);
+      expect(screen.queryByRole('radio')).toBeNull();
+      fireEvent.click(button('Completează PHQ-9'));
+      expect(button('Ascunde PHQ-9')).toHaveAttribute('aria-expanded', 'true');
+      for (const text of [PHQ9_TITLE, PHQ9_INSTRUCTION, PFIZER_SCALE_LICENSE])
+        expect(screen.getByText(text)).toBeVisible();
+      answerAll(PHQ9_ITEMS, 'Câteva zile');
+      answer(PHQ9_ITEMS[0], 'Aproape zilnic');
+      answer(PHQ9_DIFFICULTY_QUESTION, 'Oarecum');
+      expect(screen.queryByText(/scor/i)).toBeNull();
+      await submit(note());
+      expect(api.send).toHaveBeenCalledExactlyOnceWith({
+        answers: [],
+        note: '',
+        work: '',
+        sentAt: expect.any(String),
+        publishedAt: page.publishedAt,
+        scales: [
+          {
+            scale: 'phq9',
+            answers: [3, 1, 1, 1, 1, 1, 1, 1, 1],
+            difficulty: 1,
+            at: expect.any(String),
+          },
+        ],
+      });
+      // Folded again once sent, and still there to look at.
+      expect(screen.queryByRole('radio')).toBeNull();
+      expect(button('Vezi răspunsurile PHQ-9')).toBeVisible();
+      expect(button('Completează GAD-7')).toBeVisible();
+    });
+
+    it('spune ce a rămas fără răspuns, duce la prima întrebare și nu trimite nimic', async () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      const api = service({ page: asked });
+      await open(api);
+      fireEvent.click(button('Completează PHQ-9'));
+      answer(PHQ9_ITEMS[0], 'Deloc');
+      answer(PHQ9_ITEMS[2], 'Deloc');
+      expect(screen.getByText('2 din 9 răspunsuri')).toBeVisible();
+      fireEvent.click(button('Ascunde PHQ-9'));
+      await submit(note());
+      expect(api.send).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'La PHQ-9 mai sunt 7 întrebări fără răspuns.',
+      );
+      expect(within(question(PHQ9_ITEMS[1])).getByRole('radio', { name: 'Deloc' })).toHaveFocus();
+      // Safari scrolls to a focused field later, and any other scroll meanwhile cancels it.
+      expect(scroll.mock.contexts).toEqual([question(PHQ9_ITEMS[1])]);
+      expect(question(PHQ9_ITEMS[1])).toHaveTextContent('Alege un răspuns');
+      expect(question(PHQ9_ITEMS[0])).not.toHaveTextContent('Alege un răspuns');
+      fireEvent.click(button('Golește PHQ-9'));
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(button('Trimite răspunsul')).toBeDisabled();
+    });
+
+    it('arată pe loc unde se poate cere ajutor când răspunsul la întrebarea 9 este pozitiv', async () => {
+      const api = service({ page: asked });
+      await open(api);
+      fireEvent.click(button('Completează PHQ-9'));
+      answerAll(PHQ9_ITEMS, 'Deloc');
+      expect(help()).toBeNull();
+      answer(last, 'Câteva zile');
+      const box = help();
+      if (!box) throw Error('missing help');
+      expect(box).toHaveTextContent('Terapeutul nu primește o alertă');
+      const numbers = within(box)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+      expect(numbers).toEqual(['tel:112', 'tel:0374456420', 'tel:0800801200']);
+      expect(box).toHaveTextContent('vineri, sâmbătă și duminică, 19:00–07:00');
+      answer(last, 'Deloc');
+      expect(help()).toBeNull();
+      answer(last, 'Aproape zilnic');
+      await submit(note());
+      expect(screen.queryByRole('radio')).toBeNull();
+      expect(help()).toBeVisible();
+    });
+
+    it('spune fiecărui pacient, o singură dată, că răspunsul nu este citit imediat', async () => {
+      await open(service({ page: asked }));
+      expect(screen.getByText(/nu imediat/)).toBeVisible();
+      expect(screen.getByRole('link', { name: '112' })).toHaveAttribute('href', 'tel:112');
+    });
+
+    it('păstrează data completării când se schimbă altceva din răspuns', async () => {
+      const api = service({ page: asked, reply: { ...reply, scales: [filled] } });
+      await open(api);
+      fireEvent.click(button('Vezi răspunsurile PHQ-9'));
+      expect(
+        within(question(PHQ9_ITEMS[3])).getByRole('radio', { name: 'Câteva zile' }),
+      ).toBeChecked();
+      expect(button('Actualizează răspunsul')).toBeDisabled();
+      change(note(), 'Alt mesaj');
+      await submit(note());
+      expect(vi.mocked(api.send).mock.calls[0]?.[0]).toMatchObject({
+        note: 'Alt mesaj',
+        scales: [filled],
+      });
+    });
+
+    it('trece la data nouă un chestionar corectat', async () => {
+      const api = service({ page: asked, reply: { ...reply, scales: [filled] } });
+      await open(api);
+      fireEvent.click(button('Vezi răspunsurile PHQ-9'));
+      answer(PHQ9_ITEMS[0], 'Deloc');
+      await submit(note());
+      const sent = vi.mocked(api.send).mock.calls[0]?.[0];
+      expect(sent?.scales?.[0]?.answers[0]).toBe(0);
+      expect(sent?.scales?.[0]?.at).toBe(sent?.sentAt);
+    });
+
+    it('nu pierde un chestionar netrimis când terapeutul actualizează pagina', async () => {
+      const api = service({ page: asked });
+      const latest = service({
+        revision: 2,
+        page: { ...asked, message: 'Mesaj nou', publishedAt: '2026-01-03T00:00:00.001Z' },
+      });
+      vi.mocked(api.refresh).mockResolvedValue(latest);
+      await open(api);
+      fireEvent.click(button('Completează GAD-7'));
+      answerAll(GAD7_ITEMS, 'Peste jumătate din zile');
+      await submit(note());
+      expect(api.send).not.toHaveBeenCalled();
+      await userEvent.setup().click(button('Vezi versiunea nouă'));
+      expect(button('Vezi răspunsurile GAD-7')).toBeVisible();
+      await submit(note());
+      expect(vi.mocked(latest.send).mock.calls[0]?.[0].scales).toEqual([
+        { scale: 'gad7', answers: Array(7).fill(2), difficulty: null, at: expect.any(String) },
+      ]);
+    });
+
+    it('începe de la zero un chestionar cerut din nou în altă versiune', async () => {
+      const api = service({
+        page: { ...asked, publishedAt: '2026-01-09T00:00:00.000Z' },
+        reply: { ...reply, scales: [filled] },
+      });
+      await open(api);
+      expect(button('Completează PHQ-9')).toBeVisible();
+      fireEvent.click(screen.getByText(/Ultimul răspuns/));
+      expect(screen.getByText('Chestionar PHQ-9 completat')).toBeVisible();
+    });
   });
 });

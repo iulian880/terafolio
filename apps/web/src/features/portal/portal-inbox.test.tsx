@@ -11,6 +11,7 @@ import { clearToasts, ToastRegion } from '../../ui';
 import {
   checkInbox,
   describeReply,
+  hasRisk,
   putAway,
   replyOf,
   startInbox,
@@ -269,5 +270,39 @@ describe('răspunsurile pacienților, pe dispozitivul terapeutului', () => {
       }),
     ).toBe('Cere anularea programării · confirmă programarea');
     expect(describeReply(row)).toBe('Răspuns nou');
+    const at = '2026-01-02T10:00:00.000Z';
+    const gad7 = { scale: 'gad7' as const, answers: Array(7).fill(1), difficulty: null, at };
+    const phq9 = { scale: 'phq9' as const, answers: Array(9).fill(1), difficulty: null, at };
+    expect(say({ note: '', scales: [gad7] })).toBe('GAD-7 completat');
+    expect(say({ scales: [phq9, gad7] })).toBe('PHQ-9 și GAD-7 completate · mesaj');
+  });
+
+  it('pune primul un răspuns pozitiv la întrebarea 9, oricât de vechi ar fi', async () => {
+    const at = '2026-01-02T10:00:00.000Z';
+    const phq9 = (last: number) => ({
+      scale: 'phq9' as const,
+      answers: [0, 0, 0, 0, 0, 0, 0, 0, last],
+      difficulty: null,
+      at,
+    });
+    const recent = portal(andrei, 'n', {
+      sentAt: '2026-01-05T10:00:00.000Z',
+      scales: [phq9(0)],
+    });
+    const risky = portal(maria, 'm', { sentAt: '2026-01-02T10:00:00.000Z', scales: [phq9(1)] });
+    const row = (info: owner.OwnerInfo) => ({
+      recordId: info.wire.recordId,
+      iv: info.wire.reply?.iv ?? '',
+      expiresAt,
+      info,
+    });
+    useInbox.setState({ items: [row(recent), row(risky)] });
+    expect(hasRisk(row(risky))).toBe(true);
+    expect(hasRisk(row(recent))).toBe(false);
+    function List() {
+      return useWaitingReplies().map((item) => <p key={item.iv}>{item.recordId}</p>);
+    }
+    const { container } = render(<List />);
+    expect(Array.from(container.children, (p) => p.textContent)).toEqual([maria, andrei]);
   });
 });
