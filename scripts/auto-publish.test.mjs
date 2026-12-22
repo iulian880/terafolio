@@ -173,3 +173,46 @@ test('one check at a time; a forgotten lock expires', async (t) => {
   await utimes(lock, old, old);
   assert.equal(await withLock(lock, () => 'ran'), 'ran');
 });
+
+test('returns to the old version even when the log and the state cannot be written', async () => {
+  const pc = computer({ fail: (line) => line.endsWith(' build') });
+  const { run, state } = pc.deps;
+  let locked = false;
+  const locking = (work) => {
+    if (locked) throw Object.assign(new Error('locked'), { code: 'EBUSY' });
+    return work();
+  };
+  pc.deps.run = (command, args, timeout) => {
+    if (args.includes('--ff-only')) locked = true;
+    return run(command, args, timeout);
+  };
+  pc.deps.log = () => locking(() => {});
+  pc.deps.state = { read: state.read, write: (value) => locking(() => state.write(value)) };
+  assert.equal(await autoPublish(pc.deps), 'rolled-back');
+  assert.equal(pc.head(), OLD);
+  assert.ok(pc.calls.includes(`docker tag ${image('1')} dosare-clienti-api:prod`));
+  // Remembered before the first change, so the same commit is not tried every 15 minutes.
+  assert.equal(pc.saved().failed, NEW);
+});
+
+test('changes nothing when the attempt cannot be remembered', async () => {
+  const pc = computer();
+  pc.deps.state.write = () => {
+    throw Object.assign(new Error('locked'), { code: 'EBUSY' });
+  };
+  await assert.rejects(autoPublish(pc.deps));
+  assert.equal(at(pc.calls, 'git merge --ff-only'), -1);
+  assert.equal(at(pc.calls, ' up -d'), -1);
+});
+
+test('a version that works stays published when the state cannot be updated', async () => {
+  const pc = computer();
+  const { write } = pc.deps.state;
+  let writes = 0;
+  pc.deps.state.write = (value) => {
+    if (++writes > 1) throw Object.assign(new Error('locked'), { code: 'EBUSY' });
+    write(value);
+  };
+  assert.equal(await autoPublish(pc.deps), 'published');
+  assert.equal(pc.head(), NEW);
+});

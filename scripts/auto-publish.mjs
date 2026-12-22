@@ -49,7 +49,16 @@ class StepError extends Error {}
 
 /** Runs one check. `deps` is replaced in tests. Returns what happened, as a word. */
 export async function autoPublish(deps, { dryRun = false } = {}) {
-  const { run, state, log, wait } = deps;
+  const { run, state, wait } = deps;
+  // A log or state file that is locked must never stop a rollback.
+  const optional = (work) => {
+    try {
+      work();
+    } catch {
+      // Nothing else to do: the outcome is also in the task's exit code.
+    }
+  };
+  const log = (message) => optional(() => deps.log(message));
   const attempt = (command, args, timeout = MINUTE) => run(command, args, timeout);
   const must = (step, command, args, timeout) => {
     const result = attempt(command, args, timeout);
@@ -137,6 +146,9 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
   for (const { id, tag } of running)
     must('păstrarea imaginii', 'docker', ['tag', id, previous(tag)]);
 
+  // Before the first change, so even a power cut leaves a record and this commit is not repeated.
+  state.write({ ...known, failed: target });
+
   const smoke = async () => {
     for (let tries = 1; ; tries++) {
       const result = attempt(process.execPath, ['scripts/smoke-docker.mjs', origin], MINUTE);
@@ -154,7 +166,6 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     await smoke();
   } catch (error) {
     log(`Eroare la ${reason(error)}. Revin la ${before.slice(0, 7)}.`);
-    state.write({ ...known, failed: target });
     try {
       for (const { id, tag } of running) must('refacerea imaginii', 'docker', ['tag', id, tag]);
       // --keep refuses instead of losing local changes.
@@ -168,7 +179,7 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     log(`Versiunea ${before.slice(0, 7)} funcționează din nou. Baza de date nu a fost restaurată.`);
     return 'rolled-back';
   }
-  state.write({ published: target });
+  optional(() => state.write({ published: target }));
   log(`Publicat: ${target.slice(0, 7)}. Smoke testul a trecut.`);
   return 'published';
 }
