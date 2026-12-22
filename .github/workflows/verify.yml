@@ -23,7 +23,49 @@ jobs:
       - run: pnpm verify
       - run: node --test scripts/monitor-availability.test.mjs
       - run: pnpm build
-      - run: pnpm -F @dc/e2e exec playwright install --with-deps chromium webkit --only-shell
+      - name: Versions the browser caches depend on
+        id: browsers
+        run: |
+          playwright=$(pnpm -F @dc/e2e exec playwright --version | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)
+          test -n "$playwright"
+          {
+            echo "playwright=$playwright"
+            echo "os=$ImageOS"
+            echo "image=$ImageVersion"
+          } >> "$GITHUB_OUTPUT"
+      - name: Restore the browsers
+        id: browser-files
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ steps.browsers.outputs.os }}-${{ steps.browsers.outputs.playwright }}
+      - name: Restore the system packages
+        id: browser-packages
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/playwright-debs
+          key: playwright-debs-${{ steps.browsers.outputs.os }}-${{ steps.browsers.outputs.playwright }}-${{ steps.browsers.outputs.image }}
+          restore-keys: |
+            playwright-debs-${{ steps.browsers.outputs.os }}-${{ steps.browsers.outputs.playwright }}-
+            playwright-debs-${{ steps.browsers.outputs.os }}-
+      - name: Install the system packages
+        run: scripts/ci-browser-packages.sh "$HOME/.cache/playwright-debs" "${{ steps.browser-packages.outputs.cache-hit }}"
+      # Downloads nothing when the browsers were restored.
+      - name: Install the browsers
+        run: pnpm -F @dc/e2e exec playwright install chromium webkit --only-shell
+      # Saved before the tests, so a failing test does not cost the next run a download.
+      - name: Keep the browsers
+        if: steps.browser-files.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.browser-files.outputs.cache-primary-key }}
+      - name: Keep the system packages
+        if: steps.browser-packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/playwright-debs
+          key: ${{ steps.browser-packages.outputs.cache-primary-key }}
       - name: Cabinet, recovery and offline conflict checks
         run: pnpm -F @dc/e2e test cabinet.spec.ts calendar-portal.spec.ts session-studio.spec.ts command-palette.spec.ts device-proposal.spec.ts calendar-swipe.spec.ts settings-backup.spec.ts offline-provisional-conflict.spec.ts easy-access.spec.ts --timeout=150000
       - name: Touch controls and writing on a narrow WebKit screen
