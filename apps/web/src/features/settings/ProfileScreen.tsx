@@ -147,6 +147,13 @@ export function ProfileScreen() {
           ))}
         </div>
       </details>
+      <div className="rows">
+        <Link to="/setari/acord">
+          <Icon name="edit" />
+          {s.agreementTitle}
+          <Icon name="chevronRight" />
+        </Link>
+      </div>
       {owner && (
         <nav className="rows preferences-owner" aria-label="Administrare">
           <Link to="/setari/statistici">

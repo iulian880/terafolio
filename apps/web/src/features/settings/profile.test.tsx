@@ -30,7 +30,11 @@ afterEach(async () => {
   await wipeLocal();
 });
 it('updates profile immediately and encrypts the saved row', async () => {
-  render(<ProfileScreen />);
+  render(
+    <MemoryRouter>
+      <ProfileScreen />
+    </MemoryRouter>,
+  );
   fireEvent.change(screen.getByLabelText(t.settings.therapistName), {
     target: { value: 'Ioana Pop' },
   });

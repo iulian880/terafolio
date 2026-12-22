@@ -475,6 +475,7 @@ export const t = {
     accountRowHint: 'Șterge definitiv contul și toate datele',
     accountTitle: 'Contul tău',
     serverTitle: 'Ce vede serverul',
+    agreementTitle: 'Acord terapeutic și GDPR',
     serverDescription: 'Metadatele tehnice pe care serverul le poate vedea.',
     backupRow: 'Backup criptat',
     backupRowHint: 'Copie a dosarelor, protejată cu parolă',
@@ -1121,7 +1122,7 @@ export const t = {
   },
   profile: {
     logoTitle: 'Logo cabinet',
-    logoHint: 'Apare în antetul protocoalelor și al rezumatelor PDF. PNG sau JPEG, max. 1 MB.',
+    logoHint: 'Apare pe protocoalele, rezumatele și acordurile PDF. PNG sau JPEG, max. 1 MB.',
     logoUpload: 'Încarcă logo',
     logoReplace: 'Schimbă logo',
     logoRemove: 'Elimină logo',

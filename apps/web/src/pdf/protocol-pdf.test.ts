@@ -1,9 +1,9 @@
-import { inflateSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { CLIENT_DEFAULTS, uuid7, type SessionData } from '@dc/shared';
 import { afterEach, expect, it, vi } from 'vitest';
 import { downloadBlob } from '../lib/download';
 import { shareOrDownloadPdf } from '../lib/share-or-download';
+import { pageCommands } from '../test-pdf';
 import { t } from '../text/ro';
 import { registerPdfFonts } from './fonts';
 import { buildProtocolPdf } from './protocol-pdf';
@@ -60,13 +60,9 @@ it('embeds local fonts and paginates long Romanian answers with revision footers
     appointmentId: null,
   };
   const blob = await buildProtocolPdf({ session, client, practiceName: 'WWW '.repeat(30) });
-  const bytes = Buffer.from(await blob.arrayBuffer());
   let footerCount = 0;
   // Inspect rendered PDF operators. Only the three footer cells use 9 pt.
-  for (const match of bytes.toString('latin1').matchAll(/stream\n([\s\S]*?)\nendstream/g)) {
-    if (match[1]?.startsWith('\xff\xd8')) continue;
-    const commands = inflateSync(Buffer.from(match[1] ?? '', 'latin1')).toString('latin1');
-    if (!commands.includes('BT\n')) continue;
+  for (const commands of await pageCommands(blob)) {
     expect(commands.match(/ 9 Tf\n/g)).toHaveLength(3);
     // The final translation at the left page margin must stay below the content
     // and above the bottom edge (A4 height 842 pt, bottom padding 62 pt).

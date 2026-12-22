@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '../fixtures/csp';
 import {
   button,
@@ -11,7 +12,9 @@ import {
   finishSession,
   leaveSession,
   protocolTool,
+  settings,
 } from '../fixtures/flow';
+import { pdfPages } from '../fixtures/pdf';
 import { measureFields } from '../capture/field-layout';
 
 test('timer, private scratch pad, payment and optional next visit in a single workflow', async ({
@@ -119,6 +122,72 @@ test('family members, reusable worksheets, PDF export and a payment collected fr
   await page.locator('a.dc-binder').click();
   await openProtocol(page, '0001');
   await expect(field(page, 'Metodă plată')).toHaveValue('card');
+});
+
+test('the therapy agreement, from the practice’s own text to the signed copy', async ({ page }) => {
+  await onboard(page);
+  await settings(page, 'Cabinet');
+  await field(page, 'Nume psihoterapeut').fill('Ioana Pop');
+  await page.getByRole('link', { name: 'Acord terapeutic și GDPR' }).click();
+  await field(page, 'Adresa cabinetului').fill('Str. Lalelelor 3, Cluj-Napoca');
+  await field(page, 'Telefon').fill('0700 000 000');
+  await field(page, 'Forma de psihoterapie').fill('integrativă');
+  await page.getByText('Textul acordului', { exact: true }).click();
+  await field(page, 'Plata').fill('Plata se face lunar, prin transfer.');
+  await field(page, 'Ședințele online').fill('');
+  await field(page, 'Am citit textul și îl folosesc').check();
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect((await page.evaluate(measureFields)).fieldIssues).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
+  await createClient(page, 'N31', '260');
+  await button(page, 'Pregătește acordul').click();
+  const sheet = page.getByRole('dialog', { name: 'Acord și GDPR' });
+  await expect(sheet).toContainText('o dată pe săptămână, 50 de minute, 260 RON pe ședință.');
+  // The practice is filled in and its text was read: nothing is missing.
+  await expect(sheet.getByRole('link')).toHaveCount(0);
+  expect((await page.evaluate(measureFields)).fieldIssues).toEqual([]);
+  await field(page, 'Numele de pe document').fill('Andrei Ștefănescu');
+  const downloaded = page.waitForEvent('download', { timeout: 20000 });
+  await button(page, 'Descarcă acordul PDF').click();
+  const file = await downloaded;
+  expect(file.suggestedFilename()).toBe('Acord-terapeutic-N31.pdf');
+  const pages = await pdfPages(await readFile(await file.path()));
+  expect(pages).toHaveLength(3);
+  const text = pages.join(' ');
+  for (const expected of [
+    'Ioana Pop',
+    'Str. Lalelelor 3, Cluj-Napoca',
+    'integrativă',
+    'Andrei Ștefănescu',
+    '260 RON',
+    'Plata se face lunar, prin transfer.',
+    'Informare despre datele personale',
+    'Pagina 3 din 3',
+  ])
+    expect(text).toContain(expected);
+  expect(text).not.toContain('Ședințele online');
+
+  // The name was only for the document; the dossier waits for the signature.
+  await sheet.getByRole('button', { name: 'Închide', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('main')).not.toContainText('Ștefănescu');
+  await expect(page.getByText('De semnat', { exact: true })).toBeVisible();
+  await button(page, 'Semnat azi').click();
+  await expect(page.getByText('De semnat', { exact: true })).toHaveCount(0);
+  await synced(page);
+  await more(page, /^Acord și GDPR/);
+  await page.getByLabel('Adaugă copia semnată').setInputFiles({
+    name: 'scan.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%\u00e2\n1 0 obj\n<<>>\nendobj\n%%EOF'),
+  });
+  await expect(sheet.getByText('Copia semnată este în Documente.')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Închide', exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await button(page, 'Documente (1)').click();
+  await expect(page.getByText(/^Acord semnat [\d.]+\.pdf$/)).toBeVisible();
 });
 
 test('the new session button stays in place while the dossier syncs', async ({ page }) => {

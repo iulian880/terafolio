@@ -4,6 +4,7 @@ import { useFound } from '../../lib/found';
 import type { ClientRecord, SessionRecord } from '../../local/entities';
 import { fmtDate, t } from '../../text/ro';
 import { AutoGrowTextarea, Button, Icon } from '../../ui';
+import { AgreementReminder } from '../agreement/Agreement';
 import { CollectPayment, money, unpaidSessions } from '../financial/CollectPayment';
 import { formatRomanianDayHeading } from '../calendar/calendar-utils';
 
@@ -70,6 +71,7 @@ export function SummaryTab({
             {next ? 'Vezi programările' : 'Programează'}
           </Button>
         </section>
+        <AgreementReminder client={client} save={save} fresh={!last} />
         {owed.length > 0 && (
           <section className="summary-owed" aria-label={t.financial.collect.title}>
             {owed.slice(0, 3).map((s) => (

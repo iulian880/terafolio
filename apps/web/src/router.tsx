@@ -36,6 +36,7 @@ import { HOME_PATH } from './shell/nav';
 import { animateRoutes } from './shell/route-motion';
 import { DashboardScreen } from './features/reports/DashboardScreen';
 import { ReportsLayout } from './features/reports/ReportsLayout';
+import { AgreementSettings } from './features/agreement/AgreementSettings';
 import { ProfileScreen } from './features/settings/ProfileScreen';
 import { AppearanceSettings } from './features/settings/AppearanceSettings';
 import { HelpScreen } from './features/settings/HelpScreen';
@@ -116,6 +117,15 @@ const SETTINGS_SECTIONS = [
     row: t.settings.serverTitle,
     hint: t.settings.serverDescription,
     title: t.settings.serverTitle,
+    hidden: true,
+  },
+  {
+    path: 'acord',
+    icon: 'edit',
+    tab: t.settings.agreementTitle,
+    row: t.settings.agreementTitle,
+    hint: t.settings.agreementTitle,
+    title: t.settings.agreementTitle,
     hidden: true,
   },
 ] as const satisfies readonly {
@@ -317,6 +327,7 @@ export const routes: RouteObject[] = [
           { path: 'ajutor', element: <HelpScreen /> },
           { path: 'cont', element: <DeleteAccountScreen /> },
           { path: 'server', element: <ServerViewScreen /> },
+          { path: 'acord', element: <AgreementSettings /> },
         ],
       },
       { path: '*', element: <Navigate to={HOME_PATH} replace /> },

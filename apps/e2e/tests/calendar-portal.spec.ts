@@ -120,6 +120,8 @@ test('patient opens only published data, replies, therapist confirms and revokes
     await expect(pane).toContainText('Răspuns din fișa pacientului');
     await expect(pane).toContainText('Am confirmat vizita');
     await button(page, 'Confirmă în calendar').click();
+    // Said over the open sheet, which is still there.
+    await expect(page.getByText(/^Calendar actualizat\. Publică modificările/)).toBeVisible();
     await expect(button(page, 'Confirmă în calendar')).toHaveCount(0);
     await button(page, 'Retrage accesul').click();
     await button(page, 'Confirmă retragerea').click();

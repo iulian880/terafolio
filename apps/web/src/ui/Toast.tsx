@@ -61,6 +61,15 @@ export function dismissToast(id: string): void {
   }
 }
 
+/** Takes away the confirmations that ask nothing. Warnings and undo actions stay. */
+export function dismissConfirmations(): void {
+  for (const item of toasts) {
+    if (item.tone === 'success' && !item.action) {
+      dismissToast(item.id);
+    }
+  }
+}
+
 export function clearToasts(): void {
   for (const timer of timers.values()) {
     clearTimeout(timer);
@@ -80,13 +89,9 @@ export function toast(message: string, opts?: ToastOptions): string {
     tone: opts?.tone ?? 'info',
     action: opts?.action,
   };
-  // Keep the latest passive confirmation without hiding warnings or undo actions.
+  // Only the latest confirmation is shown.
   if (item.tone === 'success' && !item.action) {
-    for (const previous of toasts) {
-      if (previous.tone === 'success' && !previous.action) {
-        dismissToast(previous.id);
-      }
-    }
+    dismissConfirmations();
   }
   toasts = [...toasts, item];
   emit();

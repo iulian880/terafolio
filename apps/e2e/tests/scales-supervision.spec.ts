@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { test, expect } from '../fixtures/csp';
+import { pdfPages } from '../fixtures/pdf';
 import {
   button,
   createClient,
@@ -33,21 +33,6 @@ async function applyScale(page: Page, scale: 'PHQ-9' | 'GAD-7' | 'Stres 1–10',
   }
   await button(page, 'Salvează evaluarea').click();
   await expect(sheet).toHaveCount(0);
-}
-
-async function pdfText(bytes: Buffer): Promise<string> {
-  const task = getDocument({ data: new Uint8Array(bytes) });
-  try {
-    const pdf = await task.promise;
-    const texts: string[] = [];
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const content = await (await pdf.getPage(i)).getTextContent();
-      texts.push(content.items.map((item) => ('str' in item ? item.str : '')).join(''));
-    }
-    return texts.join(' ');
-  } finally {
-    await task.destroy();
-  }
 }
 
 test('clinical scales with item 9 signal, supervision marks, library filter and anonymized case summary PDF', async ({
@@ -112,7 +97,7 @@ test('clinical scales with item 9 signal, supervision marks, library filter and 
   expect(file.suggestedFilename()).toBe('Rezumat-supervizare-002-SP.pdf');
   const bytes = await readFile(await file.path());
   expect(bytes.toString('ascii', 0, 5)).toBe('%PDF-');
-  const text = await pdfText(bytes);
+  const text = (await pdfPages(bytes)).join(' ');
   for (const expected of [
     'Rezumat de caz pentru supervizare',
     'Text clinic pentru supervizare',

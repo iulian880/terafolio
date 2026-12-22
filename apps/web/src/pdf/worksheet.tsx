@@ -11,21 +11,24 @@ export async function buildWorksheet(title: string, body: string, byline: string
           padding: 48,
           paddingBottom: 65,
           fontSize: 12,
-          lineHeight: 1.52,
           color: '#20342e',
           fontFamily: 'Source Sans 3',
         }}
       >
-        <View
-          style={{ borderBottom: 1, borderColor: '#9bb8ae', marginBottom: 20, paddingBottom: 12 }}
-          wrap={false}
-        >
-          {byline && <Text style={{ fontSize: 10, color: '#546b64' }}>{byline}</Text>}
-          <Text style={{ fontSize: 22, color: '#17644e' }}>{title}</Text>
+        {/* Not on the page: react-pdf would multiply it again for the fixed number below.
+            It needs the font size next to it, an inherited one is not taken into account. */}
+        <View style={{ fontSize: 12, lineHeight: 1.52 }}>
+          <View
+            style={{ borderBottom: 1, borderColor: '#9bb8ae', marginBottom: 20, paddingBottom: 12 }}
+            wrap={false}
+          >
+            {byline && <Text style={{ fontSize: 10, color: '#546b64' }}>{byline}</Text>}
+            <Text style={{ fontSize: 22, color: '#17644e' }}>{title}</Text>
+          </View>
+          <Text orphans={3} widows={3}>
+            {body}
+          </Text>
         </View>
-        <Text orphans={3} widows={3}>
-          {body}
-        </Text>
         <Text
           fixed
           style={{

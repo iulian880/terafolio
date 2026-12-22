@@ -1,6 +1,6 @@
 import { StrictMode, useState } from 'react';
 import { readFileSync } from 'node:fs';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fmtDate, fmtDateTime, t } from '../text/ro';
@@ -287,6 +287,29 @@ describe('Toast', () => {
     expect(screen.getAllByText('Salvat')).toHaveLength(2);
     expect(screen.getByText('Anulează')).toBeVisible();
     expect(screen.getByText('Atenție')).toBeVisible();
+  });
+
+  it('puts earlier confirmations away when a dialog opens and keeps what is said from it', () => {
+    toast('Salvat', { tone: 'success' });
+    toast('Șters', { tone: 'success', action: { label: 'Anulează', onClick: () => {} } });
+    toast('Atenție', { tone: 'warning' });
+    render(
+      <>
+        <ToastRegion />
+        <Dialog isOpen onOpenChange={() => {}} title="Foaie">
+          Text
+        </Dialog>
+      </>,
+    );
+    expect(screen.queryByText('Salvat')).toBeNull();
+    expect(screen.getByText('Șters')).toBeInTheDocument();
+    expect(screen.getByText('Atenție')).toBeInTheDocument();
+    act(() => void toast('Din foaie', { tone: 'success' }));
+    expect(screen.getByText('Din foaie')).toBeInTheDocument();
+    // No rule may hide it behind the dialog.
+    expect(readFileSync('src/styles/app.css', 'utf8')).not.toMatch(
+      /:has\(\.dc-modal-overlay\)[^{]*\.dc-toast/,
+    );
   });
 
   it('toast renders in aria-live region', async () => {

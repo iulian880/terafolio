@@ -1,0 +1,61 @@
+/* The agreement in the dossier and its wording in Settings. */
+.agreement legend {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+.agreement-signed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--color-border);
+}
+.agreement-signed > .dc-field {
+  flex: 0 1 12rem;
+}
+.agreement .dc-btn + .muted {
+  margin-top: 0.5rem;
+}
+.summary-next > .dc-btn {
+  flex: none;
+}
+
+.agreement-intro {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  max-width: 44rem;
+}
+.agreement-settings fieldset {
+  display: grid;
+  gap: 1rem;
+}
+.agreement-settings fieldset > legend {
+  margin-bottom: 0;
+}
+.agreement-settings fieldset > .muted > a {
+  color: var(--color-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-brass);
+  text-underline-offset: 0.28em;
+}
+.agreement-settings .disclosure > div {
+  gap: 1.4rem;
+}
+.agreement-settings .disclosure ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+.agreement-wording {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+}
+.agreement-wording > .dc-field {
+  width: 100%;
+}

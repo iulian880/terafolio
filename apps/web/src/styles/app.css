@@ -767,10 +767,6 @@ html:has(.dc-modal-overlay) {
   gap: 0.5rem;
   pointer-events: none;
 }
-/* Earlier confirmations must not obscure a new dialog or intercept its actions. */
-body:has(.dc-modal-overlay) .dc-toast-success:not([data-action]) {
-  display: none;
-}
 
 /* Confirmations are short and dark, like a label laid over the page. Problems keep a light card. */
 .dc-toast {
