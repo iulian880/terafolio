@@ -81,6 +81,10 @@ export const t = {
     replaceConfirm: 'Înlocuiește tot',
     imported: (records: number, documents: number) =>
       'Backup importat: ' + records + ' înregistrări și ' + documents + ' documente.',
+    skippedReceipts: (labels: readonly string[]) =>
+      'Nu am importat chitanțele care au același număr cu altele din cont: ' +
+      labels.join(', ') +
+      '. Le găsești în continuare în fișierul de backup; păstrează-l.',
     wrongPassword: 'Parolă de backup greșită sau fișier deteriorat.',
     invalidFile: 'Fișierul nu este un backup Terafolio.',
     bannerStale: 'Ultimul backup e mai vechi de 30 de zile.',
