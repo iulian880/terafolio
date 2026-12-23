@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { ExpandedOccurrence } from '@dc/shared';
-import { Button } from '../../ui';
+import { Button, Icon } from '../../ui';
+import { calendarNow } from '../calendar/availability';
 import { stamp, visitLabel } from './labels';
 import { ReceivedScale } from './ReceivedScale';
-import type { PatientReply, PublishedPage } from './model';
+import type { OfferedTime, PatientReply, PublishedPage } from './model';
 
 const names = {
   confirmed: 'Confirmare',
@@ -16,6 +17,13 @@ type Answer = PatientReply['answers'][number];
 export const undecided = ({ status }: Answer, visit?: ExpandedOccurrence) =>
   !!visit && !visit.sessionId && (status !== 'confirmed' || visit.status !== 'confirmata');
 
+export function isAhead({ date, time }: OfferedTime) {
+  const { day, minute } = calendarNow();
+  return (
+    date > day || (date === day && Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) > minute)
+  );
+}
+
 export function ReplyView({
   clientId,
   page,
@@ -23,6 +31,8 @@ export function ReplyView({
   visitFor,
   working,
   apply,
+  booked,
+  book,
   onAdded,
 }: {
   clientId: string;
@@ -32,12 +42,22 @@ export function ReplyView({
   visitFor: (key: string) => ExpandedOccurrence | undefined;
   working: boolean;
   apply: (visit: ExpandedOccurrence, key: string, status: 'confirmed' | 'cancel') => void;
+  /** Is there already a visit at the time the patient asked for? */
+  booked: boolean;
+  /** Adds the visit the patient asked for, or moves the given one there. */
+  book: (moved?: ExpandedOccurrence) => void;
   /** After the answers to a questionnaire were kept in the dossier. */
   onAdded: () => void;
 }) {
   const [cancelling, setCancelling] = useState('');
   const navigate = useNavigate();
   const outdated = reply.publishedAt !== page.publishedAt;
+  const { request } = reply;
+  const moving = reply.answers.flatMap(({ key, status }) => {
+    const visit = status === 'reschedule' && !outdated ? visitFor(key) : undefined;
+    return visit && !visit.sessionId ? [visit] : [];
+  });
+  const toMove = moving.length === 1 ? moving[0] : undefined;
   return (
     <div className="portal-response">
       <small>{stamp(reply.sentAt)}</small>
@@ -45,6 +65,44 @@ export function ReplyView({
       {reply.scales?.map((filled) => (
         <ReceivedScale key={filled.scale} clientId={clientId} filled={filled} onAdded={onAdded} />
       ))}
+      {request && (
+        <div>
+          <strong>Cere o programare</strong>
+          <p>
+            {visitLabel(request.date, request.time)}
+            {!outdated && page.times && ` · ${page.times.duration} min`}
+          </p>
+          {booked ? (
+            <p className="portal-added">
+              <Icon name="checkCircle" className="dc-icon-sm" />
+              <span>În calendar</span>
+            </p>
+          ) : outdated ? null : !isAhead(request) ? (
+            <p>Ora cerută a trecut.</p>
+          ) : (
+            <div className="case-actions">
+              {toMove && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  isDisabled={working}
+                  onPress={() => book(toMove)}
+                >
+                  Mută aici ședința din {visitLabel(toMove.effectiveDate, toMove.startTime)}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant={toMove ? 'secondary' : 'primary'}
+                isDisabled={working}
+                onPress={() => book()}
+              >
+                {toMove ? 'Adaugă o ședință separată' : 'Adaugă în calendar'}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
       {reply.answers.map((answer, i) => {
         const { key, status } = answer;
         const published = page.visits.find((visit) => visit.key === key);

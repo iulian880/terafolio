@@ -28,7 +28,7 @@ Din **Calendar → Sincronizare**, folosește un singur dispozitiv pentru fiecar
 
 ## Portalul pacientului
 
-1. În dosarul deja sincronizat, deschide **Mai multe → Portal pacient**. Alege până la 12 programări din următoarele 90 de zile, o fișă de lucru, chestionarele PHQ-9 și GAD-7 și/sau un mesaj. Verifică textul fișei înainte de publicare.
+1. În dosarul deja sincronizat, deschide **Mai multe → Portal pacient**. Alege până la 12 programări din următoarele 90 de zile, o fișă de lucru, chestionarele potrivite cazului (PHQ-9, GAD-7, WHO-5, CORE-10, YP-CORE), ore libere pe care le poate cere și/sau un mesaj. Verifică textul fișei înainte de publicare.
 2. Alege 7, 30 sau 90 de zile și apasă „Creează invitația”. Trimite linkul numai pacientului, iar codul de acces de opt cifre pe alt canal. Oricine deține ambele elemente poate deschide invitația. Codul de acces este distinct de codul pacientului din calendar.
 3. Pacientul deschide linkul și introduce codul. Poate confirma, solicita o altă dată sau anularea, completa fișa și chestionarele și trimite un mesaj. Portalul se blochează după cinci minute de inactivitate. Răspunsurile netrimise se pierd la închidere. După o reîncărcare completă se folosește din nou linkul original.
 4. Răspunsul apare singur în **Astăzi**, la „Răspunsuri de la pacienți”, iar în meniu rămâne un punct până apeși „Am citit”. Aplicația verifică la fiecare sincronizare cât timp este deschisă și deblocată. Din răspuns poți aplica o cerere în calendar și poți adăuga chestionarul în dosar. Publică din nou conținutul pe care vrei să îl vadă pacientul după schimbări. Nu se trimit e-mailuri, SMS-uri sau notificări.
@@ -38,15 +38,24 @@ Serverul păstrează conținutul publicat și răspunsul criptate separat de dos
 
 Înainte să introducă codul, pacientul citește că răspunsurile se criptează pe dispozitivul lui și că le pot citi terapeutul și cine are atât linkul, cât și codul. Un link deschide, într-o filă nouă, secțiunea pentru pacienți din Politica de confidențialitate. Tu rămâi operatorul datelor: spune-i dinainte că folosești portalul, de exemplu prin acordul terapeutic.
 
-### PHQ-9 și GAD-7 în portal
+### Cererea de programare
 
-- Pacientul vede textul oficial, neschimbat ([sursa](reference/scale-phq9-gad7-ro.md)). Poate trimite un chestionar doar dacă a răspuns la toate întrebările lui. Nu vede scorul.
+- Bifează **Pacientul poate cere o programare** și alege până la 12 ore libere din calendar. Aplicația arată doar orele din programul tău, cu pauza setată, care nu se suprapun cu alte ședințe sau cu calendarul conectat.
+- Pacientul vede doar orele alese de tine și cere una. **Nimic nu se rezervă automat**, iar pagina îi spune asta. Aceeași oră poate fi propusă mai multor pacienți.
+- Cererea apare în Astăzi. **Adaugă în calendar** verifică din nou ora: dacă s-a ocupat între timp, nu se programează nimic. Dacă pacientul cere altă dată pentru o ședință existentă și alege o oră, poți muta ședința acolo.
+- După ce o adaugi, apasă **Actualizează conținutul** și publică. Pacientul vede atunci ședința confirmată, iar orele propuse dispar.
+- Orele propuse și cererea sunt criptate ca restul portalului. Serverul nu le poate citi.
+
+### Chestionarele în portal
+
+- Pacientul vede textul din sursele oficiale ([PHQ-9 și GAD-7](reference/scale-phq9-gad7-ro.md), [WHO-5, CORE-10 și YP-CORE](reference/scale-who5-core-ro.md)). Lângă fiecare scală, terapeutul citește pentru ce cazuri este potrivită. Poate trimite un chestionar doar dacă a răspuns la toate întrebările lui. Nu vede scorul.
 - Scorul se calculează pe dispozitivul terapeutului. În dosar ajunge numai când terapeutul apasă „Adaugă în dosar”, cu data la care a răspuns pacientul și mențiunea „Completat în portal”. Același răspuns adăugat de pe două dispozitive rămâne o singură evaluare.
-- **Nimeni nu este alertat pe loc.** Pacientul citește pe pagină că terapeutul vede răspunsurile când deschide aplicația, nu imediat, și că într-un pericol sună la 112. Dacă la întrebarea 9 alege orice în afară de „Deloc”, vede imediat unde poate cere ajutor, înainte să trimită.
-- La terapeut, un asemenea răspuns apare primul în Astăzi, cu „Semnal de risc la întrebarea 9”. Stabilește din timp cu pacientul ce face într-o criză. Pentru un pacient cu risc cunoscut, completați chestionarul împreună, în ședință.
+- **Nimeni nu este alertat pe loc.** Pacientul citește pe pagină că terapeutul vede răspunsurile când deschide aplicația, nu imediat, și că într-un pericol sună la 112. Dacă la întrebarea despre moarte, suicid sau auto-vătămare (9 la PHQ-9, 6 la CORE-10, 4 la YP-CORE) alege orice în afară de „deloc”, vede imediat unde poate cere ajutor, înainte să trimită.
+- La terapeut, un asemenea răspuns apare primul în Astăzi, cu „Semnal de risc la întrebarea 9 din PHQ-9”, de exemplu. Stabilește din timp cu pacientul ce face într-o criză. Pentru un pacient cu risc cunoscut, completați chestionarul împreună, în ședință.
+- YP-CORE este pentru adolescenți. Stabilește dinainte cu părintele sau cu tutorele folosirea portalului.
 
 ### Întreținere
 
-- **Numerele de ajutor** sunt în `apps/web/src/features/portal/questionnaires.ts` (`helpLines`): 112, depreHUB și TelVerde Antisuicid. Numerele și programul au fost verificate pe 22.12.2026 pe [antisuicid.ro](https://www.antisuicid.ro/) și [deprehub.ro](https://deprehub.ro/). Verifică-le din nou cel puțin de două ori pe an și actualizează data din comentariu.
-- **Versiunile aplicației.** Pacientul primește mereu ultima versiune. Un dispozitiv al terapeutului rămas pe o versiune dinainte de chestionare nu poate deschide o pagină care le conține. Închide și redeschide aplicația pe acel dispozitiv ca să se actualizeze.
+- **Numerele de ajutor** sunt în `apps/web/src/features/portal/questionnaires.ts` (`helpLines`): 112, depreHUB și TelVerde Antisuicid, iar la YP-CORE și Telefonul Copilului. Numerele și programul au fost verificate pe 22.12.2026 pe [antisuicid.ro](https://www.antisuicid.ro/) și [deprehub.ro](https://deprehub.ro/), iar pe 23.12.2026 pe [telefonulcopilului.ro](https://www.telefonulcopilului.ro/). Verifică-le din nou cel puțin de două ori pe an și actualizează data din comentariu.
+- **Versiunile aplicației.** Pacientul primește mereu ultima versiune. Un dispozitiv al terapeutului rămas pe o versiune mai veche nu poate deschide o pagină care conține chestionare sau ore propuse adăugate între timp. Închide și redeschide aplicația pe acel dispozitiv ca să se actualizeze.
 - **`SERVER_HMAC_SECRET`.** După rotirea lui, invitațiile existente nu se mai deschid. Terapeutul le retrage și creează altele.

@@ -112,24 +112,28 @@ export const guides = {
         'Verifică luna și exportă',
         'În Rapoarte, deschide Încasări și selectează luna. Filtrează după ședințele neplătite și actualizează sumele încasate între timp. Pentru o singură lună, alege „Exportă luna (CSV)”.',
       ],
+      [
+        'Emite chitanța pentru banii primiți cash',
+        'Lângă o ședință plătită cash apasă „Chitanță”, verifică numele plătitorului și emite. Numărul se dă automat, iar PDF-ul are două exemplare pe o foaie. O chitanță emisă nu se șterge și nu se modifică, doar se anulează. Terafolio nu emite facturi și nu trimite nimic la ANAF: pentru facturi folosește un program de facturare și stabilește cu contabilul când îți trebuie.',
+      ],
     ],
   },
   scales: {
     title: 'Cum urmărești evoluția scorurilor PHQ-9 și GAD-7',
     description:
-      'Înregistrează o evaluare în dosarul clientului, adaugă o scală personalizată și compară în timp scorurile de pe aceeași scală în Terafolio.',
+      'Alege scala potrivită cazului, înregistrează evaluarea în dosarul clientului și compară în timp scorurile de pe aceeași scală în Terafolio.',
     sections: [
       [
         'Deschide o evaluare',
-        'În dosarul clientului, alege „Scale & Evoluție”, apoi „Evaluare nouă”. Selectează PHQ-9 sau GAD-7 și verifică data evaluării înainte să introduci scorul.',
+        'În dosarul clientului, alege „Scale & Evoluție”, apoi „Evaluare nouă”. Selectează scala potrivită cazului și verifică data evaluării înainte să introduci scorul.',
       ],
       [
         'Trimite chestionarul acasă',
-        'Pacientul poate completa singur PHQ-9 sau GAD-7, pe telefonul lui. În dosar, deschide „Mai multe”, apoi „Portal pacient”, bifează chestionarul și creează invitația. Trimite linkul, iar codul de acces spune-l separat. Răspunsul apare în Astăzi, cu scorul calculat, și îl adaugi în dosar cu o apăsare. Aplicația nu te alertează dacă răspunsul arată un risc, așa că stabilește din timp cu pacientul pe cine sună într-o urgență.',
+        'Pacientul poate completa singur PHQ-9, GAD-7, WHO-5, CORE-10 sau YP-CORE, pe telefonul lui. În dosar, deschide „Mai multe”, apoi „Portal pacient”, bifează ce se potrivește cazului și creează invitația. Trimite linkul, iar codul de acces spune-l separat. Răspunsul apare în Astăzi, cu scorul calculat, și îl adaugi în dosar cu o apăsare. Aplicația nu te alertează dacă răspunsul arată un risc, așa că stabilește din timp cu pacientul pe cine sună într-o urgență.',
       ],
       [
-        'Adaugă context',
-        'Notează în observații ce vrei să reții când vei reciti evaluarea. Pentru o scală proprie, alege „Scală personalizată”, introdu denumirea și scorul maxim. Păstrează aceeași denumire și aceeași limită la evaluările următoare.',
+        'Alege scala după caz',
+        'PHQ-9 urmărește depresia, iar GAD-7 anxietatea. WHO-5 măsoară pe scurt starea de bine, orice temă ai lucra. CORE-10 arată starea generală și progresul de la o ședință la alta, iar YP-CORE face același lucru pentru adolescenți de 11–16 ani.',
       ],
       [
         'Compară evaluările',

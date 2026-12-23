@@ -3,7 +3,7 @@ import {
   AppointmentDataSchema,
   ClientDataSchema,
   expandAppointmentOccurrences,
-  hasPhq9RiskSignal,
+  hasRiskSignal,
   SessionDataSchema,
   LONG_TEXT_FIELDS,
   type ConflictEntry,
@@ -16,7 +16,9 @@ import {
   type EntityDataMap,
   type EntityKind,
   type ProfileData,
+  type ReceiptData,
   type RecordPayload,
+  type ScaleKind,
   type ScaleResultData,
   type SessionData,
   type SessionRevision,
@@ -32,6 +34,7 @@ export type ProfileRecord = RecordPayload<ProfileData, 'profile'>;
 export type AppointmentRecord = RecordPayload<AppointmentData, 'appointment'>;
 export type ScaleRecord = RecordPayload<ScaleResultData, 'scale'>;
 export type DocumentRecord = RecordPayload<DocumentData, 'document'>;
+export type ReceiptRecord = RecordPayload<ReceiptData, 'receipt'>;
 export type ConflictResolution = 'keep_current' | 'take_conflict' | 'append_both';
 
 export function conflictTexts(record: Payload, { field, value }: ConflictEntry) {
@@ -309,6 +312,15 @@ export const selectProfile = (state: EntitiesState): ProfileData => {
   return record?.kind === 'profile' ? record.data : PROFILE_DEFAULTS;
 };
 
+/** Every receipt ever issued, the cancelled ones too, by number. */
+export const selectReceipts = (state: EntitiesState): ReceiptRecord[] => {
+  const out: ReceiptRecord[] = [];
+  for (const record of state.records.values()) {
+    if (record.kind === 'receipt') out.push(record);
+  }
+  return out.sort((a, b) => a.data.number - b.data.number || a.createdAt - b.createdAt);
+};
+
 export const selectClients = (state: EntitiesState): ClientRecord[] => {
   const out: ClientRecord[] = [];
   for (const record of state.records.values()) {
@@ -439,9 +451,15 @@ export const selectDocumentsForClient = (
   return out;
 };
 
-export const hasClientPhq9Risk = (state: EntitiesState, clientId: string): boolean => {
-  const latestPhq9 = selectScalesForClient(state, clientId).find((r) => r.data.scale === 'phq9');
-  return latestPhq9 ? hasPhq9RiskSignal(latestPhq9.data) : false;
+/** The scale whose latest result signals suicide or self-harm, the most recent one first. */
+export const clientRiskScale = (state: EntitiesState, clientId: string): ScaleKind | null => {
+  const seen = new Set<ScaleKind>();
+  for (const { data } of selectScalesForClient(state, clientId)) {
+    if (seen.has(data.scale)) continue;
+    seen.add(data.scale);
+    if (hasRiskSignal(data)) return data.scale;
+  }
+  return null;
 };
 
 export const selectTodayAppointmentClientCount = (

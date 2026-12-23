@@ -1,10 +1,16 @@
 import { useMemo, useState } from 'react';
-import { hasPhq9RiskSignal, scaleSeverity, type ScaleKind } from '@dc/shared';
+import { hasRiskSignal, scaleSeverity, type ScaleKind } from '@dc/shared';
 import { useChartWidth } from '../../lib/use-chart-width';
 import type { ScaleRecord } from '../../local/entities';
 import { t } from '../../text/ro';
 import { Icon } from '../../ui';
-import { displayIsoDate, formatSeverityLabel, SCALE_MAX_SCORE, SCALE_SHORT_LABELS } from './labels';
+import {
+  displayIsoDate,
+  formatSeverityLabel,
+  riskOf,
+  SCALE_MAX_SCORE,
+  SCALE_SHORT_LABELS,
+} from './labels';
 import './scales.css';
 
 export type ScaleResultRecord = ScaleRecord;
@@ -35,6 +41,10 @@ const CHART_CONFIG: Record<ScaleKind, ScaleChartConfig> = {
     yTicks: [0, 5, 10, 15, 21],
     thresholds: [5, 10, 15],
   },
+  // Below 50, WHO suggests a further assessment.
+  who5: { min: 0, max: 100, yTicks: [0, 25, 50, 75, 100], thresholds: [50] },
+  core10: { min: 0, max: 40, yTicks: [0, 10, 20, 30, 40], thresholds: [] },
+  ypcore: { min: 0, max: 40, yTicks: [0, 10, 20, 30, 40], thresholds: [] },
   stres10: {
     min: 1,
     max: 10,
@@ -88,7 +98,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
     const x = xFor(index);
     const y = yFor(record.data.score);
     const sev = scaleSeverity(scale, record.data.score);
-    const risk = hasPhq9RiskSignal(record.data);
+    const risk = hasRiskSignal(record.data) ? riskOf(scale, record.data.answers) : null;
     return { record, x, y, sev, risk };
   });
 
@@ -179,7 +189,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
             const dateText = displayIsoDate(pt.record.data.date);
             const sevText = pt.sev ? `, severitate ${formatSeverityLabel(pt.sev)}` : '';
             const riskText = pt.risk
-              ? `, semnal clinic item 9 pozitiv (${pt.record.data.answers[8] ?? 0}/3)`
+              ? `, semnal clinic item ${pt.risk.no} pozitiv (${pt.risk.points}/${pt.risk.max})`
               : '';
             const ariaLabel = `${dateText}: scor ${pt.record.data.score}/${maxScore}${sevText}${riskText}`;
             const classes = [
@@ -232,11 +242,13 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
           <span className="dc-scale-risk-badge">
             <Icon name="alertCircle" className="dc-icon-sm" />
             <span>
-              Item 9 pozitiv ({activePoint.record.data.answers[8] ?? 0}/3) — Semnal clinic
+              Item {activePoint.risk.no} pozitiv ({activePoint.risk.points}/{activePoint.risk.max})
+              — Semnal clinic
             </span>
           </span>
         ) : null}
       </div>
+      {t.scales.reading[scale] && <p className="dc-scale-note">{t.scales.reading[scale]}</p>}
     </section>
   );
 }

@@ -26,7 +26,7 @@ export const t = {
       'Cum este folosit contul: numărul autentificărilor, timpul total cu aplicația deblocată și vizibilă, prima și ultima zi de folosire, ultima activitate și spațiul ocupat. Administratorul vede lângă emailul contului autentificările, timpul total și ultima activitate, precum și ce conturi sunt conectate acum.',
       'Amprenta cheii de autentificare, cheia datelor împachetată (criptată), amprenta dovezii de cheie, saltul și parametrii de derivare, secretul 2FA criptat.',
       'Numărul, mărimea și momentul modificării înregistrărilor și documentelor criptate, fără tipul sau conținutul lor.',
-      'Valoarea contoarelor de protocoale și de dosare, adică numărul lor.',
+      'Valoarea contoarelor de protocoale, de dosare și de chitanțe, adică numărul lor.',
       'Pentru fiecare invitație în portalul pacientului: dosarul criptat de care ține, data expirării, numărul modificărilor și dacă există un răspuns. Pagina și răspunsul sunt criptate, iar serverul nu cunoaște linkul sau codul de acces.',
       'Dacă îți conectezi calendarul Google sau Apple: ora, durata și codul clientului din fiecare programare, orele din calendarul „Terafolio” și datele de conectare (autorizarea Google sau adresa contului Apple și parola specifică aplicației), doar cât durează sincronizarea. Nu le păstrăm.',
       'Codul de recuperare, numai dacă bifezi să îl primești și pe email, la înregistrare sau când se generează unul nou, și doar cât durează trimiterea. Nu îl păstrăm, dar rămâne în căsuța ta de email: după ce salvezi kitul, șterge mesajul. Dacă nu bifezi, codul nu ajunge la server.',
@@ -81,6 +81,10 @@ export const t = {
     replaceConfirm: 'Înlocuiește tot',
     imported: (records: number, documents: number) =>
       'Backup importat: ' + records + ' înregistrări și ' + documents + ' documente.',
+    skippedReceipts: (labels: readonly string[]) =>
+      'Nu am importat chitanțele care au același număr cu altele din cont: ' +
+      labels.join(', ') +
+      '. Le găsești în continuare în fișierul de backup; păstrează-l.',
     wrongPassword: 'Parolă de backup greșită sau fișier deteriorat.',
     invalidFile: 'Fișierul nu este un backup Terafolio.',
     bannerStale: 'Ultimul backup e mai vechi de 30 de zile.',
@@ -996,7 +1000,29 @@ export const t = {
     types: {
       phq9: 'PHQ-9 (Depresie)',
       gad7: 'GAD-7 (Anxietate)',
+      who5: 'WHO-5 (Stare de bine)',
+      core10: 'CORE-10 (Suferință psihologică)',
+      ypcore: 'YP-CORE (Adolescenți, 11–16 ani)',
       custom: 'Scală personalizată',
+    },
+    /** When a scale fits, for the therapist who chooses one. */
+    use: {
+      phq9: 'Tristețe, lipsă de energie sau de interes.',
+      gad7: 'Îngrijorare, tensiune sau teamă.',
+      who5: 'Orice caz, chiar și fără un simptom anume. Cel mai scurt.',
+      core10: 'Adulți. Starea generală și progresul de la o ședință la alta.',
+      ypcore: 'Starea generală și progresul, în cuvinte pentru adolescenți.',
+    },
+    /** How to read a score that has no severity bands in the app. */
+    reading: {
+      phq9: '',
+      gad7: '',
+      stres10: '',
+      who5: 'Scorul mai mare înseamnă o stare mai bună. Sub 50, OMS sugerează o evaluare suplimentară.',
+      core10:
+        'Scorul mai mare înseamnă mai multă suferință. Aplicația nu afișează praguri de severitate pentru CORE-10, doar evoluția.',
+      ypcore:
+        'Scorul mai mare înseamnă mai multă suferință. Aplicația nu afișează praguri de severitate pentru YP-CORE, doar evoluția.',
     },
     severity: {
       minimal: 'Minimă',
@@ -1005,9 +1031,9 @@ export const t = {
       moderately_severe: 'Moderat-severă',
       severe: 'Severă',
     },
-    phq9Item9AlertTitle: 'Alertă clinică — PHQ-9 item 9 pozitiv',
-    phq9Item9AlertBody:
-      'Clientul a raportat gânduri legate de auto-vătămare sau suicid (item 9 > 0). Evaluează riscul imediat și documentează planul de siguranță.',
+    riskAlertTitle: (scale: string, no: number) => `Alertă clinică — ${scale} item ${no} pozitiv`,
+    riskAlertBody: (no: number) =>
+      `Clientul a raportat gânduri legate de auto-vătămare sau suicid (item ${no} > 0). Evaluează riscul imediat și documentează planul de siguranță.`,
     form: {
       customName: 'Denumire scală personalizată',
       date: 'Data evaluării',
@@ -1168,6 +1194,12 @@ export function fmtCount(n: number, singular: string, plural: string): string {
   }
   return `${n} ${plural}`;
 }
+
+/** „a”, „a și b”, „a, b și c”. */
+export const listed = (names: readonly string[]): string =>
+  names.length < 2
+    ? names.join('')
+    : names.slice(0, -1).join(', ') + ' și ' + (names[names.length - 1] ?? '');
 
 const BUCHAREST_TZ = 'Europe/Bucharest';
 

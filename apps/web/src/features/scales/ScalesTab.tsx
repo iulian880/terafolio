@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  hasPhq9RiskSignal,
+  hasRiskSignal,
   PHQ9_DIFFICULTY_OPTIONS,
   SCALE_KINDS,
   scaleSeverity,
@@ -17,7 +17,13 @@ import { deleteScaleResult } from '../../local/scales';
 import { t } from '../../text/ro';
 import { Button, Dialog, Icon, toast } from '../../ui';
 import { ScaleFormSheet } from './ScaleFormSheet';
-import { displayIsoDate, formatSeverityLabel, SCALE_MAX_SCORE, SCALE_SHORT_LABELS } from './labels';
+import {
+  displayIsoDate,
+  formatSeverityLabel,
+  riskOf,
+  SCALE_MAX_SCORE,
+  SCALE_SHORT_LABELS,
+} from './labels';
 import { ScaleTrendChart } from './ScaleTrendChart';
 import './scales.css';
 
@@ -71,7 +77,8 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
         <div className="dc-dossier-empty">
           <h3>{t.scales.emptyTitle}</h3>
           <p className="muted">
-            Aplică scalele PHQ-9, GAD-7 sau Stres 1–10 pentru a urmări evoluția clinică în timp.
+            Alege scala potrivită cazului (PHQ-9, GAD-7, WHO-5, CORE-10, YP-CORE sau Stres 1–10) și
+            urmărește evoluția în timp.
           </p>
           <Button variant="primary" onPress={() => setFormOpen(true)}>
             + Aplică scală
@@ -121,7 +128,7 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
               {filtered.map((record) => {
                 const { scale, score, date, sessionId, difficulty, source } = record.data;
                 const sev = scaleSeverity(scale, score);
-                const risk = hasPhq9RiskSignal(record.data);
+                const risk = hasRiskSignal(record.data) ? riskOf(scale, record.data.answers) : null;
                 const linkedSession = sessionId ? sessionMap.get(sessionId) : undefined;
                 const dateFormatted = displayIsoDate(date);
                 const maxScore = SCALE_MAX_SCORE[scale];
@@ -146,7 +153,7 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
                           <span className="dc-scale-risk-badge">
                             <Icon name="alertCircle" className="dc-icon-sm" />
                             <span>
-                              Item 9 pozitiv ({record.data.answers[8] ?? 0}/3) — Semnal clinic
+                              Item {risk.no} pozitiv ({risk.points}/{risk.max}) — Semnal clinic
                             </span>
                           </span>
                         ) : null}

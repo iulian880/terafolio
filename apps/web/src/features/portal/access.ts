@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { open, seal } from '../../crypto/aead';
 import { importDek } from '../../crypto/dek';
 import { hkdf } from '../../crypto/kdf';
-import { PublishedPage, PatientReply, type PatientSession } from './model';
+import { PublishedPage, PatientReply, sameTime, type PatientSession } from './model';
 
 export interface Access {
   session: PatientSession;
@@ -136,7 +136,8 @@ export async function openPatient(secret: string, code: string): Promise<Access>
       if (
         data.publishedAt !== session.page.publishedAt ||
         data.answers.some((a) => !session.page.visits.some((v) => v.key === a.key)) ||
-        data.scales?.some((s) => !session.page.scales?.includes(s.scale))
+        data.scales?.some((s) => !session.page.scales?.includes(s.scale)) ||
+        (data.request && !session.page.times?.slots.some((s) => sameTime(s, data.request)))
       )
         throw Error('stale');
       const reply = await encodeContent(keys, 'reply', data);

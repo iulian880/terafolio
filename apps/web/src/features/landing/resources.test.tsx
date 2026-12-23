@@ -87,9 +87,11 @@ describe('Resurse publice', () => {
   it('opens the news with what is new in the practice', () => {
     open('updates');
     const [, ...news] = screen.getAllByRole('heading').map((heading) => heading.textContent);
-    expect(news.slice(0, 5)).toEqual([
+    expect(news.slice(0, 7)).toEqual([
       'Răspunsurile pacienților, în Astăzi',
-      'PHQ-9 și GAD-7, completate acasă',
+      'Chitanțe pentru plățile cash',
+      'Programări cerute din portal',
+      'Cinci chestionare, completate acasă',
       'Mementouri pentru mâine',
       'Căutare în tot ce ai scris',
       'Acord terapeutic și informare GDPR',

@@ -20,7 +20,7 @@ import { downloadBlob } from '../../lib/download';
 import { useFound } from '../../lib/found';
 import { buildFinancialCsv, financialCsvFilename } from '../../lib/financial';
 import {
-  hasClientPhq9Risk,
+  clientRiskScale,
   selectAppointmentsForClient,
   selectClient,
   selectProfile,
@@ -28,6 +28,7 @@ import {
   selectScalesForClient,
   selectSessionsForClient,
   useEntities,
+  selectReceipts,
 } from '../../local/entities';
 import { createSessionRecord, deleteClientCascade, todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
@@ -36,6 +37,7 @@ import { Banner, Button, ConfirmCodeDialog, Icon, toast } from '../../ui';
 import { ConflictBanner } from '../conflicts/ConflictBanner';
 import { DocumentsTab } from '../documents/DocumentsTab';
 import { SupervisionSummaryDialog } from '../supervision/SupervisionSummaryDialog';
+import { riskOf, SCALE_SHORT_LABELS } from '../scales/labels';
 import { ScalesTab } from '../scales/ScalesTab';
 import { SaveBadge } from '../settings/SettingsStatus';
 import { AppointmentsTab } from './AppointmentsTab';
@@ -80,12 +82,16 @@ function Dossier({ clientId }: { clientId: string }) {
   const original = useEntities((state) => selectClient(state, clientId));
   const client = original && visibleClient(original, hidden);
   const sessions = useEntities(useShallow((state) => selectSessionsForClient(state, clientId)));
+  const receipts = useEntities(
+    (state) => selectReceipts(state).filter(({ data }) => data.clientId === clientId).length,
+  );
   const appointments = useEntities(
     useShallow((state) => selectAppointmentsForClient(state, clientId)),
   );
   const scales = useEntities(useShallow((state) => selectScalesForClient(state, clientId)));
   const documents = useEntities(useShallow((state) => selectDocumentsForClient(state, clientId)));
-  const phq9Risk = useEntities((state) => hasClientPhq9Risk(state, clientId));
+  const riskScale = useEntities((state) => clientRiskScale(state, clientId));
+  const risk = riskScale && riskOf(riskScale);
   const navigate = useNavigate();
   const sections = useEntities((state) => selectProfile(state).dossierSections);
   const order = useMemo(() => orderedSections(sections), [sections]);
@@ -326,9 +332,12 @@ function Dossier({ clientId }: { clientId: string }) {
             {t.protocol.provisionalClientBlocked}
           </p>
         )}
-        {phq9Risk && (
-          <Banner tone="danger" title={t.scales.phq9Item9AlertTitle}>
-            {t.scales.phq9Item9AlertBody}
+        {risk && riskScale && (
+          <Banner
+            tone="danger"
+            title={t.scales.riskAlertTitle(SCALE_SHORT_LABELS[riskScale], risk.no)}
+          >
+            {t.scales.riskAlertBody(risk.no)}
           </Banner>
         )}
       </header>
@@ -437,6 +446,12 @@ function Dossier({ clientId }: { clientId: string }) {
         confirmLabel={d.deleteConfirm}
         extraAction={
           <>
+            {receipts > 0 && (
+              <span className="muted">
+                {fmtCount(receipts, 'chitanță emisă rămâne', 'chitanțe emise rămân')} în Financiar,
+                cu numele plătitorului: legea cere păstrarea lor 5 ani.
+              </span>
+            )}
             {data.status !== 'incheiat' && (
               <>
                 <span className="muted">

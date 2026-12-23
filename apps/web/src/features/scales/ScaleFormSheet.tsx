@@ -1,18 +1,13 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  GAD7_INSTRUCTION,
-  GAD7_ITEMS,
-  GAD7_TITLE,
+  hasRiskSignal,
   IsoDateSchema,
-  PFIZER_SCALE_LICENSE,
   PHQ9_DIFFICULTY_OPTIONS,
   PHQ9_DIFFICULTY_QUESTION,
-  PHQ9_INSTRUCTION,
-  PHQ9_ITEMS,
-  PHQ9_TITLE,
-  PHQ_GAD_ANSWER_OPTIONS,
+  SCALE_FORMS,
   SCALE_KINDS,
+  scaleOptions,
   scaleSeverity,
   scoreScale,
   STRES10_QUESTION,
@@ -24,7 +19,14 @@ import { todayIsoDate } from '../../local/numbering';
 import { createScaleResult } from '../../local/scales';
 import { t } from '../../text/ro';
 import { Banner, Button, SelectField, Sheet, TextField, toast } from '../../ui';
-import { displayIsoDate, formatSeverityLabel, SCALE_MAX_SCORE, SCALE_SHORT_LABELS } from './labels';
+import {
+  displayIsoDate,
+  formatSeverityLabel,
+  isQuestionScale,
+  riskOf,
+  SCALE_MAX_SCORE,
+  SCALE_SHORT_LABELS,
+} from './labels';
 import './scales.css';
 
 export interface ScaleFormSheetProps {
@@ -36,9 +38,7 @@ export interface ScaleFormSheetProps {
 }
 
 function initialAnswers(scale: ScaleKind): Array<number | null> {
-  if (scale === 'phq9') return Array<number | null>(9).fill(null);
-  if (scale === 'gad7') return Array<number | null>(7).fill(null);
-  return [null];
+  return isQuestionScale(scale) ? SCALE_FORMS[scale].items.map(() => null) : [null];
 }
 
 const STRESS_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
@@ -131,8 +131,9 @@ function ScaleFormBody({
   const totalItems = answers.length;
   const numericAnswers = answers.map((v) => v ?? 0);
   const liveScore = scoreScale(scale, numericAnswers);
-  const liveSeverity = scale === 'stres10' ? null : scaleSeverity(scale, liveScore);
-  const showPhq9RiskAlert = scale === 'phq9' && (answers[8] ?? 0) > 0;
+  const liveSeverity = scaleSeverity(scale, liveScore);
+  const form = isQuestionScale(scale) ? { scale, ...SCALE_FORMS[scale] } : null;
+  const risk = hasRiskSignal({ scale, answers: numericAnswers }) ? riskOf(scale) : null;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -160,8 +161,6 @@ function ScaleFormBody({
       setError('Evaluarea nu a putut fi salvată. Verifică datele și încearcă din nou.');
     }
   };
-
-  const items = scale === 'phq9' ? PHQ9_ITEMS : scale === 'gad7' ? GAD7_ITEMS : null;
 
   return (
     <form id={formId} className="dc-scale-form" onSubmit={handleSubmit} noValidate>
@@ -197,15 +196,11 @@ function ScaleFormBody({
         />
       </div>
 
-      {scale === 'phq9' ? (
+      {form ? (
         <div className="dc-scale-form-heading">
-          <h3 className="dc-scale-form-title">{PHQ9_TITLE}</h3>
-          <p className="dc-scale-form-instruction">{PHQ9_INSTRUCTION}</p>
-        </div>
-      ) : scale === 'gad7' ? (
-        <div className="dc-scale-form-heading">
-          <h3 className="dc-scale-form-title">{GAD7_TITLE}</h3>
-          <p className="dc-scale-form-instruction">{GAD7_INSTRUCTION}</p>
+          <h3 className="dc-scale-form-title">{form.title}</h3>
+          <p className="dc-scale-form-instruction">{form.instruction}</p>
+          {form.lead && <p className="dc-scale-form-instruction">{form.lead}</p>}
         </div>
       ) : (
         <div className="dc-scale-form-heading">
@@ -213,30 +208,30 @@ function ScaleFormBody({
         </div>
       )}
 
-      {items ? (
+      {form ? (
         <div className="dc-scale-items">
-          {items.map((itemText, index) => (
+          {form.items.map((itemText, index) => (
             <fieldset key={itemText} className="dc-scale-item">
               <legend className="dc-scale-item-legend">
                 {index + 1}. {itemText}
               </legend>
               <div className="dc-scale-options-4">
-                {PHQ_GAD_ANSWER_OPTIONS.map((optionLabel, optValue) => (
+                {scaleOptions(form.scale, index).map(({ label, points }) => (
                   <button
-                    key={optValue}
+                    key={label}
                     type="button"
                     className="dc-scale-option-btn"
-                    aria-pressed={answers[index] === optValue}
-                    onClick={() => setAnswer(index, optValue)}
+                    aria-pressed={answers[index] === points}
+                    onClick={() => setAnswer(index, points)}
                   >
-                    <span className="dc-scale-option-num">{optValue}</span>
-                    <span>{optionLabel}</span>
+                    <span className="dc-scale-option-num">{points}</span>
+                    <span>{label}</span>
                   </button>
                 ))}
               </div>
-              {scale === 'phq9' && index === 8 && showPhq9RiskAlert ? (
-                <Banner tone="danger" title={t.scales.phq9Item9AlertTitle}>
-                  {t.scales.phq9Item9AlertBody}
+              {risk && index === risk.no - 1 ? (
+                <Banner tone="danger" title={t.scales.riskAlertTitle(form.name, risk.no)}>
+                  {t.scales.riskAlertBody(risk.no)}
                 </Banner>
               ) : null}
             </fieldset>
@@ -303,15 +298,12 @@ function ScaleFormBody({
         </div>
       </div>
 
-      {scale === 'phq9' || scale === 'gad7' ? (
-        <p className="dc-scale-note">{t.scales.form.notDiagnosis}</p>
-      ) : null}
+      {t.scales.reading[scale] && <p className="dc-scale-note">{t.scales.reading[scale]}</p>}
+      {form ? <p className="dc-scale-note">{t.scales.form.notDiagnosis}</p> : null}
 
       {error ? <Banner tone="danger">{error}</Banner> : null}
 
-      {scale === 'phq9' || scale === 'gad7' ? (
-        <p className="dc-scale-license">{PFIZER_SCALE_LICENSE}</p>
-      ) : null}
+      {form ? <p className="dc-scale-license">{form.license}</p> : null}
     </form>
   );
 }

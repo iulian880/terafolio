@@ -28,7 +28,7 @@ export const BINDERS: readonly { id: BinderId; spine: string; title: string; bod
     id: 'scale',
     spine: 'Scale clinice',
     title: 'Evoluția, în cifre',
-    body: 'PHQ-9, GAD-7 și nivelul de stres de la 1 la 10, completate în aplicație, cu scorul calculat și istoricul fiecărui client.',
+    body: 'PHQ-9, GAD-7, WHO-5, CORE-10, YP-CORE și nivelul de stres de la 1 la 10, completate în aplicație, cu scorul calculat și istoricul fiecărui client.',
   },
   {
     id: 'supervizare',
@@ -84,7 +84,7 @@ export const LANDING = {
       },
       {
         id: 'scale',
-        body: 'PHQ-9, GAD-7 și stres de la 1 la 10, cu scorul calculat și evoluția în timp.',
+        body: 'Cinci chestionare, de la PHQ-9 la YP-CORE, și stres de la 1 la 10, cu scorul calculat și evoluția în timp.',
       },
       { id: 'supervizare', body: 'Rezumatul cazului, pregătit și exportat ca PDF.' },
       { id: 'securitate', body: 'Criptare pe dispozitiv: serverul nu poate citi ce scrii.' },

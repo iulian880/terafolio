@@ -3,18 +3,21 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDaysIso, CLIENT_DEFAULTS, DEFAULT_APPOINTMENT_TZ, uuid7 } from '@dc/shared';
+import { addDaysIso, CLIENT_DEFAULTS, DEFAULT_APPOINTMENT_TZ, PROFILE_ID, uuid7 } from '@dc/shared';
 import { wipeLocal } from '../../local/db';
 import {
   selectAppointment,
+  selectAppointments,
   selectClient,
   selectScalesForClient,
   useEntities,
 } from '../../local/entities';
+import { createAppointmentRecord } from '../../local/appointments';
 import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
 import { clearToasts, ToastRegion } from '../../ui';
 import { calendarNow } from '../calendar/availability';
+import { useBridge } from '../calendar/bridge/service';
 import { useInbox } from './inbox';
 import type { FilledScale, PatientReply, PublishedPage } from './model';
 import * as owner from './owner';
@@ -259,6 +262,133 @@ describe('răspunsurile pacienților pe primul ecran', () => {
     await waitFor(() => expect(useInbox.getState().items).toEqual([]));
   });
 
+  describe('cu o cerere de programare', () => {
+    const day = (ahead: number) => addDaysIso(calendarNow().day, ahead);
+    const asks = (request: { date: string; time: string }, rest: Partial<PatientReply> = {}) => {
+      const answer = info(maria, 'm', reply({ request, ...rest }));
+      const page = answer.access?.session.page;
+      if (page) page.times = { duration: 50, slots: [request] };
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(answer);
+      return answer;
+    };
+    const visits = () =>
+      selectAppointments(useEntities.getState()).map(({ data }) => [
+        data.clientId === maria ? 'MP' : 'AC',
+        data.date,
+        data.startTime,
+        data.durationMin,
+        data.status,
+      ]);
+    async function openReply() {
+      const user = userEvent.setup();
+      mount(names);
+      const row = screen.getByRole('button', { name: /Maria Exemplu/ });
+      expect(row).toHaveTextContent(/cere o programare/i);
+      await user.click(row);
+      return user;
+    }
+
+    it('nu programează nimic singură; terapeutul o adaugă, iar răspunsul se închide', async () => {
+      receive(asks({ date: day(3), time: '12:00' }));
+      const user = await openReply();
+      expect(visits()).toEqual([]);
+      await user.click(screen.getByRole('button', { name: 'Adaugă în calendar' }));
+      expect(await screen.findByText('În calendar')).toBeVisible();
+      expect(visits()).toEqual([['MP', day(3), '12:00', 50, 'confirmata']]);
+      expect(screen.queryByRole('button', { name: 'Adaugă în calendar' })).toBeNull();
+      await waitFor(() =>
+        expect(selectClient(useEntities.getState(), maria)?.data.seenReply).toBe('m'.repeat(16)),
+      );
+    });
+
+    it('nu dă aceeași oră la doi pacienți', async () => {
+      const slot = { date: day(3), time: '12:00' };
+      receive(asks(slot));
+      const user = await openReply();
+      act(() => {
+        createAppointmentRecord({
+          clientId: andrei,
+          date: slot.date,
+          startTime: '12:30',
+          durationMin: 50,
+        });
+      });
+      await user.click(screen.getByRole('button', { name: 'Adaugă în calendar' }));
+      expect(await screen.findByText(/Ora cerută nu mai este liberă/)).toBeVisible();
+      expect(visits()).toEqual([['AC', slot.date, '12:30', 50, 'programata']]);
+    });
+
+    it('mută ședința pentru care pacientul cere altă dată', async () => {
+      const { visit } = await booked();
+      const answer = asks(
+        { date: day(1), time: '10:30' },
+        { answers: [{ key: visit.key, status: 'reschedule' }] },
+      );
+      answer.access?.session.page.visits.push(visit);
+      receive(answer);
+      const user = await openReply();
+      expect(
+        await screen.findByRole('button', { name: 'Adaugă o ședință separată' }),
+      ).toBeVisible();
+      // The visit itself is not in the way of its own new time.
+      await user.click(await screen.findByRole('button', { name: /^Mută aici ședința din/ }));
+      expect(await screen.findByText('În calendar')).toBeVisible();
+      expect(visits()).toEqual([['MP', day(1), '10:30', 50, 'confirmata']]);
+    });
+
+    it('nu mută ședința în afara programului sau peste pauză', async () => {
+      const { visit } = await booked();
+      const hours = { start: '09:00', end: '17:00' };
+      const slot = { date: day(1), time: '17:30' };
+      const answer = asks(slot, { answers: [{ key: visit.key, status: 'reschedule' }] });
+      answer.access?.session.page.visits.push(visit);
+      receive(answer);
+      const user = await openReply();
+      act(() =>
+        useEntities.getState().put('profile', PROFILE_ID, {
+          calendar: { days: Array.from({ length: 7 }, () => hours), bufferMin: 15 },
+        }),
+      );
+      const move = await screen.findByRole('button', { name: /^Mută aici ședința din/ });
+      await user.click(move);
+      expect(await screen.findByText(/Ora cerută nu mai este liberă/)).toBeVisible();
+      // Inside the hours, but only ten minutes after another visit.
+      slot.time = '14:00';
+      act(() => {
+        createAppointmentRecord({
+          clientId: andrei,
+          date: slot.date,
+          startTime: '13:00',
+          durationMin: 50,
+        });
+      });
+      await user.click(move);
+      await waitFor(() => expect(move).toBeEnabled());
+      expect(visits().map(([, , time]) => time)).toEqual(['10:00', '13:00']);
+    });
+
+    it('așteaptă sincronizarea calendarului conectat', async () => {
+      receive(asks({ date: day(3), time: '12:00' }));
+      const { google } = useBridge.getState();
+      useBridge.setState({ google: { ...google, connected: true } });
+      try {
+        const user = await openReply();
+        await user.click(screen.getByRole('button', { name: 'Adaugă în calendar' }));
+        expect(await screen.findByText(/Calendarul conectat nu a fost verificat/)).toBeVisible();
+        expect(visits()).toEqual([]);
+      } finally {
+        act(() => useBridge.setState({ google }));
+      }
+    });
+
+    it('nu mai oferă o oră trecută', async () => {
+      receive(asks({ date: day(-1), time: '12:00' }));
+      await openReply();
+      expect(screen.getByText('Ora cerută a trecut.')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Adaugă în calendar' })).toBeNull();
+    });
+  });
+
   describe('cu chestionare', () => {
     const at = '2026-12-21T22:30:00.000Z';
     const phq9: FilledScale = {
@@ -287,7 +417,7 @@ describe('răspunsurile pacienților pe primul ecran', () => {
       receive(answer);
       mount(names);
       const row = screen.getByRole('button', { name: /Maria Exemplu/ });
-      expect(row).toHaveTextContent('Semnal de risc la întrebarea 9');
+      expect(row).toHaveTextContent('Semnal de risc la întrebarea 9 din PHQ-9');
       expect(row).toHaveTextContent('PHQ-9 și GAD-7 completate');
       await user.click(row);
       const sheet = screen.getByRole('dialog', { name: 'Maria Exemplu' });
@@ -317,6 +447,41 @@ describe('răspunsurile pacienților pe primul ecran', () => {
       expect(seen()).toBeUndefined();
       await user.click(within(sheet).getByRole('button', { name: 'Am citit' }));
       expect(seen()).toBe('m'.repeat(16));
+    });
+
+    it('citește scalele CORE așa cum au fost tipărite, cu semnalul lor de risc', async () => {
+      const user = userEvent.setup();
+      const core10: FilledScale = {
+        scale: 'core10',
+        answers: [0, 4, 1, 0, 0, 2, 0, 0, 0, 0],
+        difficulty: null,
+        at,
+      };
+      const ypcore: FilledScale = {
+        scale: 'ypcore',
+        answers: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+        difficulty: null,
+        at,
+      };
+      const answer = info(maria, 'm', reply({ scales: [core10, ypcore] }));
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(answer);
+      receive(answer);
+      mount(names);
+      const row = screen.getByRole('button', { name: /Maria Exemplu/ });
+      expect(row).toHaveTextContent(
+        'Semnal de risc la întrebarea 6 din CORE-10 și întrebarea 4 din YP-CORE',
+      );
+      await user.click(row);
+      const sheet = screen.getByRole('dialog', { name: 'Maria Exemplu' });
+      const result = within(sheet).getByRole('group', { name: 'CORE-10' });
+      expect(result).toHaveTextContent('7 / 40');
+      expect(within(result).getByRole('alert')).toHaveTextContent('capăt zilelor: câteodată');
+      await user.click(within(result).getByText('Răspunsurile pacientului'));
+      const said = (text: string) => within(result).getByText(text).closest('li');
+      expect(said('Am simțit că am cui să cer sprijin la nevoie')).toHaveTextContent(/deloc$/);
+      expect(
+        said('M-am simțit în stare să fac față când lucrurile mergeau prost'),
+      ).toHaveTextContent(/des$/);
     });
 
     it('închide singur răspunsul când nu mai este nimic de citit sau de hotărât', async () => {

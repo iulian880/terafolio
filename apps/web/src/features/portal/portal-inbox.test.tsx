@@ -275,6 +275,8 @@ describe('răspunsurile pacienților, pe dispozitivul terapeutului', () => {
     const phq9 = { scale: 'phq9' as const, answers: Array(9).fill(1), difficulty: null, at };
     expect(say({ note: '', scales: [gad7] })).toBe('GAD-7 completat');
     expect(say({ scales: [phq9, gad7] })).toBe('PHQ-9 și GAD-7 completate · mesaj');
+    const who5 = { scale: 'who5' as const, answers: Array(5).fill(1), difficulty: null, at };
+    expect(say({ note: '', scales: [phq9, gad7, who5] })).toBe('PHQ-9, GAD-7 și WHO-5 completate');
   });
 
   it('pune primul un răspuns pozitiv la întrebarea 9, oricât de vechi ar fi', async () => {

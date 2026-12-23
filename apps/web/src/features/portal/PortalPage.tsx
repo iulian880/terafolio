@@ -7,18 +7,25 @@ import {
   useState,
   type FormEvent,
 } from 'react';
-import { addMinutesToLocalTime, DEFAULT_APPOINTMENT_TZ, zonedDateTimeToUtc } from '@dc/shared';
+import {
+  addMinutesToLocalTime,
+  DEFAULT_APPOINTMENT_TZ,
+  SCALE_FORMS,
+  zonedDateTimeToUtc,
+} from '@dc/shared';
 import { t } from '../../text/ro';
 import { LEGAL_PATHS } from '../legal/legal-meta';
 import { AutoGrowTextarea, Banner, Button, Icon } from '../../ui';
 import { formatRomanianDayHeading } from '../calendar/calendar-utils';
 import { openPatient, readInvite, type Access } from './access';
-import type {
-  FilledScale,
-  PatientReply,
-  PatientSession,
-  PortalScale,
-  PublishedPage,
+import {
+  sameTime,
+  type FilledScale,
+  type OfferedTime,
+  type PatientReply,
+  type PatientSession,
+  type PortalScale,
+  type PublishedPage,
 } from './model';
 import {
   draftsFrom,
@@ -30,13 +37,14 @@ import {
   unsentDrafts,
   type ScaleDrafts,
 } from './Questionnaire';
-import { questionnaires } from './questionnaires';
 import './portal-guest.css';
 
 type Gate = 'ready' | 'idle' | 'expired' | 'absent' | 'logout';
 type Visit = PublishedPage['visits'][number];
 type Answer = PatientReply['answers'][number];
-type Draft = Pick<PatientReply, 'work' | 'note' | 'answers'> & { scales: ScaleDrafts };
+type Draft = Pick<PatientReply, 'work' | 'note' | 'answers' | 'request'> & {
+  scales: ScaleDrafts;
+};
 const NOTHING_ASKED: PortalScale[] = [];
 const MAX_IDLE = 5 * 60_000;
 const REFRESH = 45_000;
@@ -61,7 +69,7 @@ const sentChoices = {
 };
 const issue = (error: unknown) => (error instanceof Error ? error.message : 'network');
 const valid = (access: Access) => Date.parse(access.session.expiresAt) > Date.now();
-const visitTime = (visit: Visit) => zonedDateTimeToUtc(visit.date, visit.time).getTime();
+const visitTime = (visit: OfferedTime) => zonedDateTimeToUtc(visit.date, visit.time).getTime();
 
 function draftFrom({ page, reply }: PatientSession): Draft {
   if (!reply || reply.publishedAt !== page.publishedAt)
@@ -71,6 +79,7 @@ function draftFrom({ page, reply }: PatientSession): Draft {
     work: page.worksheet ? reply.work : '',
     answers: reply.answers.filter((a) => page.visits.some((v) => v.key === a.key)),
     scales: draftsFrom(page.scales ?? NOTHING_ASKED, reply.scales),
+    request: page.times?.slots.find((slot) => sameTime(slot, reply.request)),
   };
 }
 
@@ -322,16 +331,74 @@ function VisitChoices({
   );
 }
 
+function TimeChoices({
+  slots,
+  duration,
+  chosen,
+  disabled,
+  onChange,
+}: {
+  slots: OfferedTime[];
+  duration: number;
+  chosen: OfferedTime | undefined;
+  disabled: boolean;
+  onChange: (value: OfferedTime | undefined) => void;
+}) {
+  const days = [...new Set(slots.map((slot) => slot.date))];
+  return (
+    <section className="dc-guest-visits dc-guest-times">
+      <h2>
+        <Icon name="calendar" /> Cere o programare
+      </h2>
+      <p>
+        Alege o oră propusă de terapeut, {duration} de minute, ora României. Ora este a ta abia după
+        ce terapeutul o confirmă.
+      </p>
+      {days.map((date) => {
+        const label = formatRomanianDayHeading(date) + ' ' + date.slice(0, 4);
+        return (
+          <fieldset key={date} disabled={disabled}>
+            <legend>{label}</legend>
+            <div className="dc-guest-options">
+              {slots
+                .filter((slot) => slot.date === date)
+                .map((slot) => {
+                  const on = sameTime(slot, chosen);
+                  return (
+                    <button
+                      key={slot.time}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => onChange(on ? undefined : slot)}
+                    >
+                      {slot.time}
+                    </button>
+                  );
+                })}
+            </div>
+          </fieldset>
+        );
+      })}
+      <p>Dacă nu ți se potrivește nicio oră, scrie mai jos când poți veni.</p>
+    </section>
+  );
+}
+
 function EarlierText({
   title,
   text,
   visits,
 }: {
   title: string;
-  text: Pick<Draft, 'work' | 'note'> & { answers?: Answer[]; scales?: FilledScale[] | undefined };
+  text: Pick<Draft, 'work' | 'note'> & {
+    answers?: Answer[];
+    scales?: FilledScale[] | undefined;
+    request?: OfferedTime | undefined;
+  };
   visits?: Visit[];
 }) {
-  if (!text.work && !text.note && !text.answers?.length && !text.scales) return null;
+  if (!text.work && !text.note && !text.answers?.length && !text.scales && !text.request)
+    return null;
   return (
     <details className="dc-guest-before">
       <summary>{title}</summary>
@@ -346,8 +413,14 @@ function EarlierText({
           </p>
         );
       })}
+      {text.request && (
+        <p>
+          <strong>Cerere de programare</strong> · {formatRomanianDayHeading(text.request.date)} ·{' '}
+          {text.request.time}
+        </p>
+      )}
       {text.scales?.map(({ scale }) => (
-        <p key={scale}>Chestionar {questionnaires[scale].name} completat</p>
+        <p key={scale}>Chestionar {SCALE_FORMS[scale].name} completat</p>
       ))}
       {text.work && (
         <>
@@ -407,10 +480,15 @@ function GuestSession({
         .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)),
     [page.visits, now],
   );
+  const times = useMemo(
+    () => page.times?.slots.filter((slot) => visitTime(slot) > now) ?? [],
+    [page.times, now],
+  );
   const previous = draftFrom(session);
   const changed =
     previous.note !== draft.note ||
     previous.work !== draft.work ||
+    !sameTime(previous.request, draft.request) ||
     previous.answers.length !== draft.answers.length ||
     draft.answers.some(
       (a) => !previous.answers.some((b) => a.key === b.key && a.status === b.status),
@@ -420,6 +498,7 @@ function GuestSession({
     draft.work.trim() ||
     draft.note.trim() ||
     draft.answers.some((a) => visits.some((v) => v.key === a.key)) ||
+    times.some((slot) => sameTime(slot, draft.request)) ||
     asked.some((scale) => draft.scales[scale]);
   const frozen = stale || pending === 'send' || pending === 'review';
   const current = reply?.publishedAt === page.publishedAt;
@@ -488,7 +567,13 @@ function GuestSession({
             draft.scales,
             previous.scales,
           );
-          setDraft({ ...next, scales: { ...next.scales, ...unsent } });
+          // Still offered: what was chosen and not sent stays chosen.
+          const wanted = latest.session.page.times?.slots.find((s) => sameTime(s, draft.request));
+          setDraft({
+            ...next,
+            scales: { ...next.scales, ...unsent },
+            request: wanted ?? next.request,
+          });
           setUnfolded([]);
           setAttempts(0);
           heading.current?.focus();
@@ -499,6 +584,13 @@ function GuestSession({
       if (kind === 'send') {
         if (document.hidden) return;
         const upcoming = page.visits.filter((v) => visitTime(v) > Date.now());
+        const chosen = draft.request;
+        if (chosen && visitTime(chosen) <= Date.now()) {
+          setNow(Date.now());
+          setDraft({ ...draft, request: undefined });
+          setFailure('Ora aleasă a trecut. Alege alta înainte de a trimite.');
+          return;
+        }
         if (upcoming.length !== visits.length) {
           setNow(Date.now());
           setFailure('O programare a început. Verifică răspunsul înainte de a trimite.');
@@ -514,6 +606,7 @@ function GuestSession({
           publishedAt: page.publishedAt,
           sentAt,
           ...(scales.length > 0 && { scales }),
+          ...(chosen && { request: { date: chosen.date, time: chosen.time } }),
         });
         if (!active(next) || !visible()) return;
         setAccess(next);
@@ -646,7 +739,8 @@ function GuestSession({
       ref={mask}
       hidden={privacy === 'hidden'}
       className={
-        'dc-guest-panel dc-guest-open' + (visits.length && page.worksheet ? ' dc-guest-wide' : '')
+        'dc-guest-panel dc-guest-open' +
+        ((visits.length || times.length) && page.worksheet ? ' dc-guest-wide' : '')
       }
     >
       <Brand exit={() => finish('logout')} />
@@ -688,6 +782,15 @@ function GuestSession({
                 onChange={(answers) => setDraft({ ...draft, answers })}
               />
             )}
+            {page.times && times.length > 0 && (
+              <TimeChoices
+                slots={times}
+                duration={page.times.duration}
+                chosen={draft.request}
+                disabled={frozen}
+                onChange={(request) => setDraft({ ...draft, request })}
+              />
+            )}
             {page.worksheet && (
               <section className="dc-guest-sheet">
                 <h2>
@@ -706,9 +809,11 @@ function GuestSession({
                 />
               </section>
             )}
-            {!visits.length && !page.worksheet && !page.message && !asked.length && (
-              <p>Nu ai programări viitoare în portal.</p>
-            )}
+            {!visits.length &&
+              !times.length &&
+              !page.worksheet &&
+              !page.message &&
+              !asked.length && <p>Nu ai programări viitoare în portal.</p>}
           </div>
           {asked.length > 0 && (
             <div className="dc-guest-scales">
@@ -762,7 +867,7 @@ function GuestSession({
                 const left = unanswered(draft.scales[scale]);
                 return (
                   <p key={scale}>
-                    La {questionnaires[scale].name}{' '}
+                    La {SCALE_FORMS[scale].name}{' '}
                     {left === 1 ? 'a rămas o întrebare' : `mai sunt ${left} întrebări`} fără
                     răspuns.
                   </p>

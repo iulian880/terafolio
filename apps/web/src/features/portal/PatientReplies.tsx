@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { selectClient, useEntities } from '../../local/entities';
+import { listed } from '../../text/ro';
 import { Icon, Sheet } from '../../ui';
-import { describeReply, hasRisk, replyOf, useWaitingReplies, type WaitingReply } from './inbox';
+import { describeReply, replyOf, risksOf, useWaitingReplies, type WaitingReply } from './inbox';
+import { riskOf, SCALE_SHORT_LABELS } from '../scales/labels';
 import { received } from './labels';
 import { PortalManager } from './PortalManager';
 
@@ -18,12 +20,16 @@ export function PatientReplies({ who }: { who: (clientId: string) => string | un
           <h2 id="day-replies-title">Răspunsuri de la pacienți ({waiting.length})</h2>
           {waiting.map((item) => {
             const sentAt = replyOf(item)?.sentAt;
-            const risk = hasRisk(item);
+            const risk = listed(
+              risksOf(item).map(
+                ({ scale }) => `întrebarea ${riskOf(scale)?.no} din ${SCALE_SHORT_LABELS[scale]}`,
+              ),
+            );
             return (
               <button
                 type="button"
                 className="day-row"
-                data-risk={risk || undefined}
+                data-risk={!!risk || undefined}
                 key={item.recordId}
                 onClick={() => setOpen(item)}
               >
@@ -32,7 +38,7 @@ export function PatientReplies({ who }: { who: (clientId: string) => string | un
                   {risk && (
                     <b className="day-risk">
                       <Icon name="alertCircle" />
-                      Semnal de risc la întrebarea 9
+                      Semnal de risc la {risk}
                     </b>
                   )}{' '}
                   <small>{describeReply(item)}</small>

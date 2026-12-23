@@ -333,6 +333,156 @@ test('PHQ-9 and GAD-7 filled in by the patient: help on question 9, first on the
   }
 });
 
+test('scales chosen for the case: printed points, help under its own question, history in the dossier', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await keepCopied(page);
+  await onboard(page);
+  await createClient(page, 'AX7');
+  await synced(page);
+  await more(page, 'Portal pacient');
+  const pane = page.getByRole('dialog');
+  await pane.getByRole('checkbox', { name: /^WHO-5/ }).check();
+  await pane.getByRole('checkbox', { name: /^CORE-10/ }).check();
+  await expect(pane).toContainText('CORE-10 întreabă despre suicid sau auto-vătămare');
+  await width(page);
+  await capture(page, 'scales-choose');
+  const { link, code } = await invite(page);
+  await pane.getByRole('button', { name: 'Închide', exact: true }).click();
+  const guest = await browser.newPage({
+    baseURL,
+    ignoreHTTPSErrors: true,
+    viewport: page.viewportSize(),
+  });
+  const answerAll = async (scale: string, count: number, name: string) => {
+    const list = guest.getByRole('region', { name: 'Chestionar ' + scale });
+    for (let no = 1; no <= count; no++)
+      await list
+        .getByRole('group', { name: new RegExp('^' + no + '\\. ') })
+        .getByRole('radio', { name, exact: true })
+        .check();
+  };
+  try {
+    await guest.goto(link);
+    await field(guest, 'Cod de acces').fill(code);
+    await button(guest, 'Deschide portalul').click();
+    await button(guest, 'Completează WHO-5').click();
+    await answerAll('WHO-5', 5, 'Majoritatea timpului');
+    await width(guest);
+    await capture(guest, 'who5');
+    await button(guest, 'Ascunde WHO-5').click();
+    await button(guest, 'Completează CORE-10').click();
+    await answerAll('CORE-10', 10, 'deloc');
+    const help = guest.getByRole('group', { name: /vorbește cu cineva acum/ });
+    await expect(help).toHaveCount(0);
+    await guest
+      .getByRole('group', { name: /capăt zilelor/ })
+      .getByRole('radio', { name: 'rar', exact: true })
+      .check();
+    await expect(help).toBeInViewport();
+    await width(guest);
+    await capture(guest, 'core10');
+    await button(guest, 'Trimite răspunsul').click();
+    await expect(button(guest, 'Actualizează răspunsul')).toBeVisible();
+    await page.getByRole('link', { name: 'Astăzi', exact: true }).click();
+    await page
+      .getByRole('button', { name: /AX7.*Semnal de risc la întrebarea 6 din CORE-10/ })
+      .click({ timeout: 45_000 });
+    await expect(pane).toContainText('80 / 100');
+    await expect(pane).toContainText('9 / 40');
+    await width(page);
+    await capture(page, 'scales-reply');
+    for (let left = 2; left > 0; left--) {
+      await pane.getByRole('button', { name: 'Adaugă în dosar' }).first().click();
+      await expect(pane.getByRole('button', { name: 'Adaugă în dosar' })).toHaveCount(left - 1);
+    }
+    await button(page, 'Am citit').click();
+    await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
+    await page.getByTestId('binder-shelf').getByRole('link').first().click();
+    await expect(page.locator('.dc-dossier-header')).toContainText(
+      'Alertă clinică — CORE-10 item 6 pozitiv',
+    );
+    await more(page, /Scale & Evoluție/);
+    await button(page, 'WHO-5').click();
+    await expect(page.getByText('Scorul mai mare înseamnă o stare mai bună.')).toBeVisible();
+    await width(page);
+    await capture(page, 'who5-trend');
+    await button(page, '+ Aplică scală').click();
+    await width(page);
+    await capture(page, 'who5-form');
+  } finally {
+    await guest.close();
+  }
+});
+
+test('patient asks for one of the offered times, the therapist adds it and shares it back', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await keepCopied(page);
+  await onboard(page);
+  await createClient(page, 'AX7');
+  await synced(page);
+  await more(page, 'Portal pacient');
+  const pane = page.getByRole('dialog');
+  await pane.getByRole('checkbox', { name: 'Pacientul poate cere o programare' }).check();
+  // Next week, so every day that is offered is ahead.
+  const from = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  await pane.getByLabel('Începând cu').fill(from);
+  const times = pane
+    .getByRole('group', {
+      name: /decembrie|ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie/,
+    })
+    .last();
+  await times.getByRole('button', { name: '10:00', exact: true }).click();
+  await times.getByRole('button', { name: '12:00', exact: true }).click();
+  await expect(pane.getByRole('list', { name: 'Ore propuse' }).getByRole('listitem')).toHaveCount(
+    2,
+  );
+  await width(page);
+  await capture(page, 'times-offer');
+  const { link, code } = await invite(page);
+  await pane.getByRole('button', { name: 'Închide', exact: true }).click();
+  const guest = await browser.newPage({
+    baseURL,
+    ignoreHTTPSErrors: true,
+    viewport: page.viewportSize(),
+  });
+  const enter = async () => {
+    await guest.goto(link);
+    await field(guest, 'Cod de acces').fill(code);
+    await button(guest, 'Deschide portalul').click();
+  };
+  try {
+    await enter();
+    await button(guest, '12:00').click();
+    await width(guest);
+    await capture(guest, 'times-guest');
+    await button(guest, 'Trimite răspunsul').click();
+    await expect(button(guest, 'Actualizează răspunsul')).toBeVisible();
+    await page.getByRole('link', { name: 'Astăzi', exact: true }).click();
+    await page.getByRole('button', { name: /AX7.*Cere o programare/ }).click({ timeout: 45_000 });
+    await capture(page, 'times-reply');
+    await button(page, 'Adaugă în calendar').click();
+    await expect(pane.getByText('În calendar', { exact: true })).toBeVisible();
+    await synced(page);
+    await button(page, 'Tot portalul').click();
+    await button(page, 'Actualizează conținutul').click();
+    await expect(pane.getByRole('checkbox', { name: /12:00/ })).toBeChecked();
+    await button(page, 'Publică modificările').click();
+    await expect(button(page, 'Actualizează conținutul')).toBeVisible();
+    await guest.reload();
+    await enter();
+    await expect(guest.getByText('Confirmată')).toBeVisible();
+    await expect(guest.getByRole('heading', { name: 'Cere o programare' })).toHaveCount(0);
+  } finally {
+    await guest.close();
+  }
+});
+
 test('calendar sync sends only code and time, previews incoming moves before accepting', async ({
   page,
 }) => {

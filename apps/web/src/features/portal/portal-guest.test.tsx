@@ -9,6 +9,7 @@ import {
   PHQ9_INSTRUCTION,
   PHQ9_ITEMS,
   PHQ9_TITLE,
+  SCALE_FORMS,
 } from '@dc/shared';
 import { openPatient, readInvite, type Access } from './access';
 import { PatientReply, type FilledScale, type PatientSession, type PublishedPage } from './model';
@@ -410,6 +411,54 @@ describe('Portalul invitatului', () => {
     expect(screen.queryByLabelText('Cod de acces')).toBeNull();
   });
 
+  describe('cu ore propuse', () => {
+    const slots = [
+      { date: '2096-01-03', time: '09:00' },
+      { date: '2096-01-03', time: '14:00' },
+      { date: '2096-01-04', time: '10:30' },
+      { date: '2001-01-01', time: '10:00' },
+    ];
+    const offered: PublishedPage = { ...page, times: { duration: 50, slots } };
+
+    it('lasă pacientul să ceară o singură oră, dintre cele viitoare', async () => {
+      const api = service({ page: offered });
+      await open(api);
+      const section = screen.getByRole('heading', { name: 'Cere o programare' }).parentElement;
+      expect(section).toHaveTextContent('abia după ce terapeutul o confirmă');
+      expect(screen.queryByRole('button', { name: '10:00' })).toBeNull();
+      fireEvent.click(button('09:00'));
+      fireEvent.click(button('10:30'));
+      expect(button('09:00')).toHaveAttribute('aria-pressed', 'false');
+      expect(button('10:30')).toHaveAttribute('aria-pressed', 'true');
+      await submit(note());
+      expect(vi.mocked(api.send).mock.calls[0]?.[0].request).toEqual(slots[2]);
+      expect(button('10:30')).toHaveAttribute('aria-pressed', 'true');
+      expect(button('Actualizează răspunsul')).toBeDisabled();
+    });
+
+    it('renunță la o cerere trimisă și păstrează restul răspunsului', async () => {
+      const api = service({ page: offered, reply: { ...reply, request: slots[1] } });
+      await open(api);
+      fireEvent.click(button('14:00'));
+      await submit(note());
+      const [sent] = vi.mocked(api.send).mock.calls[0] ?? [];
+      expect(sent).not.toHaveProperty('request');
+      expect(sent?.note).toBe(reply.note);
+    });
+
+    it('nu trimite o oră care a trecut între timp', async () => {
+      vi.useFakeTimers({ now: new Date('2096-01-03T06:59:00Z') });
+      const api = service({ page: offered });
+      await open(api);
+      fireEvent.click(button('09:00'));
+      vi.setSystemTime(new Date('2096-01-03T07:00:10Z'));
+      await submit(note());
+      expect(api.send).not.toHaveBeenCalled();
+      expect(screen.getByText(/Ora aleasă a trecut/)).toBeVisible();
+      expect(screen.queryByRole('button', { name: '09:00' })).toBeNull();
+    });
+  });
+
   describe('cu chestionare', () => {
     const asked: PublishedPage = { ...page, scales: ['phq9', 'gad7'] };
     const filled: FilledScale = {
@@ -460,6 +509,36 @@ describe('Portalul invitatului', () => {
       expect(screen.queryByRole('radio')).toBeNull();
       expect(button('Vezi răspunsurile PHQ-9')).toBeVisible();
       expect(button('Completează GAD-7')).toBeVisible();
+    });
+
+    it('trimite punctele din formular, și la întrebările numărate invers', async () => {
+      const api = service({ page: { ...page, scales: ['who5', 'core10'] } });
+      await open(api);
+      fireEvent.click(button('Completează WHO-5'));
+      answerAll(SCALE_FORMS.who5.items, 'Majoritatea timpului');
+      fireEvent.click(button('Ascunde WHO-5'));
+      fireEvent.click(button('Completează CORE-10'));
+      expect(screen.getByText(new RegExp(SCALE_FORMS.core10.license.slice(0, 20)))).toBeVisible();
+      answerAll(SCALE_FORMS.core10.items, 'rar');
+      await submit(note());
+      expect(vi.mocked(api.send).mock.calls[0]?.[0].scales).toMatchObject([
+        { scale: 'who5', answers: [4, 4, 4, 4, 4], difficulty: null },
+        { scale: 'core10', answers: [1, 3, 3, 1, 1, 1, 1, 1, 1, 1], difficulty: null },
+      ]);
+    });
+
+    it('arată ajutorul chiar sub întrebarea despre auto-vătămare, cu linia copiilor pentru ei', async () => {
+      await open(service({ page: { ...page, scales: ['ypcore', 'core10'] } }));
+      fireEvent.click(button('Completează YP-CORE'));
+      // Zero on a reversed question is the best answer, and nothing here is a signal.
+      answer(SCALE_FORMS.ypcore.items[4] ?? '', 'deloc');
+      answer('M-am gândit să mă rănesc', 'deloc');
+      expect(help()).toBeNull();
+      answer('M-am gândit să mă rănesc', 'rar');
+      expect(help()).toHaveTextContent('Telefonul Copilului');
+      expect(question('M-am gândit să mă rănesc').nextElementSibling?.contains(help())).toBe(true);
+      fireEvent.click(button('Ascunde YP-CORE'));
+      expect(help()).toBeVisible();
     });
 
     it('spune ce a rămas fără răspuns, duce la prima întrebare și nu trimite nimic', async () => {

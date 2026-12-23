@@ -213,6 +213,19 @@
   grid-template-columns: 0.8fr 1.1fr 1.1fr;
   gap: 0.375rem;
 }
+.dc-guest-times .dc-guest-options {
+  clear: both;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+}
+.dc-guest-times legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+.dc-guest-times > p:last-child {
+  margin: 0.875rem 0 0;
+}
 .dc-guest-options button,
 .dc-guest-answers label {
   padding: 0.375rem;
@@ -337,6 +350,10 @@
   place-items: center;
   min-height: 48px;
   text-align: center;
+}
+/* A fifth answer takes the whole row instead of half of it. */
+.dc-guest-answers label:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .dc-guest-answers input {
   position: absolute;
@@ -486,7 +503,7 @@
   }
 }
 @media (min-width: 40rem) {
-  .dc-guest-answers {
+  .dc-guest-answers:not(:has(> :nth-child(5))) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .dc-guest-help a {

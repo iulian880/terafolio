@@ -1,14 +1,16 @@
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
 import {
-  PFIZER_SCALE_LICENSE,
+  hasRiskSignal,
   PHQ9_DIFFICULTY_OPTIONS,
   PHQ9_DIFFICULTY_QUESTION,
-  PHQ_GAD_ANSWER_OPTIONS,
+  SCALE_FORMS,
+  scaleOptions,
+  type ScaleOption,
 } from '@dc/shared';
 import { fmtCount } from '../../text/ro';
 import { Button, Icon } from '../../ui';
 import type { FilledScale, PortalScale } from './model';
-import { helpLines, questionnaires } from './questionnaires';
+import { helpLines } from './questionnaires';
 
 export interface ScaleDraft {
   answers: (number | null)[];
@@ -71,14 +73,16 @@ export function ReadLater() {
   );
 }
 
-function HelpNow() {
+const difficulties = PHQ9_DIFFICULTY_OPTIONS.map((label, points) => ({ label, points }));
+
+function HelpNow({ scale }: { scale: PortalScale }) {
   const title = useId();
   return (
     <div className="dc-guest-help" role="group" aria-labelledby={title}>
       <strong id={title}>Dacă te gândești să îți faci rău, vorbește cu cineva acum</strong>
       <p>Terapeutul nu primește o alertă și poate citi răspunsul mai târziu.</p>
       <ul>
-        {helpLines.map(({ number, name, when }) => (
+        {helpLines(scale).map(({ number, name, when }) => (
           <li key={number}>
             <a href={'tel:' + number.replaceAll(' ', '')}>
               <Icon name="phone" />
@@ -98,13 +102,16 @@ function HelpNow() {
 function Question({
   text,
   options,
+  points: shown = false,
   value,
   missing = false,
   disabled,
   onChange,
 }: {
   text: string;
-  options: readonly string[];
+  options: readonly ScaleOption[];
+  /** Some forms print the points next to each answer. */
+  points?: boolean | undefined;
   value: number | null;
   missing?: boolean;
   disabled: boolean;
@@ -124,15 +131,18 @@ function Question({
         </p>
       )}
       <div className="dc-guest-answers">
-        {options.map((label, index) => (
+        {options.map(({ label, points }) => (
           <label key={label}>
             <input
               type="radio"
               name={id}
-              checked={value === index}
-              onChange={() => onChange(index)}
+              checked={value === points}
+              onChange={() => onChange(points)}
             />
-            <span>{label}</span>
+            <span>
+              {label}
+              {shown && <small aria-hidden="true"> {points}</small>}
+            </span>
           </label>
         ))}
       </div>
@@ -158,13 +168,22 @@ export function Questionnaire({
   onOpen: (open: boolean) => void;
   onChange: (draft: ScaleDraft | undefined) => void;
 }) {
-  const { name, title, instruction, items } = questionnaires[scale];
+  const { name, title, instruction, lead, items, printsPoints, risk, closing, license } =
+    SCALE_FORMS[scale];
   const id = useId();
   const answers = draft?.answers ?? items.map(() => null);
   const difficulty = draft?.difficulty ?? null;
   const done = answers.length - answers.filter((value) => value === null).length;
   const complete = done === items.length;
   const action = open ? 'Ascunde' : complete ? 'Vezi' : draft ? 'Continuă' : 'Completează';
+  const riskAt = risk?.item ?? -1;
+  const help = (
+    <div aria-live="polite" key="help">
+      {hasRiskSignal({ scale, answers: answers.map((value) => value ?? 0) }) && (
+        <HelpNow scale={scale} />
+      )}
+    </div>
+  );
   return (
     <section className="dc-guest-scale" aria-labelledby={id} data-open={open || undefined}>
       <header>
@@ -177,7 +196,7 @@ export function Questionnaire({
             ? 'Completat'
             : draft
               ? `${done} din ${items.length} răspunsuri`
-              : `${fmtCount(items.length, 'întrebare', 'întrebări')} · cam 2 minute`}
+              : `${fmtCount(items.length, 'întrebare', 'întrebări')} · cam ${items.length > 5 ? '2 minute' : 'un minut'}`}
         </p>
         <Button size="sm" aria-expanded={open} onPress={() => onOpen(!open)}>
           {action}{' '}
@@ -192,30 +211,35 @@ export function Questionnaire({
         <div>
           {title !== name && <p className="dc-guest-scale-title">{title}</p>}
           <p className="dc-guest-scale-title">{instruction}</p>
+          {lead && <p className="dc-guest-scale-title">{lead}</p>}
           {items.map((text, index) => (
-            <Question
-              key={text}
-              text={index + 1 + '. ' + text}
-              options={PHQ_GAD_ANSWER_OPTIONS}
-              value={answers[index] ?? null}
-              missing={missing && answers[index] === null}
-              disabled={disabled}
-              onChange={(value) =>
-                onChange({
-                  answers: answers.map((old, i) => (i === index ? value : old)),
-                  difficulty,
-                })
-              }
-            />
+            <Fragment key={text}>
+              <Question
+                text={index + 1 + '. ' + text}
+                options={scaleOptions(scale, index)}
+                points={printsPoints}
+                value={answers[index] ?? null}
+                missing={missing && answers[index] === null}
+                disabled={disabled}
+                onChange={(value) =>
+                  onChange({
+                    answers: answers.map((old, i) => (i === index ? value : old)),
+                    difficulty,
+                  })
+                }
+              />
+              {/* Right under the question about suicide or self-harm. */}
+              {index === riskAt && help}
+            </Fragment>
           ))}
         </div>
       )}
-      {/* Right under question 9, and still there after the questions are folded. */}
-      <div aria-live="polite">{scale === 'phq9' && !!answers[8] && <HelpNow />}</div>
+      {/* Still there after the questions are folded. */}
+      {!open && help}
       {open && scale === 'phq9' && (
         <Question
           text={PHQ9_DIFFICULTY_QUESTION + ' (opțional)'}
-          options={PHQ9_DIFFICULTY_OPTIONS}
+          options={difficulties}
           value={difficulty}
           disabled={disabled}
           onChange={(value) => onChange({ answers, difficulty: value })}
@@ -223,7 +247,10 @@ export function Questionnaire({
       )}
       {open && (
         <footer>
-          <small>{PFIZER_SCALE_LICENSE}</small>
+          <small>
+            {closing && <>{closing} </>}
+            {license}
+          </small>
           {draft && (
             <Button
               size="sm"

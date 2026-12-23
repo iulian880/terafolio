@@ -9,6 +9,7 @@ import {
 } from '../../local/entities';
 import { fmtDate } from '../../text/ro';
 import { Icon, Sheet } from '../../ui';
+import { SCALE_SHORT_LABELS } from '../scales/labels';
 import { Agreement, AGREEMENT_TOOL } from '../agreement/Agreement';
 import { Family } from './Family';
 import { Materials } from './Materials';
@@ -93,7 +94,6 @@ function Journey({ client, sessions }: Pick<Props, 'client' | 'sessions'>) {
   const all = selectScalesForClient(useEntities.getState(), client.id);
   const [marked, setMarked] = useState(false);
   const { data } = client;
-  const labels = { stres10: 'Stres', gad7: 'GAD-7', phq9: 'PHQ-9' };
   const ordered = sessions
     .filter((s) => !marked || s.data.supervision)
     .sort((a, b) => b.data.date.localeCompare(a.data.date) || b.data.sessionNo - a.data.sessionNo);
@@ -101,7 +101,7 @@ function Journey({ client, sessions }: Pick<Props, 'client' | 'sessions'>) {
   const scales = all.map((s) => ({
     id: s.id,
     date: s.data.date,
-    title: labels[s.data.scale] + ' · ' + s.data.score,
+    title: SCALE_SHORT_LABELS[s.data.scale] + ' · ' + s.data.score,
     body: '',
     path: '',
   }));

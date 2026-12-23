@@ -95,6 +95,7 @@ export const ProfileDataSchema = z.object({
   practiceEmail: z.string().max(120).optional(),
   practiceTaxId: z.string().max(40).optional(),
   practiceLicence: z.string().max(120).optional(),
+  receiptSeries: z.string().max(8).optional(),
   therapyForm: z.string().max(160).optional(),
   inSupervision: z.boolean().optional(),
   // Section → the practice's own text. An empty one leaves the section out of the document.

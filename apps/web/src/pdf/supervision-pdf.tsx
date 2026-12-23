@@ -3,12 +3,12 @@ import {
   formatProtocolNumber,
   scaleSeverity,
   type ClientData,
-  type ScaleKind,
   type ScaleResultData,
   type ScaleSeverity,
   type SessionData,
 } from '@dc/shared';
 import { Document, Page, Text, View, pdf } from '@react-pdf/renderer';
+import { SCALE_MAX_SCORE, SCALE_SHORT_LABELS } from '../features/scales/labels';
 import { fmtDate, t } from '../text/ro';
 import { registerPdfFonts } from './fonts';
 
@@ -16,12 +16,6 @@ const navy = '#1b3a5c';
 const wine = '#8c1d40';
 const rule = '#c3ced8';
 
-const SCALE_LABELS: Record<ScaleKind, string> = {
-  phq9: 'PHQ-9',
-  gad7: 'GAD-7',
-  stres10: 'Stres 1–10',
-};
-const SCALE_MAX: Record<ScaleKind, number> = { phq9: 27, gad7: 21, stres10: 10 };
 const SEVERITY: Record<ScaleSeverity, string> = {
   minima: t.scales.severity.minimal,
   usoara: t.scales.severity.mild,
@@ -187,9 +181,9 @@ export function supervisionDocument(input: SupervisionPdfInput) {
                   style={{ flexDirection: 'row', borderBottom: '0.5pt solid ' + rule }}
                 >
                   <Text style={{ flex: 1, padding: 3 }}>{isoToRo(r.date)}</Text>
-                  <Text style={{ flex: 1, padding: 3 }}>{SCALE_LABELS[r.scale]}</Text>
+                  <Text style={{ flex: 1, padding: 3 }}>{SCALE_SHORT_LABELS[r.scale]}</Text>
                   <Text style={{ flex: 1, padding: 3 }}>
-                    {r.score} / {SCALE_MAX[r.scale]}
+                    {r.score} / {SCALE_MAX_SCORE[r.scale]}
                   </Text>
                   <Text style={{ flex: 1, padding: 3 }}>
                     {sev ? SEVERITY[sev] : s.pdfEmptyField}

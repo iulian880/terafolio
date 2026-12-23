@@ -429,9 +429,22 @@
   clear: both;
 }
 
+.dc-scale-options-4 > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 @media (min-width: 640px) {
   .dc-scale-options-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .dc-scale-options-4:has(> :nth-child(5)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .dc-scale-options-4:has(> :nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dc-scale-options-4 > :last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
 

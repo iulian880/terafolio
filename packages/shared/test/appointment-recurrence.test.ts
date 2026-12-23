@@ -91,9 +91,11 @@ describe('domain/appointment schemas', () => {
   it('validates AppointmentSeriesSchema and AppointmentOverrideSchema', () => {
     const series: AppointmentSeries = { freq: 'weekly', until: '2026-12-31', count: 20 };
     expect(AppointmentSeriesSchema.parse(series)).toEqual(series);
-    expect(
-      AppointmentSeriesSchema.parse({ freq: 'biweekly', until: null, count: null }),
-    ).toEqual({ freq: 'biweekly', until: null, count: null });
+    expect(AppointmentSeriesSchema.parse({ freq: 'biweekly', until: null, count: null })).toEqual({
+      freq: 'biweekly',
+      until: null,
+      count: null,
+    });
 
     expect(
       AppointmentSeriesSchema.safeParse({ freq: 'weekly', until: '2026-02-30', count: null })
@@ -121,12 +123,12 @@ describe('domain/appointment schemas', () => {
     });
     expect(AppointmentOverrideSchema.safeParse({ status: 'anulata' }).success).toBe(false);
     expect(AppointmentOverrideSchema.safeParse({ hlc: '' }).success).toBe(false);
-    expect(
-      AppointmentOverrideSchema.safeParse({ hlc: '1:0:d', durationMin: 9 }).success,
-    ).toBe(false);
-    expect(
-      AppointmentOverrideSchema.safeParse({ hlc: '1:0:d', durationMin: 241 }).success,
-    ).toBe(false);
+    expect(AppointmentOverrideSchema.safeParse({ hlc: '1:0:d', durationMin: 9 }).success).toBe(
+      false,
+    );
+    expect(AppointmentOverrideSchema.safeParse({ hlc: '1:0:d', durationMin: 241 }).success).toBe(
+      false,
+    );
     expect(
       AppointmentOverrideSchema.safeParse({ hlc: '1:0:d', note: 'a'.repeat(5001) }).success,
     ).toBe(false);
@@ -152,9 +154,9 @@ describe('domain/appointment schemas', () => {
     expect(AppointmentDataSchema.safeParse({ ...base, clientId: 'invalid' }).success).toBe(false);
     expect(AppointmentDataSchema.safeParse({ ...base, durationMin: 9 }).success).toBe(false);
     expect(AppointmentDataSchema.safeParse({ ...base, durationMin: 241 }).success).toBe(false);
-    expect(
-      AppointmentDataSchema.safeParse({ ...base, note: 'x'.repeat(5001) }).success,
-    ).toBe(false);
+    expect(AppointmentDataSchema.safeParse({ ...base, note: 'x'.repeat(5001) }).success).toBe(
+      false,
+    );
     expect(
       AppointmentDataSchema.safeParse({
         ...base,
@@ -171,6 +173,7 @@ describe('domain/appointment schemas', () => {
       'appointment',
       'scale',
       'document',
+      'receipt',
     ]);
     expect(EntityKindSchema.parse('appointment')).toBe('appointment');
     expect(LONG_TEXT_FIELDS.appointment).toEqual(['note']);
@@ -432,9 +435,24 @@ describe('domain/recurrence expandAppointmentOccurrences', () => {
         hasOverride: o.hasOverride,
       })),
     ).toEqual([
-      { originalDate: '2026-05-25', effectiveDate: '2026-05-11', startTime: '09:00', hasOverride: true },
-      { originalDate: '2026-05-11', effectiveDate: '2026-05-11', startTime: '10:00', hasOverride: false },
-      { originalDate: '2026-05-04', effectiveDate: '2026-05-12', startTime: '10:00', hasOverride: true },
+      {
+        originalDate: '2026-05-25',
+        effectiveDate: '2026-05-11',
+        startTime: '09:00',
+        hasOverride: true,
+      },
+      {
+        originalDate: '2026-05-11',
+        effectiveDate: '2026-05-11',
+        startTime: '10:00',
+        hasOverride: false,
+      },
+      {
+        originalDate: '2026-05-04',
+        effectiveDate: '2026-05-12',
+        startTime: '10:00',
+        hasOverride: true,
+      },
     ]);
   });
 
