@@ -386,7 +386,21 @@ describe('backup criptat', () => {
   });
 
   it('restoring into a fresh account raises its counters past the restored numbers', async () => {
-    await seed();
+    const { clientId } = await seed();
+    const receipt = {
+      series: 'TF',
+      number: 7,
+      date: '2026-12-01',
+      amount: 250,
+      payer: 'Ion Exemplu',
+      purpose: 'Ședință',
+      issuer: { name: 'Cabinet', taxId: '1', address: 'Cluj', licence: '', cashier: 'Ana' },
+      clientId,
+      sessionId: uuid7(),
+      cancelledOn: null,
+    };
+    const receiptId = uuid7();
+    useEntities.getState().create('receipt', receiptId, receipt);
     const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
     await vault.lock();
     await wipeLocal();
@@ -394,6 +408,8 @@ describe('backup criptat', () => {
     await unlockAs('backup-c');
     await importBackup(payload, 'merge');
     expect(server.counters.get('backup-c:client')).toBe(1);
+    expect(server.counters.get('backup-c:receipt')).toBe(7);
+    expect(useEntities.getState().records.get(receiptId)?.data).toEqual(receipt);
   });
 
   it('merge never creates a second active dossier with the same number or code', async () => {

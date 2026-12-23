@@ -406,6 +406,7 @@ describe('domain/record stage 2 extensions', () => {
       'appointment',
       'scale',
       'document',
+      'receipt',
     ]);
     expect(EntityKindSchema.parse('profile')).toBe('profile');
     expect(EntityKindSchema.parse('client')).toBe('client');
@@ -470,7 +471,7 @@ describe('domain/record stage 2 extensions', () => {
 
 describe('api/counters', () => {
   it('validates COUNTER_NAMES and counter request/response schemas', () => {
-    expect([...COUNTER_NAMES]).toEqual(['client', 'protocol']);
+    expect([...COUNTER_NAMES]).toEqual(['client', 'protocol', 'receipt']);
     for (const name of COUNTER_NAMES) {
       const parsed: CounterName = CounterNameSchema.parse(name);
       expect(parsed).toBe(name);

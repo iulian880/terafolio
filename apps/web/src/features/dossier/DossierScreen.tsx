@@ -28,6 +28,7 @@ import {
   selectScalesForClient,
   selectSessionsForClient,
   useEntities,
+  selectReceipts,
 } from '../../local/entities';
 import { createSessionRecord, deleteClientCascade, todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';
@@ -81,6 +82,9 @@ function Dossier({ clientId }: { clientId: string }) {
   const original = useEntities((state) => selectClient(state, clientId));
   const client = original && visibleClient(original, hidden);
   const sessions = useEntities(useShallow((state) => selectSessionsForClient(state, clientId)));
+  const receipts = useEntities(
+    (state) => selectReceipts(state).filter(({ data }) => data.clientId === clientId).length,
+  );
   const appointments = useEntities(
     useShallow((state) => selectAppointmentsForClient(state, clientId)),
   );
@@ -442,6 +446,12 @@ function Dossier({ clientId }: { clientId: string }) {
         confirmLabel={d.deleteConfirm}
         extraAction={
           <>
+            {receipts > 0 && (
+              <span className="muted">
+                {fmtCount(receipts, 'chitanță emisă rămâne', 'chitanțe emise rămân')} în Financiar,
+                cu numele plătitorului: legea cere păstrarea lor 5 ani.
+              </span>
+            )}
             {data.status !== 'incheiat' && (
               <>
                 <span className="muted">

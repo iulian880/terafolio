@@ -16,6 +16,7 @@ import {
   MAX_LOGO_BYTES,
   PROFILE_ID,
   ProfileDataSchema,
+  ReceiptDataSchema,
   ScaleResultDataSchema,
   SessionDataSchema,
   b64u,
@@ -103,6 +104,7 @@ const DATA_SCHEMAS: Record<EntityKind, z.ZodTypeAny> = {
   appointment: AppointmentDataSchema,
   scale: ScaleResultDataSchema,
   document: DocumentDataSchema,
+  receipt: ReceiptDataSchema,
 };
 
 export function backupFilename(today: string): string {
@@ -424,15 +426,18 @@ function avoidCollisions(
 async function raiseCounters(records: AnyRecordPayload[]): Promise<void> {
   let client = 0;
   let protocol = 0;
+  let receipt = 0;
   for (const record of records) {
     if (record.kind === 'client' && !record.data.numberProvisional)
       client = Math.max(client, record.data.number);
     if (record.kind === 'session' && !record.data.protocolProvisional)
       protocol = Math.max(protocol, record.data.protocolNo);
+    if (record.kind === 'receipt') receipt = Math.max(receipt, record.data.number);
   }
   const headers = vault.userId ? { 'X-DC-User': vault.userId } : undefined;
   const ensure = (name: CounterName, atLeast: number) =>
     api.post(`/counters/${name}/ensure`, { atLeast }, CounterEnsureResponse, headers);
   if (client > 0) await ensure('client', client);
   if (protocol > 0) await ensure('protocol', protocol);
+  if (receipt > 0) await ensure('receipt', receipt);
 }

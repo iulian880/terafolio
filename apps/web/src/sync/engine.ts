@@ -20,6 +20,7 @@ import {
   type ClientRecord,
   type Payload,
   type ProfileRecord,
+  type ReceiptRecord,
   type SessionRecord,
 } from '../local/entities';
 import { provisionalAfterDeletion, saveQueue, setSyncKick } from '../local/save-queue';
@@ -99,6 +100,14 @@ function mergePayload(base: Payload | null, local: Payload, remote: Payload, now
         local,
         remote as RecordPayload<DocumentData, 'document'>,
         LONG_TEXT_FIELDS.document,
+        now,
+      );
+    case 'receipt':
+      return merge3(
+        base?.kind === 'receipt' ? base : null,
+        local,
+        remote as ReceiptRecord,
+        LONG_TEXT_FIELDS.receipt,
         now,
       );
   }

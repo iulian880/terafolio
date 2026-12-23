@@ -87,8 +87,9 @@ describe('Resurse publice', () => {
   it('opens the news with what is new in the practice', () => {
     open('updates');
     const [, ...news] = screen.getAllByRole('heading').map((heading) => heading.textContent);
-    expect(news.slice(0, 6)).toEqual([
+    expect(news.slice(0, 7)).toEqual([
       'Răspunsurile pacienților, în Astăzi',
+      'Chitanțe pentru plățile cash',
       'Programări cerute din portal',
       'Cinci chestionare, completate acasă',
       'Mementouri pentru mâine',

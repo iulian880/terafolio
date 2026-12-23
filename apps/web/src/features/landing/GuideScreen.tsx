@@ -43,6 +43,13 @@ function Updates() {
         </p>
       </section>
       <section>
+        <h2>Chitanțe pentru plățile cash</h2>
+        <p>
+          În Rapoarte, la Încasări, emiți chitanța direct din ședință: număr automat, suma în litere
+          și două exemplare pe o foaie, gata de semnat. Lista lor se exportă pentru contabil.
+        </p>
+      </section>
+      <section>
         <h2>Programări cerute din portal</h2>
         <p>
           Alegi din calendar câteva ore libere, iar pacientul cere una. Tu hotărăști: o adaugi cu o

@@ -22,6 +22,67 @@ async function openFinancial(page: Page) {
   await expect(page).toHaveURL(/rapoarte\/financiar$/);
 }
 
+async function receiptPreview(page: Page, name: string) {
+  if (!process.env.DC_CP_PREVIEW) return;
+  await page.waitForTimeout(300);
+  await page.screenshot({
+    path: '../../.data/cp-receipt-' + name + '-' + test.info().project.name + '.png',
+  });
+}
+
+test('a cash payment gets a numbered receipt that can be printed and cancelled', async ({
+  page,
+}) => {
+  await onboard(page);
+  await button(page, '+ Client nou').click();
+  await field(page, 'Cod client').fill('RC1');
+  await field(page, 'Tarif / ședință (RON)').fill('250');
+  await button(page, 'Creează dosarul').click();
+  await button(page, '+ Ședință nouă').click();
+  await q1(page).fill('Text privat');
+  await finishSession(page);
+  await synced(page);
+  await openFinancial(page);
+  const row = page.locator('tr.dc-financial-row');
+  await row.getByRole('button', { name: /^Încasează/ }).click();
+  await row.getByRole('button', { name: 'Cash', exact: true }).click();
+  await row.getByRole('button', { name: /^Chitanță/ }).click();
+  // The practice has to be on the receipt, so it is asked for once.
+  await expect(button(page, 'Emite chitanța')).toBeDisabled();
+  await field(page, 'Denumirea cabinetului').fill('Cabinet Individual de Psihologie Pop');
+  await field(page, 'CIF').fill('12345678');
+  await field(page, 'Adresa cabinetului').fill('Str. Lalelelor nr. 3, Cluj-Napoca');
+  await field(page, 'Primit de la').fill('Ștefania Exemplu');
+  await receiptPreview(page, 'new');
+  await button(page, 'Emite chitanța').click();
+  await expect(page.getByRole('heading', { name: 'Chitanța TF 0001' })).toBeVisible();
+  await receiptPreview(page, 'issued');
+  // A phone may offer its share sheet instead of a file.
+  await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: undefined }));
+  const pdf = page.waitForEvent('download');
+  await button(page, 'Descarcă PDF').click();
+  const file = await pdf;
+  expect(file.suggestedFilename()).toBe('Chitanta-TF-0001.pdf');
+  const bytes = await readFile(await file.path());
+  expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+  if (process.env.DC_CP_PREVIEW) await file.saveAs('../../.data/cp-receipt.pdf');
+  await button(page, 'Anulează chitanța').click();
+  await button(page, 'Confirmă anularea').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Închide', exact: true }).click();
+  const register = page.getByRole('region', { name: 'Chitanțe' });
+  await expect(register.getByRole('button', { name: /TF 0001/ })).toContainText('Anulată');
+  await row.getByRole('button', { name: /^Chitanță/ }).click();
+  await field(page, 'Primit de la').fill('Ștefania Exemplu');
+  await button(page, 'Emite chitanța').click();
+  await expect(page.getByRole('heading', { name: 'Chitanța TF 0002' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Închide', exact: true }).click();
+  await synced(page);
+  await receiptPreview(page, 'list');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(1);
+});
+
 test('payments: totals, two-tap collection, no clinical revision, UTF-8 BOM CSV and cascade deletion', async ({
   page,
 }) => {

@@ -1,0 +1,128 @@
+import {
+  CounterNextResponse,
+  PROFILE_ID,
+  uuid7,
+  type PaymentMethod,
+  type PaymentStatus,
+  type ProfileData,
+  type ReceiptData,
+} from '@dc/shared';
+import { api } from '../api/client';
+import {
+  selectProfile,
+  selectReceipts,
+  selectSession,
+  useEntities,
+  type EntitiesState,
+  type ReceiptRecord,
+} from './entities';
+import { todayIsoDate } from './numbering';
+import { saveQueue } from './save-queue';
+import { vault } from './vault';
+
+export const DEFAULT_SERIES = 'TF';
+
+/** What the practice prints on a receipt, or the details that are still missing. */
+export function receiptIssuer(profile: ProfileData) {
+  const cashier = profile.therapistName.trim();
+  const issuer: ReceiptData['issuer'] = {
+    name: profile.practiceName.trim() || cashier,
+    taxId: profile.practiceTaxId?.trim() ?? '',
+    address: profile.practiceAddress?.trim() ?? '',
+    licence: profile.practiceLicence?.trim() ?? '',
+    cashier,
+  };
+  const missing = (['name', 'taxId', 'address'] as const).filter((key) => !issuer[key]);
+  return { issuer, missing };
+}
+
+/** The receipt that stands for a session. A cancelled one no longer counts. */
+export const activeReceipt = (receipts: readonly ReceiptRecord[], sessionId: string) =>
+  receipts.find(({ data }) => data.sessionId === sessionId && !data.cancelledOn);
+
+export function matchesPayment(
+  { amount }: ReceiptData,
+  payment?: {
+    paymentStatus: PaymentStatus;
+    paymentMethod: PaymentMethod | null;
+    paymentAmount: number;
+  },
+) {
+  return (
+    payment?.paymentStatus === 'platita' &&
+    payment.paymentMethod === 'cash' &&
+    payment.paymentAmount === amount
+  );
+}
+
+/** A number is taken on the server first. If the app closes before saving, it stays unused. */
+export function unusedNumbers(receipts: readonly ReceiptRecord[]): number[] {
+  const used = new Set(receipts.map(({ data }) => data.number));
+  const out: number[] = [];
+  const last = Math.max(0, ...used);
+  for (let n = 1; n < last && out.length < 50; n++) if (!used.has(n)) out.push(n);
+  return out;
+}
+
+function payable(state: EntitiesState, sessionId: string, amount: number) {
+  const session = selectSession(state, sessionId);
+  if (
+    !session ||
+    session.data.paymentStatus !== 'platita' ||
+    session.data.paymentMethod !== 'cash' ||
+    session.data.paymentAmount !== amount ||
+    activeReceipt(selectReceipts(state), sessionId)
+  )
+    throw Error('stale');
+  return session.data;
+}
+
+const issuing = new Set<string>();
+/** Needs a connection: only the server knows the next number across all devices. */
+export async function issueReceipt(
+  input: Pick<ReceiptData, 'series' | 'payer' | 'purpose' | 'amount' | 'sessionId'>,
+  apiClient: Pick<typeof api, 'post'> = api,
+): Promise<string> {
+  if (!vault.isUnlocked()) throw Error('locked');
+  const { epoch } = vault;
+  const state = useEntities.getState();
+  const { clientId } = payable(state, input.sessionId, input.amount);
+  const { issuer, missing } = receiptIssuer(selectProfile(state));
+  if (missing.length || issuing.has(input.sessionId)) throw Error('stale');
+  issuing.add(input.sessionId);
+  try {
+    const { value } = await apiClient.post(
+      '/counters/receipt/next',
+      {},
+      CounterNextResponse,
+      vault.userId ? { 'X-DC-User': vault.userId } : undefined,
+    );
+    if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('locked');
+    const id = uuid7();
+    const store = useEntities.getState();
+    store.create('receipt', id, {
+      ...input,
+      payer: input.payer.trim(),
+      purpose: input.purpose.trim(),
+      number: value,
+      date: todayIsoDate(),
+      issuer,
+      clientId,
+      cancelledOn: null,
+    });
+    if (selectProfile(store).receiptSeries !== input.series)
+      store.put('profile', PROFILE_ID, { receiptSeries: input.series });
+    await saveQueue.flush();
+    return id;
+  } finally {
+    issuing.delete(input.sessionId);
+  }
+}
+
+/** Never deleted: the number stays in the register, marked as cancelled. */
+export function cancelReceipt(id: string) {
+  const store = useEntities.getState();
+  const record = store.records.get(id);
+  if (record?.kind !== 'receipt' || record.data.cancelledOn) return;
+  store.put('receipt', id, { cancelledOn: todayIsoDate() });
+}

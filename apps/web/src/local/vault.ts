@@ -9,6 +9,7 @@ import {
   createRecordPayloadSchema,
   DocumentDataSchema,
   ProfileDataSchema,
+  ReceiptDataSchema,
   ScaleResultDataSchema,
   SessionDataSchema,
   utf8,
@@ -36,6 +37,7 @@ const schema = z.discriminatedUnion('kind', [
   createRecordPayloadSchema(AppointmentDataSchema).extend({ kind: z.literal('appointment') }),
   createRecordPayloadSchema(ScaleResultDataSchema).extend({ kind: z.literal('scale') }),
   createRecordPayloadSchema(DocumentDataSchema).extend({ kind: z.literal('document') }),
+  createRecordPayloadSchema(ReceiptDataSchema).extend({ kind: z.literal('receipt') }),
 ]);
 class Vault {
   private raw: Uint8Array | null = null;

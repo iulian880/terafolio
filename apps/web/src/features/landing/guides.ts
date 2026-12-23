@@ -112,6 +112,10 @@ export const guides = {
         'Verifică luna și exportă',
         'În Rapoarte, deschide Încasări și selectează luna. Filtrează după ședințele neplătite și actualizează sumele încasate între timp. Pentru o singură lună, alege „Exportă luna (CSV)”.',
       ],
+      [
+        'Emite chitanța pentru banii primiți cash',
+        'Lângă o ședință plătită cash apasă „Chitanță”, verifică numele plătitorului și emite. Numărul se dă automat, iar PDF-ul are două exemplare pe o foaie. O chitanță emisă nu se șterge și nu se modifică, doar se anulează. Terafolio nu emite facturi și nu trimite nimic la ANAF: pentru facturi folosește un program de facturare și stabilește cu contabilul când îți trebuie.',
+      ],
     ],
   },
   scales: {
