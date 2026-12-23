@@ -7,7 +7,12 @@ import {
   useState,
   type FormEvent,
 } from 'react';
-import { addMinutesToLocalTime, DEFAULT_APPOINTMENT_TZ, zonedDateTimeToUtc } from '@dc/shared';
+import {
+  addMinutesToLocalTime,
+  DEFAULT_APPOINTMENT_TZ,
+  SCALE_FORMS,
+  zonedDateTimeToUtc,
+} from '@dc/shared';
 import { t } from '../../text/ro';
 import { LEGAL_PATHS } from '../legal/legal-meta';
 import { AutoGrowTextarea, Banner, Button, Icon } from '../../ui';
@@ -30,7 +35,6 @@ import {
   unsentDrafts,
   type ScaleDrafts,
 } from './Questionnaire';
-import { questionnaires } from './questionnaires';
 import './portal-guest.css';
 
 type Gate = 'ready' | 'idle' | 'expired' | 'absent' | 'logout';
@@ -347,7 +351,7 @@ function EarlierText({
         );
       })}
       {text.scales?.map(({ scale }) => (
-        <p key={scale}>Chestionar {questionnaires[scale].name} completat</p>
+        <p key={scale}>Chestionar {SCALE_FORMS[scale].name} completat</p>
       ))}
       {text.work && (
         <>
@@ -762,7 +766,7 @@ function GuestSession({
                 const left = unanswered(draft.scales[scale]);
                 return (
                   <p key={scale}>
-                    La {questionnaires[scale].name}{' '}
+                    La {SCALE_FORMS[scale].name}{' '}
                     {left === 1 ? 'a rămas o întrebare' : `mai sunt ${left} întrebări`} fără
                     răspuns.
                   </p>

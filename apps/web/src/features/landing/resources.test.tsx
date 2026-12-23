@@ -89,7 +89,7 @@ describe('Resurse publice', () => {
     const [, ...news] = screen.getAllByRole('heading').map((heading) => heading.textContent);
     expect(news.slice(0, 5)).toEqual([
       'Răspunsurile pacienților, în Astăzi',
-      'PHQ-9 și GAD-7, completate acasă',
+      'Cinci chestionare, completate acasă',
       'Mementouri pentru mâine',
       'Căutare în tot ce ai scris',
       'Acord terapeutic și informare GDPR',

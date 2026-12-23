@@ -43,10 +43,11 @@ function Updates() {
         </p>
       </section>
       <section>
-        <h2>PHQ-9 și GAD-7, completate acasă</h2>
+        <h2>Cinci chestionare, completate acasă</h2>
         <p>
-          Trimite chestionarul prin portal. Pacientul îl completează pe telefonul lui, iar tu vezi
-          scorul și îl adaugi în dosar cu o apăsare.
+          Alege prin portal ce se potrivește cazului: PHQ-9, GAD-7, WHO-5, CORE-10 sau YP-CORE
+          pentru adolescenți. Pacientul îl completează pe telefonul lui, iar tu vezi scorul și îl
+          adaugi în dosar cu o apăsare.
         </p>
         <Link className="lp-link" to={PUBLIC_PAGES.scales}>
           Vezi cum trimiți un chestionar

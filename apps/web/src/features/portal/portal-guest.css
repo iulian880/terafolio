@@ -338,6 +338,10 @@
   min-height: 48px;
   text-align: center;
 }
+/* A fifth answer takes the whole row instead of half of it. */
+.dc-guest-answers label:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .dc-guest-answers input {
   position: absolute;
   inset: 0;
@@ -486,7 +490,7 @@
   }
 }
 @media (min-width: 40rem) {
-  .dc-guest-answers {
+  .dc-guest-answers:not(:has(> :nth-child(5))) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .dc-guest-help a {

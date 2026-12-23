@@ -12,7 +12,7 @@ import {
 import { FakeServer } from '../../test/fake-server';
 import { localDb, wipeLocal } from './db';
 import {
-  hasClientPhq9Risk,
+  clientRiskScale,
   selectAppointmentsForClient,
   selectClient,
   selectDocuments,
@@ -83,7 +83,7 @@ describe('blobs, encrypted LRU cache, scales, documents & cascade delete', () =>
   });
 
   describe('scales & selectors', () => {
-    it('creates, sorts, deletes scale results and computes hasClientPhq9Risk from latest PHQ-9', async () => {
+    it('creates, sorts, deletes scale results and finds the risk in the latest result of each scale', async () => {
       const clientId = await createClientRecord(makeClientInput({ code: 'SC' }), server);
 
       vi.spyOn(Date, 'now').mockReturnValueOnce(1000);
@@ -94,7 +94,7 @@ describe('blobs, encrypted LRU cache, scales, documents & cascade delete', () =>
         difficulty: 2,
         date: '2026-04-01',
       });
-      expect(hasClientPhq9Risk(useEntities.getState(), clientId)).toBe(true);
+      expect(clientRiskScale(useEntities.getState(), clientId)).toBe('phq9');
 
       vi.spyOn(Date, 'now').mockReturnValueOnce(2000);
       const gadId = createScaleResult({
@@ -104,7 +104,7 @@ describe('blobs, encrypted LRU cache, scales, documents & cascade delete', () =>
         date: '2026-04-05',
       });
       // Latest PHQ-9 still has risk even though a newer GAD-7 was added
-      expect(hasClientPhq9Risk(useEntities.getState(), clientId)).toBe(true);
+      expect(clientRiskScale(useEntities.getState(), clientId)).toBe('phq9');
 
       vi.spyOn(Date, 'now').mockReturnValueOnce(3000);
       const newerPhqId = createScaleResult({
@@ -115,7 +115,15 @@ describe('blobs, encrypted LRU cache, scales, documents & cascade delete', () =>
         date: '2026-04-10',
       });
       // Latest PHQ-9 has item 9 = 0 -> risk signal cleared
-      expect(hasClientPhq9Risk(useEntities.getState(), clientId)).toBe(false);
+      expect(clientRiskScale(useEntities.getState(), clientId)).toBeNull();
+      const coreId = createScaleResult({
+        clientId,
+        scale: 'core10',
+        answers: [0, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+        date: '2026-04-11',
+      });
+      expect(clientRiskScale(useEntities.getState(), clientId)).toBe('core10');
+      deleteScaleResult(coreId);
 
       const list = selectScalesForClient(useEntities.getState(), clientId);
       expect(list.map((r) => r.id)).toEqual([newerPhqId, gadId, oldPhqId]);
@@ -126,7 +134,7 @@ describe('blobs, encrypted LRU cache, scales, documents & cascade delete', () =>
 
       deleteScaleResult(newerPhqId);
       expect(selectScalesForClient(useEntities.getState(), clientId)).toHaveLength(2);
-      expect(hasClientPhq9Risk(useEntities.getState(), clientId)).toBe(true);
+      expect(clientRiskScale(useEntities.getState(), clientId)).toBe('phq9');
     });
 
     it('rejects scale creation for missing client or locked vault', async () => {

@@ -3,7 +3,7 @@ import {
   AppointmentDataSchema,
   ClientDataSchema,
   expandAppointmentOccurrences,
-  hasPhq9RiskSignal,
+  hasRiskSignal,
   SessionDataSchema,
   LONG_TEXT_FIELDS,
   type ConflictEntry,
@@ -17,6 +17,7 @@ import {
   type EntityKind,
   type ProfileData,
   type RecordPayload,
+  type ScaleKind,
   type ScaleResultData,
   type SessionData,
   type SessionRevision,
@@ -439,9 +440,15 @@ export const selectDocumentsForClient = (
   return out;
 };
 
-export const hasClientPhq9Risk = (state: EntitiesState, clientId: string): boolean => {
-  const latestPhq9 = selectScalesForClient(state, clientId).find((r) => r.data.scale === 'phq9');
-  return latestPhq9 ? hasPhq9RiskSignal(latestPhq9.data) : false;
+/** The scale whose latest result signals suicide or self-harm, the most recent one first. */
+export const clientRiskScale = (state: EntitiesState, clientId: string): ScaleKind | null => {
+  const seen = new Set<ScaleKind>();
+  for (const { data } of selectScalesForClient(state, clientId)) {
+    if (seen.has(data.scale)) continue;
+    seen.add(data.scale);
+    if (hasRiskSignal(data)) return data.scale;
+  }
+  return null;
 };
 
 export const selectTodayAppointmentClientCount = (

@@ -26,7 +26,7 @@ describe('chestionarele din portal', () => {
     expect(PublishedPage.parse(page)).toEqual(page);
     const asked = { ...page, scales: ['phq9', 'gad7'] };
     expect(PublishedPage.parse(asked)).toEqual(asked);
-    for (const scales of [[], ['stres10'], ['phq9', 'phq9']])
+    for (const scales of [[], ['stres10'], ['dass21'], ['phq9', 'phq9']])
       expect(PublishedPage.safeParse({ ...page, scales }).success).toBe(false);
   });
 
@@ -42,6 +42,8 @@ describe('chestionarele din portal', () => {
       [{ ...gad7, answers: phq9.answers }],
       [{ ...gad7, difficulty: 1 }],
       [{ ...gad7, score: 9 }],
+      [{ ...gad7, scale: 'core10', answers: Array(10).fill(5) }],
+      [{ ...gad7, scale: 'who5', answers: Array(5).fill(1), difficulty: 0 }],
     ])
       expect(PatientReply.safeParse({ ...reply, scales }).success).toBe(false);
   });

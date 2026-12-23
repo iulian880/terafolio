@@ -26,6 +26,8 @@ import {
   PHQ_GAD_ANSWER_OPTIONS,
   PROFILE_DEFAULTS,
   ProfileDataSchema,
+  QUESTION_SCALES,
+  SCALE_FORMS,
   SCALE_KINDS,
   SCALE_SEVERITIES,
   STRES10_QUESTION,
@@ -34,7 +36,10 @@ import {
   ScaleResultDataSchema,
   aadBlob,
   detectSafeFileMime,
-  hasPhq9RiskSignal,
+  hasValidAnswers,
+  hasRiskSignal,
+  scaleMax,
+  scaleOptions,
   scaleSeverity,
   scoreScale,
   utf8,
@@ -49,7 +54,7 @@ const CEDILLA_RE = /[şţŞŢ]/;
 
 describe('domain/scale — constants and official Romanian texts', () => {
   it('exposes exact scale kinds, severities, and item counts', () => {
-    expect([...SCALE_KINDS]).toEqual(['phq9', 'gad7', 'stres10']);
+    expect([...SCALE_KINDS]).toEqual(['phq9', 'gad7', 'who5', 'core10', 'ypcore', 'stres10']);
     expect([...SCALE_SEVERITIES]).toEqual([
       'minima',
       'usoara',
@@ -229,11 +234,102 @@ describe('domain/scale — schema, scoring, severity, and risk signal', () => {
   });
 
   it('detects PHQ-9 item 9 risk signal only for PHQ-9 with answer[8] > 0', () => {
-    expect(hasPhq9RiskSignal({ scale: 'phq9', answers: [3, 3, 3, 3, 3, 3, 3, 3, 0] })).toBe(false);
-    expect(hasPhq9RiskSignal({ scale: 'phq9', answers: [0, 0, 0, 0, 0, 0, 0, 0, 1] })).toBe(true);
-    expect(hasPhq9RiskSignal({ scale: 'phq9', answers: [0, 0, 0, 0, 0, 0, 0, 0, 3] })).toBe(true);
-    expect(hasPhq9RiskSignal({ scale: 'gad7', answers: [3, 3, 3, 3, 3, 3, 3] })).toBe(false);
-    expect(hasPhq9RiskSignal({ scale: 'stres10', answers: [10] })).toBe(false);
+    expect(hasRiskSignal({ scale: 'phq9', answers: [3, 3, 3, 3, 3, 3, 3, 3, 0] })).toBe(false);
+    expect(hasRiskSignal({ scale: 'phq9', answers: [0, 0, 0, 0, 0, 0, 0, 0, 1] })).toBe(true);
+    expect(hasRiskSignal({ scale: 'phq9', answers: [0, 0, 0, 0, 0, 0, 0, 0, 3] })).toBe(true);
+    expect(hasRiskSignal({ scale: 'gad7', answers: [3, 3, 3, 3, 3, 3, 3] })).toBe(false);
+    expect(hasRiskSignal({ scale: 'stres10', answers: [10] })).toBe(false);
+  });
+});
+
+describe('domain/scale — WHO-5, CORE-10 and YP-CORE', () => {
+  const result = (scale: ScaleResultData['scale'], answers: number[], score: number) => ({
+    clientId: uuid7(),
+    sessionId: null,
+    scale,
+    answers,
+    score,
+    difficulty: null,
+    date: '2026-12-23',
+  });
+  const ok = (...input: Parameters<typeof result>) =>
+    ScaleResultDataSchema.safeParse(result(...input)).success;
+
+  it('keeps the wording of the sources, with comma-below diacritics and a licence', () => {
+    for (const scale of QUESTION_SCALES) {
+      const form = SCALE_FORMS[scale];
+      expect(form.license).not.toBe('');
+      expect(new Set(form.items).size).toBe(form.items.length);
+      expect(JSON.stringify(form)).not.toMatch(CEDILLA_RE);
+    }
+    expect(SCALE_FORMS.who5.items).toHaveLength(5);
+    expect(SCALE_FORMS.core10.items).toHaveLength(10);
+    expect(SCALE_FORMS.ypcore.items).toHaveLength(10);
+    for (const scale of ['core10', 'ypcore'] as const)
+      expect(SCALE_FORMS[scale].license).toBe(
+        '© CORE System Trust: https://www.coresystemtrust.org.uk/copyright.pdf',
+      );
+    expect(SCALE_FORMS.who5.license).toContain('CC BY-NC-SA 3.0 IGO');
+  });
+
+  it('gives WHO-5 as a percentage, where more is better', () => {
+    expect(scaleOptions('who5', 0).map((option) => option.points)).toEqual([5, 4, 3, 2, 1, 0]);
+    expect(scoreScale('who5', [5, 5, 5, 5, 5])).toBe(100);
+    expect(scoreScale('who5', [3, 2, 0, 1, 4])).toBe(40);
+    expect(scaleMax('who5')).toBe(100);
+    expect(scaleSeverity('who5', 40)).toBeNull();
+    expect(ok('who5', [3, 2, 0, 1, 4], 40)).toBe(true);
+    expect(ok('who5', [3, 2, 0, 1, 4], 10)).toBe(false);
+    expect(ok('who5', [6, 2, 0, 1, 4], 52)).toBe(false);
+    expect(ok('who5', [5, 5, 5, 5], 80)).toBe(false);
+  });
+
+  it('counts the positive items of the CORE forms the other way round, as printed', () => {
+    const points = (scale: 'core10' | 'ypcore', label: string) =>
+      SCALE_FORMS[scale].items.map(
+        (_, item) => scaleOptions(scale, item).find((option) => option.label === label)?.points,
+      );
+    expect(points('core10', 'deloc')).toEqual([0, 4, 4, 0, 0, 0, 0, 0, 0, 0]);
+    expect(points('core10', 'des')).toEqual([3, 1, 1, 3, 3, 3, 3, 3, 3, 3]);
+    expect(points('ypcore', 'deloc')).toEqual([0, 0, 4, 0, 4, 0, 0, 0, 0, 4]);
+    for (const scale of ['core10', 'ypcore'] as const) {
+      expect(scaleMax(scale)).toBe(40);
+      expect(scaleSeverity(scale, 25)).toBeNull();
+      expect(ok(scale, [0, 4, 4, 0, 0, 0, 0, 0, 0, 1], 9)).toBe(true);
+      expect(ok(scale, [0, 4, 4, 0, 0, 0, 0, 0, 0, 5], 13)).toBe(false);
+      expect(
+        ScaleResultDataSchema.safeParse({
+          ...result(scale, Array<number>(10).fill(0), 0),
+          difficulty: 1,
+        }).success,
+      ).toBe(false);
+    }
+  });
+
+  it('signals thoughts of suicide or self-harm on their own question only', () => {
+    const only = (item: number) => Array.from({ length: 10 }, (_, i) => (i === item ? 1 : 0));
+    expect(SCALE_FORMS.core10.items[5]).toContain('capăt zilelor');
+    expect(SCALE_FORMS.ypcore.items[3]).toContain('să mă rănesc');
+    for (let item = 0; item < 10; item++) {
+      expect(hasRiskSignal({ scale: 'core10', answers: only(item) })).toBe(item === 5);
+      expect(hasRiskSignal({ scale: 'ypcore', answers: only(item) })).toBe(item === 3);
+    }
+    expect(hasRiskSignal({ scale: 'who5', answers: [0, 0, 0, 0, 0] })).toBe(false);
+  });
+
+  it('checks the number and the range of the answers of every scale', () => {
+    expect(hasValidAnswers('stres10', [1])).toBe(true);
+    expect(hasValidAnswers('stres10', [0])).toBe(false);
+    for (const scale of QUESTION_SCALES) {
+      const most = SCALE_FORMS[scale].items.map((_, item) =>
+        Math.max(...scaleOptions(scale, item).map((option) => option.points)),
+      );
+      expect(hasValidAnswers(scale, most)).toBe(true);
+      expect(scoreScale(scale, most)).toBe(scaleMax(scale));
+      expect(hasValidAnswers(scale, most.slice(1))).toBe(false);
+      expect(hasValidAnswers(scale, [...most.slice(1), 9])).toBe(false);
+      expect(hasValidAnswers(scale, [...most.slice(1), 0.5])).toBe(false);
+    }
   });
 });
 
@@ -269,9 +365,9 @@ describe('domain/document — schemas, constants, and detectSafeFileMime', () =>
     expect(DocumentDataSchema.safeParse({ ...valid, name: '   ' }).success).toBe(false);
     expect(DocumentDataSchema.safeParse({ ...valid, name: 'a'.repeat(181) }).success).toBe(false);
     expect(DocumentDataSchema.safeParse({ ...valid, size: 0 }).success).toBe(false);
-    expect(
-      DocumentDataSchema.safeParse({ ...valid, size: MAX_DOCUMENT_BYTES + 1 }).success,
-    ).toBe(false);
+    expect(DocumentDataSchema.safeParse({ ...valid, size: MAX_DOCUMENT_BYTES + 1 }).success).toBe(
+      false,
+    );
     expect(DocumentDataSchema.safeParse({ ...valid, mime: 'text/html' }).success).toBe(false);
     expect(DocumentDataSchema.safeParse({ ...valid, blobId: 'not-a-uuid' }).success).toBe(false);
   });
@@ -286,14 +382,12 @@ describe('domain/document — schemas, constants, and detectSafeFileMime', () =>
         'image/png',
       ),
     ).toBe('image/png');
-    expect(
-      detectSafeFileMime(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00]), 'image/jpeg'),
-    ).toBe('image/jpeg');
+    expect(detectSafeFileMime(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00]), 'image/jpeg')).toBe(
+      'image/jpeg',
+    );
     expect(
       detectSafeFileMime(
-        new Uint8Array([
-          0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
-        ]),
+        new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]),
         'image/webp',
       ),
     ).toBe('image/webp');
@@ -304,11 +398,11 @@ describe('domain/document — schemas, constants, and detectSafeFileMime', () =>
 
   it('detectSafeFileMime rejects SVG, HTML, polyglot text, executables, and unknown binaries', () => {
     // SVG declared as SVG or text/plain
-    expect(detectSafeFileMime(utf8('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'image/svg+xml')).toBeNull();
-    expect(detectSafeFileMime(utf8('  \n<SVG onload="alert(1)"/>'), 'text/plain')).toBeNull();
     expect(
-      detectSafeFileMime(utf8('<?xml version="1.0"?><svg></svg>'), 'text/plain'),
+      detectSafeFileMime(utf8('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'image/svg+xml'),
     ).toBeNull();
+    expect(detectSafeFileMime(utf8('  \n<SVG onload="alert(1)"/>'), 'text/plain')).toBeNull();
+    expect(detectSafeFileMime(utf8('<?xml version="1.0"?><svg></svg>'), 'text/plain')).toBeNull();
     // HTML declared as text/plain or text/html
     expect(detectSafeFileMime(utf8('<!DOCTYPE html><html></html>'), 'text/plain')).toBeNull();
     expect(detectSafeFileMime(utf8('  <html><body>hi</body></html>'), 'text/plain')).toBeNull();
@@ -318,7 +412,9 @@ describe('domain/document — schemas, constants, and detectSafeFileMime', () =>
     // Text not declared as text/plain
     expect(detectSafeFileMime(utf8('plain text'), 'application/octet-stream')).toBeNull();
     // Windows PE executable (MZ)
-    expect(detectSafeFileMime(new Uint8Array([0x4d, 0x5a, 0x90, 0x00]), 'application/octet-stream')).toBeNull();
+    expect(
+      detectSafeFileMime(new Uint8Array([0x4d, 0x5a, 0x90, 0x00]), 'application/octet-stream'),
+    ).toBeNull();
     // Empty
     expect(detectSafeFileMime(new Uint8Array(0), 'text/plain')).toBeNull();
   });
@@ -334,7 +430,12 @@ describe('api/blobs, profile logo fields, record kinds, and aadBlob', () => {
 
     const id = uuid7();
     expect(
-      BlobPutResponse.parse({ id, size: 1024, usedBytes: 1024, quotaBytes: ACCOUNT_BLOB_QUOTA_BYTES }),
+      BlobPutResponse.parse({
+        id,
+        size: 1024,
+        usedBytes: 1024,
+        quotaBytes: ACCOUNT_BLOB_QUOTA_BYTES,
+      }),
     ).toEqual({ id, size: 1024, usedBytes: 1024, quotaBytes: ACCOUNT_BLOB_QUOTA_BYTES });
     expect(
       BlobPutResponse.safeParse({ id: 'bad', size: 1024, usedBytes: 1024, quotaBytes: 10000 })

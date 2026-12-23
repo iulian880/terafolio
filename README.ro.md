@@ -160,3 +160,4 @@ patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu
 - Planul etapei 1: [`docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa1-fundatie.md`](docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa1-fundatie.md)
 - Direcția vizuală: [`PRODUCT.md`](PRODUCT.md), [`docs/design/`](docs/design/)
 - Textele oficiale PHQ-9 și GAD-7: [`docs/reference/scale-phq9-gad7-ro.md`](docs/reference/scale-phq9-gad7-ro.md)
+- WHO-5, CORE-10 și YP-CORE, surse și licențe: [`docs/reference/scale-who5-core-ro.md`](docs/reference/scale-who5-core-ro.md)

@@ -49,7 +49,7 @@ Variante: Deloc · Oarecum · Foarte mult · Extrem de mult
 | 15–19 | moderat-severă |
 | 20–27 | severă |
 
-**Semnal clinic:** itemul 9 > 0 aprinde semnalul vizibil pentru terapeut. În portal, același răspuns îi arată pacientului, sub întrebare, unde poate cere ajutor imediat (vezi [portalul pacientului](../calendar-portal.md#phq-9-și-gad-7-în-portal)).
+**Semnal clinic:** itemul 9 > 0 aprinde semnalul vizibil pentru terapeut. În portal, același răspuns îi arată pacientului, sub întrebare, unde poate cere ajutor imediat (vezi [portalul pacientului](../calendar-portal.md#chestionarele-în-portal)).
 
 ---
 

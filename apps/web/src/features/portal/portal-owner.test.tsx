@@ -164,7 +164,7 @@ describe('gestionarea portalului pacientului', () => {
     expect(create).toBeEnabled();
     expect(screen.queryByText(/Nu primești o alertă/)).toBeNull();
     fireEvent.click(phq9);
-    expect(screen.getByText(/Nu primești o alertă/)).toHaveTextContent('Întrebarea 9');
+    expect(screen.getByText(/Nu primești o alertă/)).toHaveTextContent('PHQ-9 întreabă');
     await act(async () => {
       fireEvent.click(create);
     });
@@ -178,6 +178,27 @@ describe('gestionarea portalului pacientului', () => {
       fireEvent.click(create);
     });
     expect(publish.mock.calls[0]?.[2]).not.toHaveProperty('scales');
+  });
+
+  it('oferă toate scalele, cu un indiciu despre când se potrivesc', async () => {
+    vi.spyOn(owner, 'getPortal').mockResolvedValue(null);
+    const publish = vi.spyOn(owner, 'publishPage').mockResolvedValue(null);
+    render(<Manager />);
+    const scale = (name: RegExp) => screen.getByRole('checkbox', { name });
+    await screen.findByRole('checkbox', { name: /^PHQ-9/ });
+    expect(scale(/^WHO-5/)).toHaveAccessibleName(/5 întrebări Orice caz/);
+    fireEvent.click(scale(/^WHO-5/));
+    expect(screen.queryByText(/Nu primești o alertă/)).toBeNull();
+    fireEvent.click(scale(/^YP-CORE/));
+    expect(screen.getByText(/Pentru un minor/)).toBeVisible();
+    fireEvent.click(scale(/^CORE-10/));
+    expect(screen.getByText(/Nu primești o alertă/)).toHaveTextContent(
+      'CORE-10 și YP-CORE întreabă',
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Creează invitația' }));
+    });
+    expect(publish.mock.calls[0]?.[2].scales).toEqual(['who5', 'core10', 'ypcore']);
   });
 
   it('nu cere din nou, din greșeală, un chestionar completat și nu lasă răspunsurile să se piardă', async () => {

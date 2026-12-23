@@ -996,7 +996,29 @@ export const t = {
     types: {
       phq9: 'PHQ-9 (Depresie)',
       gad7: 'GAD-7 (Anxietate)',
+      who5: 'WHO-5 (Stare de bine)',
+      core10: 'CORE-10 (Suferință psihologică)',
+      ypcore: 'YP-CORE (Adolescenți, 11–16 ani)',
       custom: 'Scală personalizată',
+    },
+    /** When a scale fits, for the therapist who chooses one. */
+    use: {
+      phq9: 'Tristețe, lipsă de energie sau de interes.',
+      gad7: 'Îngrijorare, tensiune sau teamă.',
+      who5: 'Orice caz, chiar și fără un simptom anume. Cel mai scurt.',
+      core10: 'Adulți. Starea generală și progresul de la o ședință la alta.',
+      ypcore: 'Starea generală și progresul, în cuvinte pentru adolescenți.',
+    },
+    /** How to read a score that has no severity bands in the app. */
+    reading: {
+      phq9: '',
+      gad7: '',
+      stres10: '',
+      who5: 'Scorul mai mare înseamnă o stare mai bună. Sub 50, OMS sugerează o evaluare suplimentară.',
+      core10:
+        'Scorul mai mare înseamnă mai multă suferință. Aplicația nu afișează praguri de severitate pentru CORE-10, doar evoluția.',
+      ypcore:
+        'Scorul mai mare înseamnă mai multă suferință. Aplicația nu afișează praguri de severitate pentru YP-CORE, doar evoluția.',
     },
     severity: {
       minimal: 'Minimă',
@@ -1005,9 +1027,9 @@ export const t = {
       moderately_severe: 'Moderat-severă',
       severe: 'Severă',
     },
-    phq9Item9AlertTitle: 'Alertă clinică — PHQ-9 item 9 pozitiv',
-    phq9Item9AlertBody:
-      'Clientul a raportat gânduri legate de auto-vătămare sau suicid (item 9 > 0). Evaluează riscul imediat și documentează planul de siguranță.',
+    riskAlertTitle: (scale: string, no: number) => `Alertă clinică — ${scale} item ${no} pozitiv`,
+    riskAlertBody: (no: number) =>
+      `Clientul a raportat gânduri legate de auto-vătămare sau suicid (item ${no} > 0). Evaluează riscul imediat și documentează planul de siguranță.`,
     form: {
       customName: 'Denumire scală personalizată',
       date: 'Data evaluării',
@@ -1168,6 +1190,12 @@ export function fmtCount(n: number, singular: string, plural: string): string {
   }
   return `${n} ${plural}`;
 }
+
+/** „a”, „a și b”, „a, b și c”. */
+export const listed = (names: readonly string[]): string =>
+  names.length < 2
+    ? names.join('')
+    : names.slice(0, -1).join(', ') + ' și ' + (names[names.length - 1] ?? '');
 
 const BUCHAREST_TZ = 'Europe/Bucharest';
 

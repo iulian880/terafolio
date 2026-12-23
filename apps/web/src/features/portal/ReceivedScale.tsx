@@ -1,19 +1,24 @@
 import { useId, useState } from 'react';
 import {
-  hasPhq9RiskSignal,
+  hasRiskSignal,
   PHQ9_DIFFICULTY_OPTIONS,
   PHQ9_DIFFICULTY_QUESTION,
-  PHQ_GAD_ANSWER_OPTIONS,
+  SCALE_FORMS,
   scaleSeverity,
   scoreScale,
 } from '@dc/shared';
 import { useEntities } from '../../local/entities';
 import { t } from '../../text/ro';
 import { Banner, Button, Icon, toast } from '../../ui';
-import { displayIsoDate, formatSeverityLabel, SCALE_MAX_SCORE } from '../scales/labels';
+import {
+  answerLabel,
+  displayIsoDate,
+  formatSeverityLabel,
+  riskOf,
+  SCALE_MAX_SCORE,
+} from '../scales/labels';
 import '../scales/scales.css';
 import type { FilledScale } from './model';
-import { questionnaires } from './questionnaires';
 import { addToDossier, dateOf, inDossier } from './results';
 
 export function ReceivedScale({
@@ -26,13 +31,13 @@ export function ReceivedScale({
   onAdded: () => void;
 }) {
   const { scale, answers, difficulty } = filled;
-  const { name, items } = questionnaires[scale];
+  const { name, items } = SCALE_FORMS[scale];
   const added = useEntities((state) => inDossier(state, clientId, filled));
   const [busy, setBusy] = useState(false);
   const id = useId();
   const score = scoreScale(scale, answers);
   const severity = scaleSeverity(scale, score);
-  const said = (index: number) => PHQ_GAD_ANSWER_OPTIONS[answers[index] ?? 0];
+  const risk = hasRiskSignal(filled) && riskOf(scale, answers);
   async function add() {
     setBusy(true);
     try {
@@ -57,10 +62,11 @@ export function ReceivedScale({
           </span>
         )}
       </p>
-      {hasPhq9RiskSignal(filled) && (
-        <Banner tone="danger" title="Semnal de risc la întrebarea 9">
-          Gânduri de moarte sau de auto-vătămare: <strong>{said(8)}</strong>. Evaluează riscul
-          imediat și documentează planul de siguranță.
+      {t.scales.reading[scale] && <p className="muted">{t.scales.reading[scale]}</p>}
+      {risk && (
+        <Banner tone="danger" title={'Semnal de risc la întrebarea ' + risk.no}>
+          {risk.about}: <strong>{risk.said}</strong>. Evaluează riscul imediat și documentează
+          planul de siguranță.
         </Banner>
       )}
       <details className="disclosure">
@@ -71,7 +77,7 @@ export function ReceivedScale({
         <ol>
           {items.map((text, index) => (
             <li key={text}>
-              <span>{text}</span> <strong>{said(index)}</strong>
+              <span>{text}</span> <strong>{answerLabel(scale, index, answers[index])}</strong>
             </li>
           ))}
         </ol>

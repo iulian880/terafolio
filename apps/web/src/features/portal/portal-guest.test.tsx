@@ -9,6 +9,7 @@ import {
   PHQ9_INSTRUCTION,
   PHQ9_ITEMS,
   PHQ9_TITLE,
+  SCALE_FORMS,
 } from '@dc/shared';
 import { openPatient, readInvite, type Access } from './access';
 import { PatientReply, type FilledScale, type PatientSession, type PublishedPage } from './model';
@@ -460,6 +461,36 @@ describe('Portalul invitatului', () => {
       expect(screen.queryByRole('radio')).toBeNull();
       expect(button('Vezi răspunsurile PHQ-9')).toBeVisible();
       expect(button('Completează GAD-7')).toBeVisible();
+    });
+
+    it('trimite punctele din formular, și la întrebările numărate invers', async () => {
+      const api = service({ page: { ...page, scales: ['who5', 'core10'] } });
+      await open(api);
+      fireEvent.click(button('Completează WHO-5'));
+      answerAll(SCALE_FORMS.who5.items, 'Majoritatea timpului');
+      fireEvent.click(button('Ascunde WHO-5'));
+      fireEvent.click(button('Completează CORE-10'));
+      expect(screen.getByText(new RegExp(SCALE_FORMS.core10.license.slice(0, 20)))).toBeVisible();
+      answerAll(SCALE_FORMS.core10.items, 'rar');
+      await submit(note());
+      expect(vi.mocked(api.send).mock.calls[0]?.[0].scales).toMatchObject([
+        { scale: 'who5', answers: [4, 4, 4, 4, 4], difficulty: null },
+        { scale: 'core10', answers: [1, 3, 3, 1, 1, 1, 1, 1, 1, 1], difficulty: null },
+      ]);
+    });
+
+    it('arată ajutorul chiar sub întrebarea despre auto-vătămare, cu linia copiilor pentru ei', async () => {
+      await open(service({ page: { ...page, scales: ['ypcore', 'core10'] } }));
+      fireEvent.click(button('Completează YP-CORE'));
+      // Zero on a reversed question is the best answer, and nothing here is a signal.
+      answer(SCALE_FORMS.ypcore.items[4] ?? '', 'deloc');
+      answer('M-am gândit să mă rănesc', 'deloc');
+      expect(help()).toBeNull();
+      answer('M-am gândit să mă rănesc', 'rar');
+      expect(help()).toHaveTextContent('Telefonul Copilului');
+      expect(question('M-am gândit să mă rănesc').nextElementSibling?.contains(help())).toBe(true);
+      fireEvent.click(button('Ascunde YP-CORE'));
+      expect(help()).toBeVisible();
     });
 
     it('spune ce a rămas fără răspuns, duce la prima întrebare și nu trimite nimic', async () => {

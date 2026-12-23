@@ -4,6 +4,7 @@ import {
   GAD7_ITEMS,
   PFIZER_SCALE_LICENSE,
   PHQ9_ITEMS,
+  SCALE_FORMS,
   STRES10_QUESTION,
   uuid7,
 } from '@dc/shared';
@@ -68,7 +69,7 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     const user = renderDossier();
 
     // Initially no PHQ-9 risk banner in dossier header
-    expect(screen.queryByText(t.scales.phq9Item9AlertTitle)).toBeNull();
+    expect(screen.queryByText(t.scales.riskAlertTitle('PHQ-9', 9))).toBeNull();
 
     // Open "Scale & Evoluție" tab
 
@@ -98,7 +99,7 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     }
 
     // Immediate clinical danger alert appears inside ScaleFormSheet when item 9 > 0
-    expect(dialog.getByRole('alert')).toHaveTextContent(t.scales.phq9Item9AlertTitle);
+    expect(dialog.getByRole('alert')).toHaveTextContent(t.scales.riskAlertTitle('PHQ-9', 9));
 
     // Optional difficulty question
     const diffGroup = dialog.getByRole('group', { name: /cât de mult v-au îngreunat/i });
@@ -126,9 +127,9 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     expect(screen.getByRole('button', { name: 'Scale & Evoluție (1)' })).toBeVisible();
     openMore('Scale & Evoluție (1)');
     const headerAlerts = screen.getAllByRole('alert');
-    expect(headerAlerts.some((el) => el.textContent?.includes(t.scales.phq9Item9AlertTitle))).toBe(
-      true,
-    );
+    expect(
+      headerAlerts.some((el) => el.textContent?.includes(t.scales.riskAlertTitle('PHQ-9', 9))),
+    ).toBe(true);
 
     // Result card shows score, severity Moderată, associated session, and item 9 signal
     const updatedPanel = screen.getByRole('tabpanel');
@@ -138,6 +139,31 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     expect(updatedPanel.textContent).toMatch(/Item 9 pozitiv/i);
 
     expect(document.querySelector('[style]')).toBeNull();
+  });
+
+  it('completează CORE-10 cu punctele tipărite și arată cum se citește scorul', async () => {
+    const user = renderDossier();
+    openMore(/^Scale & Evoluție/);
+    await user.click(screen.getByRole('button', { name: '+ Aplică scală' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.click(dialog.getByRole('button', { name: 'CORE-10' }));
+    for (const item of SCALE_FORMS.core10.items) {
+      const group = dialog.getByRole('group', { name: (name) => name.includes(item) });
+      await user.click(within(group).getByRole('button', { name: /deloc/ }));
+    }
+    expect(dialog.getByText('8 / 40')).toBeVisible();
+    expect(dialog.queryByRole('alert')).toBeNull();
+    const risk = dialog.getByRole('group', { name: /capăt zilelor/ });
+    await user.click(within(risk).getByRole('button', { name: /rar/ }));
+    expect(dialog.getByRole('alert')).toHaveTextContent(t.scales.riskAlertTitle('CORE-10', 6));
+    await user.click(dialog.getByRole('button', { name: /Salvează evaluarea/i }));
+    expect(selectScalesForClient(useEntities.getState(), clientId)[0]?.data).toMatchObject({
+      scale: 'core10',
+      score: 9,
+      answers: [0, 4, 4, 0, 0, 1, 0, 0, 0, 0],
+    });
+    expect(screen.getByText(t.scales.reading.core10)).toBeVisible();
+    expect(screen.getAllByText(/Item 6 pozitiv \(1\/4\)/)).not.toHaveLength(0);
   });
 
   it('arată în dosar ce evaluări au fost completate de pacient în portal', async () => {
@@ -301,7 +327,7 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     });
 
     const user = renderDossier();
-    expect(screen.getByText(t.scales.phq9Item9AlertTitle)).toBeVisible();
+    expect(screen.getByText(t.scales.riskAlertTitle('PHQ-9', 9))).toBeVisible();
 
     openMore('Scale & Evoluție (1)');
     const panel = screen.getByRole('tabpanel');
@@ -316,7 +342,7 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     await user.click(confirmDialog.getByRole('button', { name: t.common.delete }));
 
     expect(selectScalesForClient(useEntities.getState(), clientId)).toHaveLength(0);
-    expect(screen.queryByText(t.scales.phq9Item9AlertTitle)).toBeNull();
+    expect(screen.queryByText(t.scales.riskAlertTitle('PHQ-9', 9))).toBeNull();
     expect(document.querySelector('[style]')).toBeNull();
   });
 });

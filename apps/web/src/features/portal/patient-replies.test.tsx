@@ -287,7 +287,7 @@ describe('răspunsurile pacienților pe primul ecran', () => {
       receive(answer);
       mount(names);
       const row = screen.getByRole('button', { name: /Maria Exemplu/ });
-      expect(row).toHaveTextContent('Semnal de risc la întrebarea 9');
+      expect(row).toHaveTextContent('Semnal de risc la întrebarea 9 din PHQ-9');
       expect(row).toHaveTextContent('PHQ-9 și GAD-7 completate');
       await user.click(row);
       const sheet = screen.getByRole('dialog', { name: 'Maria Exemplu' });
@@ -317,6 +317,41 @@ describe('răspunsurile pacienților pe primul ecran', () => {
       expect(seen()).toBeUndefined();
       await user.click(within(sheet).getByRole('button', { name: 'Am citit' }));
       expect(seen()).toBe('m'.repeat(16));
+    });
+
+    it('citește scalele CORE așa cum au fost tipărite, cu semnalul lor de risc', async () => {
+      const user = userEvent.setup();
+      const core10: FilledScale = {
+        scale: 'core10',
+        answers: [0, 4, 1, 0, 0, 2, 0, 0, 0, 0],
+        difficulty: null,
+        at,
+      };
+      const ypcore: FilledScale = {
+        scale: 'ypcore',
+        answers: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+        difficulty: null,
+        at,
+      };
+      const answer = info(maria, 'm', reply({ scales: [core10, ypcore] }));
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(answer);
+      receive(answer);
+      mount(names);
+      const row = screen.getByRole('button', { name: /Maria Exemplu/ });
+      expect(row).toHaveTextContent(
+        'Semnal de risc la întrebarea 6 din CORE-10 și întrebarea 4 din YP-CORE',
+      );
+      await user.click(row);
+      const sheet = screen.getByRole('dialog', { name: 'Maria Exemplu' });
+      const result = within(sheet).getByRole('group', { name: 'CORE-10' });
+      expect(result).toHaveTextContent('7 / 40');
+      expect(within(result).getByRole('alert')).toHaveTextContent('capăt zilelor: câteodată');
+      await user.click(within(result).getByText('Răspunsurile pacientului'));
+      const said = (text: string) => within(result).getByText(text).closest('li');
+      expect(said('Am simțit că am cui să cer sprijin la nevoie')).toHaveTextContent(/deloc$/);
+      expect(
+        said('M-am simțit în stare să fac față când lucrurile mergeau prost'),
+      ).toHaveTextContent(/des$/);
     });
 
     it('închide singur răspunsul când nu mai este nimic de citit sau de hotărât', async () => {

@@ -1,17 +1,44 @@
-import type { ScaleKind, ScaleSeverity } from '@dc/shared';
+import {
+  QUESTION_SCALES,
+  SCALE_FORMS,
+  SCALE_KINDS,
+  scaleMax,
+  scaleOptions,
+  type QuestionScale,
+  type ScaleKind,
+  type ScaleResultData,
+  type ScaleSeverity,
+} from '@dc/shared';
 import { t } from '../../text/ro';
 
-export const SCALE_SHORT_LABELS: Record<ScaleKind, string> = {
-  phq9: 'PHQ-9',
-  gad7: 'GAD-7',
-  stres10: 'Stres 1–10',
-};
+export const SCALE_SHORT_LABELS = Object.fromEntries(
+  SCALE_KINDS.map((kind) => [kind, kind === 'stres10' ? 'Stres 1–10' : SCALE_FORMS[kind].name]),
+) as Record<ScaleKind, string>;
 
-export const SCALE_MAX_SCORE: Record<ScaleKind, number> = {
-  phq9: 27,
-  gad7: 21,
-  stres10: 10,
-};
+export const SCALE_MAX_SCORE = Object.fromEntries(
+  SCALE_KINDS.map((kind) => [kind, scaleMax(kind)]),
+) as Record<ScaleKind, number>;
+
+export const isQuestionScale = (scale: ScaleKind): scale is QuestionScale =>
+  (QUESTION_SCALES as readonly ScaleKind[]).includes(scale);
+
+/** What was answered, in the words of the form. */
+export const answerLabel = (scale: QuestionScale, item: number, points: number | undefined) =>
+  scaleOptions(scale, item).find((option) => option.points === points)?.label ?? '';
+
+/** The question about suicide or self-harm: its number, its topic and the answer given to it. */
+export function riskOf(scale: ScaleKind, answers: ScaleResultData['answers'] = []) {
+  const risk = isQuestionScale(scale) ? SCALE_FORMS[scale].risk : undefined;
+  if (!risk || !isQuestionScale(scale)) return null;
+  const points = answers[risk.item] ?? 0;
+  return {
+    no: risk.item + 1,
+    about: risk.about,
+    points,
+    max: Math.max(...scaleOptions(scale, risk.item).map((option) => option.points)),
+    said: answerLabel(scale, risk.item, points),
+  };
+}
 
 const SEVERITY_LABELS: Record<ScaleSeverity, string> = {
   minima: t.scales.severity.minimal,

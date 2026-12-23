@@ -1,15 +1,14 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { hasPhq9RiskSignal, PortalReplies } from '@dc/shared';
+import { hasRiskSignal, PortalReplies, SCALE_FORMS } from '@dc/shared';
 import { api, ApiError } from '../../api/client';
 import { selectClient, useEntities, type EntitiesState } from '../../local/entities';
 import { vault } from '../../local/vault';
 import { useSyncStatus } from '../../sync/status';
-import { fmtCount } from '../../text/ro';
+import { fmtCount, listed } from '../../text/ro';
 import { toast } from '../../ui';
 import type { PatientReply } from './model';
 import { getPortal, type OwnerInfo } from './owner';
-import { questionnaires } from './questionnaires';
 
 /** A patient's reply. Its text is decrypted on this device only and dropped when the vault locks. */
 export interface WaitingReply {
@@ -21,8 +20,9 @@ export interface WaitingReply {
   info?: OwnerInfo;
 }
 export const replyOf = ({ info }: WaitingReply) => info?.access?.session.reply;
-/** Thoughts of death or self-harm in the PHQ-9. Nothing else may come before it. */
-export const hasRisk = (item: WaitingReply) => !!replyOf(item)?.scales?.some(hasPhq9RiskSignal);
+/** Answers about suicide or self-harm, on any questionnaire. Nothing else may come before them. */
+export const risksOf = (item: WaitingReply) => replyOf(item)?.scales?.filter(hasRiskSignal) ?? [];
+export const hasRisk = (item: WaitingReply) => risksOf(item).length > 0;
 
 export const useInbox = create<{ items: WaitingReply[] }>(() => ({ items: [] }));
 vault.onLock(() => useInbox.setState({ items: [] }));
@@ -132,9 +132,9 @@ export function describeReply(item: WaitingReply) {
     reply.answers.filter((answer) => answer.status === status).length;
   const visits = (n: number, one: string, more: string) =>
     n && (n === 1 ? one : more + ' ' + fmtCount(n, 'programare', 'programări'));
-  const scales = reply.scales?.map(({ scale }) => questionnaires[scale].name) ?? [];
+  const scales = reply.scales?.map(({ scale }) => SCALE_FORMS[scale].name) ?? [];
   const text = [
-    scales.length && scales.join(' și ') + (scales.length === 1 ? ' completat' : ' completate'),
+    scales.length && listed(scales) + (scales.length === 1 ? ' completat' : ' completate'),
     visits(count('reschedule'), 'cere altă dată', 'cere altă dată pentru'),
     visits(count('cancel'), 'cere anularea programării', 'cere anularea pentru'),
     visits(count('confirmed'), 'confirmă programarea', 'confirmă'),

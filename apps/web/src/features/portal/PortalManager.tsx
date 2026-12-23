@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { hasPhq9RiskSignal, type ExpandedOccurrence } from '@dc/shared';
+import { hasRiskSignal, SCALE_FORMS, type ExpandedOccurrence } from '@dc/shared';
 import { selectAppointment, useEntities, type ClientRecord } from '../../local/entities';
 import { vault } from '../../local/vault';
 import { updateAppointmentOccurrence } from '../../local/appointments';
 import { saveQueue } from '../../local/save-queue';
-import { t } from '../../text/ro';
+import { listed, t } from '../../text/ro';
 import { AutoGrowTextarea, Button, Icon, toast } from '../../ui';
 import { dismiss } from '../../ui/motion';
 import { CopyAction } from '../calendar/CopyAction';
@@ -23,7 +23,6 @@ import {
   visitId,
   type OwnerInfo,
 } from './owner';
-import { questionnaires } from './questionnaires';
 import { ReplyView, undecided } from './ReplyView';
 import { addToDossier, dateOf, inDossier } from './results';
 import './manager.css';
@@ -103,6 +102,9 @@ export function PortalManager({
   const unread = !!iv && client.data.seenReply !== iv;
   const received = reply?.scales ?? [];
   const unsaved = received.filter((item) => !inDossier({ records: state }, client.id, item));
+  const risky = PORTAL_SCALES.filter(
+    (scale) => scales.includes(scale) && SCALE_FORMS[scale].risk,
+  ).map((scale) => SCALE_FORMS[scale].name);
   const current = () => live.current && epoch === vault.epoch && vault.isUnlocked();
   // Sync may replace a worksheet while its checkbox is already selected.
   const changedSheet = !!share && (share.title !== title || share.body !== body);
@@ -233,7 +235,7 @@ export function PortalManager({
         ),
       );
     if (!iv || open || note || work) return;
-    if (filled.every((f) => !hasPhq9RiskSignal(f) && inDossier(store, client.id, f)))
+    if (filled.every((f) => !hasRiskSignal(f) && inDossier(store, client.id, f)))
       markRead(client.id, iv);
   }
   async function keep() {
@@ -384,9 +386,7 @@ export function PortalManager({
                   <p key={v.key}>{visitLabel(v.date, v.time)}</p>
                 ))}
                 {page.scales && (
-                  <p>
-                    {'Chestionare: ' + page.scales.map((s) => questionnaires[s].name).join(', ')}
-                  </p>
+                  <p>{'Chestionare: ' + page.scales.map((s) => SCALE_FORMS[s].name).join(', ')}</p>
                 )}
                 {page.message && <p>{page.message}</p>}
                 {page.worksheet && (
@@ -491,6 +491,7 @@ export function PortalManager({
           )}
           <fieldset className="portal-scales">
             <legend>Chestionare</legend>
+            <p className="muted">Alege doar ce se potrivește cazului.</p>
             {PORTAL_SCALES.map((scale) => {
               const on = scales.includes(scale);
               const answered = received.find((item) => item.scale === scale);
@@ -505,7 +506,8 @@ export function PortalManager({
                     }
                   />
                   <span>
-                    {t.scales.types[scale]} · {questionnaires[scale].items.length} întrebări{' '}
+                    {t.scales.types[scale]} · {SCALE_FORMS[scale].items.length} întrebări{' '}
+                    <small>{t.scales.use[scale]}</small>{' '}
                     {answered && (
                       <small>
                         completat pe {displayIsoDate(dateOf(answered))}; bifează ca să îl ceri din
@@ -516,13 +518,22 @@ export function PortalManager({
                 </label>
               );
             })}
-            {scales.includes('phq9') && (
+            {scales.includes('ypcore') && (
+              <p className="portal-note">
+                <Icon name="info" className="dc-icon-sm" />
+                <span>
+                  Pentru un minor, stabilește dinainte cu părintele sau cu tutorele folosirea
+                  portalului.
+                </span>
+              </p>
+            )}
+            {risky.length > 0 && (
               <p className="portal-note">
                 <Icon name="alertTriangle" className="dc-icon-sm" />
                 <span>
-                  Întrebarea 9 este despre gânduri de moarte sau de auto-vătămare. Nu primești o
-                  alertă: un răspuns pozitiv apare primul în Astăzi, când deschizi aplicația.
-                  Pacientul vede pe loc unde poate cere ajutor.
+                  {listed(risky)} {risky.length === 1 ? 'întreabă' : 'întreabă fiecare'} despre
+                  suicid sau auto-vătămare. Nu primești o alertă: un răspuns pozitiv apare primul în
+                  Astăzi, când deschizi aplicația. Pacientul vede pe loc unde poate cere ajutor.
                 </span>
               </p>
             )}
@@ -573,7 +584,7 @@ export function PortalManager({
             <div className="portal-note">
               <Icon name="alertTriangle" className="dc-icon-sm" />
               <p>
-                {unsaved.map((item) => questionnaires[item.scale].name).join(' și ')}{' '}
+                {listed(unsaved.map((item) => SCALE_FORMS[item.scale].name))}{' '}
                 {unsaved.length === 1 ? 'nu este' : 'nu sunt'} încă în dosar. Următorul răspuns al
                 pacientului {unsaved.length === 1 ? 'îl' : 'le'} înlocuiește.
               </p>
