@@ -17,7 +17,8 @@ These five frames come from a local Playwright run using synthetic records. [Rea
 - Organize client files and filter them by appointment, supervision status or unfinished sessions.
 - Record sessions using ACCPI forms and track PHQ-9, GAD-7, WHO-5, CORE-10 and YP-CORE assessments.
 - Schedule appointments, export calendar entries and prepare reports.
-- Share appointments, free times, worksheets and questionnaires with a client through an encrypted portal. Replies wait on the first screen.
+- Share appointments, free times, worksheets and questionnaires with a client through an encrypted portal. Clients can ask for one of the offered times; nothing is booked until the therapist accepts. Replies wait on the first screen.
+- Issue numbered receipts for cash payments and export the register for an accountant.
 - Prepare a therapy agreement and a GDPR notice, filled in from the client file.
 - Work offline and download a password-encrypted backup from **Setări → Backup**.
 
