@@ -45,6 +45,7 @@ export function BackupScreen() {
   const [mode, setMode] = useState<ImportMode>('merge');
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState('');
+  const [skipped, setSkipped] = useState<string[]>([]);
   const [confirmReplace, setConfirmReplace] = useState(false);
 
   const fileInput = useRef<HTMLInputElement>(null);
@@ -102,6 +103,7 @@ export function BackupScreen() {
     if (!file || !importPassword || importing) return;
     setImporting(true);
     setImportError('');
+    setSkipped([]);
     try {
       setProgress(b.verifying);
       const payload = await readBackup(file, importPassword);
@@ -110,6 +112,7 @@ export function BackupScreen() {
       );
       setImportPassword('');
       setFile(undefined);
+      setSkipped(result.skippedReceipts);
       toast(b.imported(result.records, result.documents), { tone: 'success' });
     } catch (err) {
       setImportError(backupError(err));
@@ -212,6 +215,7 @@ export function BackupScreen() {
           </div>
         </fieldset>
         {importError && <Banner tone="danger">{importError}</Banner>}
+        {skipped.length > 0 && <Banner tone="warning">{b.skippedReceipts(skipped)}</Banner>}
         <div className="actions">
           <Button
             variant="primary"

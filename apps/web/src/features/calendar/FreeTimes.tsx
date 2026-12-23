@@ -1,23 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { addDaysIso, IsoDateSchema } from '@dc/shared';
-import {
-  selectAppointments,
-  selectProfile,
-  useEntities,
-  type ClientRecord,
-} from '../../local/entities';
+import { useRef, useState } from 'react';
+import { selectProfile, useEntities, type ClientRecord } from '../../local/entities';
 import { Button, Icon, Sheet, TextField } from '../../ui';
-import { fmtCount, t } from '../../text/ro';
+import { fmtCount } from '../../text/ro';
 import { AppointmentClient } from './AppointmentCard';
-import { calendarNow, checkAvailability, DEFAULT_CALENDAR } from './availability';
-import { formatRomanianDayHeading, isoWeekdayIndex } from './calendar-utils';
+import { calendarNow } from './availability';
 import { CopyAction } from './CopyAction';
+import { readBusyCalendar } from './external-calendar';
+import { useFreeDays } from './free-days';
 import { MAX_PROPOSALS, proposalLink } from './proposal';
-import { readBusyCalendar, withoutExternalConflicts } from './external-calendar';
-import { useBridge } from './bridge/service';
+import { SlotPicker, useOpenDay } from './SlotPicker';
 
 export type Slot = { date: string; startTime?: string; durationMin?: number; clientId?: string };
-const currentTime = () => ({ ...calendarNow(), timestamp: Date.now() });
 
 export function FreeTimes({
   start,
@@ -34,24 +27,18 @@ export function FreeTimes({
 }) {
   const records = useEntities((state) => state.records);
   const profile = selectProfile({ records });
-  const calendar = profile.calendar ?? DEFAULT_CALENDAR;
-  const [now, setNow] = useState(currentTime);
-  const [from, setFrom] = useState(start < now.day ? now.day : start);
+  const [from, setFrom] = useState(() => {
+    const { day } = calendarNow();
+    return start < day ? day : start;
+  });
   const [duration, setDuration] = useState(String(profile.defaultDurationMin));
   const [proposing, setProposing] = useState(false);
   const [choices, setChoices] = useState<string[]>([]);
   const [external, setExternal] = useState<ReturnType<typeof readBusyCalendar>>();
-  const bridge = useBridge();
-  const google = bridge.google.result;
-  const apple = bridge.apple.result;
-  const unchecked = Object.values(bridge).some(
-    (entry) =>
-      entry.connected &&
-      (entry.error ||
-        !entry.result ||
-        !entry.syncedAt ||
-        now.timestamp - entry.syncedAt > 300000 ||
-        from > addDaysIso(now.day, 54)),
+  const { days, today, unchecked, validDate, validDuration } = useFreeDays(
+    from,
+    duration,
+    external?.intervals,
   );
   const [fileError, setFileError] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -71,78 +58,14 @@ export function FreeTimes({
     }
   }
   const durationMin = Number(duration);
-  const validDuration = /^\d+$/.test(duration) && durationMin >= 10 && durationMin <= 240;
-  const validDate = IsoDateSchema.safeParse(from).success && from >= now.day && from < '9999-12-10';
   const client = clientId ? clients.get(clientId) : undefined;
   const stale = Boolean(clientId && (!client?.data.waiting || client.data.status === 'incheiat'));
-  useEffect(() => {
-    const update = () => setNow(currentTime());
-    const timer = window.setInterval(update, 60000);
-    document.addEventListener('visibilitychange', update);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', update);
-    };
-  }, []);
-  const days = useMemo(() => {
-    if (!validDate || !validDuration) return [];
-    const bookings = selectAppointments({ records }).filter((a) => clients.has(a.data.clientId));
-    // Both the original time and a proposed move are reserved until reviewed.
-    const busy = [...(external?.intervals ?? [])];
-    for (const result of [google, apple]) {
-      if (!result) continue;
-      busy.push(...result.busy);
-      for (const item of result.suggestions) if (item.remote) busy.push(item.remote);
-    }
-    return Array.from({ length: 7 }, (_, i) => {
-      const date = addDaysIso(from, i);
-      const hours = calendar.days[isoWeekdayIndex(date)];
-      const earliest = date === now.day ? now.minute + 1 : 0;
-      const result =
-        hours &&
-        checkAvailability(
-          {
-            date,
-            startTime: hours.start,
-            durationMin,
-            status: 'programata',
-            series: null,
-          },
-          bookings,
-          undefined,
-          earliest,
-          calendar,
-        );
-      const slots = withoutExternalConflicts(
-        result?.slots ?? [],
-        date,
-        durationMin,
-        calendar.bufferMin,
-        busy,
-      );
-      return { date, hours, slots };
-    });
-  }, [
-    validDate,
-    validDuration,
-    records,
-    clients,
-    calendar,
-    from,
-    durationMin,
-    now,
-    external,
-    google,
-    apple,
-  ]);
   const active = choices.filter((value) =>
     days.some((day) => day.date === value.slice(0, 10) && day.slots.includes(value.slice(11))),
   );
   const link = proposing && !unchecked ? proposalLink(active, durationMin) : '';
-  const [selected, setSelected] = useState<string>();
-  const current =
-    days.find((day) => day.date === selected && day.slots.length) ??
-    days.find((day) => day.slots.length);
+  const open = useOpenDay(days);
+  const { current } = open;
   return (
     <Sheet
       isOpen
@@ -255,87 +178,24 @@ export function FreeTimes({
             Un interval a trecut sau coincide cu schimbarea orei. Alege alt interval.
           </p>
         )}
-        {days.length > 0 && (
-          <div>
-            <div className="dc-free-days" role="group" aria-label="Următoarele 7 zile">
-              {days.map(({ date, hours, slots }) => {
-                const label = formatRomanianDayHeading(date, now.day);
-                const count = active.filter((value) => value.startsWith(date)).length;
-                const availability = slots.length
-                  ? 'De la ' + slots[0]
-                  : hours
-                    ? 'Fără locuri'
-                    : 'Zi liberă';
-                const name =
-                  label +
-                  ' · ' +
-                  availability +
-                  (count ? ' · ' + fmtCount(count, 'oră aleasă', 'ore alese') : '');
-                return (
-                  <button
-                    key={date}
-                    type="button"
-                    className="dc-free-day-label"
-                    title={name}
-                    aria-label={name}
-                    disabled={!slots.length}
-                    aria-pressed={current?.date === date}
-                    data-chosen={count || undefined}
-                    onClick={() => setSelected(date)}
-                  >
-                    <span>{t.calendar.weekdaysShort[isoWeekdayIndex(date)]}</span>
-                    <strong>{Number(date.slice(8))}</strong>
-                  </button>
-                );
-              })}
-            </div>
-            {current ? (
-              <>
-                <p className="dc-free-heading" aria-live="polite">
-                  <strong>{formatRomanianDayHeading(current.date, now.day)}</strong>
-                  {calendar.bufferMin > 0 && (
-                    <span className="muted">Pauză de {calendar.bufferMin} min</span>
-                  )}
-                </p>
-                <div
-                  className="dc-free-slots"
-                  role="group"
-                  aria-label={formatRomanianDayHeading(current.date, now.day)}
-                >
-                  {current.slots.map((startTime) => {
-                    const value = current.date + 'T' + startTime;
-                    const chosen = active.includes(value);
-                    return (
-                      <button
-                        type="button"
-                        key={value}
-                        aria-pressed={proposing ? chosen : undefined}
-                        disabled={
-                          stale ||
-                          loading ||
-                          (proposing && !chosen && active.length >= MAX_PROPOSALS)
-                        }
-                        onClick={() => {
-                          if (proposing)
-                            setChoices(
-                              chosen ? active.filter((v) => v !== value) : [...active, value],
-                            );
-                          else pick({ date: current.date, startTime, durationMin, clientId });
-                        }}
-                      >
-                        {startTime}
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
-              <p className="dc-free-heading" role="status">
-                Nu există intervale libere în aceste 7 zile.
-              </p>
-            )}
-          </div>
-        )}
+        <SlotPicker
+          days={days}
+          today={today}
+          open={open}
+          pause={profile.calendar?.bufferMin ?? 0}
+          chosen={proposing ? active : undefined}
+          isDisabled={(chosen) =>
+            stale || loading || (proposing && !chosen && active.length >= MAX_PROPOSALS)
+          }
+          onPick={(date, startTime) => {
+            const value = date + 'T' + startTime;
+            if (proposing)
+              setChoices(
+                active.includes(value) ? active.filter((v) => v !== value) : [...active, value],
+              );
+            else pick({ date, startTime, durationMin, clientId });
+          }}
+        />
       </div>
     </Sheet>
   );

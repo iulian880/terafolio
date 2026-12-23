@@ -4,7 +4,7 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from '@dc/shared';
-import type { ClientRecord, SessionRecord } from '../local/entities';
+import type { ClientRecord, ReceiptRecord, SessionRecord } from '../local/entities';
 
 export interface MethodBucket {
   amount: number;
@@ -240,6 +240,24 @@ export function buildFinancialCsv(
   }
 
   return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
+
+/** The register of receipts, with names: it is meant for the accountant. */
+export function buildReceiptsCsv(receipts: readonly ReceiptRecord[]): string {
+  const rows = receipts.map(({ data }) => [
+    data.series,
+    String(data.number),
+    data.date,
+    data.payer,
+    data.purpose,
+    String(data.amount),
+    data.cancelledOn ? 'Anulată la ' + data.cancelledOn : 'Emisă',
+  ]);
+  const header = ['Serie', 'Număr', 'Data', 'Plătitor', 'Reprezentând', 'Sumă (RON)', 'Stare'];
+  return (
+    '\uFEFF' +
+    [header, ...rows].map((cells) => cells.map(escapeCsvCell).join(';') + '\r\n').join('')
+  );
 }
 
 export function financialCsvFilename(opts?: {

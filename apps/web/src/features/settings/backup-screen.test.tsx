@@ -56,7 +56,11 @@ beforeEach(async () => {
   vi.mocked(backup.getLastBackupAt).mockResolvedValue(undefined);
   vi.mocked(backup.exportBackup).mockResolvedValue(new Blob(['{}'], { type: 'application/json' }));
   vi.mocked(backup.readBackup).mockResolvedValue(payload);
-  vi.mocked(backup.importBackup).mockResolvedValue({ records: 4, documents: 1 });
+  vi.mocked(backup.importBackup).mockResolvedValue({
+    records: 4,
+    documents: 1,
+    skippedReceipts: [],
+  });
 });
 
 afterEach(async () => {
@@ -144,6 +148,19 @@ describe('BackupScreen — import', () => {
       expect(backup.importBackup).toHaveBeenCalledWith(payload, 'merge', expect.any(Function)),
     );
     expect(await screen.findByText(b.imported(4, 1))).toBeVisible();
+  });
+
+  it('names the receipts left out because their number is taken', async () => {
+    vi.mocked(backup.importBackup).mockResolvedValueOnce({
+      records: 4,
+      documents: 1,
+      skippedReceipts: ['TF 0001', 'TF 0002'],
+    });
+    const user = renderScreen();
+    chooseFile();
+    await user.type(screen.getByLabelText(b.importPasswordLabel), PASSWORD);
+    await user.click(screen.getByRole('button', { name: b.importAction }));
+    expect(await screen.findByText(/TF 0001, TF 0002/)).toBeVisible();
   });
 
   it('asks for confirmation before replacing everything', async () => {

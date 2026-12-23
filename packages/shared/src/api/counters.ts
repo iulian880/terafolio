@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const COUNTER_NAMES = ['client', 'protocol'] as const;
+export const COUNTER_NAMES = ['client', 'protocol', 'receipt'] as const;
 export const CounterNameSchema = z.enum(COUNTER_NAMES);
 export type CounterName = z.infer<typeof CounterNameSchema>;
 

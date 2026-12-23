@@ -73,6 +73,12 @@ describe('Counters API & Postgres RLS', () => {
     }
     expect(aClient).toEqual([1, 2, 3]);
 
+    // Chitanțele au numerotarea lor, separată de protocoale și dosare
+    for (const value of [1, 2]) {
+      const res = await tA.post('/api/counters/receipt/next');
+      expect(CounterNextResponse.parse(await res.json())).toEqual({ value });
+    }
+
     // Utilizatorul B are propriile sale contoare independente
     const bProtocolRes = await tB.post('/api/counters/protocol/next');
     expect(bProtocolRes.status).toBe(200);

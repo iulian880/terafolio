@@ -136,6 +136,7 @@ export function describeReply(item: WaitingReply) {
   const text = [
     scales.length && listed(scales) + (scales.length === 1 ? ' completat' : ' completate'),
     visits(count('reschedule'), 'cere altă dată', 'cere altă dată pentru'),
+    reply.request && 'cere o programare',
     visits(count('cancel'), 'cere anularea programării', 'cere anularea pentru'),
     visits(count('confirmed'), 'confirmă programarea', 'confirmă'),
     reply.work && 'fișă completată',

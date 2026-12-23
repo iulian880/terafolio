@@ -49,6 +49,21 @@ describe('chestionarele din portal', () => {
   });
 });
 
+describe('orele propuse în portal', () => {
+  const slot = { date: '2026-12-28', time: '10:00' };
+  it('sunt între una și douăsprezece, fără dubluri', () => {
+    const times = { duration: 50, slots: [slot] };
+    expect(PublishedPage.parse({ ...page, times })).toEqual({ ...page, times });
+    const many = Array.from({ length: 13 }, (_, i) => ({ ...slot, time: `10:${i + 10}` }));
+    for (const slots of [[], [slot, slot], many, [{ ...slot, note: 'x' }]])
+      expect(PublishedPage.safeParse({ ...page, times: { duration: 50, slots } }).success).toBe(
+        false,
+      );
+    expect(PatientReply.parse({ ...reply, request: slot })).toEqual({ ...reply, request: slot });
+    expect(PatientReply.safeParse({ ...reply, request: [slot] }).success).toBe(false);
+  });
+});
+
 describe('răspunsurile la chestionare, în dosar', () => {
   let maria: string, andrei: string;
   const dossier = (code: string, number: number) =>

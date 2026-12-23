@@ -16,6 +16,7 @@ import {
   MAX_LOGO_BYTES,
   PROFILE_ID,
   ProfileDataSchema,
+  ReceiptDataSchema,
   ScaleResultDataSchema,
   SessionDataSchema,
   b64u,
@@ -30,6 +31,7 @@ import {
   ACCOUNT_BLOB_QUOTA_BYTES,
   CounterEnsureResponse,
   type CounterName,
+  receiptLabel,
 } from '@dc/shared';
 import type { z } from 'zod';
 import { api, ApiError } from '../api/client';
@@ -103,6 +105,7 @@ const DATA_SCHEMAS: Record<EntityKind, z.ZodTypeAny> = {
   appointment: AppointmentDataSchema,
   scale: ScaleResultDataSchema,
   document: DocumentDataSchema,
+  receipt: ReceiptDataSchema,
 };
 
 export function backupFilename(today: string): string {
@@ -294,17 +297,25 @@ export async function importBackup(
   payload: BackupPayload,
   mode: ImportMode,
   onProgress?: BackupProgress,
-): Promise<{ records: number; documents: number }> {
+): Promise<{ records: number; documents: number; skippedReceipts: string[] }> {
   if (!vault.isUnlocked()) throw Error('locked');
   const epoch = vault.epoch;
   const store = useEntities.getState();
   const current = new Map(store.records);
   const incoming = payload.records as AnyRecordPayload[];
 
+  // An issued receipt cannot take another number: on a clash the account's own one stays.
+  const taken = new Set<string>();
+  for (const record of current.values())
+    if (record.kind === 'receipt') taken.add(receiptLabel(record.data));
+  const skippedReceipts: string[] = [];
   const toWrite = incoming.filter((record) => {
     if (mode === 'replace') return true;
     if (record.kind === 'profile') return !current.has(PROFILE_ID);
-    return !current.has(record.id);
+    if (current.has(record.id)) return false;
+    if (record.kind !== 'receipt' || !taken.has(receiptLabel(record.data))) return true;
+    skippedReceipts.push(receiptLabel(record.data));
+    return false;
   });
   const needed = referencedBlobs(toWrite);
   const uploads = payload.blobs.filter((blob) => needed.has(blob.id));
@@ -376,7 +387,7 @@ export async function importBackup(
     await deleteEncryptedBlob(blobId).catch(() => undefined);
   }
   onProgress?.(total, total);
-  return { records: toWrite.length, documents: uploads.length };
+  return { records: toWrite.length, documents: uploads.length, skippedReceipts };
 }
 
 /**
@@ -424,15 +435,18 @@ function avoidCollisions(
 async function raiseCounters(records: AnyRecordPayload[]): Promise<void> {
   let client = 0;
   let protocol = 0;
+  let receipt = 0;
   for (const record of records) {
     if (record.kind === 'client' && !record.data.numberProvisional)
       client = Math.max(client, record.data.number);
     if (record.kind === 'session' && !record.data.protocolProvisional)
       protocol = Math.max(protocol, record.data.protocolNo);
+    if (record.kind === 'receipt') receipt = Math.max(receipt, record.data.number);
   }
   const headers = vault.userId ? { 'X-DC-User': vault.userId } : undefined;
   const ensure = (name: CounterName, atLeast: number) =>
     api.post(`/counters/${name}/ensure`, { atLeast }, CounterEnsureResponse, headers);
   if (client > 0) await ensure('client', client);
   if (protocol > 0) await ensure('protocol', protocol);
+  if (receipt > 0) await ensure('receipt', receipt);
 }

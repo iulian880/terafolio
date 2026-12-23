@@ -411,6 +411,54 @@ describe('Portalul invitatului', () => {
     expect(screen.queryByLabelText('Cod de acces')).toBeNull();
   });
 
+  describe('cu ore propuse', () => {
+    const slots = [
+      { date: '2096-01-03', time: '09:00' },
+      { date: '2096-01-03', time: '14:00' },
+      { date: '2096-01-04', time: '10:30' },
+      { date: '2001-01-01', time: '10:00' },
+    ];
+    const offered: PublishedPage = { ...page, times: { duration: 50, slots } };
+
+    it('lasă pacientul să ceară o singură oră, dintre cele viitoare', async () => {
+      const api = service({ page: offered });
+      await open(api);
+      const section = screen.getByRole('heading', { name: 'Cere o programare' }).parentElement;
+      expect(section).toHaveTextContent('abia după ce terapeutul o confirmă');
+      expect(screen.queryByRole('button', { name: '10:00' })).toBeNull();
+      fireEvent.click(button('09:00'));
+      fireEvent.click(button('10:30'));
+      expect(button('09:00')).toHaveAttribute('aria-pressed', 'false');
+      expect(button('10:30')).toHaveAttribute('aria-pressed', 'true');
+      await submit(note());
+      expect(vi.mocked(api.send).mock.calls[0]?.[0].request).toEqual(slots[2]);
+      expect(button('10:30')).toHaveAttribute('aria-pressed', 'true');
+      expect(button('Actualizează răspunsul')).toBeDisabled();
+    });
+
+    it('renunță la o cerere trimisă și păstrează restul răspunsului', async () => {
+      const api = service({ page: offered, reply: { ...reply, request: slots[1] } });
+      await open(api);
+      fireEvent.click(button('14:00'));
+      await submit(note());
+      const [sent] = vi.mocked(api.send).mock.calls[0] ?? [];
+      expect(sent).not.toHaveProperty('request');
+      expect(sent?.note).toBe(reply.note);
+    });
+
+    it('nu trimite o oră care a trecut între timp', async () => {
+      vi.useFakeTimers({ now: new Date('2096-01-03T06:59:00Z') });
+      const api = service({ page: offered });
+      await open(api);
+      fireEvent.click(button('09:00'));
+      vi.setSystemTime(new Date('2096-01-03T07:00:10Z'));
+      await submit(note());
+      expect(api.send).not.toHaveBeenCalled();
+      expect(screen.getByText(/Ora aleasă a trecut/)).toBeVisible();
+      expect(screen.queryByRole('button', { name: '09:00' })).toBeNull();
+    });
+  });
+
   describe('cu chestionare', () => {
     const asked: PublishedPage = { ...page, scales: ['phq9', 'gad7'] };
     const filled: FilledScale = {

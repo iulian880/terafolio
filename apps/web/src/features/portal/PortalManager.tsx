@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { hasRiskSignal, SCALE_FORMS, type ExpandedOccurrence } from '@dc/shared';
-import { selectAppointment, useEntities, type ClientRecord } from '../../local/entities';
+import {
+  selectAppointment,
+  selectProfile,
+  useEntities,
+  type ClientRecord,
+} from '../../local/entities';
 import { vault } from '../../local/vault';
 import { updateAppointmentOccurrence } from '../../local/appointments';
 import { saveQueue } from '../../local/save-queue';
@@ -12,9 +17,19 @@ import { CopyAction } from '../calendar/CopyAction';
 import { displayIsoDate } from '../scales/labels';
 import { markRead, putAway, remember } from './inbox';
 import { stamp, visitLabel } from './labels';
-import { PORTAL_SCALES, type PatientReply, type PortalScale, type PublishedPage } from './model';
 import {
+  PORTAL_SCALES,
+  sameTime,
+  type PatientReply,
+  type PortalScale,
+  type PublishedPage,
+} from './model';
+import { OfferTimes, type Offer } from './OfferTimes';
+import {
+  bookedAt,
+  bookRequest,
   getPortal,
+  isFree,
   managerProblem,
   publishedVisit,
   publishPage,
@@ -23,7 +38,7 @@ import {
   visitId,
   type OwnerInfo,
 } from './owner';
-import { ReplyView, undecided } from './ReplyView';
+import { isAhead, ReplyView, undecided } from './ReplyView';
 import { addToDossier, dateOf, inDossier } from './results';
 import './manager.css';
 
@@ -82,6 +97,7 @@ export function PortalManager({
   const [message, setMessage] = useState('');
   const [share, setShare] = useState<PublishedPage['worksheet']>(null);
   const [scales, setScales] = useState<PortalScale[]>([]);
+  const [offer, setOffer] = useState<Offer>();
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const [choices, setChoices] = useState<string[]>([]);
   const [links, setLinks] = useState(new Map<string, string>());
@@ -109,18 +125,34 @@ export function PortalManager({
   // Sync may replace a worksheet while its checkbox is already selected.
   const changedSheet = !!share && (share.title !== title || share.body !== body);
   const changedVisits = checked.length !== choices.length;
-  const stale = changedVisits || changedSheet;
+  const taken = useMemo(
+    () =>
+      offer?.slots.filter((slot) => !isFree({ records: state }, slot, Number(offer.duration))) ??
+      [],
+    [offer, state],
+  );
+  const stale = changedVisits || changedSheet || taken.length > 0;
   const valid =
-    !working && !stale && (!!checked.length || !!message.trim() || !!share || !!scales.length);
+    !working &&
+    !stale &&
+    (!offer || offer.slots.length > 0) &&
+    (!!checked.length || !!message.trim() || !!share || !!scales.length || !!offer);
   function prepare(previous: OwnerInfo | null, ids: Map<string, string>) {
     const old = previous?.access?.session.page;
     setMessage(old?.message ?? '');
-    setChoices(
+    const store = useEntities.getState();
+    // A request that was accepted since then goes out together with the rest.
+    const asked = previous?.access?.session.reply?.request;
+    const booked = bookedAt(upcoming(store, client.id), asked);
+    const kept =
       old?.visits.flatMap((v) => {
         const id = ids.get(v.key);
         return id ? [id] : [];
-      }) ?? [],
-    );
+      }) ?? [];
+    setChoices([...new Set([...kept, ...(booked ? [visitId(booked)] : [])])].slice(0, 12));
+    const times = asked ? undefined : old?.times;
+    const free = times?.slots.filter((slot) => isFree(store, slot, times.duration)) ?? [];
+    setOffer(times && free.length ? { duration: String(times.duration), slots: free } : undefined);
     setShare(
       old?.worksheet && old.worksheet.body === body && old.worksheet.title === title
         ? old.worksheet
@@ -150,6 +182,7 @@ export function PortalManager({
           ...(scales.length > 0 && {
             scales: PORTAL_SCALES.filter((scale) => scales.includes(scale)),
           }),
+          ...(offer && { times: { duration: Number(offer.duration), slots: offer.slots } }),
         };
         next = await publishPage(client.id, info ?? null, data, days, active);
       } else return;
@@ -208,6 +241,7 @@ export function PortalManager({
       setRevoke(false);
       setShare(null);
       setScales([]);
+      setOffer(undefined);
       setMessage('');
       remember(client.id, null);
       setFault('Invitația a expirat. Reîncarcă portalul pentru a crea una nouă.');
@@ -223,17 +257,25 @@ export function PortalManager({
     };
   }, [expiry, client.id]);
   /** Takes a reply off the first screen once nothing in it is left to read, keep or decide. */
-  function settle({ answers, note, work, publishedAt, scales: filled = [] }: PatientReply) {
+  function settle({
+    answers,
+    note,
+    work,
+    publishedAt,
+    request,
+    scales: filled = [],
+  }: PatientReply) {
     const store = useEntities.getState();
     const visits = upcoming(store, client.id);
     const open =
       publishedAt === page?.publishedAt &&
-      answers.some((a) =>
-        undecided(
-          a,
-          visits.find((x) => visitId(x) === links.get(a.key)),
-        ),
-      );
+      ((request && isAhead(request) && !bookedAt(visits, request)) ||
+        answers.some((a) =>
+          undecided(
+            a,
+            visits.find((x) => visitId(x) === links.get(a.key)),
+          ),
+        ));
     if (!iv || open || note || work) return;
     if (filled.every((f) => !hasRiskSignal(f) && inDossier(store, client.id, f)))
       markRead(client.id, iv);
@@ -278,6 +320,40 @@ export function PortalManager({
       if (current()) setWorking(false);
     }
   }
+  async function book(moved?: ExpandedOccurrence) {
+    const asked = reply?.request;
+    if (!info || !asked || !page?.times || !current() || working) return;
+    setWorking(true);
+    setFault('');
+    try {
+      const latest = await getPortal(client.id, current);
+      const store = useEntities.getState();
+      const answer = latest?.access?.session.reply;
+      const target =
+        moved && upcoming(store, client.id).find((visit) => visitId(visit) === visitId(moved));
+      if (
+        !current() ||
+        !answer ||
+        latest.wire.revision !== info.wire.revision ||
+        latest.wire.locator !== info.wire.locator ||
+        answer.publishedAt !== page.publishedAt ||
+        !sameTime(answer.request, asked) ||
+        (moved && (!target || target.sessionId))
+      )
+        throw Error('stale');
+      await bookRequest(client.id, asked, page.times.duration, target);
+      if (!current()) return;
+      toast('Programarea este în calendar. Publică portalul din nou, ca pacientul să o vadă.', {
+        tone: 'success',
+      });
+      settle(answer);
+    } catch (e) {
+      if (current()) setFault(managerProblem(e));
+    } finally {
+      if (current()) setWorking(false);
+    }
+  }
+  const booked = bookedAt(matches, reply?.request);
   const visitFor = (key: string) => matches.find((o) => visitId(o) === links.get(key));
   const replyView = page && reply && (
     <ReplyView
@@ -288,6 +364,8 @@ export function PortalManager({
       visitFor={visitFor}
       working={working}
       apply={(visit, key, status) => void apply(visit, key, status)}
+      booked={!!booked}
+      book={(moved) => void book(moved)}
       onAdded={() => settle(reply)}
     />
   );
@@ -303,7 +381,8 @@ export function PortalManager({
     const decide =
       !!unsaved.length ||
       (reply?.publishedAt === page?.publishedAt &&
-        reply?.answers.some((answer) => undecided(answer, visitFor(answer.key))));
+        ((reply?.request && !booked && isAhead(reply.request)) ||
+          reply?.answers.some((answer) => undecided(answer, visitFor(answer.key)))));
     return (
       <div className="case-flow portal-manager">
         {info === undefined && working && <p role="status">Se deschide răspunsul…</p>}
@@ -388,6 +467,12 @@ export function PortalManager({
                 {page.scales && (
                   <p>{'Chestionare: ' + page.scales.map((s) => SCALE_FORMS[s].name).join(', ')}</p>
                 )}
+                {page.times && (
+                  <p>
+                    Ore propuse:{' '}
+                    {page.times.slots.map((s) => visitLabel(s.date, s.time)).join('; ')}
+                  </p>
+                )}
                 {page.message && <p>{page.message}</p>}
                 {page.worksheet && (
                   <div>
@@ -465,6 +550,25 @@ export function PortalManager({
           ) : (
             <p className="muted">Nu sunt programări viitoare în următoarele 90 de zile.</p>
           )}
+          <label className="case-check">
+            <input
+              type="checkbox"
+              disabled={working}
+              checked={!!offer}
+              onChange={(e) =>
+                setOffer(
+                  e.target.checked
+                    ? {
+                        duration: String(selectProfile({ records: state }).defaultDurationMin),
+                        slots: [],
+                      }
+                    : undefined,
+                )
+              }
+            />
+            Pacientul poate cere o programare
+          </label>
+          {offer && <OfferTimes offer={offer} disabled={working} onChange={setOffer} />}
           {material && (
             <>
               <label className="case-check">
@@ -568,13 +672,19 @@ export function PortalManager({
               {changedSheet &&
                 'Fișa s-a modificat. Verifică noua versiune și selecteaz-o din nou dacă vrei să o publici. '}
               {changedVisits && 'Verifică programările modificate între timp. '}
+              {taken.length > 0 && 'Unele ore propuse nu mai sunt libere. '}
               <Button
                 onPress={() => {
                   if (changedVisits) setChoices(checked.map(visitId));
                   if (changedSheet) setShare(null);
+                  if (offer && taken.length)
+                    setOffer({
+                      ...offer,
+                      slots: offer.slots.filter((slot) => !taken.includes(slot)),
+                    });
                 }}
               >
-                {changedSheet && !changedVisits
+                {changedSheet && !changedVisits && !taken.length
                   ? 'Continuă fără fișă'
                   : 'Elimină selecțiile modificate'}
               </Button>
@@ -600,7 +710,11 @@ export function PortalManager({
             </p>
           )}
           {!valid && !working && !stale && (
-            <small>Alege o programare, o fișă sau un chestionar ori scrie un mesaj.</small>
+            <small>
+              {offer && !offer.slots.length
+                ? 'Alege cel puțin o oră liberă sau debifează cererea de programare.'
+                : 'Alege o programare, o fișă sau un chestionar ori scrie un mesaj.'}
+            </small>
           )}
           <div className="case-actions">
             {info && (

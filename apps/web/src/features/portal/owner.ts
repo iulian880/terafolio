@@ -8,17 +8,22 @@ import {
 } from '@dc/shared';
 import { api, ApiError } from '../../api/client';
 import { vault } from '../../local/vault';
+import { createAppointmentRecord, updateAppointmentOccurrence } from '../../local/appointments';
 import { saveQueue } from '../../local/save-queue';
 import {
+  selectAppointments,
   selectAppointmentsForClient,
   selectClient,
+  selectProfile,
   useEntities,
   type EntitiesState,
 } from '../../local/entities';
-import { calendarNow } from '../calendar/availability';
+import { calendarNow, checkAvailability, DEFAULT_CALENDAR } from '../calendar/availability';
+import { busyElsewhere, calendarUnchecked, freeDay } from '../calendar/free-days';
 import { collectOccurrencesInRange } from '../calendar/calendar-utils';
+import { withoutExternalConflicts } from '../calendar/external-calendar';
 import { deriveAccess, encodeContent, generateInvite, Invitation, readPage } from './access';
-import type { PatientSession, PublishedPage } from './model';
+import type { OfferedTime, PatientSession, PublishedPage } from './model';
 
 export interface OwnerInfo {
   wire: PortalOwnerView;
@@ -35,10 +40,17 @@ export function managerProblem(e: unknown) {
   }
   if (e instanceof Error && e.message === 'limit')
     return 'Conținutul este prea mare. Scurtează fișa de lucru.';
+  if (e instanceof Error && e.message === 'unchecked')
+    return 'Calendarul conectat nu a fost verificat de curând pentru această dată. Sincronizează-l în Calendar, apoi încearcă din nou. Se pot verifica doar următoarele 60 de zile.';
+  if (e instanceof Error && e.message === 'taken')
+    return 'Ora cerută nu mai este liberă în programul tău. Alege alta în calendar și anunță pacientul.';
   if (e instanceof Error && e.message === 'stale')
     return 'Datele s-au schimbat. Verifică selecția și reîncearcă.';
   return 'Nu am putut verifica portalul. Verifică internetul și reîncarcă pagina.';
 }
+const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+/** How far ahead the portal shows visits, so also how far a time may be offered. */
+export const HORIZON_DAYS = 90;
 export function upcoming(state: EntitiesState, clientId: string) {
   const client = selectClient(state, clientId);
   if (!client || client.deletedHlc) return [];
@@ -48,12 +60,11 @@ export function upcoming(state: EntitiesState, clientId: string) {
     allowed,
     new Map([[client.id, client]]),
     day,
-    addDaysIso(day, 90),
+    addDaysIso(day, HORIZON_DAYS),
   ).filter(
     (o) =>
       (o.status === 'programata' || o.status === 'confirmata') &&
-      (o.effectiveDate > day ||
-        Number(o.startTime.slice(0, 2)) * 60 + Number(o.startTime.slice(3)) > minute),
+      (o.effectiveDate > day || toMinutes(o.startTime) > minute),
   );
 }
 export function visitId(o: ExpandedOccurrence) {
@@ -72,6 +83,66 @@ export async function publishedVisit(o: ExpandedOccurrence) {
     duration: o.durationMin,
     confirmed: o.status === 'confirmata',
   };
+}
+/** Is this time still free and inside the working hours? */
+export function isFree(
+  state: Pick<EntitiesState, 'records'>,
+  { date, time }: OfferedTime,
+  duration: number,
+) {
+  return freeDay(state, date, duration, busyElsewhere()).slots.includes(time);
+}
+/** The same rules for a booked visit that moves: its old time does not stand in the way. */
+function fits(state: EntitiesState, { date, time }: OfferedTime, visit: ExpandedOccurrence) {
+  const { day, minute } = calendarNow();
+  if (date < day || (date === day && toMinutes(time) <= minute)) return false;
+  const calendar = selectProfile(state).calendar ?? DEFAULT_CALENDAR;
+  const result = checkAvailability(
+    { date, startTime: time, durationMin: visit.durationMin, status: 'programata', series: null },
+    selectAppointments(state).filter(
+      ({ data }) => selectClient(state, data.clientId)?.deletedHlc === null,
+    ),
+    { id: visit.appointmentId, originalDate: visit.originalDate },
+    0,
+    calendar,
+  );
+  if (!result || result.conflict || result.outside || result.insufficientBreak) return false;
+  const { durationMin } = visit;
+  return !!withoutExternalConflicts([time], date, durationMin, calendar.bufferMin, busyElsewhere())
+    .length;
+}
+/** The booked visit at the time a patient asked for. */
+export const bookedAt = (visits: readonly ExpandedOccurrence[], asked?: OfferedTime) =>
+  asked && visits.find((o) => o.effectiveDate === asked.date && o.startTime === asked.time);
+
+/** Books what the patient asked for, or moves one visit there. Checks the calendar once more. */
+export async function bookRequest(
+  clientId: string,
+  asked: OfferedTime,
+  duration: number,
+  moved?: ExpandedOccurrence,
+) {
+  const state = useEntities.getState();
+  if (calendarUnchecked(asked.date)) throw Error('unchecked');
+  if (moved ? !fits(state, asked, moved) : !isFree(state, asked, duration)) throw Error('taken');
+  let id: string;
+  if (moved) {
+    id = moved.appointmentId;
+    updateAppointmentOccurrence(id, moved.originalDate, {
+      date: asked.date,
+      startTime: asked.time,
+      status: 'confirmata',
+    });
+  } else
+    id = createAppointmentRecord({
+      clientId,
+      date: asked.date,
+      startTime: asked.time,
+      durationMin: duration,
+      status: 'confirmata',
+    });
+  await saveQueue.flush();
+  if (saveQueue.has(id)) throw Error('stale');
 }
 function purpose(id: string, locator: string) {
   return 'portal:' + id + ':' + locator;
@@ -144,11 +215,14 @@ export async function publishPage(
     !active() ||
     snapshot.records !== useEntities.getState().records ||
     data.visits.some((v) => !options.some((o) => o.key === v.key && o.confirmed === v.confirmed)) ||
+    data.times?.slots.some((slot) => !isFree(snapshot, slot, data.times?.duration ?? 0)) ||
     (data.worksheet &&
       (data.worksheet.body !== owner.data.worksheet ||
         data.worksheet.title !== owner.data.worksheetTitle))
   )
     throw Error('stale');
+  // An offer kept from before can outlive the last look at a connected calendar.
+  if (data.times?.slots.some(({ date }) => calendarUnchecked(date))) throw Error('unchecked');
   const locator = keys.locator;
   return request(
     previous

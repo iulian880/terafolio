@@ -110,7 +110,7 @@ export class FakeServer implements Client {
     const path = url.pathname.startsWith('/api/') ? url.pathname.slice(4) : url.pathname;
     const user = getHeader(init?.headers, 'X-DC-User') ?? 'default';
 
-    const ensureMatch = /^\/counters\/(client|protocol)\/ensure$/.exec(path);
+    const ensureMatch = /^\/counters\/(client|protocol|receipt)\/ensure$/.exec(path);
     if (method === 'POST' && ensureMatch) {
       const name = ensureMatch[1] as CounterName;
       const { atLeast } = CounterEnsureBody.parse(JSON.parse(String(init?.body ?? '{}')));
