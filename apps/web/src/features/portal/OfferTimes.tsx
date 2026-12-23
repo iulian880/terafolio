@@ -63,8 +63,8 @@ export function OfferTimes({
       </div>
       {unchecked && (
         <p role="alert">
-          Calendarul conectat nu a fost verificat de curând pentru aceste zile. Sincronizează-l
-          înainte de a propune ore.
+          Calendarul conectat nu a fost verificat de curând pentru aceste zile. Sincronizează-l și
+          alege o săptămână din următoarele 60 de zile înainte de a propune ore.
         </p>
       )}
       <SlotPicker

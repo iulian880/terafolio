@@ -9,6 +9,7 @@ import {
 } from '../../local/entities';
 import { calendarNow, checkAvailability, DEFAULT_CALENDAR } from './availability';
 import { useBridge } from './bridge/service';
+import { SYNC_DAYS } from './bridge/timing';
 import { isoWeekdayIndex } from './calendar-utils';
 import { withoutExternalConflicts } from './external-calendar';
 
@@ -72,7 +73,7 @@ export function calendarUnchecked(
         !entry.result ||
         !entry.syncedAt ||
         now.timestamp - entry.syncedAt > 300000 ||
-        date > addDaysIso(now.day, 54)),
+        date > addDaysIso(now.day, SYNC_DAYS)),
   );
 }
 
@@ -104,6 +105,7 @@ export function useFreeDays(start: string, duration: string, extra: Busy = NOTHI
       freeDay({ records }, addDaysIso(start, i), durationMin, busy, now),
     );
   }, [validDate, validDuration, records, start, durationMin, now, extra, bridge]);
-  const unchecked = calendarUnchecked(start, bridge, now);
+  // The whole week has to be covered, not only its first day.
+  const unchecked = calendarUnchecked(validDate ? addDaysIso(start, 6) : start, bridge, now);
   return { days, today: now.day, unchecked, validDate, validDuration };
 }

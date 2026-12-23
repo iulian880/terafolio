@@ -26,6 +26,9 @@ function wall(ms: number) {
   return year + '-' + month + '-' + day + 'T' + hour + ':' + minute + ':' + second;
 }
 
+/** How many days ahead a connected calendar is read. */
+export const SYNC_DAYS = 60;
+
 // The shared recurrence converter normalizes a missing spring hour and picks
 // the earlier repeated autumn hour. Do not consent to either choice silently.
 function uniqueInstant(day: string, time: string) {
@@ -53,9 +56,9 @@ export function calendarRange() {
   const first = todayIsoDate();
   return {
     first,
-    last: addDaysIso(first, 60),
+    last: addDaysIso(first, SYNC_DAYS),
     from: zonedDateTimeToUtc(first, '00:00').toISOString(),
-    to: zonedDateTimeToUtc(addDaysIso(first, 61), '00:00').toISOString(),
+    to: zonedDateTimeToUtc(addDaysIso(first, SYNC_DAYS + 1), '00:00').toISOString(),
   };
 }
 export function exportWindow(
