@@ -49,6 +49,8 @@ export function managerProblem(e: unknown) {
   return 'Nu am putut verifica portalul. Verifică internetul și reîncarcă pagina.';
 }
 const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+/** How far ahead the portal shows visits, so also how far a time may be offered. */
+export const HORIZON_DAYS = 90;
 export function upcoming(state: EntitiesState, clientId: string) {
   const client = selectClient(state, clientId);
   if (!client || client.deletedHlc) return [];
@@ -58,7 +60,7 @@ export function upcoming(state: EntitiesState, clientId: string) {
     allowed,
     new Map([[client.id, client]]),
     day,
-    addDaysIso(day, 90),
+    addDaysIso(day, HORIZON_DAYS),
   ).filter(
     (o) =>
       (o.status === 'programata' || o.status === 'confirmata') &&
