@@ -11,6 +11,7 @@ import { createAppointmentRecord } from '../../local/appointments';
 import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
 import { calendarNow } from '../calendar/availability';
+import { useBridge } from '../calendar/bridge/service';
 import type { FilledScale, PortalScale } from './model';
 import * as owner from './owner';
 import { PortalManager } from './PortalManager';
@@ -269,6 +270,22 @@ describe('gestionarea portalului pacientului', () => {
           { date: ahead(2), time: '14:00' },
         ],
       });
+    });
+
+    it('nu se aleg cât timp calendarul conectat nu este verificat', async () => {
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(null);
+      const { google } = useBridge.getState();
+      useBridge.setState({ google: { ...google, connected: true } });
+      try {
+        render(<Manager />);
+        await screen.findByRole('checkbox', { name: /^PHQ-9/ });
+        fireEvent.click(offer());
+        from(ahead(2));
+        expect(screen.getByRole('alert')).toHaveTextContent('Calendarul conectat nu a fost');
+        expect(hour('09:00')).toBeDisabled();
+      } finally {
+        act(() => useBridge.setState({ google }));
+      }
     });
 
     it('nu se publică dacă s-au ocupat între timp', async () => {
