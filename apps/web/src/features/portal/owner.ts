@@ -221,6 +221,8 @@ export async function publishPage(
         data.worksheet.title !== owner.data.worksheetTitle))
   )
     throw Error('stale');
+  // An offer kept from before can outlive the last look at a connected calendar.
+  if (data.times?.slots.some(({ date }) => calendarUnchecked(date))) throw Error('unchecked');
   const locator = keys.locator;
   return request(
     previous
