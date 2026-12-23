@@ -12,7 +12,7 @@ import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
 import { calendarNow } from '../calendar/availability';
 import { useBridge } from '../calendar/bridge/service';
-import type { FilledScale, PortalScale } from './model';
+import type { FilledScale, PortalScale, PublishedPage } from './model';
 import * as owner from './owner';
 import { PortalManager } from './PortalManager';
 
@@ -300,6 +300,37 @@ describe('gestionarea portalului pacientului', () => {
       } finally {
         act(() => useBridge.setState({ google }));
       }
+    });
+
+    it('alese mai demult, nu se publică până la o nouă verificare a calendarului', async () => {
+      const times = { duration: 50, slots: [{ date: ahead(2), time: '14:00' }] };
+      const publish = (data: Partial<PublishedPage>) =>
+        owner.publishPage(
+          id,
+          null,
+          {
+            visits: [],
+            worksheet: null,
+            message: 'Bună',
+            publishedAt: new Date().toISOString(),
+            ...data,
+          },
+          7,
+          () => true,
+        );
+      await saveQueue.flush();
+      const send = vi.spyOn(api, 'post').mockResolvedValue({ portal: null });
+      const { google } = useBridge.getState();
+      useBridge.setState({ google: { ...google, connected: true } });
+      try {
+        await expect(publish({ times })).rejects.toThrow('unchecked');
+        expect(send).not.toHaveBeenCalled();
+        // The rest of the page does not depend on the calendar.
+        await expect(publish({})).resolves.toBeNull();
+      } finally {
+        act(() => useBridge.setState({ google }));
+      }
+      await expect(publish({ times })).resolves.toBeNull();
     });
 
     it('nu se publică dacă s-au ocupat între timp', async () => {
