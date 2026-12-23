@@ -20,6 +20,7 @@ export * from './domain/appointment.js';
 export * from './domain/recurrence.js';
 export * from './domain/scale.js';
 export * from './domain/document.js';
+export * from './domain/receipt.js';
 export * from './domain/backup.js';
 export * from './public-site.js';
 export * from './analytics.js';

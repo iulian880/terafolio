@@ -1,0 +1,2 @@
+ALTER TABLE "counters" DROP CONSTRAINT "counters_name_check";--> statement-breakpoint
+ALTER TABLE "counters" ADD CONSTRAINT "counters_name_check" CHECK ("counters"."name" in ('client', 'protocol', 'receipt'));

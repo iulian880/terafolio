@@ -112,7 +112,7 @@ export function AgreementSettings() {
         </Button>
       </div>
       <fieldset>
-        <legend>Datele de pe document</legend>
+        <legend>Datele de pe acord și de pe chitanțe</legend>
         <p className="muted">
           Numele tău și denumirea se iau din <Link to="/setari/profil">Cabinet</Link>.
         </p>
@@ -122,7 +122,7 @@ export function AgreementSettings() {
           {detail('Email', 'practiceEmail', 120, 'opțional')}
         </div>
         <div className="field-pair">
-          {detail('CIF', 'practiceTaxId', 40, 'opțional')}
+          {detail('CIF', 'practiceTaxId', 40, 'necesar pentru chitanțe')}
           {detail('Atestat sau cod personal', 'practiceLicence', 120, 'opțional')}
         </div>
         {detail('Forma de psihoterapie', 'therapyForm', 160, 'ex. cognitiv-comportamentală')}

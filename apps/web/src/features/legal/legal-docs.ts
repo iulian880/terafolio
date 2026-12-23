@@ -34,9 +34,11 @@ const terms: LegalDoc = {
       id: 'destinatie',
       title: 'Ce este și ce nu este Terafolio',
       blocks: [
-        'Terafolio este un instrument de organizare pentru cabinetul de psihoterapie: dosare ale clienților identificate prin cod, protocoale de ședință, programări, mementouri, plăți, scale clinice completate de tine sau de client, un portal pentru clienți, un model de acord terapeutic, documente și exporturi (PDF, calendar, CSV).',
+        'Terafolio este un instrument de organizare pentru cabinetul de psihoterapie: dosare ale clienților identificate prin cod, protocoale de ședință, programări, mementouri, plăți, chitanțe pentru sumele primite cash, scale clinice completate de tine sau de client, un portal pentru clienți, un model de acord terapeutic, documente și exporturi (PDF, calendar, CSV).',
         'Nu este un dispozitiv medical și nu este destinat diagnosticării, prevenirii, monitorizării, tratamentului sau ameliorării vreunei afecțiuni. Scorurile și pragurile de severitate ale scalelor se calculează după regulile publicate ale fiecărei scale și sunt doar orientative. Atenționările, de exemplu cea pentru itemul 9 din PHQ-9, doar îți semnalează un răspuns dat de client.',
         'Portalul nu este un canal pentru urgențe. Răspunsurile clienților, inclusiv cele care indică un risc, îți apar numai când deschizi aplicația. Nu trimitem alerte, nu urmărim răspunsurile și nu le putem citi. Stabilește cu fiecare client cum te poate contacta și ce face într-o situație de criză.',
+        'O programare cerută din portal nu este confirmată până nu o adaugi tu în calendar și nu îi răspunzi clientului.',
+        'Aplicația nu este un program de contabilitate. Chitanțele le emiți în numele tău: tu verifici datele, seria, numerotarea și dacă le poți folosi, împreună cu contabilul tău. Nu emitem facturi și nu transmitem nimic la ANAF.',
         'Evaluarea clinică, diagnosticul, deciziile terapeutice și gestionarea riscului îți aparțin în exclusivitate, potrivit pregătirii tale profesionale și normelor care ți se aplică.',
       ],
     },
@@ -109,9 +111,9 @@ const terms: LegalDoc = {
       id: 'continut',
       title: 'Datele tale și drepturile asupra aplicației',
       blocks: [
-        'Conținutul pe care îl introduci (dosare, protocoale, programări, plăți, scale, documente, logo) îți aparține. Ne acorzi doar dreptul, limitat și gratuit, de a-l stoca și transmite în formă criptată, cât este necesar ca să îți oferim serviciul. Singura excepție este calendarul Google sau Apple: dacă îl conectezi, ora, durata și codul clientului din fiecare programare trec necriptate prin server, doar cât durează sincronizarea.',
+        'Conținutul pe care îl introduci (dosare, protocoale, programări, plăți, chitanțe, scale, documente, logo) îți aparține. Ne acorzi doar dreptul, limitat și gratuit, de a-l stoca și transmite în formă criptată, cât este necesar ca să îți oferim serviciul. Singura excepție este calendarul Google sau Apple: dacă îl conectezi, ora, durata și codul clientului din fiecare programare trec necriptate prin server, doar cât durează sincronizarea.',
         'Aplicația, codul, designul, textele și denumirea Terafolio aparțin furnizorului. Îți acordăm un drept personal, neexclusiv, netransferabil și revocabil de a folosi aplicația pe durata contractului, potrivit acestor termeni.',
-        'Chestionarele PHQ-9 și GAD-7 au fost concepute de dr. Robert L. Spitzer, dr. Janet B.W. Williams, dr. Kurt Kroenke și colegii acestora, pe baza unui grant educațional din partea Pfizer Inc., și pot fi reproduse fără permisiune. Metodele și denumirile profesionale menționate în aplicație, precum protocolul ACCPI, aparțin autorilor lor; Terafolio nu este afiliat acestora și nu este aprobat de ei.',
+        'Chestionarele PHQ-9 și GAD-7 au fost concepute de dr. Robert L. Spitzer, dr. Janet B.W. Williams, dr. Kurt Kroenke și colegii acestora, pe baza unui grant educațional din partea Pfizer Inc., și pot fi reproduse fără permisiune. WHO-5 aparține Organizației Mondiale a Sănătății (licență CC BY-NC-SA 3.0 IGO), iar CORE-10 și YP-CORE aparțin CORE System Trust (licență CC BY-NC-ND 4.0); sunt incluse gratuit, în scop necomercial. Metodele și denumirile profesionale menționate în aplicație, precum protocolul ACCPI, aparțin autorilor lor; Terafolio nu este afiliat acestora și nu este aprobat de ei.',
       ],
     },
     {
@@ -237,7 +239,7 @@ const privacy: LegalDoc = {
       blocks: [
         {
           list: [
-            'Conținutul dosarelor (date despre clienți, protocoale, programări, plăți, scale, documente) se criptează pe dispozitivul tău. Serverul îl păstrează doar criptat și nu îl poate citi.',
+            'Conținutul dosarelor (date despre clienți, protocoale, programări, plăți, chitanțe, scale, documente) se criptează pe dispozitivul tău. Serverul îl păstrează doar criptat și nu îl poate citi.',
             'Pagina pe care i-o trimiți unui pacient prin portal și răspunsul lui sunt și ele criptate.',
             'Dacă îți conectezi calendarul Google sau Apple, ora, durata și codul clientului din fiecare programare trec prin server spre acel furnizor. Nu le păstrăm.',
             'Pe server păstrăm necriptate emailul contului, câteva date tehnice și cât de mult este folosit contul: câte autentificări și cât timp în total. Le găsești pe toate în aplicație, la Setări › Securitate › Ce vede serverul.',
@@ -261,9 +263,9 @@ const privacy: LegalDoc = {
         { sub: 'Date de autentificare și chei criptate' },
         'Amprenta cheii tale de autentificare (nu parola), cheia datelor împachetată (criptată) cu parola și cu codul de recuperare, sarea și parametrii de derivare a cheilor, o amprentă care confirmă cheia, opțiunea de autentificare și, dacă ai activat 2FA, secretul 2FA criptat și amprentele codurilor de rezervă. Le folosim pentru autentificare și deblocarea datelor (art. 6 alin. (1) lit. b) din GDPR). Le păstrăm cât timp ai cont.',
         { sub: 'Conținutul criptat' },
-        'Înregistrările și documentele tale, criptate pe dispozitiv, împreună cu mărimea lor, momentul modificării și valoarea contoarelor de dosare și de protocoale. Nu știm ce conțin. Le păstrăm cât timp ai cont, ca să le sincronizăm între dispozitivele tale (art. 6 alin. (1) lit. b) din GDPR).',
+        'Înregistrările și documentele tale, criptate pe dispozitiv, împreună cu mărimea lor, momentul modificării și valoarea contoarelor de dosare, de protocoale și de chitanțe. Nu știm ce conțin. Le păstrăm cât timp ai cont, ca să le sincronizăm între dispozitivele tale (art. 6 alin. (1) lit. b) din GDPR).',
         { sub: 'Portalul pacientului' },
-        'Când trimiți o invitație în portal, pagina pregătită de tine (programări, fișă de lucru, chestionare, mesaj) se criptează pe dispozitivul tău, iar răspunsul se criptează în browserul pacientului. Linkul complet și codul de acces nu ajung la noi, așa că nu putem citi nici pagina, nici răspunsul. Pentru ele, tu ești operatorul, iar noi le găzduim ca persoană împuternicită.',
+        'Când trimiți o invitație în portal, pagina pregătită de tine (programări, ore propuse, fișă de lucru, chestionare, mesaj) se criptează pe dispozitivul tău, iar răspunsul se criptează în browserul pacientului. Linkul complet și codul de acces nu ajung la noi, așa că nu putem citi nici pagina, nici răspunsul. Pentru ele, tu ești operatorul, iar noi le găzduim ca persoană împuternicită.',
         'Pe server se văd doar dosarul criptat de care ține invitația, data expirării, mărimea conținutului, numărul modificărilor și dacă există un răspuns (art. 6 alin. (1) lit. b) din GDPR). Invitația este valabilă 7, 30 sau 90 de zile, după cum alegi. Pagina și răspunsul se șterg când retragi accesul, când ștergi dosarul sau, automat, după expirare. Pacientul nu își face cont și nu îi cerem numele sau emailul. Ce păstrăm despre vizita lui scrie în secțiunea „Dacă ai primit un link de la terapeutul tău”.',
         { sub: 'Sincronizarea cu Google sau Apple' },
         'Este oprită până îți conectezi tu calendarul. Atunci, ora, durata și codul clientului din fiecare programare de astăzi și din următoarele 60 de zile ajung la furnizorul ales, fără numele clientului și fără notițe. În calendar apare, de exemplu, „Ședință · AX7”.',
@@ -460,7 +462,7 @@ const dpa: LegalDoc = {
       title: 'Tipurile de date și categoriile de persoane vizate',
       blocks: [
         'Persoane vizate: clienții Operatorului și, după caz, aparținătorii lor sau alte persoane menționate în dosare.',
-        'Tipuri de date, așa cum le introduce Operatorul: codul și numărul dosarului, numele clientului și alte date de identificare și de contact, dacă Operatorul alege să le introducă, programări, plăți, protocoale și notițe de ședință, scale clinice, acorduri semnate și alte documente încărcate. Din portal: programările, mesajele, fișele de lucru și răspunsurile clientului, inclusiv la chestionarele PHQ-9 și GAD-7. Ele pot include date privind sănătatea, care sunt categorii speciale de date (art. 9 din GDPR).',
+        'Tipuri de date, așa cum le introduce Operatorul: codul și numărul dosarului, numele clientului și alte date de identificare și de contact, dacă Operatorul alege să le introducă, programări, plăți, chitanțe cu numele plătitorului, protocoale și notițe de ședință, scale clinice, acorduri semnate și alte documente încărcate. Din portal: programările, orele propuse și cererile de programare, mesajele, fișele de lucru și răspunsurile clientului, inclusiv la chestionare. Ele pot include date privind sănătatea, care sunt categorii speciale de date (art. 9 din GDPR).',
         'Datele ajung la Persoana împuternicită criptate, cu o singură excepție. Dacă Operatorul își conectează calendarul Google sau Apple, ora, durata și codul clientului din fiecare programare trec necriptate prin memoria serverului, doar cât durează sincronizarea. Nu se păstrează și nu se scriu în jurnale. În rest, Persoana împuternicită vede doar metadatele tehnice.',
       ],
     },
@@ -526,6 +528,7 @@ const dpa: LegalDoc = {
       title: 'Ștergerea și returnarea datelor',
       blocks: [
         'Operatorul își poate exporta oricând datele (backup criptat, PDF, calendar, CSV), inclusiv înainte de încetarea contractului. Exportul este modul în care datele îi sunt returnate, pentru că doar Operatorul le poate decripta.',
+        'La ștergerea unui dosar, chitanțele emise pentru el rămân în contul Operatorului, cu numele plătitorului, pentru că Operatorul are obligația legală de a le păstra. Se șterg odată cu contul; înainte de aceasta, Operatorul le exportă.',
         'La ștergerea contului sau la încetarea contractului, Persoana împuternicită șterge datele de pe server imediat, iar din copiile de siguranță în cel mult 30 de zile, cu excepția cazului în care legea impune păstrarea lor. Odată cu ele se șterg și invitațiile din portal, împreună cu răspunsurile.',
         'Programările trimise în calendarul Google sau Apple rămân în contul Operatorului de la acel furnizor. Operatorul le șterge de acolo.',
       ],

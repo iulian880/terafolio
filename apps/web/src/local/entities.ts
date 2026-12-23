@@ -16,6 +16,7 @@ import {
   type EntityDataMap,
   type EntityKind,
   type ProfileData,
+  type ReceiptData,
   type RecordPayload,
   type ScaleKind,
   type ScaleResultData,
@@ -33,6 +34,7 @@ export type ProfileRecord = RecordPayload<ProfileData, 'profile'>;
 export type AppointmentRecord = RecordPayload<AppointmentData, 'appointment'>;
 export type ScaleRecord = RecordPayload<ScaleResultData, 'scale'>;
 export type DocumentRecord = RecordPayload<DocumentData, 'document'>;
+export type ReceiptRecord = RecordPayload<ReceiptData, 'receipt'>;
 export type ConflictResolution = 'keep_current' | 'take_conflict' | 'append_both';
 
 export function conflictTexts(record: Payload, { field, value }: ConflictEntry) {
@@ -308,6 +310,15 @@ export const useEntities = create<Entities>((set, get) => ({
 export const selectProfile = (state: EntitiesState): ProfileData => {
   const record = state.records.get(PROFILE_ID);
   return record?.kind === 'profile' ? record.data : PROFILE_DEFAULTS;
+};
+
+/** Every receipt ever issued, the cancelled ones too, by number. */
+export const selectReceipts = (state: EntitiesState): ReceiptRecord[] => {
+  const out: ReceiptRecord[] = [];
+  for (const record of state.records.values()) {
+    if (record.kind === 'receipt') out.push(record);
+  }
+  return out.sort((a, b) => a.data.number - b.data.number || a.createdAt - b.createdAt);
 };
 
 export const selectClients = (state: EntitiesState): ClientRecord[] => {

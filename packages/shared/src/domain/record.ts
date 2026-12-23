@@ -3,6 +3,7 @@ import type { AppointmentData } from './appointment.js';
 import type { ClientData } from './client.js';
 import type { DocumentData } from './document.js';
 import type { ProfileData } from './profile.js';
+import type { ReceiptData } from './receipt.js';
 import type { ScaleResultData } from './scale.js';
 import type { SessionData } from './session.js';
 
@@ -13,6 +14,7 @@ export const ENTITY_KINDS = [
   'appointment',
   'scale',
   'document',
+  'receipt',
 ] as const;
 export const EntityKindSchema = z.enum(ENTITY_KINDS);
 export type EntityKind = z.infer<typeof EntityKindSchema>;
@@ -56,6 +58,7 @@ export type EntityDataMap = {
   appointment: AppointmentData;
   scale: ScaleResultData;
   document: DocumentData;
+  receipt: ReceiptData;
 };
 
 export type AnyRecordPayload =
@@ -64,7 +67,8 @@ export type AnyRecordPayload =
   | RecordPayload<SessionData, 'session'>
   | RecordPayload<AppointmentData, 'appointment'>
   | RecordPayload<ScaleResultData, 'scale'>
-  | RecordPayload<DocumentData, 'document'>;
+  | RecordPayload<DocumentData, 'document'>
+  | RecordPayload<ReceiptData, 'receipt'>;
 
 export function createRecordPayloadSchema<T extends z.ZodTypeAny>(dataSchema: T) {
   return z.object({
@@ -86,4 +90,5 @@ export const LONG_TEXT_FIELDS: Record<EntityKind, readonly string[]> = {
   appointment: ['note'],
   scale: [],
   document: [],
+  receipt: [],
 };

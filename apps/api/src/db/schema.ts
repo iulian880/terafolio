@@ -1,4 +1,4 @@
-import type { Envelope, KdfParams, RememberDevice } from '@dc/shared';
+import type { CounterName, Envelope, KdfParams, RememberDevice } from '@dc/shared';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -201,13 +201,13 @@ export const counters = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    name: text('name').$type<'client' | 'protocol'>().notNull(),
+    name: text('name').$type<CounterName>().notNull(),
     value: integer('value').notNull().default(0),
     allocationId: uuid('allocation_id'),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.name] }),
-    check('counters_name_check', sql`${table.name} in ('client', 'protocol')`),
+    check('counters_name_check', sql`${table.name} in ('client', 'protocol', 'receipt')`),
   ],
 );
 

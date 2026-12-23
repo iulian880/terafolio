@@ -13,10 +13,12 @@ import {
 import {
   selectAllSessions,
   selectClients,
+  selectReceipts,
   useEntities,
   type ClientRecord,
 } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
+import { activeReceipt } from '../../local/receipts';
 import { vault } from '../../local/vault';
 import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { t } from '../../text/ro';
@@ -24,6 +26,7 @@ import { Button, Icon, toast } from '../../ui';
 import { AppointmentClient } from '../calendar/AppointmentCard';
 import { formatRomanianMonthYear } from '../calendar/calendar-utils';
 import { CollectPayment, money, unpaidSessions } from './CollectPayment';
+import { ReceiptButton, ReceiptRegister } from './Receipts';
 import './financial.css';
 
 type StatusFilter = 'all' | PaymentStatus;
@@ -63,6 +66,8 @@ export function FinancialScreen() {
   }, [records, hidden]);
 
   const sessions = useMemo(() => selectAllSessions({ records }), [records]);
+
+  const receipts = useMemo(() => selectReceipts({ records }), [records]);
 
   const summary = useMemo(
     () => computeMonthlySummary(sessions, clientsById, yearMonth),
@@ -232,6 +237,12 @@ export function FinancialScreen() {
               const amount = row.paymentStatus === 'pro_bono' ? 0 : row.paymentAmount;
               const unpaid = row.paymentStatus === 'neplatita';
               const collectable = owed.find((s) => s.id === row.sessionId);
+              const receipt = activeReceipt(receipts, row.sessionId);
+              const session =
+                receipt ||
+                (row.paymentStatus === 'platita' && row.paymentMethod === 'cash' && amount > 0)
+                  ? sessions.find((s) => s.id === row.sessionId)
+                  : undefined;
 
               return (
                 <tr key={row.sessionId} className="dc-financial-row">
@@ -279,6 +290,9 @@ export function FinancialScreen() {
                         <Icon name="chevronRight" className="dc-icon-sm" />
                       </span>
                       {collectable && <CollectPayment session={collectable} label={protocol} />}
+                      {session && (
+                        <ReceiptButton session={session} receipt={receipt} label={protocol} />
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -287,6 +301,8 @@ export function FinancialScreen() {
           </tbody>
         </table>
       )}
+
+      <ReceiptRegister yearMonth={yearMonth} />
 
       <footer className="dc-financial-export">
         <Button variant="ghost" onPress={handleExportMonth}>

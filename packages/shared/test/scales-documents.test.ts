@@ -479,6 +479,7 @@ describe('api/blobs, profile logo fields, record kinds, and aadBlob', () => {
       'appointment',
       'scale',
       'document',
+      'receipt',
     ]);
     expect(EntityKindSchema.parse('scale')).toBe('scale');
     expect(EntityKindSchema.parse('document')).toBe('document');
