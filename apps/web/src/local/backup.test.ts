@@ -179,7 +179,7 @@ describe('backup criptat', () => {
     useEntities.getState().reset();
     await unlockAs('backup-b');
     const result = await importBackup(payload, 'merge');
-    expect(result).toEqual({ records: 3, documents: 1 });
+    expect(result).toEqual({ records: 3, documents: 1, skippedReceipts: [] });
 
     const client = useEntities.getState().records.get(clientId);
     expect(client?.kind === 'client' && client.data.reason).toBe(REASON);
@@ -410,6 +410,39 @@ describe('backup criptat', () => {
     expect(server.counters.get('backup-c:client')).toBe(1);
     expect(server.counters.get('backup-c:receipt')).toBe(7);
     expect(useEntities.getState().records.get(receiptId)?.data).toEqual(receipt);
+  });
+
+  it('merge keeps the receipt of the account when a restored one has the same number', async () => {
+    const { clientId } = await seed();
+    const receipt = (series: string, number: number, payer: string) => ({
+      series,
+      number,
+      date: '2026-12-01',
+      amount: 250,
+      payer,
+      purpose: 'Ședință',
+      issuer: { name: 'Cabinet', taxId: '1', address: 'Cluj', licence: '', cashier: 'Ana' },
+      clientId,
+      sessionId: uuid7(),
+      cancelledOn: null,
+    });
+    const [clash, next, otherSeries, mine] = [uuid7(), uuid7(), uuid7(), uuid7()];
+    const store = useEntities.getState();
+    store.create('receipt', clash, receipt('TF', 1, 'Din backup'));
+    store.create('receipt', next, receipt('TF', 2, 'Din backup'));
+    store.create('receipt', otherSeries, receipt('AB', 1, 'Din backup'));
+    const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    await vault.lock();
+    await wipeLocal();
+    useEntities.getState().reset();
+    await unlockAs('backup-e');
+    useEntities.getState().create('receipt', mine, receipt('TF', 1, 'Din cont'));
+    const result = await importBackup(payload, 'merge');
+    expect(result.skippedReceipts).toEqual(['TF 0001']);
+    const { records } = useEntities.getState();
+    expect(records.has(clash)).toBe(false);
+    expect(records.has(next) && records.has(otherSeries)).toBe(true);
+    expect(records.get(mine)?.data).toMatchObject({ number: 1, payer: 'Din cont' });
   });
 
   it('merge never creates a second active dossier with the same number or code', async () => {
