@@ -54,8 +54,8 @@ export function OfferTimes({
       </div>
       {unchecked && (
         <p role="alert">
-          Calendarul conectat nu a fost verificat de curând. Sincronizează-l înainte de a propune
-          ore.
+          Calendarul conectat nu a fost verificat de curând pentru aceste zile. Sincronizează-l
+          înainte de a propune ore.
         </p>
       )}
       <SlotPicker
@@ -64,7 +64,7 @@ export function OfferTimes({
         open={open}
         pause={pause}
         chosen={slots.map(value)}
-        isDisabled={(chosen) => disabled || (!chosen && slots.length >= MAX_TIMES)}
+        isDisabled={(chosen) => disabled || (!chosen && (unchecked || slots.length >= MAX_TIMES))}
         onPick={(date, time) => {
           const slot = { date, time };
           if (slots.some((other) => value(other) === value(slot))) remove(slot);
