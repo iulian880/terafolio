@@ -3,6 +3,7 @@ import { MoreTab } from './MoreTab';
 import { useMediaQuery } from '../../shell/useMediaQuery';
 import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { pulse } from '../../ui/haptics';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
@@ -124,22 +125,20 @@ function Dossier({ clientId }: { clientId: string }) {
     setActive(name);
     if (focus) document.getElementById(prefix + name)?.focus();
   }
+  // The focus moves together with the section. One frame later it could be taken from a field
+  // that somebody is already writing in, and the text would be lost.
   function openSection(name: DossierSection) {
     pulse();
-    setActive(name);
-    requestAnimationFrame(() => {
-      if (tabs.includes(name)) document.getElementById(prefix + name)?.focus();
-      else sectionHeading.current?.focus();
-    });
+    flushSync(() => setActive(name));
+    if (tabs.includes(name)) document.getElementById(prefix + name)?.focus();
+    else sectionHeading.current?.focus();
   }
   function backToList(name: View) {
-    setActive('more');
-    requestAnimationFrame(() =>
-      document
-        .getElementById(prefix + 'panelmore')
-        ?.querySelector<HTMLElement>('[data-section="' + name + '"]')
-        ?.focus(),
-    );
+    flushSync(() => setActive('more'));
+    document
+      .getElementById(prefix + 'panelmore')
+      ?.querySelector<HTMLElement>('[data-section="' + name + '"]')
+      ?.focus();
   }
   const swipe = useSectionSwipe((delta) => activate(active + delta, true));
   const epoch = vault.epoch;

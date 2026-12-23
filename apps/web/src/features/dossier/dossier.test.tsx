@@ -3,7 +3,7 @@ import { addDaysIso, CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
 import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useParams } from 'react-router';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { api } from '../../api/client';
 import * as downloadModule from '../../lib/download';
 import { createAppointmentRecord } from '../../local/appointments';
@@ -656,4 +656,23 @@ it('semnalează lângă „Portal pacient” un răspuns încă necitit', async 
   expect(screen.getByRole('button', { name: 'Portal pacient răspuns nou' })).toBeVisible();
   act(() => useEntities.getState().put('client', id, { seenReply: 'm'.repeat(16) }));
   expect(screen.getByRole('button', { name: 'Portal pacient' })).toBeVisible();
+});
+it('mută focusul odată cu secțiunea, ca să nu fure textul scris imediat după', async () => {
+  // A frame that comes late must not find anything left to do.
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+  onTestFinished(() => void vi.unstubAllGlobals());
+  const user = open();
+  await user.click(screen.getByRole('tab', { name: 'Mai multe' }));
+  await user.click(screen.getByRole('button', { name: 'Date generale' }));
+  const back = screen.getByRole('button', { name: /^Înapoi la „Mai multe”/ });
+  expect(back).toHaveFocus();
+  const name = screen.getByLabelText(fields.displayName);
+  act(() => name.focus());
+  for (const frame of frames.splice(0)) frame(0);
+  expect(name).toHaveFocus();
+  await user.keyboard('Ștefania');
+  expect(selectClient(useEntities.getState(), id)?.data.displayName).toBe('Ștefania');
+  await user.click(back);
+  expect(screen.getByRole('button', { name: 'Date generale' })).toHaveFocus();
 });
