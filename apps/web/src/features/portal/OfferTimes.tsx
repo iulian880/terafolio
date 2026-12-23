@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { addDaysIso } from '@dc/shared';
 import { selectProfile, useEntities } from '../../local/entities';
 import { Icon, TextField } from '../../ui';
 import { calendarNow } from '../calendar/availability';
 import { useFreeDays } from '../calendar/free-days';
 import { SlotPicker, useOpenDay } from '../calendar/SlotPicker';
 import { visitLabel } from './labels';
+import { HORIZON_DAYS } from './owner';
 import { MAX_TIMES, type OfferedTime } from './model';
 
 export interface Offer {
@@ -27,7 +29,12 @@ export function OfferTimes({
 }) {
   const [from, setFrom] = useState(() => calendarNow().day);
   const { duration, slots } = offer;
-  const { days, today, unchecked, validDate, validDuration } = useFreeDays(from, duration);
+  const free = useFreeDays(from, duration);
+  const { today, unchecked, validDuration } = free;
+  // A visit booked later than this could not be shown back to the patient.
+  const last = addDaysIso(today, HORIZON_DAYS);
+  const validDate = free.validDate && from <= last;
+  const days = free.days.filter(({ date }) => date <= last);
   const open = useOpenDay(days);
   const pause = useEntities((state) => selectProfile(state).calendar?.bufferMin ?? 0);
   const remove = (slot: OfferedTime) =>
@@ -40,7 +47,9 @@ export function OfferTimes({
           label="Începând cu"
           value={from}
           onChange={setFrom}
-          errorMessage={validDate ? undefined : 'Alege ziua de azi sau o dată viitoare.'}
+          errorMessage={
+            validDate ? undefined : `Alege o zi din următoarele ${HORIZON_DAYS} de zile.`
+          }
         />
         <TextField
           type="number"
