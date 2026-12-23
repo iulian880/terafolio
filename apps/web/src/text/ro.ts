@@ -26,7 +26,7 @@ export const t = {
       'Cum este folosit contul: numărul autentificărilor, timpul total cu aplicația deblocată și vizibilă, prima și ultima zi de folosire, ultima activitate și spațiul ocupat. Administratorul vede lângă emailul contului autentificările, timpul total și ultima activitate, precum și ce conturi sunt conectate acum.',
       'Amprenta cheii de autentificare, cheia datelor împachetată (criptată), amprenta dovezii de cheie, saltul și parametrii de derivare, secretul 2FA criptat.',
       'Numărul, mărimea și momentul modificării înregistrărilor și documentelor criptate, fără tipul sau conținutul lor.',
-      'Valoarea contoarelor de protocoale și de dosare, adică numărul lor.',
+      'Valoarea contoarelor de protocoale, de dosare și de chitanțe, adică numărul lor.',
       'Pentru fiecare invitație în portalul pacientului: dosarul criptat de care ține, data expirării, numărul modificărilor și dacă există un răspuns. Pagina și răspunsul sunt criptate, iar serverul nu cunoaște linkul sau codul de acces.',
       'Dacă îți conectezi calendarul Google sau Apple: ora, durata și codul clientului din fiecare programare, orele din calendarul „Terafolio” și datele de conectare (autorizarea Google sau adresa contului Apple și parola specifică aplicației), doar cât durează sincronizarea. Nu le păstrăm.',
       'Codul de recuperare, numai dacă bifezi să îl primești și pe email, la înregistrare sau când se generează unul nou, și doar cât durează trimiterea. Nu îl păstrăm, dar rămâne în căsuța ta de email: după ce salvezi kitul, șterge mesajul. Dacă nu bifezi, codul nu ajunge la server.',
