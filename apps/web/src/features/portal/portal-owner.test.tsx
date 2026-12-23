@@ -272,6 +272,20 @@ describe('gestionarea portalului pacientului', () => {
       });
     });
 
+    it('se opresc la ultima zi pe care portalul o mai poate arăta', async () => {
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(null);
+      render(<Manager />);
+      await screen.findByRole('checkbox', { name: /^PHQ-9/ });
+      fireEvent.click(offer());
+      from(ahead(90));
+      const week = within(screen.getByRole('group', { name: 'Următoarele 7 zile' }));
+      expect(week.getAllByRole('button')).toHaveLength(1);
+      expect(hour('09:00')).toBeEnabled();
+      from(ahead(91));
+      expect(screen.getByText('Alege o zi din următoarele 90 de zile.')).toBeVisible();
+      expect(screen.queryByRole('button', { name: '09:00' })).toBeNull();
+    });
+
     it('nu se aleg cât timp calendarul conectat nu este verificat', async () => {
       vi.spyOn(owner, 'getPortal').mockResolvedValue(null);
       const { google } = useBridge.getState();

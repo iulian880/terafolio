@@ -327,7 +327,9 @@ describe('răspunsurile pacienților pe primul ecran', () => {
       answer.access?.session.page.visits.push(visit);
       receive(answer);
       const user = await openReply();
-      expect(screen.getByRole('button', { name: 'Adaugă o ședință separată' })).toBeVisible();
+      expect(
+        await screen.findByRole('button', { name: 'Adaugă o ședință separată' }),
+      ).toBeVisible();
       // The visit itself is not in the way of its own new time.
       await user.click(await screen.findByRole('button', { name: /^Mută aici ședința din/ }));
       expect(await screen.findByText('În calendar')).toBeVisible();
