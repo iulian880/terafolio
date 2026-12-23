@@ -17,6 +17,7 @@ import { todayIsoDate } from '../../local/numbering';
 import {
   cancelReceipt,
   DEFAULT_SERIES,
+  isDuplicate,
   issueReceipt,
   matchesPayment,
   receiptIssuer,
@@ -135,6 +136,7 @@ function IssueReceipt({ session }: { session: SessionRecord }) {
 function ShowReceipt({ record }: { record: ReceiptRecord }) {
   const { data } = record;
   const session = useEntities((state) => selectSession(state, data.sessionId));
+  const duplicate = useEntities((state) => isDuplicate(selectReceipts(state), record));
   const hidden = useNamesHidden();
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -174,6 +176,12 @@ function ShowReceipt({ record }: { record: ReceiptRecord }) {
           </div>
         ))}
       </dl>
+      {duplicate && (
+        <Banner tone="danger">
+          Există două chitanțe pentru aceeași plată. Păstreaz-o pe cea dată plătitorului și
+          anuleaz-o pe cealaltă.
+        </Banner>
+      )}
       {data.cancelledOn ? (
         <Banner tone="warning">Anulată la {fmtDate(data.cancelledOn)}.</Banner>
       ) : (
@@ -274,21 +282,27 @@ export function ReceiptRegister({ yearMonth }: { yearMonth: string }) {
       <h3>Chitanțe</h3>
       {rows.length ? (
         <ul>
-          {rows.map(({ id, data }) => (
-            <li key={id}>
-              <button
-                type="button"
-                data-cancelled={!!data.cancelledOn || undefined}
-                onClick={() => setOpenId(id)}
-              >
-                <strong>{receiptLabel(data)}</strong>
-                <span>
-                  {fmtDate(data.date)} · {hidden ? 'Nume ascuns' : data.payer}
-                </span>
-                <span>{data.cancelledOn ? 'Anulată' : money(data.amount)}</span>
-              </button>
-            </li>
-          ))}
+          {rows.map((row) => {
+            const { id, data } = row;
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  data-cancelled={!!data.cancelledOn || undefined}
+                  onClick={() => setOpenId(id)}
+                >
+                  <strong>{receiptLabel(data)}</strong>
+                  <span>
+                    {fmtDate(data.date)} · {hidden ? 'Nume ascuns' : data.payer}
+                  </span>
+                  <span>
+                    {data.cancelledOn ? 'Anulată' : money(data.amount)}
+                    {isDuplicate(all, row) && ' · dublă'}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="muted">Nicio chitanță în această lună.</p>

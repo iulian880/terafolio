@@ -17,6 +17,7 @@ import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
 import { clearToasts, ToastRegion } from '../../ui';
 import { calendarNow } from '../calendar/availability';
+import { useBridge } from '../calendar/bridge/service';
 import { useInbox } from './inbox';
 import type { FilledScale, PatientReply, PublishedPage } from './model';
 import * as owner from './owner';
@@ -362,6 +363,20 @@ describe('răspunsurile pacienților pe primul ecran', () => {
       await user.click(move);
       await waitFor(() => expect(move).toBeEnabled());
       expect(visits().map(([, , time]) => time)).toEqual(['10:00', '13:00']);
+    });
+
+    it('așteaptă sincronizarea calendarului conectat', async () => {
+      receive(asks({ date: day(3), time: '12:00' }));
+      const { google } = useBridge.getState();
+      useBridge.setState({ google: { ...google, connected: true } });
+      try {
+        const user = await openReply();
+        await user.click(screen.getByRole('button', { name: 'Adaugă în calendar' }));
+        expect(await screen.findByText(/Calendarul conectat nu a fost verificat/)).toBeVisible();
+        expect(visits()).toEqual([]);
+      } finally {
+        act(() => useBridge.setState({ google }));
+      }
     });
 
     it('nu mai oferă o oră trecută', async () => {

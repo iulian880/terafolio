@@ -19,7 +19,7 @@ import {
   type EntitiesState,
 } from '../../local/entities';
 import { calendarNow, checkAvailability, DEFAULT_CALENDAR } from '../calendar/availability';
-import { busyElsewhere, freeDay } from '../calendar/free-days';
+import { busyElsewhere, calendarUnchecked, freeDay } from '../calendar/free-days';
 import { collectOccurrencesInRange } from '../calendar/calendar-utils';
 import { withoutExternalConflicts } from '../calendar/external-calendar';
 import { deriveAccess, encodeContent, generateInvite, Invitation, readPage } from './access';
@@ -40,6 +40,8 @@ export function managerProblem(e: unknown) {
   }
   if (e instanceof Error && e.message === 'limit')
     return 'Conținutul este prea mare. Scurtează fișa de lucru.';
+  if (e instanceof Error && e.message === 'unchecked')
+    return 'Calendarul conectat nu a fost verificat de curând. Sincronizează-l în Calendar, apoi încearcă din nou.';
   if (e instanceof Error && e.message === 'taken')
     return 'Ora cerută nu mai este liberă în programul tău. Alege alta în calendar și anunță pacientul.';
   if (e instanceof Error && e.message === 'stale')
@@ -119,6 +121,7 @@ export async function bookRequest(
   moved?: ExpandedOccurrence,
 ) {
   const state = useEntities.getState();
+  if (calendarUnchecked(asked.date)) throw Error('unchecked');
   if (moved ? !fits(state, asked, moved) : !isFree(state, asked, duration)) throw Error('taken');
   let id: string;
   if (moved) {

@@ -59,6 +59,23 @@ export function freeDay(
   };
 }
 
+/** Is there a connected calendar that was not read recently, or not as far as this day? */
+export function calendarUnchecked(
+  date: string,
+  bridge: Bridge = useBridge.getState(),
+  now = currentTime(),
+) {
+  return Object.values(bridge).some(
+    (entry) =>
+      entry.connected &&
+      (entry.error ||
+        !entry.result ||
+        !entry.syncedAt ||
+        now.timestamp - entry.syncedAt > 300000 ||
+        date > addDaysIso(now.day, 54)),
+  );
+}
+
 const currentTime = () => ({ ...calendarNow(), timestamp: Date.now() });
 const NOTHING: Busy = [];
 
@@ -87,15 +104,6 @@ export function useFreeDays(start: string, duration: string, extra: Busy = NOTHI
       freeDay({ records }, addDaysIso(start, i), durationMin, busy, now),
     );
   }, [validDate, validDuration, records, start, durationMin, now, extra, bridge]);
-  /** A connected calendar that was not read recently, or not that far ahead. */
-  const unchecked = Object.values(bridge).some(
-    (entry) =>
-      entry.connected &&
-      (entry.error ||
-        !entry.result ||
-        !entry.syncedAt ||
-        now.timestamp - entry.syncedAt > 300000 ||
-        start > addDaysIso(now.day, 54)),
-  );
+  const unchecked = calendarUnchecked(start, bridge, now);
   return { days, today: now.day, unchecked, validDate, validDuration };
 }
