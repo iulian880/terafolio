@@ -41,7 +41,7 @@ export function managerProblem(e: unknown) {
   if (e instanceof Error && e.message === 'limit')
     return 'Conținutul este prea mare. Scurtează fișa de lucru.';
   if (e instanceof Error && e.message === 'unchecked')
-    return 'Calendarul conectat nu a fost verificat de curând. Sincronizează-l în Calendar, apoi încearcă din nou.';
+    return 'Calendarul conectat nu a fost verificat de curând pentru această dată. Sincronizează-l în Calendar, apoi încearcă din nou. Se pot verifica doar următoarele 60 de zile.';
   if (e instanceof Error && e.message === 'taken')
     return 'Ora cerută nu mai este liberă în programul tău. Alege alta în calendar și anunță pacientul.';
   if (e instanceof Error && e.message === 'stale')
