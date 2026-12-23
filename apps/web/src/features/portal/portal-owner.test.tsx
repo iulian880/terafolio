@@ -1,13 +1,16 @@
 import 'fake-indexeddb/auto';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { addDaysIso, CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
 import { selectScalesForClient } from '../../local/entities';
 import { api, ApiError } from '../../api/client';
 import { wipeLocal } from '../../local/db';
 import { selectClient, useEntities } from '../../local/entities';
+import { createAppointmentRecord } from '../../local/appointments';
+import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
+import { calendarNow } from '../calendar/availability';
 import type { FilledScale, PortalScale } from './model';
 import * as owner from './owner';
 import { PortalManager } from './PortalManager';
@@ -224,6 +227,111 @@ describe('gestionarea portalului pacientului', () => {
       expect(selectScalesForClient(useEntities.getState(), id)).toHaveLength(1),
     );
     expect(screen.queryByText(/nu este încă în dosar/)).toBeNull();
+  });
+
+  describe('orele propuse', () => {
+    const ahead = (days: number) => addDaysIso(calendarNow().day, days);
+    const offer = () => screen.getByRole('checkbox', { name: 'Pacientul poate cere o programare' });
+    const book = (date: string, startTime: string) =>
+      act(() => {
+        createAppointmentRecord({ clientId: id, date, startTime, durationMin: 50 });
+      });
+    const from = (date: string) =>
+      fireEvent.change(screen.getByLabelText('Începând cu'), { target: { value: date } });
+    const hour = (name: string) => screen.getByRole('button', { name });
+
+    it('vin din calendar, se aleg una câte una și se publică în ordine', async () => {
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(null);
+      const publish = vi.spyOn(owner, 'publishPage').mockResolvedValue(null);
+      book(ahead(2), '10:00');
+      render(<Manager />);
+      await screen.findByRole('checkbox', { name: /^PHQ-9/ });
+      const create = screen.getByRole('button', { name: 'Creează invitația' });
+      fireEvent.click(offer());
+      expect(create).toBeDisabled();
+      expect(screen.getByText(/Alege cel puțin o oră liberă/)).toBeVisible();
+      from(ahead(2));
+      expect(screen.queryByRole('button', { name: '10:30' })).toBeNull();
+      fireEvent.click(hour('14:00'));
+      fireEvent.click(hour('09:00'));
+      fireEvent.click(hour('16:00'));
+      fireEvent.click(hour('16:00'));
+      expect(
+        within(screen.getByRole('list', { name: 'Ore propuse' })).getAllByRole('listitem'),
+      ).toHaveLength(2);
+      await act(async () => {
+        fireEvent.click(create);
+      });
+      expect(publish.mock.calls[0]?.[2].times).toEqual({
+        duration: 50,
+        slots: [
+          { date: ahead(2), time: '09:00' },
+          { date: ahead(2), time: '14:00' },
+        ],
+      });
+    });
+
+    it('nu se publică dacă s-au ocupat între timp', async () => {
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(null);
+      render(<Manager />);
+      await screen.findByRole('checkbox', { name: /^PHQ-9/ });
+      fireEvent.click(offer());
+      from(ahead(2));
+      fireEvent.click(hour('09:00'));
+      fireEvent.click(hour('14:00'));
+      const create = screen.getByRole('button', { name: 'Creează invitația' });
+      expect(create).toBeEnabled();
+      book(ahead(2), '14:30');
+      expect(create).toBeDisabled();
+      expect(screen.getByRole('alert')).toHaveTextContent('Unele ore propuse nu mai sunt libere');
+      fireEvent.click(screen.getByRole('button', { name: 'Elimină selecțiile modificate' }));
+      expect(create).toBeEnabled();
+      expect(screen.getByText(/^1 din 12 ore/)).toBeVisible();
+      const times = { duration: 50, slots: [{ date: ahead(2), time: '14:00' }] };
+      await saveQueue.flush();
+      await expect(
+        owner.publishPage(
+          id,
+          null,
+          {
+            visits: [],
+            worksheet: null,
+            message: '',
+            publishedAt: new Date().toISOString(),
+            times,
+          },
+          7,
+          () => true,
+        ),
+      ).rejects.toThrow('stale');
+    });
+
+    it('după ce cererea a fost acceptată, portalul propune ședința în locul orelor', async () => {
+      const info = invitation('2097-01-01T00:00:00.000Z');
+      const session = info.access?.session;
+      if (!session) throw Error('missing');
+      const slot = { date: ahead(2), time: '09:00' };
+      session.page.times = { duration: 50, slots: [slot, { date: ahead(2), time: '14:00' }] };
+      session.reply = {
+        answers: [],
+        note: '',
+        work: '',
+        sentAt: new Date().toISOString(),
+        publishedAt: session.page.publishedAt,
+        request: slot,
+      };
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(info);
+      render(<Manager />);
+      expect(await screen.findByText(/^Ore propuse:/)).toHaveTextContent('09:00');
+      await act(async () => {
+        fireEvent.click(hour('Adaugă în calendar'));
+      });
+      expect(await screen.findByText('În calendar')).toBeVisible();
+      await waitFor(() => expect(hour('Actualizează conținutul')).toBeEnabled());
+      fireEvent.click(hour('Actualizează conținutul'));
+      expect(offer()).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: /09:00/ })).toBeChecked();
+    });
   });
 
   it('arată în conținutul publicat ce chestionare au fost cerute', async () => {

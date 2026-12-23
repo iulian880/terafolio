@@ -417,6 +417,72 @@ test('scales chosen for the case: printed points, help under its own question, h
   }
 });
 
+test('patient asks for one of the offered times, the therapist adds it and shares it back', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await keepCopied(page);
+  await onboard(page);
+  await createClient(page, 'AX7');
+  await synced(page);
+  await more(page, 'Portal pacient');
+  const pane = page.getByRole('dialog');
+  await pane.getByRole('checkbox', { name: 'Pacientul poate cere o programare' }).check();
+  // Next week, so every day that is offered is ahead.
+  const from = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  await pane.getByLabel('Începând cu').fill(from);
+  const times = pane
+    .getByRole('group', {
+      name: /decembrie|ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie/,
+    })
+    .last();
+  await times.getByRole('button', { name: '10:00', exact: true }).click();
+  await times.getByRole('button', { name: '12:00', exact: true }).click();
+  await expect(pane.getByRole('list', { name: 'Ore propuse' }).getByRole('listitem')).toHaveCount(
+    2,
+  );
+  await width(page);
+  await capture(page, 'times-offer');
+  const { link, code } = await invite(page);
+  await pane.getByRole('button', { name: 'Închide', exact: true }).click();
+  const guest = await browser.newPage({
+    baseURL,
+    ignoreHTTPSErrors: true,
+    viewport: page.viewportSize(),
+  });
+  const enter = async () => {
+    await guest.goto(link);
+    await field(guest, 'Cod de acces').fill(code);
+    await button(guest, 'Deschide portalul').click();
+  };
+  try {
+    await enter();
+    await button(guest, '12:00').click();
+    await width(guest);
+    await capture(guest, 'times-guest');
+    await button(guest, 'Trimite răspunsul').click();
+    await expect(button(guest, 'Actualizează răspunsul')).toBeVisible();
+    await page.getByRole('link', { name: 'Astăzi', exact: true }).click();
+    await page.getByRole('button', { name: /AX7.*Cere o programare/ }).click({ timeout: 45_000 });
+    await capture(page, 'times-reply');
+    await button(page, 'Adaugă în calendar').click();
+    await expect(pane.getByText('În calendar', { exact: true })).toBeVisible();
+    await synced(page);
+    await button(page, 'Tot portalul').click();
+    await button(page, 'Actualizează conținutul').click();
+    await expect(pane.getByRole('checkbox', { name: /12:00/ })).toBeChecked();
+    await button(page, 'Publică modificările').click();
+    await expect(button(page, 'Actualizează conținutul')).toBeVisible();
+    await guest.reload();
+    await enter();
+    await expect(guest.getByText('Confirmată')).toBeVisible();
+    await expect(guest.getByRole('heading', { name: 'Cere o programare' })).toHaveCount(0);
+  } finally {
+    await guest.close();
+  }
+});
+
 test('calendar sync sends only code and time, previews incoming moves before accepting', async ({
   page,
 }) => {

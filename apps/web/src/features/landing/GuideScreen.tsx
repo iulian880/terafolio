@@ -43,6 +43,13 @@ function Updates() {
         </p>
       </section>
       <section>
+        <h2>Programări cerute din portal</h2>
+        <p>
+          Alegi din calendar câteva ore libere, iar pacientul cere una. Tu hotărăști: o adaugi cu o
+          apăsare sau îi propui altceva. Nimic nu se programează singur.
+        </p>
+      </section>
+      <section>
         <h2>Cinci chestionare, completate acasă</h2>
         <p>
           Alege prin portal ce se potrivește cazului: PHQ-9, GAD-7, WHO-5, CORE-10 sau YP-CORE

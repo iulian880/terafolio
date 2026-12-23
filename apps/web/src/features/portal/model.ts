@@ -21,6 +21,11 @@ const visit = z
     confirmed: z.boolean(),
   })
   .strict();
+const time = z.object({ date: IsoDateSchema, time: LocalTimeSchema }).strict();
+export type OfferedTime = z.infer<typeof time>;
+export const sameTime = (a?: OfferedTime | null, b?: OfferedTime | null) =>
+  a?.date === b?.date && a?.time === b?.time;
+export const MAX_TIMES = 12;
 const sheet = z
   .object({ title: z.string().min(1).max(90), body: z.string().min(1).max(16000) })
   .strict();
@@ -32,6 +37,18 @@ export const PublishedPage = z
     publishedAt: z.string().datetime(),
     /** Left out when nothing is asked, so older pages stay as they are. */
     scales: z.array(z.enum(PORTAL_SCALES)).min(1).refine(once).optional(),
+    /** Free times the patient may ask for. None of them is booked by being offered. */
+    times: z
+      .object({
+        duration: z.number().int().min(10).max(240),
+        slots: z
+          .array(time)
+          .min(1)
+          .max(MAX_TIMES)
+          .refine((list) => new Set(list.map((s) => s.date + s.time)).size === list.length),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type PublishedPage = z.infer<typeof PublishedPage>;
@@ -66,6 +83,8 @@ export const PatientReply = z
       .min(1)
       .refine((list) => once(list.map((item) => item.scale)))
       .optional(),
+    /** The one offered time this patient would like. */
+    request: time.optional(),
   })
   .strict();
 export type PatientReply = z.infer<typeof PatientReply>;

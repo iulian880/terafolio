@@ -56,6 +56,53 @@
   padding: 0;
   border: 0;
 }
+.portal-offer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.portal-offer-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.65rem;
+}
+.portal-offer > small {
+  color: var(--color-ink-muted);
+}
+.portal-offer .dc-free-heading {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.75rem 0 0.5rem;
+}
+.portal-offered {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.portal-offered li {
+  display: flex;
+  align-items: center;
+  padding-left: 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  font-size: var(--text-small);
+}
+.portal-offered button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
 .portal-scales legend {
   padding: 0;
   font-weight: 700;
