@@ -12,6 +12,7 @@ import { saveQueue } from '../../local/save-queue';
 import { vault } from '../../local/vault';
 import { calendarNow } from '../calendar/availability';
 import { useBridge } from '../calendar/bridge/service';
+import { calendarUnchecked } from '../calendar/free-days';
 import type { FilledScale, PortalScale, PublishedPage } from './model';
 import * as owner from './owner';
 import { PortalManager } from './PortalManager';
@@ -296,6 +297,39 @@ describe('gestionarea portalului pacientului', () => {
         fireEvent.click(offer());
         from(ahead(2));
         expect(screen.getByRole('alert')).toHaveTextContent('Calendarul conectat nu a fost');
+        expect(hour('09:00')).toBeDisabled();
+      } finally {
+        act(() => useBridge.setState({ google }));
+      }
+    });
+
+    it('se aleg doar din săptămânile pe care calendarul conectat le acoperă întregi', async () => {
+      vi.spyOn(owner, 'getPortal').mockResolvedValue(null);
+      const { google } = useBridge.getState();
+      const result = {
+        links: [],
+        suggestions: [],
+        busy: [],
+        pushed: 0,
+        removed: 0,
+        conflicts: 0,
+        more: false,
+      };
+      useBridge.setState({
+        google: { ...google, connected: true, result, syncedAt: Date.now() },
+      });
+      try {
+        // Sixty days are read: the last one may still be used, the next one may not.
+        expect(calendarUnchecked(ahead(60))).toBe(false);
+        expect(calendarUnchecked(ahead(61))).toBe(true);
+        render(<Manager />);
+        await screen.findByRole('checkbox', { name: /^PHQ-9/ });
+        fireEvent.click(offer());
+        from(ahead(54));
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(hour('09:00')).toBeEnabled();
+        from(ahead(55));
+        expect(screen.getByRole('alert')).toHaveTextContent('următoarele 60 de zile');
         expect(hour('09:00')).toBeDisabled();
       } finally {
         act(() => useBridge.setState({ google }));
