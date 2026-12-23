@@ -2,7 +2,7 @@
 
 **Terafolio** (până la 2026-12-15, „Dosare clienți”) este o aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
 
-Aplicația include dosare ACCPI, ședințe, scale clinice, portal pentru pacienți, mementouri, acord terapeutic cu informare GDPR, documente, logo, calendar, evidență financiară, rapoarte, setări, backup criptat cu parolă, sesiuni active, jurnal de securitate și ștergerea contului. Pentru instalarea în producție, vezi instrucțiunile Docker și Caddy de mai jos.
+Aplicația include dosare ACCPI, ședințe, scale clinice, portal pentru pacienți, cu cerere de programare, mementouri, acord terapeutic cu informare GDPR, documente, logo, calendar, evidență financiară, chitanțe pentru plățile cash, rapoarte, setări, backup criptat cu parolă, sesiuni active, jurnal de securitate și ștergerea contului. Pentru instalarea în producție, vezi instrucțiunile Docker și Caddy de mai jos.
 
 La actualizarea unei instalări existente, migrațiile se aplică automat: în producție, serviciul `migrate` din `docker-compose.prod.yml` rulează înainte de pornirea API-ului. Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului.
 
@@ -147,7 +147,7 @@ patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu
 - 2FA (TOTP) este opțional la înregistrare și vine cu 10 coduri de rezervă. Emailurile conțin coduri, nu linkuri.
 - „Ține minte acest dispozitiv” este opțional la înregistrare și la autentificare. După autentificare, sesiunea din browser poate dura 30 sau 90 de zile fixe. „Mereu” reînnoiește perioada de 365 de zile la redeschiderea online. Ștergerea cookie-urilor, revocarea sesiunii sau deconectarea cer o nouă autentificare.
 - Blocarea seifului rămâne activă pe dispozitivele memorate. La revenire introduci PIN-ul local sau, dacă ai ales să îl omiți, apeși „Deschide seiful” cu o sesiune validă și o conexiune la internet. Pe acest dispozitiv oricine are acces la browser poate folosi butonul. În acest mod, DEK-ul local este protejat cu AES-GCM folosind HKDF cu o cheie locală neexportabilă și un salt specific sesiunii, returnat doar la cerere după validarea cookie-ului. Poți verifica și revoca celelalte sesiuni din Setări → Securitate. Dacă deconectarea eșuează din lipsă de conexiune, seiful se blochează și trebuie să repeți deconectarea online.
-- Numele pacientului este opțional și se criptează în dosar. Este vizibil pe raft după deblocare. Exporturile de calendar, contabilitate și supervizare omit câmpul de nume. Verifică separat orice nume introdus în text liber.
+- Numele pacientului este opțional și se criptează în dosar. Este vizibil pe raft după deblocare. Exporturile de calendar, încasări și supervizare omit câmpul de nume. Chitanțele și registrul lor (CSV) conțin numele plătitorului. Verifică separat orice nume introdus în text liber.
 - CSP strict fără excepții, cookie `__Host-` și RLS pe tabelele cu date.
 - Documentele și logoul sunt criptate pe dispozitiv cu AAD legat de cont și de identificatorul fișierului. Serverul stochează doar text cifrat, iar copia offline din IndexedDB rămâne și ea cifrată.
 
@@ -160,4 +160,6 @@ patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu
 - Planul etapei 1: [`docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa1-fundatie.md`](docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa1-fundatie.md)
 - Direcția vizuală: [`PRODUCT.md`](PRODUCT.md), [`docs/design/`](docs/design/)
 - Textele oficiale PHQ-9 și GAD-7: [`docs/reference/scale-phq9-gad7-ro.md`](docs/reference/scale-phq9-gad7-ro.md)
+- Portalul, calendarul și cererea de programare: [`docs/calendar-portal.md`](docs/calendar-portal.md)
+- Chitanțe și facturi: [`docs/chitante-facturi.md`](docs/chitante-facturi.md)
 - WHO-5, CORE-10 și YP-CORE, surse și licențe: [`docs/reference/scale-who5-core-ro.md`](docs/reference/scale-who5-core-ro.md)
