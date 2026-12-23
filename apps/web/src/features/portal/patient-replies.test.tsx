@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDaysIso, CLIENT_DEFAULTS, DEFAULT_APPOINTMENT_TZ, uuid7 } from '@dc/shared';
+import { addDaysIso, CLIENT_DEFAULTS, DEFAULT_APPOINTMENT_TZ, PROFILE_ID, uuid7 } from '@dc/shared';
 import { wipeLocal } from '../../local/db';
 import {
   selectAppointment,
@@ -331,6 +331,37 @@ describe('răspunsurile pacienților pe primul ecran', () => {
       await user.click(await screen.findByRole('button', { name: /^Mută aici ședința din/ }));
       expect(await screen.findByText('În calendar')).toBeVisible();
       expect(visits()).toEqual([['MP', day(1), '10:30', 50, 'confirmata']]);
+    });
+
+    it('nu mută ședința în afara programului sau peste pauză', async () => {
+      const { visit } = await booked();
+      const hours = { start: '09:00', end: '17:00' };
+      const slot = { date: day(1), time: '17:30' };
+      const answer = asks(slot, { answers: [{ key: visit.key, status: 'reschedule' }] });
+      answer.access?.session.page.visits.push(visit);
+      receive(answer);
+      const user = await openReply();
+      act(() =>
+        useEntities.getState().put('profile', PROFILE_ID, {
+          calendar: { days: Array.from({ length: 7 }, () => hours), bufferMin: 15 },
+        }),
+      );
+      const move = await screen.findByRole('button', { name: /^Mută aici ședința din/ });
+      await user.click(move);
+      expect(await screen.findByText(/Ora cerută nu mai este liberă/)).toBeVisible();
+      // Inside the hours, but only ten minutes after another visit.
+      slot.time = '14:00';
+      act(() => {
+        createAppointmentRecord({
+          clientId: andrei,
+          date: slot.date,
+          startTime: '13:00',
+          durationMin: 50,
+        });
+      });
+      await user.click(move);
+      await waitFor(() => expect(move).toBeEnabled());
+      expect(visits().map(([, , time]) => time)).toEqual(['10:00', '13:00']);
     });
 
     it('nu mai oferă o oră trecută', async () => {

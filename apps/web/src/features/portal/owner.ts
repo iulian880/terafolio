@@ -18,7 +18,7 @@ import {
   useEntities,
   type EntitiesState,
 } from '../../local/entities';
-import { calendarNow, checkAvailability } from '../calendar/availability';
+import { calendarNow, checkAvailability, DEFAULT_CALENDAR } from '../calendar/availability';
 import { busyElsewhere, freeDay } from '../calendar/free-days';
 import { collectOccurrencesInRange } from '../calendar/calendar-utils';
 import { withoutExternalConflicts } from '../calendar/external-calendar';
@@ -41,7 +41,7 @@ export function managerProblem(e: unknown) {
   if (e instanceof Error && e.message === 'limit')
     return 'Conținutul este prea mare. Scurtează fișa de lucru.';
   if (e instanceof Error && e.message === 'taken')
-    return 'Ora cerută nu mai este liberă. Alege alta în calendar și anunță pacientul.';
+    return 'Ora cerută nu mai este liberă în programul tău. Alege alta în calendar și anunță pacientul.';
   if (e instanceof Error && e.message === 'stale')
     return 'Datele s-au schimbat. Verifică selecția și reîncearcă.';
   return 'Nu am putut verifica portalul. Verifică internetul și reîncarcă pagina.';
@@ -88,10 +88,11 @@ export function isFree(
 ) {
   return freeDay(state, date, duration, busyElsewhere()).slots.includes(time);
 }
-/** Nothing in the way: used when a visit that is already booked moves to another time. */
+/** The same rules for a booked visit that moves: its old time does not stand in the way. */
 function fits(state: EntitiesState, { date, time }: OfferedTime, visit: ExpandedOccurrence) {
   const { day, minute } = calendarNow();
   if (date < day || (date === day && toMinutes(time) <= minute)) return false;
+  const calendar = selectProfile(state).calendar ?? DEFAULT_CALENDAR;
   const result = checkAvailability(
     { date, startTime: time, durationMin: visit.durationMin, status: 'programata', series: null },
     selectAppointments(state).filter(
@@ -99,10 +100,12 @@ function fits(state: EntitiesState, { date, time }: OfferedTime, visit: Expanded
     ),
     { id: visit.appointmentId, originalDate: visit.originalDate },
     0,
-    selectProfile(state).calendar,
+    calendar,
   );
-  const free = withoutExternalConflicts([time], date, visit.durationMin, 0, busyElsewhere());
-  return !!result && !result.conflict && free.length > 0;
+  if (!result || result.conflict || result.outside || result.insufficientBreak) return false;
+  const { durationMin } = visit;
+  return !!withoutExternalConflicts([time], date, durationMin, calendar.bufferMin, busyElsewhere())
+    .length;
 }
 /** The booked visit at the time a patient asked for. */
 export const bookedAt = (visits: readonly ExpandedOccurrence[], asked?: OfferedTime) =>
