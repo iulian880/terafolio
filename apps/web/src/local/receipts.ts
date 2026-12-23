@@ -40,6 +40,14 @@ export function receiptIssuer(profile: ProfileData) {
 export const activeReceipt = (receipts: readonly ReceiptRecord[], sessionId: string) =>
   receipts.find(({ data }) => data.sessionId === sessionId && !data.cancelledOn);
 
+/** Two devices may still issue at the very same moment; both numbers are real, one is too many. */
+export const isDuplicate = (receipts: readonly ReceiptRecord[], { id, data }: ReceiptRecord) =>
+  !data.cancelledOn &&
+  receipts.some(
+    (other) =>
+      other.id !== id && other.data.sessionId === data.sessionId && !other.data.cancelledOn,
+  );
+
 export function matchesPayment(
   { amount }: ReceiptData,
   payment?: {
@@ -85,12 +93,17 @@ export async function issueReceipt(
 ): Promise<string> {
   if (!vault.isUnlocked()) throw Error('locked');
   const { epoch } = vault;
-  const state = useEntities.getState();
-  const { clientId } = payable(state, input.sessionId, input.amount);
-  const { issuer, missing } = receiptIssuer(selectProfile(state));
-  if (missing.length || issuing.has(input.sessionId)) throw Error('stale');
+  if (issuing.has(input.sessionId)) throw Error('stale');
   issuing.add(input.sessionId);
   try {
+    payable(useEntities.getState(), input.sessionId, input.amount);
+    // Another device may have issued it already: bring its changes first, then look again.
+    await saveQueue.syncNow();
+    if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('locked');
+    const state = useEntities.getState();
+    const { clientId } = payable(state, input.sessionId, input.amount);
+    const { issuer, missing } = receiptIssuer(selectProfile(state));
+    if (missing.length) throw Error('stale');
     const { value } = await apiClient.post(
       '/counters/receipt/next',
       {},

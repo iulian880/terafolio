@@ -28,6 +28,8 @@ const input = () => ({
   amount: 250,
   sessionId,
 });
+const withoutReceipts = () =>
+  new Map([...useEntities.getState().records].filter(([, { kind }]) => kind !== 'receipt'));
 function open() {
   render(
     <MemoryRouter>
@@ -165,6 +167,36 @@ describe('chitanțele', () => {
     await expect(issueReceipt(input())).rejects.toThrow('stale');
     expect(receipts()).toHaveLength(1);
     expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('întâi aduc ce a emis celălalt dispozitiv', async () => {
+    pay(cash);
+    await issueReceipt(input());
+    const [other] = receipts();
+    if (!other) throw Error('missing');
+    act(() => useEntities.setState({ records: withoutReceipts() }));
+    // The other device's receipt arrives with the sync that comes before the number.
+    vi.spyOn(saveQueue, 'syncNow').mockImplementation(async () => {
+      useEntities.getState().create('receipt', uuid7(), other);
+    });
+    await expect(issueReceipt(input())).rejects.toThrow('stale');
+    expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('arată două chitanțe emise în aceeași clipă', async () => {
+    pay(cash);
+    await issueReceipt(input());
+    const [first] = receipts();
+    if (!first) throw Error('missing');
+    useEntities.getState().create('receipt', uuid7(), { ...first, number: 2 });
+    const user = open();
+    const register = screen.getByRole('region', { name: 'Chitanțe' });
+    expect(within(register).getAllByText(/dublă/)).toHaveLength(2);
+    await user.click(within(register).getByRole('button', { name: /TF 0002/ }));
+    expect(screen.getByText(/două chitanțe pentru aceeași plată/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Anulează chitanța' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmă anularea' }));
+    expect(screen.queryByText(/dublă/)).toBeNull();
   });
 
   it('spun când plata nu mai corespunde', async () => {
