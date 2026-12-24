@@ -258,7 +258,7 @@ The full guide is in Romanian.
 | [On a server](README.ro.md#producție-vps-în-ue) | PostgreSQL, the migration, the API and Caddy, with automatic HTTPS. |
 | [On a personal computer](README.ro.md#producție-pe-calculatorul-personal-tailscale-funnel) | Docker Desktop and Tailscale Funnel, without a domain and without open ports in the router. Optional: deploy the newest commit on `main` automatically, after its tests pass. |
 
-Go through the [production checklist](docs/SECURITY-CHECKLIST.md) before using real records, set up database backups and test a restore. An installation from before 2026-12-24 needs [a few extra steps](docs/redenumire-terafolio.md) when it is updated.
+Go through the [production checklist](docs/SECURITY-CHECKLIST.md) before using real records, set up database backups and test a [restore](docs/restaurare-backup.md). An installation from before 2026-12-24 needs [a few extra steps](docs/redenumire-terafolio.md) when it is updated.
 
 ---
 
@@ -272,7 +272,8 @@ In Romanian.
 | [Production checklist](docs/SECURITY-CHECKLIST.md) · [Security notes](docs/SECURITY-NOTES.md) | HTTPS, containers, email, backup, restore and monitoring; the reviews of each stage and the accepted trade-offs. |
 | [Calendar and client page](docs/calendar-portal.md) · [Receipts](docs/chitante-facturi.md) | Google and Apple calendars, invitations, questionnaires, numbered receipts. |
 | [Running the beta](docs/operare-beta.md) · [Statistics](docs/statistici.md) · [Administration](docs/admin-operations.md) | Checking a backup, usage figures without content, what to look at after an update. |
-| [The rename from 2026-12-24](docs/redenumire-terafolio.md) | What changed, the old names kept for compatibility, restoring an older backup. |
+| [Restoring a server backup](docs/restaurare-backup.md) | The whole server, or only something deleted by mistake; the way back. |
+| [The rename from 2026-12-24](docs/redenumire-terafolio.md) | What changed, the old names kept for compatibility, updating an older installation. |
 | [Design](docs/superpowers/specs/2026-12-13-terafolio-v2-design.md) · [Requirements](docs/superpowers/specs/2026-12-13-terafolio-v2-requirements.md) · [Product](PRODUCT.md) | How the app was planned and the rules it follows. |
 
 ## License

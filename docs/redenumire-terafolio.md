@@ -120,59 +120,7 @@ Pentru dezvoltare, schimbă aceleași nume de variabile în `.env` și `.env.dev
 
 ## Restaurarea unui backup
 
-Backup-ul intră într-o bază nouă, alături de cea de acum. Aplicația trece pe ea abia după ce restaurarea a reușit.
-
-```sh
-C="docker compose -f docker-compose.prod.yml"
-$C stop api
-$C exec -T postgres psql -U postgres -c 'CREATE DATABASE restaurare TEMPLATE template0'
-# Un backup dinainte de redenumire conține drepturi pentru rolul dc_app. La pornire, migrate îi dă înapoi numele nou.
-if $C exec -T postgres pg_restore -f - --schema-only < db.dump | grep dc_app > /dev/null; then
-  $C exec -T postgres psql -U postgres -c 'ALTER ROLE terafolio_app RENAME TO dc_app'
-fi
-$C exec -T postgres pg_restore -U postgres -d restaurare --exit-on-error --single-transaction < db.dump
-```
-
-Dacă apare o eroare, oprește-te aici. Baza de acum este neatinsă: `$C up -d` pornește aplicația la loc, iar baza `restaurare` se poate șterge.
-
-Fără erori, bazele își schimbă numele între ele și aplicația pornește. Tabelele unui backup mai vechi sunt aduse la zi de `migrate`:
-
-```sh
-$C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \
-  -c 'ALTER DATABASE postgres RENAME TO inainte_de_restaurare' \
-  -c 'ALTER DATABASE restaurare RENAME TO postgres'
-$C up -d
-```
-
-O eroare la schimbarea numelor înseamnă că nu s-a schimbat nimic și că aplicația a pornit cu baza de dinainte. Fie a rămas o bază `inainte_de_restaurare` de la o restaurare mai veche, fie cineva era conectat la bază, de exemplu backup-ul zilnic.
-
-Verifică autentificarea și datele într-o fereastră privată. Un dispozitiv folosit înainte își arată propria copie, chiar dacă serverul nu o mai are, și nu o trimite singur din nou. Ce s-a lucrat după ora backup-ului se aduce înapoi așa, înainte de orice modificare nouă:
-
-1. Pe dispozitivul sincronizat ultimul, exportă un backup din Setări → Backup.
-2. Deconectează-te, autentifică-te din nou și importă fișierul cu „Înlocuiește tot”.
-3. Pe celelalte dispozitive, doar deconectează-te și autentifică-te din nou.
-
-Abia apoi șterge baza păstrată:
-
-```sh
-$C exec -T postgres psql -U postgres -c 'DROP DATABASE inainte_de_restaurare'
-```
-
-Cât timp ea există, te poți întoarce la ea. Baza restaurată rămâne atunci cu numele `restaurare`:
-
-```sh
-$C stop api
-$C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \
-  -c 'ALTER DATABASE postgres RENAME TO restaurare' \
-  -c 'ALTER DATABASE inainte_de_restaurare RENAME TO postgres'
-$C up -d
-```
-
-- Pe calculatorul personal, `C` este `docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml --env-file terafolio-server/.env -p terafolio`, iar backup-urile sunt în `terafolio-server/backups/`. Comenzile se rulează din Git Bash: PowerShell nu acceptă `<`.
-- Pe un VPS, backup-ul se decriptează întâi, ca în [`SECURITY-CHECKLIST.md`](SECURITY-CHECKLIST.md#6-test-de-restaurare-lunar).
-- Pe o instalare nouă, pornește întâi baza: `$C up -d postgres`.
-- Nu folosi `pg_restore --clean` peste baza existentă. Un backup din 2026-12-21 sau mai vechi poate să nu conțină toate tabelele de azi: atunci conturile se dublează, iar aplicația nu mai pornește. În plus, rolul aplicației poate primi acces la toate coloanele din `patient_portals`, nu doar la cele permise.
-- `scripts/verify-backup.mjs` pregătește singur ambele roluri, deci verifică și backup-urile vechi.
+Pașii sunt în [`restaurare-backup.md`](restaurare-backup.md), și pentru un backup dinainte de redenumire.
 
 ## Revenirea la versiunea dinainte
 
@@ -186,9 +134,9 @@ docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml \
   --env-file terafolio-server/.env -p terafolio up -d --no-build
 ```
 
-Imaginile `:inainte` se înnoiesc la fiecare publicare cu `scripts/auto-publish.mjs`, și la una care nu reușește: după ea, `:inainte` este chiar versiunea care rulează. Dacă sarcina „Terafolio - publicare automata” este pornită, oprește-o până când repararea ajunge pe `main`: altfel următorul commit publică din nou aceeași problemă.
+Imaginile `:inainte` se păstrează la fiecare publicare cu `scripts/auto-publish.mjs`. După o publicare care nu a reușit, ele pot fi chiar versiunea care rulează: `docker image ls terafolio-api` arată atunci același ID la `prod` și la `inainte`. Dacă sarcina „Terafolio - publicare automata” este pornită, oprește-o până când repararea ajunge pe `main`: altfel următorul commit publică din nou aceeași problemă.
 
-Pe calculatorul personal, nu porni aplicația dintr-un commit dinainte de 2026-12-24: fișierele lui pentru Compose caută volumele și variabilele cu numele vechi, care nu mai există. Pe un VPS nu sunt imagini `:inainte`, dar volumele vechi rămân până le ștergi. Până atunci te poți întoarce la commitul vechi, cu numele vechi în `.env` și la folderul privat. Ce s-a introdus între timp rămâne numai în volumele noi.
+Pe calculatorul personal, nu porni aplicația dintr-un commit dinainte de 2026-12-24: fișierele lui pentru Compose caută volumele și variabilele cu numele vechi, care nu mai există. Pe un VPS nu sunt imagini `:inainte`, dar volumele vechi rămân până le ștergi. Până atunci te poți întoarce la commitul vechi, cu numele vechi în `.env` și la folderul privat. Oprește întâi instalarea nouă, cât ești încă pe commitul nou: `docker compose -f docker-compose.prod.yml down` (fără `-v`). Altfel porturile rămân ocupate. Ce s-a introdus între timp rămâne numai în volumele noi.
 
 O versiune dinainte de 2026-12-24 nu cunoaște numele noi din browser și nici antetele noi. După o revenire la ea:
 
@@ -196,7 +144,7 @@ O versiune dinainte de 2026-12-24 nu cunoaște numele noi din browser și nici a
 - modificările nesincronizate făcute în versiunea nouă nu se văd, dar nici nu se pierd: rămân în baza `terafolio` și se sincronizează după următoarea actualizare;
 - o aplicație deschisă în versiunea nouă rămâne pe ea, chiar și reîncărcată, până când utilizatorul apasă „Actualizează” sau închide toate filele Terafolio. Până atunci nu poate salva documente, nu poate deschide documente care nu sunt pe dispozitiv și nu poate face un backup care le conține;
 - un backup descărcat din versiunea nouă nu se poate importa în cea veche;
-- un backup al bazei dinainte de redenumire se restaurează numai după ce publici din nou versiunea nouă;
+- pe calculatorul personal, un backup al bazei dinainte de redenumire se restaurează numai după ce publici din nou versiunea nouă;
 - PIN-ul ales și calendarul conectat în versiunea veche, după revenire, se pierd la următoarea actualizare: rămân cele dinainte;
 - înainte să publici din nou versiunea nouă, închide sesiunile folosite ultima oară în ea. Altfel, un browser în care cineva s-a deconectat între timp se poate deschide din nou în contul lui, fără parolă. Scrie orele cu fusul orar, de exemplu `2026-12-25 10:00+02`:
   ```sql

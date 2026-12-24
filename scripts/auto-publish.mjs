@@ -105,7 +105,12 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
   if (pending) {
     const now = git('citirea versiunii locale', 'rev-parse', 'HEAD');
     if (now === pending.target || now === pending.before) {
-      log(`Publicarea versiunii ${pending.target.slice(0, 7)} a rămas neterminată. Revin.`);
+      const version = pending.target.slice(0, 7);
+      log(
+        dryRun
+          ? `Probă: publicarea versiunii ${version} a rămas neterminată. Aș reveni la cea dinainte.`
+          : `Publicarea versiunii ${version} a rămas neterminată. Revin.`,
+      );
       return dryRun ? 'would-roll-back' : rollBack({ ...known, pending });
     }
     log('Publicarea neterminată a fost rezolvată manual între timp.');

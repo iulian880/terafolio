@@ -116,7 +116,7 @@ Serviciul `migrate` aplică migrațiile noi înainte ca API-ul să pornească. D
 
 Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului. O instalare făcută înainte de 2026-12-24 are nevoie de câțiva pași în plus: [`docs/redenumire-terafolio.md`](docs/redenumire-terafolio.md).
 
-**Backup și restaurare:** baza de date conține numai date criptate de client și metadatele descrise în aplicație la „Ce vede serverul”. Configurează separat un backup zilnic criptat cu `age`, cu retenție de 30 de zile. Testează restaurarea lunar. Comenzile exacte sunt în [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md), secțiunile 5 și 6. Independent de asta, fiecare utilizator își poate descărca din aplicație un backup propriu, criptat cu parolă (Setări → Backup).
+**Backup și restaurare:** baza de date conține numai date criptate de client și metadatele descrise în aplicație la „Ce vede serverul”. Configurează separat un backup zilnic criptat cu `age`, cu retenție de 30 de zile. Testează restaurarea lunar. Comenzile exacte sunt în [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md), secțiunile 5 și 6, iar pașii unei restaurări în [`docs/restaurare-backup.md`](docs/restaurare-backup.md). Independent de asta, fiecare utilizator își poate descărca din aplicație un backup propriu, criptat cu parolă (Setări → Backup).
 
 ## Producție pe calculatorul personal (Tailscale Funnel)
 
@@ -195,6 +195,7 @@ patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu
 ## Documentație
 
 - Lista de verificare pentru producție: [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md)
+- Restaurarea unui backup al serverului: [`docs/restaurare-backup.md`](docs/restaurare-backup.md)
 - Note de securitate pe etape: [`docs/SECURITY-NOTES.md`](docs/SECURITY-NOTES.md)
 - Redenumirea din 2026-12-24, compatibilitate și actualizare: [`docs/redenumire-terafolio.md`](docs/redenumire-terafolio.md)
 - Design: [`docs/superpowers/specs/2026-12-13-terafolio-v2-design.md`](docs/superpowers/specs/2026-12-13-terafolio-v2-design.md)
