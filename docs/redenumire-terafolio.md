@@ -44,7 +44,7 @@ Dacă mutarea nu reușește, de exemplu pentru că o filă veche nu răspunde, a
 
 Dacă o filă veche se autentifică din nou după mutare, modificările ei nesincronizate se adaugă la pornirea următoare și trec prin îmbinarea obișnuită. PIN-ul și calendarul conectat în acea filă nu se păstrează. Datele altui cont nu se amestecă: baza lor așteaptă neschimbată până când contul curent iese de pe dispozitiv.
 
-La deconectare se golește și baza refăcută de o filă veche. Rămân numai modificările pe care fila nu le-a sincronizat, fără PIN și fără cheia dispozitivului.
+La deconectare, modificările nesincronizate ale unei file vechi pleacă întâi spre server, apoi se golește și baza refăcută de ea. Dacă fila nu răspunde, ele așteaptă în acea bază următoarea autentificare, fără PIN și fără cheia dispozitivului.
 
 Preferințele se mută fiecare la prima citire (`apps/web/src/local/legacy-keys.ts`).
 
@@ -70,6 +70,7 @@ La fel rămâne `DCG1`, semnul din fața înregistrărilor comprimate (`apps/web
 | Formatul `dosare-clienti-backup` la import                           | `packages/shared/src/domain/backup.ts`                                                | niciodată: un utilizator poate importa oricând un backup vechi                                                       |
 | Cookie-ul și antetele vechi                                          | `apps/api/src/legacy-names.ts` și filtrul de jurnal din cele două fișiere `Caddyfile` | la un an de la publicarea versiunii noi. Atunci expiră și ultima sesiune „Mereu”                                     |
 | Mutarea bazei și a preferințelor din browser, blocarea filelor vechi | `apps/web/src/local/legacy-db.ts`, `legacy-keys.ts`, `apps/web/src/lock/broadcast.ts` | cel mai devreme la un an de la publicare. Un dispozitiv nedeschis până atunci își pierde modificările nesincronizate |
+| Antetul `X-DC-User`, trimis și de aplicația nouă                     | `apps/web/src/api/client.ts`                                                          | după ce nu mai e nevoie de o revenire la versiunea dinainte de 2026-12-24                                            |
 | Redenumirea rolului `dc_app`                                         | `apps/api/src/db/bootstrap.ts`, `scripts/verify-backup.mjs`                           | când nu mai există backup-uri ale serverului dinainte de 2026-12-24                                                  |
 
 ### Ca istoric
@@ -81,7 +82,7 @@ La fel rămâne `DCG1`, semnul din fața înregistrărilor comprimate (`apps/web
 ## Efecte vizibile
 
 - **Fișiere `.ics`:** dacă imporți un export nou în calendarul în care ai mai importat unul vechi, programările comune apar a doua oară, o singură dată. Calendarele conectate din aplicație (Google și Apple) nu sunt afectate.
-- **File deschise în timpul actualizării:** se blochează. Reîncărcate, trec și ele pe versiunea nouă, unde merge PIN-ul știut. Fără reîncărcare nu mai primesc PIN-ul: cer parola și apoi un PIN nou, ca pe un dispozitiv nou.
+- **File deschise în timpul actualizării:** se blochează. Reîncărcate, trec și ele pe versiunea nouă, unde merge PIN-ul știut. Fără reîncărcare nu mai primesc PIN-ul: cer parola și apoi un PIN nou, ca pe un dispozitiv nou. Reîncarcă-le înainte să te deconectezi: deconectarea dintr-o filă veche nu golește datele versiunii noi.
 - **Documente păstrate offline:** dacă pe dispozitiv nu e loc pentru două copii, unele nu se mută. Rămân pe server și se descarcă din nou la deschidere, cu internet. Marcajul „Disponibil offline” trebuie pus din nou.
 
 ## Mutarea instalării de pe calculatorul personal
@@ -119,63 +120,63 @@ Pentru dezvoltare, schimbă aceleași nume de variabile în `.env` și `.env.dev
 
 ## Restaurarea unui backup
 
-Pașii sunt pentru o bază existentă. Backup-ul intră într-o bază nouă, goală. Cea de acum rămâne alături, cu numele `inainte_de_restaurare`, până verifici rezultatul.
+Backup-ul intră într-o bază nouă, alături de cea de acum. Aplicația trece pe ea abia după ce restaurarea a reușit.
 
 ```sh
 C="docker compose -f docker-compose.prod.yml"
 $C stop api
-$C exec -T postgres psql -U postgres -d template1 -v ON_ERROR_STOP=1 \
+$C exec -T postgres psql -U postgres -c 'CREATE DATABASE restaurare TEMPLATE template0'
+# Un backup dinainte de redenumire conține drepturi pentru rolul dc_app. La pornire, migrate îi dă înapoi numele nou.
+if $C exec -T postgres pg_restore -f - --schema-only < db.dump | grep dc_app > /dev/null; then
+  $C exec -T postgres psql -U postgres -c 'ALTER ROLE terafolio_app RENAME TO dc_app'
+fi
+$C exec -T postgres pg_restore -U postgres -d restaurare --exit-on-error --single-transaction < db.dump
+```
+
+Dacă apare o eroare, oprește-te aici. Baza de acum este neatinsă: `$C up -d` pornește aplicația la loc, iar baza `restaurare` se poate șterge.
+
+Fără erori, bazele își schimbă numele între ele și aplicația pornește. Tabelele unui backup mai vechi sunt aduse la zi de `migrate`:
+
+```sh
+$C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \
   -c 'ALTER DATABASE postgres RENAME TO inainte_de_restaurare' \
-  -c 'CREATE DATABASE postgres TEMPLATE template0'
-```
-
-Numai pentru un backup dinainte de 2026-12-24, care conține drepturi pentru rolul `dc_app`:
-
-```sh
-$C exec -T postgres psql -U postgres -c 'ALTER ROLE terafolio_app RENAME TO dc_app'
-```
-
-Restaurarea propriu-zisă. Dacă dă o eroare, baza nouă rămâne goală: nu porni aplicația, ci întoarce-te la baza păstrată, ca mai jos.
-
-```sh
-$C exec -T postgres pg_restore -U postgres -d postgres --exit-on-error --single-transaction < db.dump
-```
-
-Din nou numai pentru un backup dinainte de 2026-12-24:
-
-```sh
-$C exec -T postgres psql -U postgres -c 'ALTER ROLE dc_app RENAME TO terafolio_app'
-```
-
-La pornire, `migrate` aduce la zi tabelele unui backup mai vechi:
-
-```sh
+  -c 'ALTER DATABASE restaurare RENAME TO postgres'
 $C up -d
 ```
 
-După ce ai verificat autentificarea și datele, șterge baza păstrată:
+O eroare la schimbarea numelor înseamnă că nu s-a schimbat nimic și că aplicația a pornit cu baza de dinainte. Fie a rămas o bază `inainte_de_restaurare` de la o restaurare mai veche, fie cineva era conectat la bază, de exemplu backup-ul zilnic.
+
+Verifică autentificarea și datele într-o fereastră privată. Un dispozitiv folosit înainte își arată propria copie, chiar dacă serverul nu o mai are, și nu o trimite singur din nou. Ce s-a lucrat după ora backup-ului se aduce înapoi așa, înainte de orice modificare nouă:
+
+1. Pe dispozitivul sincronizat ultimul, exportă un backup din Setări → Backup.
+2. Deconectează-te, autentifică-te din nou și importă fișierul cu „Înlocuiește tot”.
+3. Pe celelalte dispozitive, doar deconectează-te și autentifică-te din nou.
+
+Abia apoi șterge baza păstrată:
 
 ```sh
 $C exec -T postgres psql -U postgres -c 'DROP DATABASE inainte_de_restaurare'
 ```
 
-Dacă vrei să te întorci la ea (cu rolul numit din nou `terafolio_app`):
+Cât timp ea există, te poți întoarce la ea. Baza restaurată rămâne atunci cu numele `restaurare`:
 
 ```sh
 $C stop api
-$C exec -T postgres psql -U postgres -d template1 -v ON_ERROR_STOP=1 \
-  -c 'DROP DATABASE postgres' \
+$C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \
+  -c 'ALTER DATABASE postgres RENAME TO restaurare' \
   -c 'ALTER DATABASE inainte_de_restaurare RENAME TO postgres'
 $C up -d
 ```
 
 - Pe calculatorul personal, `C` este `docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml --env-file terafolio-server/.env -p terafolio`, iar backup-urile sunt în `terafolio-server/backups/`. Comenzile se rulează din Git Bash: PowerShell nu acceptă `<`.
-- Nu folosi `pg_restore --clean` peste baza existentă. Unul din 2026-12-21 sau mai vechi poate să nu conțină toate tabelele de azi: atunci conturile se dublează, iar aplicația nu mai pornește. În plus, rolul aplicației poate primi acces la toate coloanele din `patient_portals`, nu doar la cele permise.
+- Pe un VPS, backup-ul se decriptează întâi, ca în [`SECURITY-CHECKLIST.md`](SECURITY-CHECKLIST.md#6-test-de-restaurare-lunar).
+- Pe o instalare nouă, pornește întâi baza: `$C up -d postgres`.
+- Nu folosi `pg_restore --clean` peste baza existentă. Un backup din 2026-12-21 sau mai vechi poate să nu conțină toate tabelele de azi: atunci conturile se dublează, iar aplicația nu mai pornește. În plus, rolul aplicației poate primi acces la toate coloanele din `patient_portals`, nu doar la cele permise.
 - `scripts/verify-backup.mjs` pregătește singur ambele roluri, deci verifică și backup-urile vechi.
 
 ## Revenirea la versiunea dinainte
 
-Publicarea automată revine singură dacă smoke testul nu trece. Dacă problema apare mai târziu, pornește imaginile păstrate la ultima publicare, fără să schimbi codul din folder:
+Publicarea automată revine singură dacă smoke testul nu trece. Dacă problema apare mai târziu, pe calculatorul personal pornește imaginile păstrate la ultima publicare, fără să schimbi codul din folder:
 
 ```sh
 docker tag terafolio-api:inainte terafolio-api:prod
@@ -185,18 +186,18 @@ docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml \
   --env-file terafolio-server/.env -p terafolio up -d --no-build
 ```
 
-Imaginile `:inainte` se înnoiesc numai la publicarea cu `scripts/auto-publish.mjs`. Dacă sarcina „Terafolio - publicare automata” este pornită, oprește-o până când repararea ajunge pe `main`: altfel următorul commit publică din nou aceeași problemă.
+Imaginile `:inainte` se înnoiesc la fiecare publicare cu `scripts/auto-publish.mjs`, și la una care nu reușește: după ea, `:inainte` este chiar versiunea care rulează. Dacă sarcina „Terafolio - publicare automata” este pornită, oprește-o până când repararea ajunge pe `main`: altfel următorul commit publică din nou aceeași problemă.
 
-Nu porni aplicația dintr-un commit dinainte de 2026-12-24: fișierele lui pentru Compose caută volumele și variabilele cu numele vechi, care nu mai există.
+Pe calculatorul personal, nu porni aplicația dintr-un commit dinainte de 2026-12-24: fișierele lui pentru Compose caută volumele și variabilele cu numele vechi, care nu mai există. Pe un VPS nu sunt imagini `:inainte`, dar volumele vechi rămân până le ștergi. Până atunci te poți întoarce la commitul vechi, cu numele vechi în `.env` și la folderul privat. Ce s-a introdus între timp rămâne numai în volumele noi.
 
-O versiune mai veche a aplicației nu cunoaște numele noi din browser și nici antetele noi. După o revenire:
+O versiune dinainte de 2026-12-24 nu cunoaște numele noi din browser și nici antetele noi. După o revenire la ea:
 
 - utilizatorii se autentifică din nou, iar datele sincronizate se descarcă de pe server;
 - modificările nesincronizate făcute în versiunea nouă nu se văd, dar nici nu se pierd: rămân în baza `terafolio` și se sincronizează după următoarea actualizare;
-- o aplicație deschisă în versiunea nouă rămâne pe ea, chiar și reîncărcată, până când utilizatorul apasă „Actualizează” sau închide toate filele Terafolio. Până atunci nu poate salva documente, nu poate deschide documente care nu sunt pe dispozitiv, nu poate face un backup care le conține și nu poate folosi calendarul conectat și portalul. Răspunsurile noi ale pacienților nu apar, fără niciun mesaj;
+- o aplicație deschisă în versiunea nouă rămâne pe ea, chiar și reîncărcată, până când utilizatorul apasă „Actualizează” sau închide toate filele Terafolio. Până atunci nu poate salva documente, nu poate deschide documente care nu sunt pe dispozitiv și nu poate face un backup care le conține;
 - un backup descărcat din versiunea nouă nu se poate importa în cea veche;
+- un backup al bazei dinainte de redenumire se restaurează numai după ce publici din nou versiunea nouă;
 - PIN-ul ales și calendarul conectat în versiunea veche, după revenire, se pierd la următoarea actualizare: rămân cele dinainte;
-- într-un browser folosit de două conturi, închide toate filele Terafolio înainte să se autentifice celălalt cont: serverul vechi nu mai oprește o filă rămasă pe versiunea nouă să scrie în contul greșit;
 - înainte să publici din nou versiunea nouă, închide sesiunile folosite ultima oară în ea. Altfel, un browser în care cineva s-a deconectat între timp se poate deschide din nou în contul lui, fără parolă. Scrie orele cu fusul orar, de exemplu `2026-12-25 10:00+02`:
   ```sql
   UPDATE sessions SET revoked_at = now() WHERE revoked_at IS NULL
