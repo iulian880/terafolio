@@ -42,7 +42,9 @@ La prima pornire a versiunii noi, înainte de orice citire (`apps/web/src/local/
 
 Dacă mutarea nu reușește, de exemplu pentru că o filă veche nu răspunde, aplicația arată „Stocarea locală nu este disponibilă” și păstrează baza veche. „Reîncearcă” reia mutarea. Aplicația nu pornește goală, ca și cum pe dispozitiv nu ar fi existat un cont.
 
-Dacă o filă veche se autentifică din nou după mutare, modificările ei nesincronizate se adaugă la pornirea următoare și trec prin îmbinarea obișnuită. Datele altui cont nu se amestecă: baza lor așteaptă neschimbată până când contul curent iese de pe dispozitiv.
+Dacă o filă veche se autentifică din nou după mutare, modificările ei nesincronizate se adaugă la pornirea următoare și trec prin îmbinarea obișnuită. PIN-ul și calendarul conectat în acea filă nu se păstrează. Datele altui cont nu se amestecă: baza lor așteaptă neschimbată până când contul curent iese de pe dispozitiv.
+
+La deconectare se golește și baza refăcută de o filă veche. Rămân numai modificările pe care fila nu le-a sincronizat, fără PIN și fără cheia dispozitivului.
 
 Preferințele se mută fiecare la prima citire (`apps/web/src/local/legacy-keys.ts`).
 
@@ -51,13 +53,15 @@ Preferințele se mută fiecare la prima citire (`apps/web/src/local/legacy-keys.
 - **Sesiuni:** serverul acceptă ambele cookie-uri. Îl înlocuiește pe cel vechi când sesiunea se reînnoiește (`apps/api/src/legacy-names.ts`, `apps/api/src/auth/session.ts`).
 - **Antete:** serverul acceptă ambele forme, pentru aplicațiile încă neactualizate.
 - **Rolul din PostgreSQL:** serviciul `migrate` redenumește `dc_app` înainte de pornirea API-ului (`apps/api/src/db/bootstrap.ts`). Drepturile și parola rămân ale aceluiași rol.
-- **Backup-uri descărcate de utilizatori:** ambele formate se importă. Fișierele noi au numele nou.
+- **Backup-uri descărcate de utilizatori:** ambele formate se importă. Fișierele noi au numele nou. Pe un dispozitiv care rulează încă versiunea veche nu se deschid: actualizează întâi aplicația de acolo.
 
 ## Nume vechi care rămân
 
 ### Pentru totdeauna: etichetele de criptare
 
 `dc/v1/auth`, `dc/v1/kek`, `dc/v1/recovery`, `dc/v1/pin`, `dc/v1/dek-proof`, `dc/v1|…`, `dc:v1:blob:…`, `dc:device-prf:v1:…` și `dc/v1/device-unlock/…` intră în calculul cheilor și în autentificarea datelor criptate. Cu alt text, din aceeași parolă ar ieși alte chei: conturile existente nu s-ar mai putea deschide, iar dosarele nu s-ar mai putea citi. Serverul nu le poate converti, pentru că nu are cheile. Etichetele nu apar nicăieri în aplicație.
+
+La fel rămâne `DCG1`, semnul din fața înregistrărilor comprimate (`apps/web/src/local/session-codec.ts`): fără el, cele deja salvate nu s-ar mai putea citi.
 
 ### Pentru compatibilitate
 
@@ -77,7 +81,8 @@ Preferințele se mută fiecare la prima citire (`apps/web/src/local/legacy-keys.
 ## Efecte vizibile
 
 - **Fișiere `.ics`:** dacă imporți un export nou în calendarul în care ai mai importat unul vechi, programările comune apar a doua oară, o singură dată. Calendarele conectate din aplicație (Google și Apple) nu sunt afectate.
-- **File deschise în timpul actualizării:** se blochează și cer PIN-ul sau parola, ca la o blocare obișnuită.
+- **File deschise în timpul actualizării:** se blochează. Reîncărcate, trec și ele pe versiunea nouă, unde merge PIN-ul știut. Fără reîncărcare nu mai primesc PIN-ul: cer parola și apoi un PIN nou, ca pe un dispozitiv nou.
+- **Documente păstrate offline:** dacă pe dispozitiv nu e loc pentru două copii, unele nu se mută. Rămân pe server și se descarcă din nou la deschidere, cu internet. Marcajul „Disponibil offline” trebuie pus din nou.
 
 ## Mutarea instalării de pe calculatorul personal
 
@@ -96,13 +101,14 @@ Pentru o instalare pe VPS făcută înainte de 2026-12-24. Compose adaugă numel
 
 1. Fă un backup și verifică-l.
 2. Oprește instalarea **înainte** de `git pull`: `docker compose -f docker-compose.prod.yml down` (fără `-v`).
-3. Copiază volumele sub numele noi, apoi actualizează codul:
+3. Copiază volumele și mută folderul privat, unde stă configurarea Google Calendar, sub numele noi. Apoi actualizează codul:
    ```sh
    for v in pgdata caddy_data caddy_config; do
      docker volume create terafolio-prod_$v
      docker run --rm --network none -v dosare-clienti-prod_$v:/din:ro -v terafolio-prod_$v:/in \
        postgres:17-alpine cp -a /din/. /in/
    done
+   [ ! -d dosare-clienti-server ] || mv dosare-clienti-server terafolio-server
    git pull
    ```
 4. În `.env`, schimbă doar numele variabilelor, nu și valorile: `DC_DOMAIN` devine `TERAFOLIO_DOMAIN`, `DC_APP_PASSWORD` devine `TERAFOLIO_APP_PASSWORD`.
@@ -111,29 +117,88 @@ Pentru o instalare pe VPS făcută înainte de 2026-12-24. Compose adaugă numel
 
 Pentru dezvoltare, schimbă aceleași nume de variabile în `.env` și `.env.development`.
 
-## Restaurarea unui backup dinainte de 2026-12-24
+## Restaurarea unui backup
 
-Un backup vechi conține drepturi pentru rolul `dc_app`, deci rolul trebuie să existe când rulează `pg_restore`:
+Pașii sunt pentru o bază existentă. Backup-ul intră într-o bază nouă, goală. Cea de acum rămâne alături, cu numele `inainte_de_restaurare`, până verifici rezultatul.
 
 ```sh
 C="docker compose -f docker-compose.prod.yml"
 $C stop api
-$C exec -T postgres psql -U postgres \
-  -c 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM terafolio_app' \
-  -c 'ALTER ROLE terafolio_app RENAME TO dc_app'
-$C exec -T postgres pg_restore -U postgres -d postgres --clean --if-exists < db.dump
+$C exec -T postgres psql -U postgres -d template1 -v ON_ERROR_STOP=1 \
+  -c 'ALTER DATABASE postgres RENAME TO inainte_de_restaurare' \
+  -c 'CREATE DATABASE postgres TEMPLATE template0'
+```
+
+Numai pentru un backup dinainte de 2026-12-24, care conține drepturi pentru rolul `dc_app`:
+
+```sh
+$C exec -T postgres psql -U postgres -c 'ALTER ROLE terafolio_app RENAME TO dc_app'
+```
+
+Restaurarea propriu-zisă. Dacă dă o eroare, baza nouă rămâne goală: nu porni aplicația, ci întoarce-te la baza păstrată, ca mai jos.
+
+```sh
+$C exec -T postgres pg_restore -U postgres -d postgres --exit-on-error --single-transaction < db.dump
+```
+
+Din nou numai pentru un backup dinainte de 2026-12-24:
+
+```sh
 $C exec -T postgres psql -U postgres -c 'ALTER ROLE dc_app RENAME TO terafolio_app'
+```
+
+La pornire, `migrate` aduce la zi tabelele unui backup mai vechi:
+
+```sh
 $C up -d
 ```
 
-- Pe calculatorul personal, `C` este `docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml --env-file terafolio-server/.env -p terafolio`. Comenzile se rulează din Git Bash: PowerShell nu acceptă `<`.
-- `ALTER DEFAULT PRIVILEGES` e necesar la orice restaurare peste o bază existentă, și cu un backup nou. Fără el, rolul aplicației primește acces la toate coloanele din `patient_portals`, nu doar la cele permise. Backup-ul pune singur drepturile implicite la loc.
+După ce ai verificat autentificarea și datele, șterge baza păstrată:
+
+```sh
+$C exec -T postgres psql -U postgres -c 'DROP DATABASE inainte_de_restaurare'
+```
+
+Dacă vrei să te întorci la ea (cu rolul numit din nou `terafolio_app`):
+
+```sh
+$C stop api
+$C exec -T postgres psql -U postgres -d template1 -v ON_ERROR_STOP=1 \
+  -c 'DROP DATABASE postgres' \
+  -c 'ALTER DATABASE inainte_de_restaurare RENAME TO postgres'
+$C up -d
+```
+
+- Pe calculatorul personal, `C` este `docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml --env-file terafolio-server/.env -p terafolio`, iar backup-urile sunt în `terafolio-server/backups/`. Comenzile se rulează din Git Bash: PowerShell nu acceptă `<`.
+- Nu folosi `pg_restore --clean` peste baza existentă. Unul din 2026-12-21 sau mai vechi poate să nu conțină toate tabelele de azi: atunci conturile se dublează, iar aplicația nu mai pornește. În plus, rolul aplicației poate primi acces la toate coloanele din `patient_portals`, nu doar la cele permise.
 - `scripts/verify-backup.mjs` pregătește singur ambele roluri, deci verifică și backup-urile vechi.
 
 ## Revenirea la versiunea dinainte
 
-O versiune mai veche a aplicației nu cunoaște numele noi din browser. După o revenire:
+Publicarea automată revine singură dacă smoke testul nu trece. Dacă problema apare mai târziu, pornește imaginile păstrate la ultima publicare, fără să schimbi codul din folder:
+
+```sh
+docker tag terafolio-api:inainte terafolio-api:prod
+docker tag terafolio-caddy:inainte terafolio-caddy:funnel
+docker tag terafolio-postgres:inainte terafolio-postgres:funnel
+docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml \
+  --env-file terafolio-server/.env -p terafolio up -d --no-build
+```
+
+Imaginile `:inainte` se înnoiesc numai la publicarea cu `scripts/auto-publish.mjs`. Dacă sarcina „Terafolio - publicare automata” este pornită, oprește-o până când repararea ajunge pe `main`: altfel următorul commit publică din nou aceeași problemă.
+
+Nu porni aplicația dintr-un commit dinainte de 2026-12-24: fișierele lui pentru Compose caută volumele și variabilele cu numele vechi, care nu mai există.
+
+O versiune mai veche a aplicației nu cunoaște numele noi din browser și nici antetele noi. După o revenire:
 
 - utilizatorii se autentifică din nou, iar datele sincronizate se descarcă de pe server;
 - modificările nesincronizate făcute în versiunea nouă nu se văd, dar nici nu se pierd: rămân în baza `terafolio` și se sincronizează după următoarea actualizare;
-- filele rămase pe versiunea nouă nu pot salva documente și nu pot folosi calendarul conectat și portalul până la reîncărcare, pentru că serverul vechi nu cunoaște antetele noi.
+- o aplicație deschisă în versiunea nouă rămâne pe ea, chiar și reîncărcată, până când utilizatorul apasă „Actualizează” sau închide toate filele Terafolio. Până atunci nu poate salva documente, nu poate deschide documente care nu sunt pe dispozitiv, nu poate face un backup care le conține și nu poate folosi calendarul conectat și portalul. Răspunsurile noi ale pacienților nu apar, fără niciun mesaj;
+- un backup descărcat din versiunea nouă nu se poate importa în cea veche;
+- PIN-ul ales și calendarul conectat în versiunea veche, după revenire, se pierd la următoarea actualizare: rămân cele dinainte;
+- într-un browser folosit de două conturi, închide toate filele Terafolio înainte să se autentifice celălalt cont: serverul vechi nu mai oprește o filă rămasă pe versiunea nouă să scrie în contul greșit;
+- înainte să publici din nou versiunea nouă, închide sesiunile folosite ultima oară în ea. Altfel, un browser în care cineva s-a deconectat între timp se poate deschide din nou în contul lui, fără parolă. Scrie orele cu fusul orar, de exemplu `2026-12-25 10:00+02`:
+  ```sql
+  UPDATE sessions SET revoked_at = now() WHERE revoked_at IS NULL
+    AND last_seen_at >= '<ora publicării>' AND last_seen_at < '<ora revenirii>';
+  ```

@@ -60,7 +60,7 @@ Backup-urile conțin doar date deja criptate de client, plus metadatele descrise
   docker compose -f docker-compose.prod.yml exec -T postgres pg_restore -U postgres -d postgres --clean --if-exists < db.dump
   docker compose -f docker-compose.prod.yml up -d
   ```
-  Pașii sunt pentru o bază goală. Peste o bază existentă sau cu un backup dinainte de 2026-12-24, urmează [`redenumire-terafolio.md`](redenumire-terafolio.md#restaurarea-unui-backup-dinainte-de-2026-12-24).
+  Pașii sunt pentru o bază goală. Peste o bază existentă sau cu un backup dinainte de 2026-12-24, urmează [`redenumire-terafolio.md`](redenumire-terafolio.md#restaurarea-unui-backup).
 - [ ] Verificare: `node scripts/smoke-docker.mjs https://<gazda-de-test>` afișează `OK`, iar autentificarea cu un cont de test merge până la lista de clienți.
 - [ ] Notează data testului și durata restaurării.
 
