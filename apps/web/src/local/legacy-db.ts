@@ -6,6 +6,7 @@ const OLD_NAME = 'dosare-clienti';
 /** Held by every unlocked tab that still runs a version from before that date. */
 const OLD_LOCK = 'dc-replica';
 const WAIT_MS = 3000;
+const BUSY = 'legacy_db_busy';
 /** Everything except the document cache. Unsynced edits and the PIN exist nowhere else. */
 const TABLES = ['records', 'meta', 'device', 'shortcut'];
 
@@ -15,7 +16,7 @@ type StoredRecord = { id: string; dirty: 0 | 1; env: { iv: string } | null };
 async function within<T>(work: PromiseLike<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(Error('legacy_db_busy')), WAIT_MS);
+    timer = setTimeout(() => reject(Error(BUSY)), WAIT_MS);
   });
   try {
     return await Promise.race([work, late]);
@@ -30,7 +31,12 @@ const ownerOf = async (db: Dexie): Promise<unknown> =>
 
 /** Runs `work` if there is an old database, once the tabs that still use it have saved and locked. */
 async function withOldDb(work: () => Promise<void>): Promise<void> {
-  if (!(await within(Dexie.exists(OLD_NAME)))) return;
+  const found = await within(Dexie.exists(OLD_NAME)).catch((error: Error) => {
+    // Its deletion still waits for a frozen tab. That is asked for only when nothing is left in it.
+    if (error.message === BUSY) return false;
+    throw error;
+  });
+  if (!found) return;
   lockOlderTabs();
   const locks = globalThis.navigator?.locks;
   if (locks) await locks.request(OLD_LOCK, { signal: AbortSignal.timeout(WAIT_MS) }, work);
@@ -91,21 +97,33 @@ export async function leaveLegacyDb(owner: unknown, accountDeleted = false): Pro
     const old = new Dexie(OLD_NAME);
     try {
       await within(old.open());
-      if (has(old, 'meta')) {
-        const oldOwner = await ownerOf(old);
-        if (oldOwner && oldOwner !== owner) return;
-        const records: StoredRecord[] = accountDeleted ? [] : await old.table('records').toArray();
-        const unsynced = records.filter((record) => record.dirty);
-        await keepOnly(unsynced, old, unsynced.length ? oldOwner : undefined);
-        if (unsynced.length) return;
-      }
+      // Read and emptied in one step, so that nothing is saved in between.
+      const waits =
+        has(old, 'meta') &&
+        (await old.transaction('rw', old.tables, async () => {
+          const oldOwner = await ownerOf(old);
+          if (owner && oldOwner && oldOwner !== owner) return true;
+          // A deletion can be announced when nobody is signed in here any more. Whose edits these
+          // are is not certain then, so they stay.
+          const records: StoredRecord[] =
+            accountDeleted && owner ? [] : await old.table('records').toArray();
+          const unsynced = records.filter((record) => record.dirty);
+          await keepOnly(unsynced, old, unsynced.length ? oldOwner : undefined);
+          return unsynced.length > 0;
+        }));
+      if (waits) return;
     } finally {
       old.close();
     }
-    await deleteOldDb();
+    // Not worth waiting for: nothing is left in it.
+    void deleteOldDb();
   };
-  // A frozen tab can hold it for too long. The sign-out itself must not wait for that.
-  await withOldDb(leave).catch(() => {});
+  // A frozen tab keeps its lock for as long as it stays open, but it saves nothing meanwhile: the
+  // PIN and the keys go without waiting for it.
+  const leaveInTime = () => within(leave());
+  await withOldDb(leaveInTime)
+    .catch(leaveInTime)
+    .catch(() => {});
 }
 
 /**

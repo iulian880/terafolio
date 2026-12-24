@@ -21,7 +21,7 @@ import { passwordKeys } from '../../crypto/kdf';
 import { unwrapDek } from '../../crypto/dek';
 import { vault } from '../../local/vault';
 import { localDb, wipeLocal } from '../../local/db';
-import { leaveLegacyDb } from '../../local/legacy-db';
+import { adoptLegacyDb, leaveLegacyDb } from '../../local/legacy-db';
 import { forgetHadAccount, hadAccountHere, markHadAccount } from '../../local/had-account';
 import { hasPin } from '../../local/pin';
 import { skipPin, unlockDevice } from '../../local/shortcut';
@@ -398,6 +398,8 @@ export async function logout() {
   const { userId, deviceId, epoch } = vault;
   if (!userId || !vault.isUnlocked()) throw new FormError(t.errors.unauthorized);
   await saveQueue.flush();
+  // Edits that a tab with an older version did not send are sent now, with the others.
+  await adoptLegacyDb(localDb);
   await useSession.getState().engine?.syncNow();
   if (
     useSaveStatus.getState().state === 'error' ||
@@ -459,8 +461,9 @@ export async function accountDeleted(): Promise<boolean> {
   deletingAccount = (async () => {
     await lock();
     const owner = await localDb.meta.get('userId');
-    await withReplicaLock(() => wipeLocal());
+    // First, so that a tab that starts right now cannot move its content here after the wipe.
     await leaveLegacyDb(owner?.value, true);
+    await withReplicaLock(() => wipeLocal());
     forgetHadAccount();
     set({ route: '/bun-venit', me: null });
   })();
