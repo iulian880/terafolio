@@ -190,7 +190,10 @@ test('pictures of the README', async ({ browser, baseURL }) => {
   await signInOnNewDevice(phone);
   await login(phone, account.email, account.password);
   await button(phone, 'Continuă fără PIN').click();
-  await expect(phone.getByRole('region', { name: 'Astăzi' })).toBeVisible();
+  // The reply shows only after the whole practice has arrived. "Sincronizat" is there before, too.
+  await expect(phone.getByRole('region', { name: /^Răspunsuri de la pacienți/ })).toBeVisible({
+    timeout: 120_000,
+  });
   await settled(phone);
   await shot('phone-today', phone);
   await openAna(phone);
@@ -211,6 +214,8 @@ test('pictures of the README', async ({ browser, baseURL }) => {
   await expect(desk.getByText(/^Offline · 1 modificare/).first()).toBeVisible();
   await bring(box(desk), 150);
   await shot('conflict-1-offline', desk);
+  // A minute later, so the text of the phone is always the newer one.
+  await phone.context().clock.setFixedTime(DEMO_NOW.getTime() + 60_000);
   await openLastProtocol(phone);
   await box(phone)
     .locator('textarea')
