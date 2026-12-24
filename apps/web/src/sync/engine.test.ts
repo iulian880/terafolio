@@ -175,13 +175,17 @@ it('propagates the owner to both HTTP requests', async () => {
   expect(fetch).toHaveBeenNthCalledWith(
     1,
     '/api/sync/pull?since=0&limit=500',
-    expect.objectContaining({ headers: { 'X-Terafolio-User': 'alice' } }),
+    expect.objectContaining({ headers: { 'X-Terafolio-User': 'alice', 'X-DC-User': 'alice' } }),
   );
   expect(fetch).toHaveBeenNthCalledWith(
     2,
     '/api/sync/push',
     expect.objectContaining({
-      headers: { 'X-Terafolio-User': 'alice', 'Content-Type': 'application/json' },
+      headers: {
+        'X-Terafolio-User': 'alice',
+        'X-DC-User': 'alice',
+        'Content-Type': 'application/json',
+      },
     }),
   );
 });

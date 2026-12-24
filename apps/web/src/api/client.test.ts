@@ -34,6 +34,16 @@ it('distinguishes server errors from network outages', async () => {
   });
   await expect(api.get('/x', z.void())).rejects.toBeInstanceOf(NetworkError);
 });
+it('names the account in the older header too, for a server that was taken back a version', async () => {
+  const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+  vi.stubGlobal('fetch', fetch);
+  await api.get('/sync/pull', z.void(), { 'X-Terafolio-User': 'u-a' });
+  await api.get('/legal', z.void());
+  const sent = fetch.mock.calls.map(
+    (call) => (call as unknown as [string, RequestInit])[1].headers,
+  );
+  expect(sent).toEqual([{ 'X-Terafolio-User': 'u-a', 'X-DC-User': 'u-a' }, undefined]);
+});
 it('scopes the account, session and audit routes to the bound user', async () => {
   const fetch = vi.fn(async () => new Response(null, { status: 204 }));
   vi.stubGlobal('fetch', fetch);
