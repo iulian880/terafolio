@@ -28,6 +28,15 @@ const has = (db: Dexie, name: string) => db.tables.some((table) => table.name ==
 const ownerOf = async (db: Dexie): Promise<unknown> =>
   (await db.table('meta').get('userId'))?.value;
 
+/** Runs `work` if there is an old database, once the tabs that still use it have saved and locked. */
+async function withOldDb(work: () => Promise<void>): Promise<void> {
+  if (!(await within(Dexie.exists(OLD_NAME)))) return;
+  lockOlderTabs();
+  const locks = globalThis.navigator?.locks;
+  if (locks) await locks.request(OLD_LOCK, { signal: AbortSignal.timeout(WAIT_MS) }, work);
+  else await work();
+}
+
 /**
  * Runs before the first query of every start: moves what the old database holds into `db`, then
  * deletes the old one. If it cannot, the app reports unavailable storage instead of opening empty,
@@ -35,12 +44,7 @@ const ownerOf = async (db: Dexie): Promise<unknown> =>
  */
 export async function adoptLegacyDb(db: Dexie): Promise<void> {
   try {
-    if (!(await within(Dexie.exists(OLD_NAME)))) return;
-    lockOlderTabs();
-    const locks = globalThis.navigator?.locks;
-    if (locks)
-      await locks.request(OLD_LOCK, { signal: AbortSignal.timeout(WAIT_MS) }, () => move(db));
-    else await move(db);
+    await withOldDb(() => move(db));
   } catch (error) {
     // The new database is already in use, so nothing looks lost: try again at the next start.
     if (await ownerOf(db)) return;
@@ -72,12 +76,53 @@ async function move(db: Dexie): Promise<void> {
     old.close();
     fresh.close();
   }
-  await deleteLegacyDb();
+  await deleteOldDb();
 }
 
-/** For an account that no longer exists, whose edits have nowhere to go. */
-export async function deleteLegacyDb(): Promise<void> {
-  await within(Dexie.delete(OLD_NAME)).catch(() => {});
+const deleteOldDb = () => within(Dexie.delete(OLD_NAME)).catch(() => {});
+
+/**
+ * `owner` leaves this browser. A tab with an older version may have signed in again after the move,
+ * and the next start would bring its copy back. Edits it did not sync wait for the next sign-in,
+ * without any key, unless the account no longer exists. Another account's copy stays as it is.
+ */
+export async function leaveLegacyDb(owner: unknown, accountDeleted = false): Promise<void> {
+  const leave = async () => {
+    const old = new Dexie(OLD_NAME);
+    try {
+      await within(old.open());
+      if (has(old, 'meta')) {
+        const oldOwner = await ownerOf(old);
+        if (oldOwner && oldOwner !== owner) return;
+        const records: StoredRecord[] = accountDeleted ? [] : await old.table('records').toArray();
+        const unsynced = records.filter((record) => record.dirty);
+        await keepOnly(unsynced, old, unsynced.length ? oldOwner : undefined);
+        if (unsynced.length) return;
+      }
+    } finally {
+      old.close();
+    }
+    await deleteOldDb();
+  };
+  // A frozen tab can hold it for too long. The sign-out itself must not wait for that.
+  await withOldDb(leave).catch(() => {});
+}
+
+/**
+ * No moved edit may come back from here later, nor a key after a sign-out. Without the sync
+ * position, whoever opens the edits that still wait downloads the other records again.
+ */
+async function keepOnly(
+  waiting: StoredRecord[],
+  old: Dexie,
+  owner: unknown,
+  names = old.tables.map((table) => table.name),
+): Promise<void> {
+  await old.transaction('rw', names, async () => {
+    for (const name of names) await old.table(name).clear();
+    await old.table('records').bulkPut(waiting);
+    if (owner) await old.table('meta').put({ key: 'userId', value: owner });
+  });
 }
 
 /** Returns false while the old database still has unsynced edits that cannot be moved yet. */
@@ -85,7 +130,9 @@ async function moveRows(old: Dexie, fresh: Dexie): Promise<boolean> {
   const names = TABLES.filter((name) => has(old, name));
   const rows = new Map<string, unknown[]>();
   await old.transaction('r', names, async () => {
-    for (const name of names) rows.set(name, await old.table(name).toArray());
+    // Safari reads a row as null when it can no longer decrypt the key in it. Without that row the
+    // app asks for the password, as it did before.
+    for (const name of names) rows.set(name, (await old.table(name).toArray()).filter(Boolean));
   });
   const oldOwner = await ownerOf(old);
   const records = (rows.get('records') ?? []) as StoredRecord[];
@@ -112,13 +159,7 @@ async function moveRows(old: Dexie, fresh: Dexie): Promise<boolean> {
     return blocked;
   });
   if (!waiting) return false;
-  // No moved edit may come back from here later, nor a key after a sign-out. Without the sync
-  // position, whoever opens the edits that still wait downloads the other records again.
-  await old.transaction('rw', names, async () => {
-    for (const name of names) await old.table(name).clear();
-    await old.table('records').bulkPut(waiting);
-    if (oldOwner) await old.table('meta').put({ key: 'userId', value: oldOwner });
-  });
+  await keepOnly(waiting, old, oldOwner, names);
   return waiting.length === 0;
 }
 

@@ -41,16 +41,66 @@ afterEach(async () => {
   useSession.setState({ me: null, route: '', engine: undefined });
   vi.restoreAllMocks();
   forgetHadAccount();
+  await Dexie.delete('dosare-clienti');
 });
 const full = { stage: 'full', userId: 'u1' } as const;
-it('deleting the account also removes what an older version still had to sync', async () => {
-  await localDb.open();
+/** A tab of an older version signs in again after the move: the old database is back. */
+async function olderTab(userId: string, ...dirty: (0 | 1)[]) {
   const old = new Dexie('dosare-clienti');
-  old.version(3).stores({ records: '&id, seq, dirty', meta: '&key' });
-  await old.table('records').put({ id: 'a', dirty: 1 });
+  old.version(3).stores({
+    records: '&id, seq, dirty',
+    meta: '&key',
+    device: '&key',
+    blobs: '&id, lastAccessedAt, pinned',
+    shortcut: '&userId',
+  });
+  await old.table('records').bulkPut(dirty.map((value, i) => ({ id: 'r' + i, dirty: value })));
+  await old.table('meta').bulkPut([
+    { key: 'userId', value: userId },
+    { key: 'lastSeq', value: 9 },
+  ]);
+  await old.table('device').put({ key: 'pin', userId });
+  await old.table('blobs').put({ id: 'consent', lastAccessedAt: 1, pinned: 1 });
   old.close();
+  /** What is left in it; nothing when it is gone. */
+  return async () => {
+    if (!(await Dexie.exists('dosare-clienti'))) return null;
+    await old.open();
+    const rows = await Promise.all(old.tables.map((table) => table.toArray()));
+    old.close();
+    return rows.flat();
+  };
+}
+it('deleting the account also removes what an older version still had to sync', async () => {
+  await localDb.meta.put({ key: 'userId', value: 'ana' });
+  const left = await olderTab('ana', 1);
   await accountDeleted();
-  expect(await Dexie.exists('dosare-clienti')).toBe(false);
+  expect(await left()).toBeNull();
+});
+it('deleting the account leaves no trace of it while a frozen tab holds the old database', async () => {
+  await localDb.meta.put({ key: 'userId', value: 'ana' });
+  const left = await olderTab('ana', 1);
+  vi.spyOn(Dexie, 'delete').mockReturnValue(Dexie.Promise.reject(Error('blocked')));
+  await accountDeleted();
+  expect(await left()).toEqual([]);
+});
+it("deleting the account leaves another account's edits where they wait", async () => {
+  await localDb.meta.put({ key: 'userId', value: 'ana' });
+  const left = await olderTab('bogdan', 1, 0);
+  await accountDeleted();
+  expect(await localDb.meta.count()).toBe(0);
+  expect(await left()).toHaveLength(6);
+});
+it.each([
+  ['nothing', [0, 0] as const, null],
+  ['only edits not synced yet', [0, 1] as const, [{ id: 'r1', dirty: 1 }]],
+])('signing out keeps %s of what an older tab downloaded again', async (_, dirty, waiting) => {
+  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  vi.spyOn(api, 'post').mockResolvedValue(undefined);
+  const left = await olderTab('ana', ...dirty);
+  await logout();
+  expect(await localDb.meta.count()).toBe(0);
+  expect(await left()).toEqual(waiting && [...waiting, { key: 'userId', value: 'ana' }]);
 });
 it('opens the local database again when the person retries after a failed start', async () => {
   vi.spyOn(api, 'get').mockRejectedValue(new ApiError(401, 'unauthorized'));

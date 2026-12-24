@@ -21,7 +21,7 @@ import { passwordKeys } from '../../crypto/kdf';
 import { unwrapDek } from '../../crypto/dek';
 import { vault } from '../../local/vault';
 import { localDb, wipeLocal } from '../../local/db';
-import { deleteLegacyDb } from '../../local/legacy-db';
+import { leaveLegacyDb } from '../../local/legacy-db';
 import { forgetHadAccount, hadAccountHere, markHadAccount } from '../../local/had-account';
 import { hasPin } from '../../local/pin';
 import { skipPin, unlockDevice } from '../../local/shortcut';
@@ -437,6 +437,7 @@ export async function logout() {
         await wipeLocal();
       }),
     );
+    await leaveLegacyDb(userId);
   } finally {
     set({ route: '/autentificare', me: null, signingOut: false });
   }
@@ -457,8 +458,9 @@ export async function accountDeleted(): Promise<boolean> {
   }
   deletingAccount = (async () => {
     await lock();
+    const owner = await localDb.meta.get('userId');
     await withReplicaLock(() => wipeLocal());
-    await deleteLegacyDb();
+    await leaveLegacyDb(owner?.value, true);
     forgetHadAccount();
     set({ route: '/bun-venit', me: null });
   })();

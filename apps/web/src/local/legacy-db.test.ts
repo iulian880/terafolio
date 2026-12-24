@@ -100,6 +100,27 @@ describe('a browser that still has the database under its old name', () => {
     expect(await stillThere()).toBe(false);
   });
 
+  it('leaves out a device key that the browser can no longer read, instead of never starting', async () => {
+    await fill(oldDb(), {
+      records: [row('a', 1)],
+      meta: [owner('ana')],
+      shortcut: [{ userId: 'ana', key: 'lost' }],
+    });
+    // Safari answers with null for a row whose key it cannot decrypt.
+    const table = Dexie.prototype.table;
+    vi.spyOn(Dexie.prototype, 'table').mockImplementation(function (this: Dexie, ...args) {
+      const found = table.apply(this, args as [string]);
+      if (args[0] === 'shortcut' && this.name === OLD)
+        vi.spyOn(found, 'toArray').mockReturnValue(Dexie.Promise.resolve([null]));
+      return found;
+    });
+    expect(await db.records.toArray()).toEqual([row('a', 1)]);
+    expect((await db.meta.get('userId'))?.value).toBe('ana');
+    expect(await db.shortcut.count()).toBe(0);
+    vi.restoreAllMocks();
+    expect(await stillThere()).toBe(false);
+  });
+
   it('starts normally when the browser was closed while creating the old one', async () => {
     await new Promise((resolve) => {
       indexedDB.open(OLD, 1).onsuccess = (event) => {
