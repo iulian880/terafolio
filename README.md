@@ -25,25 +25,52 @@ Terafolio is a web app for psychotherapists in Romania. It holds client files, s
 
 ## ✨ Why Terafolio
 
-| | |
-| :--- | :--- |
-| 🔐 **Sealed before it leaves** | Files, notes, appointments, payments and documents are encrypted on the device. The server stores them and cannot read them. |
-| 📶 **Works without internet** | With a PIN set, files open and save offline. Changes wait on the device and leave when the connection is back. |
-| 🔀 **Two devices, no lost note** | If the same text was changed in two places, both versions are kept and the therapist chooses. |
-| 📝 **The ACCPI protocol, in five boxes** | Filled in on the phone or at the desk, with the earlier versions kept and an A4 PDF at the end. |
-| 🌅 **The day is already prepared** | The first screen shows who comes next, what to follow up from last time, clients' replies and the reminders for tomorrow. |
-| 💌 **A private page for each client** | Opened with a link and a separate code. The client confirms a session, asks for another time or fills in a questionnaire. |
-| 🎨 **A shelf worth opening** | Cloth binders on an oak shelf, twelve themes, light and dark. |
+<table>
+  <tr>
+    <td width="37%">🔐 <b>Sealed before it leaves</b></td>
+    <td>Files, notes, appointments, payments and documents are encrypted on the device. The server stores them and cannot read them.</td>
+  </tr>
+  <tr>
+    <td width="37%">📶 <b>Works without internet</b></td>
+    <td>With a PIN set, files open and save offline. Changes wait on the device and leave when the connection is back.</td>
+  </tr>
+  <tr>
+    <td width="37%">🔀 <b>Two devices, no lost note</b></td>
+    <td>If the same text was changed in two places, both versions are kept and the therapist chooses.</td>
+  </tr>
+  <tr>
+    <td width="37%">📝 <b>The ACCPI protocol, in five boxes</b></td>
+    <td>Filled in on the phone or at the desk, with the earlier versions kept and an A4 PDF at the end.</td>
+  </tr>
+  <tr>
+    <td width="37%">🌅 <b>The day is already prepared</b></td>
+    <td>The first screen shows who comes next, what to follow up from last time, clients' replies and the reminders for tomorrow.</td>
+  </tr>
+  <tr>
+    <td width="37%">💌 <b>A private page for each client</b></td>
+    <td>Opened with a link and a separate code. The client confirms a session, asks for another time or fills in a questionnaire.</td>
+  </tr>
+  <tr>
+    <td width="37%">🎨 <b>A shelf worth opening</b></td>
+    <td>Cloth binders on an oak shelf, twelve themes, light and dark.</td>
+  </tr>
+</table>
 
 ## 🔁 How a note travels
 
 ```mermaid
 flowchart LR
-  A["✍️ Note written<br/>on the phone"] --> B["🔒 Sealed on the phone<br/>with AES-256-GCM"]
-  B --> C[("🗄️ Server<br/>keeps sealed envelopes")]
-  C --> D["🔓 Opened on the computer<br/>with the same account"]
-  B -. "no internet" .-> W["📥 Waits on the phone"]
-  W -. "internet is back" .-> C
+  subgraph phone["On the phone"]
+    direction TB
+    A["✍️ The note is written"] --> B["🔒 Sealed with AES-256-GCM"] --> W["📥 Waits here while<br/>there is no internet"]
+  end
+  subgraph server["On the server"]
+    C["🗄️ Kept as a sealed<br/>envelope"]
+  end
+  subgraph computer["On the computer"]
+    D["🔓 Opened with<br/>the same account"]
+  end
+  phone --> server --> computer
 ```
 
 ---
@@ -56,29 +83,29 @@ Taken from the real app, with an invented practice. The interface is in Romanian
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/today.webp" alt="Today screen" /><br /><b>Today.</b> The next session, clients' replies, the agenda and the reminders for tomorrow.</td>
-    <td width="50%"><img src="docs/assets/dossier.webp" alt="Client library with an open file" /><br /><b>Library and client file.</b> Each client is a binder. The open one starts with the next session and what to follow up.</td>
+    <td width="50%" valign="top"><img src="docs/assets/today.webp" alt="Today screen" /><br /><b>Today.</b> The next session, clients' replies, the agenda and the reminders for tomorrow.</td>
+    <td width="50%" valign="top"><img src="docs/assets/dossier.webp" alt="Client library with an open file" /><br /><b>Library and client file.</b> Each client is a binder. The open one starts with the next session and what to follow up.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/assets/protocol.webp" alt="ACCPI session protocol" /><br /><b>Session protocol.</b> The five boxes of the ACCPI form, on lined paper.</td>
-    <td width="50%"><img src="docs/assets/calendar.webp" alt="Calendar, week view" /><br /><b>Calendar.</b> Repeating sessions, their status and the hours outside the working time.</td>
+    <td width="50%" valign="top"><img src="docs/assets/protocol.webp" alt="ACCPI session protocol" /><br /><b>Session protocol.</b> The five boxes of the ACCPI form, on lined paper.</td>
+    <td width="50%" valign="top"><img src="docs/assets/calendar.webp" alt="Calendar, week view" /><br /><b>Calendar.</b> Repeating sessions, their status and the hours outside the working time.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/assets/scales.webp" alt="Clinical scales" /><br /><b>Clinical scales.</b> The score is calculated in the app and its course is drawn over time.</td>
-    <td width="50%"><img src="docs/assets/payments.webp" alt="Payments" /><br /><b>Payments.</b> What was paid and how, what is still owed, and the receipts for cash.</td>
+    <td width="50%" valign="top"><img src="docs/assets/scales.webp" alt="Clinical scales" /><br /><b>Clinical scales.</b> The score is calculated in the app and its course is drawn over time.</td>
+    <td width="50%" valign="top"><img src="docs/assets/payments.webp" alt="Payments" /><br /><b>Payments.</b> What was paid and how, what is still owed, and the receipts for cash.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/assets/reports.webp" alt="Reports" /><br /><b>Reports.</b> Sessions and income over the last twelve months.</td>
-    <td width="50%"><img src="docs/assets/appearance.webp" alt="Appearance settings" /><br /><b>Appearance.</b> Twelve themes, each light and dark, and three styles for the files.</td>
+    <td width="50%" valign="top"><img src="docs/assets/reports.webp" alt="Reports" /><br /><b>Reports.</b> Sessions and income over the last twelve months.</td>
+    <td width="50%" valign="top"><img src="docs/assets/appearance.webp" alt="Appearance settings" /><br /><b>Appearance.</b> Twelve themes, each light and dark, and three styles for the files.</td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/assets/phone-today.webp" alt="Today on a phone" /><br /><b>Today,</b> on the phone.</td>
-    <td width="25%"><img src="docs/assets/phone-dossier.webp" alt="Client file on a phone" /><br /><b>The client file,</b> between two sessions.</td>
-    <td width="25%"><img src="docs/assets/phone-library.webp" alt="Client library on a phone, dark theme" /><br /><b>The same shelf</b> in the evening.</td>
-    <td width="25%"><img src="docs/assets/phone-portal.webp" alt="The page that a client opens" /><br /><b>The client's page,</b> opened with a link and a code.</td>
+    <td width="25%" valign="top"><img src="docs/assets/phone-today.webp" alt="Today on a phone" /><br /><b>Today,</b> on the phone.</td>
+    <td width="25%" valign="top"><img src="docs/assets/phone-dossier.webp" alt="Client file on a phone" /><br /><b>The client file,</b> between two sessions.</td>
+    <td width="25%" valign="top"><img src="docs/assets/phone-library.webp" alt="Client library on a phone, dark theme" /><br /><b>The same shelf</b> in the evening.</td>
+    <td width="25%" valign="top"><img src="docs/assets/phone-portal.webp" alt="The page that a client opens" /><br /><b>The client's page,</b> opened with a link and a code.</td>
   </tr>
 </table>
 
@@ -127,12 +154,16 @@ Changes to different fields merge on their own. An [end-to-end test](apps/e2e/te
 ## 🔐 Security
 
 ```mermaid
-flowchart LR
-  P["Password"] --> K["Argon2id + HKDF<br/>on the device"]
-  K --> A["Sign-in key"] --> S[("Server")]
-  K --> W["Wrapping key<br/>stays on the device"]
-  W --> D["Data key<br/>random, 256 bits"]
-  D --> R["AES-256-GCM<br/>one envelope for each record"] --> S
+flowchart TB
+  subgraph device["On the device"]
+    direction LR
+    P["Password"] --> K["Argon2id<br/>+ HKDF"] --> W["Wrapping key"] --> D["Data key<br/>random, 256 bits"] --> R["AES-256-GCM"]
+  end
+  subgraph server["On the server"]
+    direction LR
+    A["Hash of a separate<br/>sign-in key"] ~~~ X["Data key,<br/>wrapped"] ~~~ E["One sealed envelope<br/>for each record"]
+  end
+  device --> server
 ```
 
 - **The password stays on the device.** The server receives a separate sign-in key, the data key already wrapped, a proof that the device holds it, and sealed envelopes. Each envelope is tied to its account and its record.
@@ -147,14 +178,16 @@ flowchart LR
 ## 🧱 Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph device["On the device"]
-    UI["Interface<br/>React 19"] --> V["Vault<br/>Web Crypto, Argon2id"]
-    V --> DB[("IndexedDB<br/>sealed envelopes")]
-    DB <--> SY["Sync<br/>merges field by field"]
+    direction LR
+    UI["Interface<br/>React 19"] --> V["Vault<br/>Web Crypto, Argon2id"] --> DB[("IndexedDB<br/>sealed envelopes")] <--> SY["Sync<br/>merges field by field"]
   end
-  SY <-- "HTTPS" --> API["API<br/>Hono"]
-  API --> PG[("PostgreSQL 17<br/>row-level security")]
+  subgraph server["On the server"]
+    direction LR
+    API["API<br/>Hono"] --> PG[("PostgreSQL 17<br/>row-level security")]
+  end
+  device <-- "HTTPS" --> server
 ```
 
 | Folder | What is inside |
