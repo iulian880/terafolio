@@ -72,10 +72,11 @@ test('a browser last used before the rename keeps its session, PIN, settings and
   await context.setOffline(false);
 
   const next = await context.newPage();
-  await csp(next);
   // Same origin, without the app running.
   await next.goto('/robots.txt');
   await backToOldNames(next);
+  // Only from here on: WebKit itself puts an inline style on the page it makes for a text file.
+  await csp(next);
 
   await next.goto('/');
   await field(next, 'PIN de deblocare').fill('124678');
@@ -111,9 +112,9 @@ test('a device that opens by itself still does after the rename', async ({
   await page.close();
 
   const next = await context.newPage();
-  await csp(next);
   await next.goto('/robots.txt');
   await backToOldNames(next);
+  await csp(next);
 
   // The key of this device cannot be exported, only moved: without it the vault stays locked.
   await next.goto('/');

@@ -102,15 +102,22 @@ Pentru dezvoltare, schimbă aceleași nume de variabile în `.env` și `.env.dev
 
 ## Restaurarea unui backup dinainte de 2026-12-24
 
-Un backup vechi conține drepturi pentru rolul `dc_app`. Rolul trebuie să existe când rulează `pg_restore`:
+Un backup vechi conține drepturi pentru rolul `dc_app`, deci rolul trebuie să existe când rulează `pg_restore`:
 
 ```sh
-docker compose -f docker-compose.prod.yml exec -T postgres psql -U postgres -c 'ALTER ROLE terafolio_app RENAME TO dc_app'
-docker compose -f docker-compose.prod.yml exec -T postgres pg_restore -U postgres -d postgres --clean --if-exists < db.dump
-docker compose -f docker-compose.prod.yml up -d   # „migrate” îl redenumește înapoi
+C="docker compose -f docker-compose.prod.yml"
+$C stop api
+$C exec -T postgres psql -U postgres \
+  -c 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM terafolio_app' \
+  -c 'ALTER ROLE terafolio_app RENAME TO dc_app'
+$C exec -T postgres pg_restore -U postgres -d postgres --clean --if-exists < db.dump
+$C exec -T postgres psql -U postgres -c 'ALTER ROLE dc_app RENAME TO terafolio_app'
+$C up -d
 ```
 
-`scripts/verify-backup.mjs` pregătește singur ambele roluri, deci verifică și backup-urile vechi.
+- Pe calculatorul personal, `C` este `docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml --env-file terafolio-server/.env -p terafolio`. Comenzile se rulează din Git Bash: PowerShell nu acceptă `<`.
+- `ALTER DEFAULT PRIVILEGES` e necesar la orice restaurare peste o bază existentă, și cu un backup nou. Fără el, rolul aplicației primește acces la toate coloanele din `patient_portals`, nu doar la cele permise. Backup-ul pune singur drepturile implicite la loc.
+- `scripts/verify-backup.mjs` pregătește singur ambele roluri, deci verifică și backup-urile vechi.
 
 ## Revenirea la versiunea dinainte
 
