@@ -134,6 +134,18 @@ for (const [step, broken] of [
     },
   );
 
+test('the messages name the version that runs, not a folder that was already updated', async () => {
+  const pc = computer({
+    state: { published: 'c'.repeat(40) },
+    fail: (line) => line.endsWith(' build'),
+  });
+  assert.equal(await autoPublish(pc.deps), 'rolled-back');
+  assert.match(pc.logs[0], /^Public b{7} în locul c{7}\.$/);
+  assert.match(pc.logs.at(-2), /Revin la c{7}\.$/);
+  assert.match(pc.logs.at(-1), /^Versiunea c{7} funcționează din nou\./);
+  assert.deepEqual(pc.saved(), { published: 'c'.repeat(40), failed: NEW });
+});
+
 test('says so when the previous version does not start either', async () => {
   const pc = computer({ fail: (line) => line.includes(' up -d') });
   assert.equal(await autoPublish(pc.deps), 'rollback-failed');
@@ -284,7 +296,7 @@ test(
   { skip: process.platform === 'darwin' && 'no lock of this kind on macOS' },
   async () => {
     const lock =
-      process.platform === 'win32' ? lockAddress('killed') : `\0dc-${process.pid}-killed`;
+      process.platform === 'win32' ? lockAddress('killed') : `\0terafolio-${process.pid}-killed`;
     const holder = spawn(process.execPath, [
       '--input-type=module',
       '-e',
