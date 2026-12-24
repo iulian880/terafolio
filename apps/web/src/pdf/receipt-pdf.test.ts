@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import type { ReceiptData } from '@dc/shared';
+import type { ReceiptData } from '@terafolio/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { pageCommands, texts } from '../test-pdf';
 import { registerPdfFonts } from './fonts';

@@ -1,4 +1,4 @@
-import { addDaysIso, formatClientLabel, formatProtocolNumber } from '@dc/shared';
+import { addDaysIso, formatClientLabel, formatProtocolNumber } from '@terafolio/shared';
 import type { Found } from '../../lib/found';
 import type { AppointmentRecord, ClientRecord, SessionRecord } from '../../local/entities';
 import { t } from '../../text/ro';

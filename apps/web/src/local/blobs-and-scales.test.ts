@@ -8,7 +8,7 @@ import {
   MAX_LOGO_BYTES,
   uuid7,
   type ClientData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { FakeServer } from '../../test/fake-server';
 import { localDb, wipeLocal } from './db';
 import {

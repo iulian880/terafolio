@@ -4,7 +4,7 @@ import {
   IsoDateSchema,
   LocalTimeSchema,
   zonedDateTimeToUtc,
-} from '@dc/shared';
+} from '@terafolio/shared';
 
 export const MAX_PROPOSALS = 6;
 const clock = new Intl.DateTimeFormat('en-GB', {

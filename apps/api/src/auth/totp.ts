@@ -5,7 +5,7 @@ import {
   TotpSetupBody,
   type TotpSetupResponse,
   utf8,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import type { Context } from 'hono';
 import * as OTPAuth from 'otpauth';

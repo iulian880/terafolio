@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { formatProtocolNumber, sessionPreview, type SessionData } from '@dc/shared';
+import { formatProtocolNumber, sessionPreview, type SessionData } from '@terafolio/shared';
 import type { SessionRecord } from '../../local/entities';
 import { t } from '../../text/ro';
 import { Icon } from '../../ui';
@@ -38,7 +38,7 @@ export function SessionsTab({
 }) {
   if (!sessions.length)
     return (
-      <div className="dc-dossier-empty">
+      <div className="tf-dossier-empty">
         <p>Nicio ședință înregistrată încă</p>
         {newSession}
       </div>
@@ -48,25 +48,25 @@ export function SessionsTab({
       b.data.sessionNo - a.data.sessionNo || b.createdAt - a.createdAt || b.id.localeCompare(a.id),
   );
   const list = (
-    <ul className="dc-session-cards">
+    <ul className="tf-session-cards">
       {ordered.map((session) => {
         const { data, id, conflicts } = session;
         const preview = sessionPreview(data);
         const owed = unpaidSessions([session]).length > 0;
         return (
           <li key={id}>
-            <Link className="dc-session-card" to={'/protocoale/' + id}>
+            <Link className="tf-session-card" to={'/protocoale/' + id}>
               <span className="session-head">
                 <strong>{copy.sessionTitle(data.sessionNo)}</strong>
                 <time dateTime={data.date}>{displayDate(data.date)}</time>
                 {data.status === 'in_lucru' && (
-                  <span className="dc-dossier-tag">{copy.status.in_lucru}</span>
+                  <span className="tf-dossier-tag">{copy.status.in_lucru}</span>
                 )}
                 {data.protocolProvisional && (
-                  <span className="dc-dossier-tag">{t.library.provisional}</span>
+                  <span className="tf-dossier-tag">{t.library.provisional}</span>
                 )}
                 {data.supervision && (
-                  <span className="dc-supervision-badge">{t.supervision.sessionBadge}</span>
+                  <span className="tf-supervision-badge">{t.supervision.sessionBadge}</span>
                 )}
               </span>
               {preview && <span className="session-preview">{preview}</span>}
@@ -75,7 +75,7 @@ export function SessionsTab({
                   <span>{copy.protocolLabel(formatProtocolNumber(data.protocolNo))}</span>
                 )}
                 {!owed && (data.status === 'finalizata' || data.paymentStatus !== 'neplatita') && (
-                  <span className="dc-payment-badge" data-payment-status={data.paymentStatus}>
+                  <span className="tf-payment-badge" data-payment-status={data.paymentStatus}>
                     {formatPaymentBadge(data)}
                   </span>
                 )}
@@ -85,7 +85,7 @@ export function SessionsTab({
             </Link>
             {owed && (
               <div className="session-owed">
-                <span className="dc-payment-badge" data-payment-status="neplatita">
+                <span className="tf-payment-badge" data-payment-status="neplatita">
                   {formatPaymentBadge(data)}
                 </span>
                 <CollectPayment session={session} label={copy.sessionTitle(data.sessionNo)} />
@@ -100,7 +100,7 @@ export function SessionsTab({
   return (
     <>
       <button type="button" className="session-search" onClick={() => searchFor(number + ' ')}>
-        <Icon name="search" className="dc-icon-sm" /> Caută în ședințe
+        <Icon name="search" className="tf-icon-sm" /> Caută în ședințe
       </button>
       {list}
     </>

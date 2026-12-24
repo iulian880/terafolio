@@ -1,4 +1,4 @@
-import type { OnlineAccounts } from '@dc/shared';
+import type { OnlineAccounts } from '@terafolio/shared';
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull } from 'drizzle-orm';
 import type { AppDeps } from '../app.js';
 import { sessions, users } from '../db/schema.js';

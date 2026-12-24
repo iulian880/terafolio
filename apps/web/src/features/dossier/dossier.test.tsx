@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { addDaysIso, CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { addDaysIso, CLIENT_DEFAULTS, uuid7 } from '@terafolio/shared';
 import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useParams } from 'react-router';
@@ -148,11 +148,11 @@ it('caută în ședințele unui client dintr-un tap, după numărul dosarului', 
   for (let i = 0; i < 4; i++) await createSessionRecord(id);
   const asked: unknown[] = [];
   const listen = (event: Event) => asked.push(event instanceof CustomEvent && event.detail);
-  window.addEventListener('dc-search', listen);
+  window.addEventListener('tf-search', listen);
   const user = open();
   await user.click(screen.getByRole('tab', { name: /Ședințe/ }));
   await user.click(screen.getByRole('button', { name: 'Caută în ședințe' }));
-  window.removeEventListener('dc-search', listen);
+  window.removeEventListener('tf-search', listen);
   expect(asked).toEqual(['#001 ']);
 });
 it('applies the individual color and shared section order and ignores swipes within fields', async () => {

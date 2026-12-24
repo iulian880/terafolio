@@ -9,7 +9,7 @@ import {
   type ClientData,
   type SessionData,
   type SessionRevision,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { LocalDb, localDb, wipeLocal } from './db';
 import { createHlc } from './hlc';
 import { vault } from './vault';
@@ -336,8 +336,8 @@ describe('entities stage 2 — multi-entity store, revisions & conflict resoluti
 
   it('FakeServer supports per-user client/protocol counters and protocol release', async () => {
     const server = new FakeServer();
-    const alice = { 'X-DC-User': 'alice' };
-    const bob = { 'X-DC-User': 'bob' };
+    const alice = { 'X-Terafolio-User': 'alice' };
+    const bob = { 'X-Terafolio-User': 'bob' };
 
     expect(await server.post('/counters/client/next', {}, CounterNextResponse, alice)).toEqual({
       value: 1,

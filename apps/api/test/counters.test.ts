@@ -4,7 +4,7 @@ import {
   CounterEnsureResponse,
   CounterNextResponse,
   CounterReleaseResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDb, withUser } from '../src/db/client.js';
 import { counters, rateLimits } from '../src/db/schema.js';
@@ -92,7 +92,7 @@ describe('Counters API & Postgres RLS', () => {
     expect(CounterNextResponse.parse(await bClientRes.json())).toEqual({ value: 1 });
   });
 
-  it('izolare RLS pe tabela counters direct în DB cu dc_app și prin HTTP API', async () => {
+  it('izolare RLS pe tabela counters direct în DB cu terafolio_app și prin HTTP API', async () => {
     const appUrl = requireEnv('TEST_DATABASE_URL');
     const adminUrl = requireEnv('TEST_ADMIN_URL');
     await truncateAll(adminUrl);
@@ -311,7 +311,7 @@ describe('Counters API & Postgres RLS', () => {
     expect(ApiErrorSchema.parse(await tooBig.json())).toEqual({ error: 'payload_too_large' });
   });
 
-  it('sesiune onboarding → 403 onboarding_required, neautentificat → 401 unauthorized, X-DC-User greșit → 401', async () => {
+  it('sesiune onboarding → 403 onboarding_required, neautentificat → 401 unauthorized, X-Terafolio-User greșit → 401', async () => {
     const t = await makeApp();
     const unauth = t.withJar();
 
@@ -340,7 +340,7 @@ describe('Counters API & Postgres RLS', () => {
     const tFull = t.withJar();
     await onboardFull(tFull, 'counters-stale-tab@exemplu.ro');
     const staleTab = await tFull.post('/api/counters/client/next', undefined, {
-      'X-DC-User': randomUUID(),
+      'X-Terafolio-User': randomUUID(),
     });
     expect(staleTab.status).toBe(401);
   });

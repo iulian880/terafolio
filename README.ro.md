@@ -1,10 +1,10 @@
 # Terafolio
 
-**Terafolio** (până la 2026-12-15, „Dosare clienți”) este o aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
+**Terafolio** este o aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
 
 Aplicația include dosare ACCPI, ședințe, scale clinice, portal pentru pacienți, cu cerere de programare, mementouri, acord terapeutic cu informare GDPR, documente, logo, calendar, evidență financiară, chitanțe pentru plățile cash, rapoarte, setări, backup criptat cu parolă, sesiuni active, jurnal de securitate și ștergerea contului. Pentru instalarea în producție, vezi instrucțiunile Docker și Caddy de mai jos.
 
-La actualizarea unei instalări existente, migrațiile se aplică automat: în producție, serviciul `migrate` din `docker-compose.prod.yml` rulează înainte de pornirea API-ului. Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului.
+La actualizarea unei instalări existente, migrațiile se aplică automat: în producție, serviciul `migrate` din `docker-compose.prod.yml` rulează înainte de pornirea API-ului. Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului. O instalare făcută înainte de 2026-12-24 are nevoie de câțiva pași în plus: [`docs/redenumire-terafolio.md`](docs/redenumire-terafolio.md).
 
 ## Biblioteca de dosare
 
@@ -36,7 +36,7 @@ pnpm dev
 
 ```sh
 cp .env.example .env
-# completează POSTGRES_PASSWORD, DC_APP_PASSWORD, APP_ENCRYPTION_KEY, SERVER_HMAC_SECRET,
+# completează POSTGRES_PASSWORD, TERAFOLIO_APP_PASSWORD, APP_ENCRYPTION_KEY, SERVER_HMAC_SECRET,
 # fiecare generată separat cu:
 node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
 docker compose up --build
@@ -44,10 +44,10 @@ docker compose up --build
 
 - Aplicația și API-ul: <http://localhost:8787>
 - Mailpit, care afișează emailurile trimise: <http://localhost:8025>
-- Rolul `dc_app`, supus RLS, se creează o singură dată, la inițializarea volumului `pgdata`, prin `docker/postgres-init/01-roles.sh`. Dacă schimbi ulterior `DC_APP_PASSWORD`, actualizează rolul manual (`ALTER ROLE dc_app PASSWORD '…'`) sau recreează volumul.
+- Rolul `terafolio_app`, supus RLS, se creează o singură dată, la inițializarea volumului `pgdata`, prin `docker/postgres-init/01-roles.sh`. Dacă schimbi ulterior `TERAFOLIO_APP_PASSWORD`, actualizează rolul manual (`ALTER ROLE terafolio_app PASSWORD '…'`) sau recreează volumul.
 - Porturile sunt legate doar la `127.0.0.1`. Acest compose e pentru dezvoltare și verificare locală. Pentru producție, vezi secțiunea următoare.
 - Verificare rapidă: `node scripts/smoke-docker.mjs http://localhost:8787` afișează `OK`.
-- E2E pe containere: `DC_E2E_BASE_URL=http://localhost:8787 DC_E2E_MAILPIT=http://localhost:8025 DC_E2E_PG_CONTAINER=terafolio-dev-postgres-1 pnpm -F @dc/e2e test` (ultima variabilă golește limitele de rată între teste prin `docker exec`).
+- E2E pe containere: `TERAFOLIO_E2E_BASE_URL=http://localhost:8787 TERAFOLIO_E2E_MAILPIT=http://localhost:8025 TERAFOLIO_E2E_PG_CONTAINER=terafolio-dev-postgres-1 pnpm -F @terafolio/e2e test` (ultima variabilă golește limitele de rată între teste prin `docker exec`).
 
 Imaginea se construiește din `apps/api/Dockerfile`. Rulează ca utilizatorul neprivilegiat `node` și servește API-ul și aplicația web construită de pe același port.
 
@@ -59,24 +59,24 @@ Imaginea se construiește din `apps/api/Dockerfile`. Rulează ca utilizatorul ne
 2. **DNS:** înregistrări A (și AAAA, dacă ai IPv6) pentru domeniu, către IP-ul VPS-ului.
 3. **Cod și configurare:**
    ```sh
-   git clone https://github.com/iulian880/terafolio.git /opt/dosare && cd /opt/dosare
+   git clone https://github.com/iulian880/terafolio.git /opt/terafolio && cd /opt/terafolio
    cp deploy/.env.prod.example .env
-   # completează DC_DOMAIN, ACME_EMAIL, cele patru secrete (generate separat), SMTP_URL, MAIL_FROM
+   # completează TERAFOLIO_DOMAIN, ACME_EMAIL, cele patru secrete (generate separat), SMTP_URL, MAIL_FROM
    chmod 600 .env
    ```
 4. **Pornire:**
    ```sh
    docker compose -f docker-compose.prod.yml up -d --build
-   node scripts/smoke-docker.mjs https://dosare.exemplu.ro   # așteptat: OK
+   node scripts/smoke-docker.mjs https://terafolio.exemplu.ro   # așteptat: OK
    ```
 5. **Verificări:** parcurge [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md) (HTTPS, antete, containere, email SPF/DKIM/DMARC, backup, monitorizare).
 
 **Actualizare:**
 
 ```sh
-cd /opt/dosare && git pull
+cd /opt/terafolio && git pull
 docker compose -f docker-compose.prod.yml up -d --build --pull always
-node scripts/smoke-docker.mjs https://dosare.exemplu.ro
+node scripts/smoke-docker.mjs https://terafolio.exemplu.ro
 ```
 
 Serviciul `migrate` aplică migrațiile noi înainte ca API-ul să pornească. Dacă o migrare eșuează, API-ul nu pornește și versiunea veche rămâne oprită. Fă un backup înainte de fiecare actualizare.
@@ -93,22 +93,22 @@ Varianta fără VPS și fără domeniu: serverul rulează în Docker Desktop pe 
   - Caddy ascultă doar pe `127.0.0.1:8080`.
   - Primește IP-ul real al vizitatorului prin protocolul PROXY v2.
   - Fișierele de configurare intră în imagini, deci nu depind de partajarea discului în Docker Desktop.
-- **Secretele și backup-urile** stau în `dosare-clienti-server/` (exclus din git): `.env`, generat ca `deploy/.env.prod.example`, cu `DC_DOMAIN=<calculator>.<rețea>.ts.net`.
-- **Doar la instalarea pe un sistem nou**, creează volumele cu `docker volume create NUME` pentru fiecare dintre `dosare-clienti_pgdata`, `dosare-clienti_caddy_data`, `dosare-clienti_caddy_config` și `dosare-clienti_calendar_config`.
+- **Secretele și backup-urile** stau în `terafolio-server/` (exclus din git): `.env`, generat ca `deploy/.env.prod.example`, cu `TERAFOLIO_DOMAIN=<calculator>.<rețea>.ts.net`.
+- **Doar la instalarea pe un sistem nou**, creează volumele cu `docker volume create NUME` pentru fiecare dintre `terafolio_pgdata`, `terafolio_caddy_data`, `terafolio_caddy_config` și `terafolio_calendar_config`.
 - **Pornire:**
   ```sh
   docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml \
-    --env-file dosare-clienti-server/.env -p terafolio up -d --build
+    --env-file terafolio-server/.env -p terafolio up -d --build
   tailscale funnel --bg --proxy-protocol=2 --tls-terminated-tcp=443 tcp://127.0.0.1:8080
   ```
   Funnel cere o singură dată activarea în consola Tailscale (HTTPS + Funnel). Cu `--bg`, setarea rămâne și după repornire.
-- **Oprire:** `docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml --env-file dosare-clienti-server/.env -p terafolio down` (volumele externe se păstrează). Funnel se oprește cu `tailscale funnel --tls-terminated-tcp=443 off`.
+- **Oprire:** `docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml --env-file terafolio-server/.env -p terafolio down` (volumele externe se păstrează). Funnel se oprește cu `tailscale funnel --tls-terminated-tcp=443 off`.
 - **Publicarea automată (opțional):** `scripts/auto-publish.mjs` verifică `main` și publică un commit nou numai dacă CI-ul lui a trecut pe `main`.
   - Ordinea: backup cu restaurare de probă, păstrarea imaginilor sub numele `:inainte`, construire, pornire, smoke test pe adresa publică.
   - Dacă un pas de după backup eșuează, revine la imaginile și la commitul de dinainte și nu mai încearcă același commit. Baza de date nu se restaurează automat: o migrare deja aplicată rămâne.
   - Dacă PC-ul se oprește în timpul publicării, următoarea verificare revine singură la versiunea veche.
   - Nu face nimic dacă folderul are modificări nesalvate, fișiere noi sau nu este pe `main`.
-  - Jurnalul este `dosare-clienti-server/logs/auto-publish.log`. Conține pași, commituri și coduri de ieșire, fără rezultatul comenzilor.
+  - Jurnalul este `terafolio-server/logs/auto-publish.log`. Conține pași, commituri și coduri de ieșire, fără rezultatul comenzilor.
   - Probă, fără nicio schimbare: `node scripts/auto-publish.mjs --dry-run`.
   - Sarcina programată, la 15 minute: `pwsh -File deploy/windows/auto-publish-task.ps1` o creează oprită, `-Enable` o pornește, `-Remove` o șterge. Are nevoie de `gh` autentificat și de utilizatorul conectat în Windows.
   - Oricine poate scrie pe `main` poate publica pe site. Protejează ramura și contul GitHub.
@@ -119,8 +119,8 @@ Varianta fără VPS și fără domeniu: serverul rulează în Docker Desktop pe 
 ```sh
 pnpm verify        # teste unitare (shared, web, api), typecheck, lint, diacritice
 pnpm build         # build web + api
-pnpm -F @dc/e2e exec playwright install chromium   # o singură dată
-pnpm -F @dc/e2e test                               # E2E pe build-ul de producție (mobil și desktop)
+pnpm -F @terafolio/e2e exec playwright install chromium   # o singură dată
+pnpm -F @terafolio/e2e test                               # E2E pe build-ul de producție (mobil și desktop)
 ```
 
 Testele E2E pornesc un PostgreSQL temporar (port 54330) și API-ul pe portul 8787. Verifică CSP-ul strict pe fiecare pagină: orice încălcare face testul să pice.
@@ -155,9 +155,10 @@ patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu
 
 - Lista de verificare pentru producție: [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md)
 - Note de securitate pe etape: [`docs/SECURITY-NOTES.md`](docs/SECURITY-NOTES.md)
-- Design: [`docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md`](docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md)
-- Cerințe: [`docs/superpowers/specs/2026-12-13-dosare-clienti-v2-requirements.md`](docs/superpowers/specs/2026-12-13-dosare-clienti-v2-requirements.md)
-- Planul etapei 1: [`docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa1-fundatie.md`](docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa1-fundatie.md)
+- Redenumirea din 2026-12-24, compatibilitate și actualizare: [`docs/redenumire-terafolio.md`](docs/redenumire-terafolio.md)
+- Design: [`docs/superpowers/specs/2026-12-13-terafolio-v2-design.md`](docs/superpowers/specs/2026-12-13-terafolio-v2-design.md)
+- Cerințe: [`docs/superpowers/specs/2026-12-13-terafolio-v2-requirements.md`](docs/superpowers/specs/2026-12-13-terafolio-v2-requirements.md)
+- Planul etapei 1: [`docs/superpowers/plans/2026-12-13-terafolio-v2-etapa1-fundatie.md`](docs/superpowers/plans/2026-12-13-terafolio-v2-etapa1-fundatie.md)
 - Direcția vizuală: [`PRODUCT.md`](PRODUCT.md), [`docs/design/`](docs/design/)
 - Textele oficiale PHQ-9 și GAD-7: [`docs/reference/scale-phq9-gad7-ro.md`](docs/reference/scale-phq9-gad7-ro.md)
 - Portalul, calendarul și cererea de programare: [`docs/calendar-portal.md`](docs/calendar-portal.md)

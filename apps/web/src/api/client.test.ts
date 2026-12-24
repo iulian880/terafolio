@@ -50,7 +50,7 @@ it('scopes the account, session and audit routes to the bound user', async () =>
   }
   const sent = fetch.mock.calls.map((call) => {
     const [url, init] = call as unknown as [string, RequestInit];
-    return [url, (init.headers as Record<string, string> | undefined)?.['X-DC-User']];
+    return [url, (init.headers as Record<string, string> | undefined)?.['X-Terafolio-User']];
   });
   expect(sent).toEqual([
     ['/api/auth/sessions', 'u-a'],

@@ -36,7 +36,7 @@ test('library views, status and pin, persisted dossier and confirmed deletion', 
   await expect(shelf).not.toContainText('Dosar #');
   await button(page, 'Șterge căutarea').click();
   await button(page, 'Listă').click();
-  const codes = page.getByRole('table').locator('.dc-table-code');
+  const codes = page.getByRole('table').locator('.tf-table-code');
   await expect(codes).toHaveText(['MN21', 'XZ63']);
   await field(page, 'Caută dosare').fill('mn2');
   await expect(codes).toHaveText(['MN21']);
@@ -79,7 +79,7 @@ test('hold to move a folder, persist the order, then combine sorting and filters
     await createClient(page, code);
     await back.click();
   }
-  const codes = page.locator('.dc-binder-code');
+  const codes = page.locator('.tf-binder-code');
   await expect(codes).toHaveText(['ZO', 'AA', 'ML']);
   // Raw touches reach a folder only after the screen has settled.
   await still(page);
@@ -112,7 +112,7 @@ test('hold to move a folder, persist the order, then combine sorting and filters
   await submit(page);
   await back.click();
   await expect(codes).toHaveText(['AA', 'ML', 'ZO']);
-  await page.locator('.dc-binder').nth(1).press('Alt+ArrowLeft');
+  await page.locator('.tf-binder').nth(1).press('Alt+ArrowLeft');
   await expect(codes).toHaveText(['ML', 'AA', 'ZO']);
   const sort = button(page, 'Sortare și filtre');
   await sort.click();
@@ -129,7 +129,7 @@ test('hold to move a folder, persist the order, then combine sorting and filters
   await page.getByRole('combobox', { name: 'Ordonează după' }).selectOption('manual');
   await button(page, 'Aplică').click();
   await expect(codes).toHaveText(['ML', 'AA', 'ZO']);
-  const folders = page.locator('.dc-binder');
+  const folders = page.locator('.tf-binder');
   await folders.first().press('Space');
   await expect(page.getByText('Alege noua poziție')).toBeVisible();
   await page.keyboard.press('Escape');

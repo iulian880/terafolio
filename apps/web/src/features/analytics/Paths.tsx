@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { screens, validFlow, type ScreenCode } from '@dc/shared';
+import { screens, validFlow, type ScreenCode } from '@terafolio/shared';
 import { Button, Icon } from '../../ui';
 import { downloadBlob } from '../../lib/download';
 import type { Metrics } from './metrics';
@@ -35,7 +35,7 @@ export function Paths({ values, length }: { values: Metrics; length: number }) {
       </p>
       <div className="stats-title">
         <select
-          className="dc-select"
+          className="tf-select"
           aria-label="Trasee care includ ecranul"
           value={filter}
           onChange={(e) => {

@@ -32,19 +32,19 @@ export const BinderShelf = memo(function BinderShelf({
 }: BinderShelfProps) {
   const { grid, held, over, cancel, announcement, click, keyboard } = useShelfMove(clients, move);
   return (
-    <div className="dc-shelf" data-testid="binder-shelf">
+    <div className="tf-shelf" data-testid="binder-shelf">
       <span role="status" className="sr-only">
         {announcement}
       </span>
       {held && (
-        <div className="dc-move-hint">
+        <div className="tf-move-hint">
           <span role="status">Alege noua poziție</span>
           <button type="button" onClick={cancel}>
             Anulează
           </button>
         </div>
       )}
-      <ul ref={grid} className="dc-shelf-grid">
+      <ul ref={grid} className="tf-shelf-grid">
         {clients.map((client) => {
           const count = sessionCounts.get(client.id) ?? 0;
           const isSelected = selectedClientId === client.id;
@@ -56,10 +56,10 @@ export const BinderShelf = memo(function BinderShelf({
           const when =
             showNext || upcoming?.startsWith(today) ? appointmentCaption(upcoming, today) : '';
           const caption = when || (drafts.has(client.id) ? 'De finalizat' : '');
-          const binderClass = isClosed ? 'dc-binder dc-binder-closed' : 'dc-binder';
+          const binderClass = isClosed ? 'tf-binder tf-binder-closed' : 'tf-binder';
 
           return (
-            <li key={client.id} data-slot={client.id} className="dc-shelf-slot">
+            <li key={client.id} data-slot={client.id} className="tf-shelf-slot">
               <Link
                 draggable={false}
                 data-held={held === client.id}
@@ -82,40 +82,40 @@ export const BinderShelf = memo(function BinderShelf({
                 data-pinned={String(client.data.pinned)}
                 aria-current={isSelected ? 'page' : undefined}
               >
-                <span className="dc-binder-tab" aria-hidden="true" />
+                <span className="tf-binder-tab" aria-hidden="true" />
                 {client.data.pinned ? (
                   <span
-                    className="dc-binder-ribbon"
+                    className="tf-binder-ribbon"
                     role="img"
                     aria-label={t.library.pinnedBadgeAria}
                     title={t.library.pinnedBadgeAria}
                   />
                 ) : null}
 
-                <div className="dc-binder-plate">
-                  <span className="dc-binder-code">{client.data.code}</span>
-                  {name && <span className="dc-binder-name">{name}</span>}
+                <div className="tf-binder-plate">
+                  <span className="tf-binder-code">{client.data.code}</span>
+                  {name && <span className="tf-binder-name">{name}</span>}
                   {client.data.numberProvisional && (
-                    <span className="dc-badge-provisional" title={t.library.provisionalHint}>
+                    <span className="tf-badge-provisional" title={t.library.provisionalHint}>
                       {t.library.provisional}
                     </span>
                   )}
                 </div>
 
-                <div className="dc-binder-meta">
+                <div className="tf-binder-meta">
                   <span
-                    className="dc-status-pill"
+                    className="tf-status-pill"
                     data-status={client.data.status}
                     data-note={when ? 'next' : caption ? 'draft' : undefined}
                   >
-                    <span className="dc-status-dot" aria-hidden="true" />
+                    <span className="tf-status-dot" aria-hidden="true" />
                     <span className={caption ? 'sr-only' : undefined}>{statusLabel}</span>
                     {caption && <span>{caption}</span>}
                   </span>
                   <span className="sr-only">{sessions}</span>
                   {client.data.supervision ? (
-                    <span className="dc-binder-flag" title={t.supervision.dossierBadge}>
-                      <Icon name="flag" className="dc-icon-sm" />
+                    <span className="tf-binder-flag" title={t.supervision.dossierBadge}>
+                      <Icon name="flag" className="tf-icon-sm" />
                       <span className="sr-only">{t.supervision.dossierBadge}</span>
                     </span>
                   ) : null}

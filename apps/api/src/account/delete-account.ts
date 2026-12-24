@@ -1,4 +1,4 @@
-import { DeleteAccountRequestSchema, isDeleteConfirmation } from '@dc/shared';
+import { DeleteAccountRequestSchema, isDeleteConfirmation } from '@terafolio/shared';
 import { eq, like } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { z } from 'zod';

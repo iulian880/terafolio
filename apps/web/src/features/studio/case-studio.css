@@ -74,7 +74,7 @@
     height: 18px;
     accent-color: var(--color-primary);
   }
-  .case-actions .dc-btn {
+  .case-actions .tf-btn {
     max-width: 100%;
     white-space: normal;
     height: auto;

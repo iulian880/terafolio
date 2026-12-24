@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { TotpConfirmBody, type TotpConfirmResponse } from '@dc/shared';
+import { TotpConfirmBody, type TotpConfirmResponse } from '@terafolio/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

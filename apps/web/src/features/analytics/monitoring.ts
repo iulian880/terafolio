@@ -1,4 +1,4 @@
-import type { BrowserCounter } from '@dc/shared';
+import type { BrowserCounter } from '@terafolio/shared';
 import { browserCount, metricsEnabled } from '../landing/site-events';
 
 // A local ceiling prevents an error loop from generating a stream of reports.

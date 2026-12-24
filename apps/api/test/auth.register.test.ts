@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ApiErrorSchema, b64u, KDF_DEFAULT, MeResponse, PreloginResponse } from '@dc/shared';
+import { ApiErrorSchema, b64u, KDF_DEFAULT, MeResponse, PreloginResponse } from '@terafolio/shared';
 import { hash, verify } from '@node-rs/argon2';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +42,7 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
     expect(await r.json()).toEqual({ stage: 'onboarding' });
 
     const setCookies = r.headers.getSetCookie();
-    const sessionCookie = setCookies.find((c) => c.startsWith('__Host-dc_session='));
+    const sessionCookie = setCookies.find((c) => c.startsWith('__Host-terafolio_session='));
     expect(sessionCookie).toBeDefined();
     expect(sessionCookie).toContain('HttpOnly');
     expect(sessionCookie).toContain('Secure');
@@ -223,13 +223,15 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
     const reg = await t.post('/api/auth/register', fakeAccount('logout@example.com'));
     const rawCookie = reg.headers
       .getSetCookie()
-      .find((c) => c.startsWith('__Host-dc_session='))
+      .find((c) => c.startsWith('__Host-terafolio_session='))
       ?.split(';')[0];
     expect(rawCookie).toBeDefined();
 
     const out = await t.post('/api/auth/logout');
     expect(out.status).toBe(204);
-    const clearHeader = out.headers.getSetCookie().find((c) => c.startsWith('__Host-dc_session='));
+    const clearHeader = out.headers
+      .getSetCookie()
+      .find((c) => c.startsWith('__Host-terafolio_session='));
     expect(clearHeader).toBeDefined();
     expect(clearHeader).toContain('Max-Age=0');
 
@@ -294,9 +296,9 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
     const code = lastCode(t.mailer, 'verify');
     const sessionToken = reg.headers
       .getSetCookie()
-      .find((c) => c.startsWith('__Host-dc_session='))
+      .find((c) => c.startsWith('__Host-terafolio_session='))
       ?.split(';')[0]
-      ?.slice('__Host-dc_session='.length);
+      ?.slice('__Host-terafolio_session='.length);
     expect(sessionToken).toBeTruthy();
 
     expect((await t.post('/api/auth/verify-email', { code })).status).toBe(200);
@@ -529,7 +531,7 @@ describe('Auth: register, verify-email, prelogin, sessions, me, logout', () => {
     await revokeSessions(t.db, body.userId, primarySessionId, t.clock.now());
     expect((await t.get('/api/auth/me')).status).toBe(200);
     const otherMe = await t.withJar().get('/api/auth/me', {
-      Cookie: `__Host-dc_session=${otherToken}`,
+      Cookie: `__Host-terafolio_session=${otherToken}`,
     });
     expect(otherMe.status).toBe(401);
   });

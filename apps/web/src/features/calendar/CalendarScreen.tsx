@@ -7,7 +7,7 @@ import {
   monthGridIso,
   weekBoundsIso,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { markAttendanceAndOpenProtocol } from '../../local/appointments';
 import {
   selectAppointment,
@@ -294,10 +294,10 @@ export function CalendarScreen() {
 
   return (
     <WorkspaceShell>
-      <section className="dc-calendar" aria-label={t.calendar.title}>
-        <header className="dc-cal-header">
+      <section className="tf-calendar" aria-label={t.calendar.title}>
+        <header className="tf-cal-header">
           <h1>{t.calendar.title}</h1>
-          <div className="period-nav dc-cal-nav">
+          <div className="period-nav tf-cal-nav">
             <p aria-live="polite">{periodLabel}</p>
             <button
               type="button"
@@ -305,7 +305,7 @@ export function CalendarScreen() {
               aria-label={t.calendar.prevPeriod}
               onClick={handlePrev}
             >
-              <Icon name="chevronLeft" className="dc-icon-sm" />
+              <Icon name="chevronLeft" className="tf-icon-sm" />
             </button>
             <button type="button" className="step-btn" onClick={handleToday}>
               {t.calendar.today}
@@ -316,11 +316,11 @@ export function CalendarScreen() {
               aria-label={t.calendar.nextPeriod}
               onClick={handleNext}
             >
-              <Icon name="chevronRight" className="dc-icon-sm" />
+              <Icon name="chevronRight" className="tf-icon-sm" />
             </button>
           </div>
           <div
-            className="segments dc-cal-views"
+            className="segments tf-cal-views"
             data-glide="calendar"
             role="group"
             aria-label={t.calendar.viewsLabel}
@@ -336,10 +336,10 @@ export function CalendarScreen() {
               </button>
             ))}
           </div>
-          <div className="dc-cal-header-actions">
+          <div className="tf-cal-header-actions">
             <Button
               variant="secondary"
-              className="dc-cal-organize"
+              className="tf-cal-organize"
               aria-label={'Organizare' + (attention ? ' · ' + attention : '')}
               aria-haspopup="dialog"
               onPress={() => setPanel('menu')}
@@ -354,7 +354,7 @@ export function CalendarScreen() {
           </div>
         </header>
 
-        <div className="dc-cal-body">
+        <div className="tf-cal-body">
           {viewMode === 'agenda' ? (
             <AgendaView
               occurrences={occurrences}

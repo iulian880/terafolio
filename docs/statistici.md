@@ -1,6 +1,6 @@
 # Pagini publice și statistici Terafolio
 
-Prezentarea, cele trei ghiduri și documentele publice sunt generate din componentele React la compilare. Serviciul web completează adresele folosind `PUBLIC_ORIGIN` (în Docker, `DC_DOMAIN`). La schimbarea domeniului verifică din nou `/robots.txt`, `/sitemap.xml`, `/llms.txt`, linkurile canonice și imaginea `/preview.png`. Folosește serverul API pentru proba de producție. Vite în modul dezvoltare servește interfața fără aceste prelucrări.
+Prezentarea, cele trei ghiduri și documentele publice sunt generate din componentele React la compilare. Serviciul web completează adresele folosind `PUBLIC_ORIGIN` (în Docker, `TERAFOLIO_DOMAIN`). La schimbarea domeniului verifică din nou `/robots.txt`, `/sitemap.xml`, `/llms.txt`, linkurile canonice și imaginea `/preview.png`. Folosește serverul API pentru proba de producție. Vite în modul dezvoltare servește interfața fără aceste prelucrări.
 
 ## Dreptul de acces
 

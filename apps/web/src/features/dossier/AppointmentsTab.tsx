@@ -6,7 +6,7 @@ import {
   compareIsoDate,
   expandAppointmentOccurrences,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { markAttendanceAndOpenProtocol } from '../../local/appointments';
 import { selectAppointmentsForClient, useEntities } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
@@ -120,45 +120,45 @@ export function AppointmentsTab({ clientId }: { clientId: string }) {
     const isToday = occ.effectiveDate === today;
     const key = `${occ.appointmentId}:${occ.originalDate}`;
     return (
-      <li key={key} className="dc-dossier-appt-item">
+      <li key={key} className="tf-dossier-appt-item">
         <SwipeAppointment occurrence={occ}>
-          <button type="button" className="dc-dossier-appt-card" onClick={() => openEdit(occ)}>
-            <span className="dc-dossier-appt-top">
-              <span className="dc-dossier-appt-when">
-                <time className="dc-dossier-number" dateTime={occ.effectiveDate}>
+          <button type="button" className="tf-dossier-appt-card" onClick={() => openEdit(occ)}>
+            <span className="tf-dossier-appt-top">
+              <span className="tf-dossier-appt-when">
+                <time className="tf-dossier-number" dateTime={occ.effectiveDate}>
                   {displayDate(occ.effectiveDate)}
                 </time>
-                {isToday ? <span className="dc-today-badge">{t.calendar.todayBadge}</span> : null}
-                <span className="dc-dossier-appt-time">
+                {isToday ? <span className="tf-today-badge">{t.calendar.todayBadge}</span> : null}
+                <span className="tf-dossier-appt-time">
                   {occ.startTime}–{occ.endTime}
                 </span>
                 {occ.isRecurring ? (
                   <span
-                    className="dc-appt-repeat"
+                    className="tf-appt-repeat"
                     aria-label={t.calendar.recurringBadge}
                     title={t.calendar.recurringBadge}
                   >
-                    <Icon name="repeat" className="dc-icon-sm" />
+                    <Icon name="repeat" className="tf-icon-sm" />
                   </span>
                 ) : null}
               </span>
-              <span className="dc-appt-status" data-appt-status={occ.status}>
+              <span className="tf-appt-status" data-appt-status={occ.status}>
                 {t.calendar.status[occ.status]}
               </span>
             </span>
             {occ.note.trim() ? (
-              <span className="dc-dossier-appt-note muted">{occ.note.trim()}</span>
+              <span className="tf-dossier-appt-note muted">{occ.note.trim()}</span>
             ) : null}
           </button>
 
           {occ.status === 'efectuata' ? (
-            <div className="dc-dossier-appt-actions">
+            <div className="tf-dossier-appt-actions">
               <button
                 type="button"
-                className="dc-dossier-appt-protocol-btn"
+                className="tf-dossier-appt-protocol-btn"
                 onClick={() => void handleOpenProtocol(occ)}
               >
-                <Icon name="fileText" className="dc-icon-sm" />
+                <Icon name="fileText" className="tf-icon-sm" />
                 <span>{t.calendar.actions.openProtocol}</span>
               </button>
             </div>
@@ -173,9 +173,9 @@ export function AppointmentsTab({ clientId }: { clientId: string }) {
   const historyHeadingId = `${headingPrefix}-history`;
 
   return (
-    <div className="dc-dossier-appts">
+    <div className="tf-dossier-appts">
       {isEmpty ? (
-        <div className="dc-dossier-empty">
+        <div className="tf-dossier-empty">
           <h3>{t.calendar.emptyDossierTitle}</h3>
           <p className="muted">{t.calendar.emptyDossierDescription}</p>
           <Button variant="primary" onPress={openNew}>
@@ -184,27 +184,27 @@ export function AppointmentsTab({ clientId }: { clientId: string }) {
         </div>
       ) : (
         <>
-          <div className="dc-dossier-appts-header">
+          <div className="tf-dossier-appts-header">
             <Button variant="primary" onPress={openNew}>
               {t.calendar.newAppointment}
             </Button>
           </div>
 
           {upcoming.length > 0 ? (
-            <section className="dc-dossier-appts-group" aria-labelledby={upcomingHeadingId}>
-              <h3 id={upcomingHeadingId} className="dc-dossier-appts-heading">
+            <section className="tf-dossier-appts-group" aria-labelledby={upcomingHeadingId}>
+              <h3 id={upcomingHeadingId} className="tf-dossier-appts-heading">
                 Următoarele
               </h3>
-              <ul className="dc-dossier-appts-list">{upcoming.map(renderOccurrence)}</ul>
+              <ul className="tf-dossier-appts-list">{upcoming.map(renderOccurrence)}</ul>
             </section>
           ) : null}
 
           {history.length > 0 ? (
-            <section className="dc-dossier-appts-group" aria-labelledby={historyHeadingId}>
-              <h3 id={historyHeadingId} className="dc-dossier-appts-heading">
+            <section className="tf-dossier-appts-group" aria-labelledby={historyHeadingId}>
+              <h3 id={historyHeadingId} className="tf-dossier-appts-heading">
                 Istoric recent
               </h3>
-              <ul className="dc-dossier-appts-list">{history.map(renderOccurrence)}</ul>
+              <ul className="tf-dossier-appts-list">{history.map(renderOccurrence)}</ul>
             </section>
           ) : null}
         </>

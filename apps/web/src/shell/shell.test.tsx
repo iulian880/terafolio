@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CLIENT_DEFAULTS } from '@dc/shared';
+import { CLIENT_DEFAULTS } from '@terafolio/shared';
 import { useInbox, type WaitingReply } from '../features/portal/inbox';
 import { useEntities, type ClientRecord } from '../local/entities';
 import { AppShell } from './AppShell';
@@ -86,7 +86,7 @@ describe('AppShell', () => {
           <AppShell>Conținut</AppShell>
         </MemoryRouter>,
       );
-      const brand = container.querySelector('.dc-brand-id');
+      const brand = container.querySelector('.tf-brand-id');
       expect(brand?.querySelector('img[src="/icons/icon.svg"]')).not.toBeNull();
       expect(brand?.textContent).not.toContain('DC');
       unmount();
@@ -184,7 +184,7 @@ describe('AppShell', () => {
     expect(screen.queryByTestId('mobile-bottom-nav')).not.toBeInTheDocument();
   });
 
-  it("AppShell persists sidebar collapse state in localStorage['dc.sidebar']", async () => {
+  it("AppShell persists sidebar collapse state in localStorage['terafolio.sidebar']", async () => {
     mockMatchMedia(true);
     const user = userEvent.setup();
 
@@ -203,7 +203,7 @@ describe('AppShell', () => {
     await user.click(toggleBtn);
 
     expect(sidebar).toHaveAttribute('data-collapsed', 'true');
-    expect(localStorage.getItem('dc.sidebar')).toBe('true');
+    expect(localStorage.getItem('terafolio.sidebar')).toBe('true');
 
     unmount();
 

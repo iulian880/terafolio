@@ -7,7 +7,7 @@ import {
   TotpConfirmResponse,
   TotpSetupResponse,
   UnlockResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { eq } from 'drizzle-orm';
 import * as OTPAuth from 'otpauth';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -794,9 +794,9 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
 
     const sessionToken = loginRes.headers
       .getSetCookie()
-      .find((c) => c.startsWith('__Host-dc_session='))
+      .find((c) => c.startsWith('__Host-terafolio_session='))
       ?.split(';')[0]
-      ?.slice('__Host-dc_session='.length);
+      ?.slice('__Host-terafolio_session='.length);
     expect(sessionToken).toBeTruthy();
 
     expect((await t.post('/api/auth/unlock', { authKey: body.authKey })).status).toBe(200);
@@ -852,7 +852,7 @@ describe('Auth: 2FA obligatoriu, coduri de rezervă, login, unlock', () => {
       { ip: '198.51.100.5', ua: 'StaleOnboardingClient' },
       t.clock.now(),
     );
-    const staleCookie = `__Host-dc_session=${staleToken}`;
+    const staleCookie = `__Host-terafolio_session=${staleToken}`;
 
     const staleSetup = await t.withJar().post('/api/auth/2fa/setup', undefined, {
       Cookie: staleCookie,

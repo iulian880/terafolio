@@ -10,8 +10,8 @@ test('proposal works without authentication, tracking calls or background data',
   await page.goto('/calendar/propunere#v1/50/2035-05-04T10:00,2035-05-06T09:30');
   await expect(page.getByRole('heading', { name: 'Alege ora potrivită' })).toBeVisible();
   await page.getByRole('radio').last().check();
-  await expect(page.locator('.dc-proposal-reply')).toContainText('09:30');
-  await expect(page.locator('.dc-proposal-reply')).toContainText('Aștept confirmarea.');
+  await expect(page.locator('.tf-proposal-reply')).toContainText('09:30');
+  await expect(page.locator('.tf-proposal-reply')).toContainText('Aștept confirmarea.');
   expect(requests).toEqual([]);
 });
 test('a virtual authenticator can enroll, unlock and revoke the local vault key', async ({

@@ -23,7 +23,7 @@ function cachedBlobs(page: Page) {
   return page.evaluate(
     () =>
       new Promise<{ pinned: number; text: string }[]>((resolve, reject) => {
-        const open = indexedDB.open('dosare-clienti');
+        const open = indexedDB.open('terafolio');
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const read = open.result.transaction('blobs').objectStore('blobs').getAll();
@@ -91,7 +91,7 @@ test('encrypted dossier documents with offline pin, and an encrypted practice lo
   // Practice logo: encrypted, pinned, shown on the protocol instead of the ACCPI emblem.
   await button(page, '+ Ședință nouă').click();
   await expect(protocolNumber(page)).toHaveValue('0001');
-  await expect(page.locator('.dc-accpi-logo')).toHaveCount(0);
+  await expect(page.locator('.tf-accpi-logo')).toHaveCount(0);
   await profile(page);
   await page.getByLabel('Încarcă logo').setInputFiles({
     name: 'logo.png',
@@ -103,12 +103,12 @@ test('encrypted dossier documents with offline pin, and an encrypted practice lo
   expect(logoRows).toEqual([expect.objectContaining({ pinned: 1 })]);
 
   await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
-  await page.locator('a.dc-binder', { hasText: 'DC' }).click();
+  await page.locator('a.tf-binder', { hasText: 'DC' }).click();
   await expect(page.getByRole('heading', { name: /Dosar .*DC/ })).toBeVisible();
   await page.getByRole('tab', { name: /Ședințe/ }).click();
   await page.getByRole('link', { name: /Protocol 0001/ }).click();
   await openAccpiHeader(page);
-  await expect(page.locator('img.dc-accpi-logo')).toBeVisible();
+  await expect(page.locator('img.tf-accpi-logo')).toBeVisible();
 
   await profile(page);
   await button(page, 'Elimină logo').click();

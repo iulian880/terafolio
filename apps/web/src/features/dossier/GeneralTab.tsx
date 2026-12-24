@@ -6,7 +6,7 @@ import {
   ClientDataSchema,
   type ClientData,
   type ClientStatus,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { useFound } from '../../lib/found';
 import { isClientCodeTaken, useEntities, type ClientRecord } from '../../local/entities';
 import { t } from '../../text/ro';
@@ -62,7 +62,7 @@ export function GeneralTab({
         ? t.library.codeDuplicateError
         : t.library.codeInvalidError;
   return (
-    <div className="dc-dossier-form">
+    <div className="tf-dossier-form">
       {!hidden && (
         <TextField
           label={fields.displayName}
@@ -73,9 +73,9 @@ export function GeneralTab({
           placeholder={t.common.optional}
         />
       )}
-      <div className="dc-dossier-fields">
+      <div className="tf-dossier-fields">
         <TextField
-          className="dc-field-mono"
+          className="tf-field-mono"
           label={fields.code}
           value={code}
           onChange={(value) => updateIdentity(value.trim().toUpperCase(), status)}
@@ -90,7 +90,7 @@ export function GeneralTab({
           onChange={(value) => updateIdentity(code, value)}
         />
         <TextField
-          className="dc-field-mono"
+          className="tf-field-mono"
           inputMode="numeric"
           label={fields.age}
           value={invalidAge ?? String(data.age ?? '')}
@@ -107,7 +107,7 @@ export function GeneralTab({
           errorMessage={invalidAge !== undefined ? t.library.ageRangeError : undefined}
         />
         <TextField
-          className="dc-field-mono"
+          className="tf-field-mono"
           label={fields.startDate}
           type="date"
           value={invalidDate ?? data.startDate}
@@ -122,7 +122,7 @@ export function GeneralTab({
           errorMessage={invalidDate !== undefined ? t.library.startDateInvalidError : undefined}
         />
         <TextField
-          className="dc-field-mono"
+          className="tf-field-mono"
           label={fields.fee}
           inputMode="numeric"
           placeholder={t.financial.feeUnset}

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { PROFILE_ID as id } from '@dc/shared';
+import { PROFILE_ID as id } from '@terafolio/shared';
 import { createHlc } from './hlc';
 import { localDb, wipeLocal } from './db';
 import { vault } from './vault';

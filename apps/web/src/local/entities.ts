@@ -22,7 +22,7 @@ import {
   type ScaleResultData,
   type SessionData,
   type SessionRevision,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { localDb } from './db';
 import { vault } from './vault';
 import { saveQueue } from './save-queue';

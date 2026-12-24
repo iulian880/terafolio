@@ -25,7 +25,7 @@ test('reports dashboard shows real KPIs, keyboard-explorable SVG charts and swit
   await more(page, /Programări/);
   await button(page, '+ Programare').click();
   await button(page, 'Salvează').click();
-  await expect(page.locator('.dc-dossier-appt-card')).toHaveCount(1);
+  await expect(page.locator('.tf-dossier-appt-card')).toHaveCount(1);
 
   await button(page, '+ Ședință nouă').click();
   await expect(protocolNumber(page)).toHaveValue('0001');
@@ -47,11 +47,11 @@ test('reports dashboard shows real KPIs, keyboard-explorable SVG charts and swit
   const bar = sessions.getByRole('button', { name: `${label}: 1 ședință` });
   await bar.focus();
   await expect(bar).toHaveAttribute('aria-pressed', 'true');
-  await expect(sessions.locator('.dc-chart-tooltip')).toContainText(label);
+  await expect(sessions.locator('.tf-chart-tooltip')).toContainText(label);
 
   // Axis text is measured on screen: a scaled-down SVG must not shrink it below 12 px.
   const axis = await page
-    .locator('.dc-chart-axis-label')
+    .locator('.tf-chart-axis-label')
     .evaluateAll((labels) =>
       labels.map(
         (label) =>
@@ -63,8 +63,8 @@ test('reports dashboard shows real KPIs, keyboard-explorable SVG charts and swit
   expect(Math.min(...axis)).toBeGreaterThanOrEqual(11.9);
 
   // The current month is the one people look for: it must be inside the frame without scrolling.
-  const cut = await sessions.locator('.dc-chart-svg-wrap').evaluate((frame) => {
-    const month = [...frame.querySelectorAll('.dc-bar')].at(-1);
+  const cut = await sessions.locator('.tf-chart-svg-wrap').evaluate((frame) => {
+    const month = [...frame.querySelectorAll('.tf-bar')].at(-1);
     if (!month) throw Error('No months');
     return month.getBoundingClientRect().right - frame.getBoundingClientRect().right;
   });
@@ -74,12 +74,12 @@ test('reports dashboard shows real KPIs, keyboard-explorable SVG charts and swit
   await expect(revenue).toContainText('Total 12 luni: 300 RON');
   await page.keyboard.press('Tab');
   await revenue.getByRole('button', { name: new RegExp(`^${label}: 300 RON`) }).click();
-  await expect(revenue.locator('.dc-chart-tooltip')).toContainText('Card');
+  await expect(revenue.locator('.tf-chart-tooltip')).toContainText('Card');
 
   await page.getByRole('link', { name: 'Încasări', exact: true }).click();
   await expect(page).toHaveURL(/rapoarte\/financiar$/);
   await expect(page.locator('[data-kpi="paid"]')).toContainText('300 RON');
   await page.getByRole('link', { name: 'Activitate', exact: true }).click();
   await expect(page).toHaveURL(/rapoarte$/);
-  await expect(page.locator('svg.dc-chart-svg')).toHaveCount(2);
+  await expect(page.locator('svg.tf-chart-svg')).toHaveCount(2);
 });

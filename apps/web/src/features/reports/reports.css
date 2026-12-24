@@ -1,148 +1,148 @@
 /* Rapoarte / Dashboard */
 
-.dc-reports {
+.tf-reports {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   min-width: 0;
 }
 
-.dc-reports-header {
+.tf-reports-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
 }
-.dc-reports-header h1 {
+.tf-reports-header h1 {
   margin: 0;
 }
-.dc-reports-header .segments {
+.tf-reports-header .segments {
   flex: 0 1 20rem;
 }
 @media (max-width: 640px) {
-  .dc-reports-header .segments {
+  .tf-reports-header .segments {
     flex-basis: 100%;
   }
 }
 
-.dc-dashboard {
+.tf-dashboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   min-width: 0;
 }
 
-.dc-dashboard-charts {
+.tf-dashboard-charts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
 @media (min-width: 1280px) {
-  .dc-dashboard-charts {
+  .tf-dashboard-charts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* SVG bars: geometry in attributes, colors here (CSP style-src 'self'). */
-.dc-bar {
+.tf-bar {
   cursor: pointer;
   outline: none;
 }
 
-.dc-bar-hit {
+.tf-bar-hit {
   fill: transparent;
 }
 
-.dc-bar:hover .dc-bar-hit,
-.dc-bar-active .dc-bar-hit {
+.tf-bar:hover .tf-bar-hit,
+.tf-bar-active .tf-bar-hit {
   fill: var(--color-surface-alt);
 }
 
-.dc-bar:focus-visible .dc-bar-hit {
+.tf-bar:focus-visible .tf-bar-hit {
   stroke: var(--color-focus);
   stroke-width: 2;
 }
 
-.dc-bar-sessions {
+.tf-bar-sessions {
   fill: var(--color-primary);
 }
 
-.dc-bar-cash {
+.tf-bar-cash {
   fill: var(--color-primary);
 }
 
-.dc-bar-card {
+.tf-bar-card {
   fill: var(--color-brass);
 }
 
-.dc-bar-transfer {
+.tf-bar-transfer {
   fill: var(--color-info);
 }
 
-.dc-bar-unspecified {
+.tf-bar-unspecified {
   fill: var(--color-border-strong);
 }
 
-.dc-bar-legend-item {
+.tf-bar-legend-item {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   color: var(--color-ink-muted);
 }
 
-.dc-bar-swatch {
+.tf-bar-swatch {
   display: inline-block;
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 2px;
 }
 
-span.dc-bar-cash {
+span.tf-bar-cash {
   background: var(--color-primary);
 }
 
-span.dc-bar-card {
+span.tf-bar-card {
   background: var(--color-brass);
 }
 
-span.dc-bar-transfer {
+span.tf-bar-transfer {
   background: var(--color-info);
 }
 
-span.dc-bar-unspecified {
+span.tf-bar-unspecified {
   background: var(--color-border-strong);
 }
 
 /* 12 monthly bars must keep a ≥24 px hit slot (WCAG 2.5.8); on narrow cards the chart scrolls inside its frame. */
-.dc-dashboard .dc-chart-svg-wrap {
+.tf-dashboard .tf-chart-svg-wrap {
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
 
 @media (max-width: 480px) {
   /* Give the plot the width of the page: twelve 24 px months need about 320 px. */
-  .dc-dashboard .dc-chart-card {
+  .tf-dashboard .tf-chart-card {
     margin-inline: -0.75rem;
     padding-inline: 0.35rem;
   }
-  .dc-dashboard .dc-chart-header {
+  .tf-dashboard .tf-chart-header {
     padding-inline: 0.4rem;
   }
 }
 
 /* The months grow from the axis, one after another, when the chart first shows. */
 @media (prefers-reduced-motion: no-preference) {
-  .dc-bar-segment {
+  .tf-bar-segment {
     transform-box: view-box;
     transform-origin: 50% 208px;
     animation: bar-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-  .dc-bar:nth-of-type(3n + 1) .dc-bar-segment {
+  .tf-bar:nth-of-type(3n + 1) .tf-bar-segment {
     animation-delay: 60ms;
   }
-  .dc-bar:nth-of-type(3n + 2) .dc-bar-segment {
+  .tf-bar:nth-of-type(3n + 2) .tf-bar-segment {
     animation-delay: 110ms;
   }
   @keyframes bar-grow {

@@ -9,7 +9,7 @@ import {
   type CounterName,
   type PullRecord,
   type PushResult,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import type { z } from 'zod';
 import { NetworkError, type api } from '../src/api/client';
 
@@ -19,7 +19,7 @@ export interface StoredFakeBlob {
   size: number;
   /** ms since epoch; lets tests age a blob for orphan reconciliation. */
   createdAt?: number;
-  /** Value of the X-DC-Blob-Kind header on the last PUT. */
+  /** Value of the X-Terafolio-Blob-Kind header on the last PUT. */
   kind?: string;
 }
 
@@ -88,7 +88,7 @@ export class FakeServer implements Client {
   }
 
   private counterKey(headers: Record<string, string> | undefined, name: CounterName): string {
-    const user = headers?.['X-DC-User'] ?? 'default';
+    const user = headers?.['X-Terafolio-User'] ?? 'default';
     return `${user}:${name}`;
   }
 
@@ -108,13 +108,13 @@ export class FakeServer implements Client {
     const url = new URL(rawUrl, 'https://test.local');
     const method = (init?.method ?? 'GET').toUpperCase();
     const path = url.pathname.startsWith('/api/') ? url.pathname.slice(4) : url.pathname;
-    const user = getHeader(init?.headers, 'X-DC-User') ?? 'default';
+    const user = getHeader(init?.headers, 'X-Terafolio-User') ?? 'default';
 
     const ensureMatch = /^\/counters\/(client|protocol|receipt)\/ensure$/.exec(path);
     if (method === 'POST' && ensureMatch) {
       const name = ensureMatch[1] as CounterName;
       const { atLeast } = CounterEnsureBody.parse(JSON.parse(String(init?.body ?? '{}')));
-      const key = this.counterKey({ 'X-DC-User': user }, name);
+      const key = this.counterKey({ 'X-Terafolio-User': user }, name);
       const current = this.counters.get(key) ?? 0;
       if (current < atLeast) {
         this.counters.set(key, atLeast);
@@ -148,7 +148,7 @@ export class FakeServer implements Client {
       const key = `${user}:${blobId}`;
 
       if (method === 'PUT') {
-        const ivHeader = getHeader(init?.headers, 'X-DC-Blob-IV');
+        const ivHeader = getHeader(init?.headers, 'X-Terafolio-Blob-IV');
         if (!ivHeader) return jsonResponse({ error: 'invalid_iv' }, 400);
         let iv: Uint8Array;
         try {
@@ -172,7 +172,7 @@ export class FakeServer implements Client {
           return jsonResponse({ error: 'quota_exceeded' }, 413);
         }
 
-        const kind = getHeader(init?.headers, 'X-DC-Blob-Kind');
+        const kind = getHeader(init?.headers, 'X-Terafolio-Blob-Kind');
         this.blobs.set(key, {
           iv: new Uint8Array(iv),
           ciphertext,
@@ -199,7 +199,7 @@ export class FakeServer implements Client {
           headers: {
             'Content-Type': 'application/octet-stream',
             'Content-Length': String(stored.size),
-            'X-DC-Blob-IV': b64u.encode(stored.iv),
+            'X-Terafolio-Blob-IV': b64u.encode(stored.iv),
             'Cache-Control': 'no-store',
           },
         });
@@ -218,7 +218,7 @@ export class FakeServer implements Client {
     if (this.offline) throw new NetworkError();
     const url = new URL(path, 'https://test.local');
     if (url.pathname === '/blobs/quota') {
-      const user = headers?.['X-DC-User'] ?? 'default';
+      const user = headers?.['X-Terafolio-User'] ?? 'default';
       return schema.parse({
         usedBytes: this.userUsedBlobBytes(user),
         quotaBytes: this.blobQuotaBytes,

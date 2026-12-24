@@ -8,7 +8,7 @@ import {
   type AppointmentStatus,
   type CalendarPreferences,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import type { AppointmentRecord } from '../../local/entities';
 import { isoWeekdayIndex } from './calendar-utils';
 import { todayIsoDate } from '../../local/numbering';

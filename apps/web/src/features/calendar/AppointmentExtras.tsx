@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { expandAppointmentOccurrences, type ExpandedOccurrence } from '@dc/shared';
+import { expandAppointmentOccurrences, type ExpandedOccurrence } from '@terafolio/shared';
 import { downloadBlob } from '../../lib/download';
 import { buildCalendarIcs } from '../../lib/ics-export';
 import { markReminder } from '../../local/appointments';
@@ -62,25 +62,25 @@ export function AppointmentExtras({
     toast(t.calendar.exportIcsSuccess, { tone: 'success' });
   }
   return (
-    <div className="dc-appt-extras">
+    <div className="tf-appt-extras">
       <button
-        className="dc-extras-toggle"
+        className="tf-extras-toggle"
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
-        <Icon name="share" className="dc-icon-sm" /> Memento și calendar extern
-        <Icon name="chevronRight" className="dc-icon-sm" />
+        <Icon name="share" className="tf-icon-sm" /> Memento și calendar extern
+        <Icon name="chevronRight" className="tf-icon-sm" />
       </button>
       {expanded &&
         (stale ? (
           <p>Salvează modificările și redeschide programarea.</p>
         ) : (
           <>
-            <p className="dc-reminder-preview">{message}</p>
+            <p className="tf-reminder-preview">{message}</p>
             <p>În WhatsApp alegi destinatarul și confirmi trimiterea.</p>
             <a
-              className="dc-btn dc-btn-secondary dc-btn-md"
+              className="tf-btn tf-btn-secondary tf-btn-md"
               target="_blank"
               rel="noopener noreferrer"
               referrerPolicy="no-referrer"
@@ -90,14 +90,14 @@ export function AppointmentExtras({
                 else event.preventDefault();
               }}
             >
-              Deschide WhatsApp <Icon name="externalLink" className="dc-icon-sm" />
+              Deschide WhatsApp <Icon name="externalLink" className="tf-icon-sm" />
             </a>
             <p>
               Fișierul pentru calendar include ora și numărul dosarului, fără nume sau notițe.
               Modificările ulterioare nu se sincronizează.
             </p>
             <Button type="button" onPress={download}>
-              <Icon name="calendar" className="dc-icon-sm" />
+              <Icon name="calendar" className="tf-icon-sm" />
               Descarcă programarea (.ics)
             </Button>
           </>

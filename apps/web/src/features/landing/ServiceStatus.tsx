@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { PUBLIC_PAGES } from '@dc/shared';
+import { PUBLIC_PAGES } from '@terafolio/shared';
 import { Icon } from '../../ui';
 
 export function ServiceStatus() {
@@ -64,7 +64,7 @@ export function ServiceStatus() {
       </div>
       <button
         type="button"
-        className="dc-btn dc-btn-secondary dc-btn-md"
+        className="tf-btn tf-btn-secondary tf-btn-md"
         disabled={!result}
         onClick={() => {
           setResult(null);

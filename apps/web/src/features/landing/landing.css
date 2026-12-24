@@ -759,13 +759,13 @@
   color: var(--lp-paper-muted);
 }
 
-.lp-contents .dc-icon {
+.lp-contents .tf-icon {
   grid-area: arrow;
   color: #7d5423;
   transition: transform 160ms ease;
 }
 
-.lp-contents button:hover .dc-icon {
+.lp-contents button:hover .tf-icon {
   transform: translateX(0.2rem);
 }
 
@@ -875,11 +875,11 @@
   font-size: 1rem;
 }
 
-.lp-note .dc-contact a {
+.lp-note .tf-contact a {
   color: #1b342d;
 }
 
-.lp-note .dc-contact a:hover {
+.lp-note .tf-contact a:hover {
   color: #1f7a5a;
 }
 
@@ -946,7 +946,7 @@
     padding-top: 0.8rem;
     font-size: 0.94rem;
   }
-  .lp-actions .dc-btn {
+  .lp-actions .tf-btn {
     flex: 1 0 auto;
     padding-inline: 0.75rem;
     font-size: 0.98rem;
@@ -1025,7 +1025,7 @@
   .lp-page {
     min-height: 25.5rem;
   }
-  .lp-copy .lp-actions .dc-btn {
+  .lp-copy .lp-actions .tf-btn {
     padding-inline: 0.9rem;
     font-size: 1rem;
   }

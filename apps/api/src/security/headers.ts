@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from 'hono';
-import { publicPage } from '@dc/shared';
+import { publicPage } from '@terafolio/shared';
 import type { Config } from '../config.js';
 
 export const EXACT_CSP =

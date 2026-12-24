@@ -7,7 +7,7 @@ import {
   type ClientData,
   type EntityDataMap,
   type SessionData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { api, NetworkError } from '../api/client';
 import {
   isClientCodeTaken,
@@ -62,7 +62,7 @@ function isOnline(): boolean {
 
 function userHeaders(headers?: Record<string, string>): Record<string, string> | undefined {
   if (headers) return headers;
-  return vault.userId ? { 'X-DC-User': vault.userId } : undefined;
+  return vault.userId ? { 'X-Terafolio-User': vault.userId } : undefined;
 }
 
 function byCreatedAsc(

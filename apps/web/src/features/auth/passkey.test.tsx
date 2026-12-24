@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { KDF_DEFAULT, LEGAL_VERSION, type MeResponse } from '@dc/shared';
+import { KDF_DEFAULT, LEGAL_VERSION, type MeResponse } from '@terafolio/shared';
 import { vault } from '../../local/vault';
 import { localDb, wipeLocal } from '../../local/db';
 import { configurePasskey, unlockPasskey } from '../../local/passkey';

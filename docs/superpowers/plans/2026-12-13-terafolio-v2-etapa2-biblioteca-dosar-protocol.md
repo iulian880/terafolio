@@ -1,23 +1,23 @@
-# Dosare clienți v2 — Etapa 2 (Bibliotecă, Dosar, Protocol ACCPI) Implementation Plan
+# Terafolio v2 — Etapa 2 (Bibliotecă, Dosar, Protocol ACCPI) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Un terapeut autentificat își gestionează complet portofoliul de clienți anonimizați (`#001 · COD`) în **Biblioteca interactivă** (Mod Raft cu bibliorafturi tactile + Mod Listă/Tabel, căutare, filtre, Pin), deschide **Dosarul clientului** (Date generale, Ședințe, Plan terapeutic, ștergere cu confirmare dublă), redactează **Protocolul de ședință terapeutică ACCPI** (5 casete colorate, autosave, numerotare globală online + provizorie offline cu reconciliere automată, finalizare & deschidere automată, eliberare număr pe ședințe goale, editare după finalizare cu istoric de revizii, rezolvare conflicte pe texte lungi, Mod Focus, export PDF A4 multipagină cu Web Share API și printare A4) și navighează instantaneu cu **Command Palette (`Ctrl/Cmd+K`)** — totul criptat E2EE, offline-first, în designul aprobat *Atelier Pânză de Carte & Alamă*.
 
 **Architecture:**
-- Extindem monorepo-ul existent pe cele 3 pachete (`@dc/shared`, `@dc/api`, `@dc/web`) fără a rupe niciun contract din Etapa 1:
-  - **`@dc/shared`:** generator UUID v7 (RFC 9562), schemele `ClientData`, `SessionData`, `SessionRevision`, extinderea `EntityKind = 'profile' | 'client' | 'session'`, `LONG_TEXT_FIELDS` și contractele API pentru `/api/counters/*`.
-  - **`@dc/api`:** tabela `counters` cu `ENABLE` + `FORCE ROW LEVEL SECURITY` (`dc_app`), rutele `POST /api/counters/:name/next` (`client` | `protocol`) și `POST /api/counters/protocol/release` (eliberare strict pe ultimul număr alocat).
-  - **`@dc/web`:** generalizarea store-ului `useEntities`, `vault`, `saveQueue` și `SyncEngine` la entități multiple (`profile | client | session`), îmbinare `revisions[]` prin reuniune după `id`, reconciliere automată a numerelor provizorii la sincronizare, Biblioteca (Mod Raft + Mod Listă + desktop split-view), Dosar Hub, Protocol ACCPI cu textarea auto-expand fără inline styles, PDF A4 leneș (`@react-pdf/renderer`), `@media print` și Command Palette.
+- Extindem monorepo-ul existent pe cele 3 pachete (`@terafolio/shared`, `@terafolio/api`, `@terafolio/web`) fără a rupe niciun contract din Etapa 1:
+  - **`@terafolio/shared`:** generator UUID v7 (RFC 9562), schemele `ClientData`, `SessionData`, `SessionRevision`, extinderea `EntityKind = 'profile' | 'client' | 'session'`, `LONG_TEXT_FIELDS` și contractele API pentru `/api/counters/*`.
+  - **`@terafolio/api`:** tabela `counters` cu `ENABLE` + `FORCE ROW LEVEL SECURITY` (`terafolio_app`), rutele `POST /api/counters/:name/next` (`client` | `protocol`) și `POST /api/counters/protocol/release` (eliberare strict pe ultimul număr alocat).
+  - **`@terafolio/web`:** generalizarea store-ului `useEntities`, `vault`, `saveQueue` și `SyncEngine` la entități multiple (`profile | client | session`), îmbinare `revisions[]` prin reuniune după `id`, reconciliere automată a numerelor provizorii la sincronizare, Biblioteca (Mod Raft + Mod Listă + desktop split-view), Dosar Hub, Protocol ACCPI cu textarea auto-expand fără inline styles, PDF A4 leneș (`@react-pdf/renderer`), `@media print` și Command Palette.
 
 **Spec & Design Reference:**
-- `docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md` (§3, §6.3–6.4, §7, §8, §9, §10.1–10.3 — **are prioritate**)
-- `docs/superpowers/specs/2026-12-13-dosare-clienti-v2-requirements.md` (§2–3)
+- `docs/superpowers/specs/2026-12-13-terafolio-v2-design.md` (§3, §6.3–6.4, §7, §8, §9, §10.1–10.3 — **are prioritate**)
+- `docs/superpowers/specs/2026-12-13-terafolio-v2-requirements.md` (§2–3)
 - `docs/design/APPROVAL.md` și `apps/web/DESIGN.md` (direcția blocată *Atelier Pânză de Carte & Alamă*)
 
 **Decizii tehnice de planificare (față de design, cu motivul):**
 1. **Câmpurile planului terapeutic sunt plate pe `ClientData`** (`planGoals`, `planApproach`, `planEvolution`, `planFollowUp`) în loc de obiect imbricat `plan: { ... }`: motorul `merge3` operează pe cheile de prim nivel ale `data` cu HLC per câmp și `LONG_TEXT_FIELDS`; câmpurile plate permit rezolvarea granulară a conflictelor pe fiecare dintre cele 4 secțiuni ale planului fără recursivitate și fără pierdere de date.
-2. **Textarea auto-expand 100% CSP-safe (zero inline `style.height`):** folosim tehnica CSS Grid mirror (un container `.dc-autogrow` cu `display: grid` care suprapune `<textarea>` peste un `<div>` invizibil cu aceeași tipografie și conținut `value + '\n'`). Funcționează identic pe Safari iOS, Chrome și Firefox, cu ZERO `style=` inline și ZERO încălcări `style-src 'self'`.
+2. **Textarea auto-expand 100% CSP-safe (zero inline `style.height`):** folosim tehnica CSS Grid mirror (un container `.tf-autogrow` cu `display: grid` care suprapune `<textarea>` peste un `<div>` invizibil cu aceeași tipografie și conținut `value + '\n'`). Funcționează identic pe Safari iOS, Chrome și Firefox, cu ZERO `style=` inline și ZERO încălcări `style-src 'self'`.
 3. **Navigația în Etapa 2 conține `Bibliotecă` și `Setări`** (`NAV_ITEMS` fără taburi „în curând”); rutele default după deblocare/onboarding devin `/biblioteca` (în loc de `/setari/profil`). Taburile dosarului în Etapa 2 sunt *Date generale*, *Ședințe* și *Plan terapeutic* (*Programări*, *Scale & Evoluție*, *Documente* intră în Etapele 3–4).
 4. **Câmpurile de plată pe `SessionData` sunt prezente în schemă încă din Etapa 2** (`paymentStatus`, `paymentMethod`, `paymentAmount`, `supervision`, `appointmentId`), cu valori implicite curate (`neplatita`, `null`, tariful clientului, `false`, `null`), astfel încât nicio ședință creată în Etapa 2 să nu necesite migrare de payload în Etapele 3–4.
 5. **Împărțire pe ramură dedicată:** lucrul se face pe `feat/etapa2-biblioteca-dosar-protocol` creată din `main` (`71dad98`).
@@ -50,11 +50,11 @@
 3. **Editare după finalizare (varianta b):** cel mult **o** revizie salvată per deschidere a protocolului (nu una per tastă); `revisions[]` fuzionează prin reuniune după `id` între două dispozitive și nu pot fi șterse individual; subsolul PDF și printarea afișează „Modificat după finalizare la dd.mm.yyyy”.
 4. **Conflict pe text lung (`q1..q5`, `notes`, `plan*`):** două dispozitive modifică același câmp offline → câștigă HLC-ul mai mare, varianta pierzătoare intră în `conflicts[]`, apare bannerul și sheet-ul de comparare cu cele 3 acțiuni (păstrează / preia / combină).
 5. **Confirmare dublă la ștergerea dosarului:** dialog explicit + tastarea codului dosarului; ștergerea creează tombstones sincronizate pentru dosar ȘI toate ședințele lui, fără a elibera contorul `client`.
-6. **Zero inline styles pe textarea auto-expand & Command Palette:** `pnpm -F @dc/e2e test` trece cu **0 încălcări CSP** pe mobil și desktop.
+6. **Zero inline styles pe textarea auto-expand & Command Palette:** `pnpm -F @terafolio/e2e test` trece cu **0 încălcări CSP** pe mobil și desktop.
 
 ---
 
-### Task 1: Contracte partajate (`@dc/shared`) — UUID v7, `ClientData`, `SessionData`, contoare
+### Task 1: Contracte partajate (`@terafolio/shared`) — UUID v7, `ClientData`, `SessionData`, contoare
 
 **Files:**
 - Create: `packages/shared/src/uuid7.ts`
@@ -96,7 +96,7 @@
     - `CounterReleaseResponse = z.object({ released: z.boolean(), value: z.number().int().min(0) })`.
 
 - [ ] **Step 1 (TDD RED):** Scrie `packages/shared/test/domain-stage2.test.ts` testând UUID v7 (format RFC 9562 + monotonie în aceeași milisecundă), validări `ClientDataSchema` (trim/uppercase cod, lungime max 4), `SessionDataSchema`, `isSessionEmpty`, `sessionPreview` (140 caractere + primul câmp nenul), `formatDossierNumber`/`formatProtocolNumber`/`protocolPdfFilename`, `LONG_TEXT_FIELDS` și schemele de contoare.
-- [ ] **Step 2:** `pnpm -F @dc/shared test` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/shared test` → FAIL.
 - [ ] **Step 3:** Implementează modulele și re-exportă din `packages/shared/src/index.ts`.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(shared): UUID v7, scheme Client/Session/Revizii și contracte contoare"`.
@@ -107,7 +107,7 @@
 
 **Files:**
 - Modify: `apps/api/src/db/schema.ts` (adaugă tabela `counters`)
-- Create: migrație Drizzle pentru `counters` + migrație SQL custom `counters_rls` (`ENABLE` + `FORCE ROW LEVEL SECURITY`, politica `user_isolation`, `GRANT` la `dc_app`)
+- Create: migrație Drizzle pentru `counters` + migrație SQL custom `counters_rls` (`ENABLE` + `FORCE ROW LEVEL SECURITY`, politica `user_isolation`, `GRANT` la `terafolio_app`)
 - Create: `apps/api/src/counters/service.ts`, `apps/api/src/counters/routes.ts`
 - Modify: `apps/api/src/app.ts` (montează `/api/counters`, cu `limitContentLength(MAX_AUTH_BODY_BYTES)`), `apps/api/test/helpers/db.ts` (adaugă `counters` în `truncateAll`)
 - Test: `apps/api/test/counters.test.ts`
@@ -129,9 +129,9 @@
   - `protocol/release` eliberează ultimul număr (`value === current`) → următorul `next` reutilizează numărul;
   - `protocol/release` pe un număr mai vechi (`value < current`) → `released: false`, contorul rămâne neschimbat;
   - `client/release` → 404; sesiune `onboarding` → 403 `onboarding_required`; rate limit → 429.
-- [ ] **Step 2:** `pnpm -F @dc/api test counters` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/api test counters` → FAIL.
 - [ ] **Step 3:** Actualizează schema, generează migrația Drizzle + migrația custom RLS, implementează serviciul și rutele.
-- [ ] **Step 4:** `pnpm -F @dc/api test` și `pnpm verify` → PASS.
+- [ ] **Step 4:** `pnpm -F @terafolio/api test` și `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(api): contoare atomice client și protocol cu RLS și eliberare sigură"`.
 
 ---
@@ -161,7 +161,7 @@
     - **Regulă pentru `editedAfterFinalizeAt`:** dacă ambele sunt non-null, ia `Math.max(a, b)`; dacă doar una e non-null, ia pe cea non-null.
 
 - [ ] **Step 1 (TDD RED):** Scrie teste pentru `create`/`put`/`remove` pe `client` și `session`, `isClientCodeTaken` (unic doar printre `activ`, permis reutilizare față de `incheiat`), `appendRevision`, `resolveConflict` (toate cele 3 moduri), și în `merge.test.ts`: reuniunea `revisions[]` fără pierderi pe două dispozitive + conflicte pe `q1..q5` și `planGoals`.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/local src/sync` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/local src/sync` → FAIL.
 - [ ] **Step 3:** Implementează generalizarea păstrând 100% din testele Etapei 1 verzi.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): store local multi-entitate (client/session), reuniune revizii și rezolvare conflicte"`.
@@ -204,7 +204,7 @@
   - `canExportProtocol(session, client): { ok: boolean; reason?: 'protocol_provisional' | 'client_provisional' }`.
 
 - [ ] **Step 1 (TDD RED):** Scrie `apps/web/src/local/numbering.test.ts` acoperind: creare online vs offline (provizoriu), reconciliere în ordinea `createdAt` + actualizare `clientLabel` pe ședințe legate, `closeOrDiscardSession` (goală nefinalizată → ștearsă + `release`; cu text sau finalizată → păstrată), `finalizeAndOpenNext`, `deleteClientCascade` (tombstone client + ședințe, fără release), `canExportProtocol` și coliziune offline de `sessionNo`.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/local/numbering` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/local/numbering` → FAIL.
 - [ ] **Step 3:** Implementează `numbering.ts` și integrează `reconcileProvisionals` în `SyncEngine.run()`.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): numerotare online/provizorie offline, reconciliere sync și operații dosar/ședință"`.
@@ -223,7 +223,7 @@
 - Test: `apps/web/src/ui/stage2-ui.test.tsx`
 
 - [ ] **Step 1 (TDD RED):** Scrie teste pentru `AutoGrowTextarea` (zero `style=` inline, păstrează valoarea, suportă linii orizontale), `ConfirmCodeDialog` (butonul periculos rămâne dezactivat până la tastarea exactă a codului, case-insensitive), `fmtCount` (1 dosar, 2 dosare, 19 dosare, 20 de dosare, 101 dosare), și `NAV_ITEMS` conținând `biblioteca` + `setari` (și zero texte cu sedilă).
-- [ ] **Step 2:** `pnpm -F @dc/web test src/ui/stage2-ui` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/ui/stage2-ui` → FAIL.
 - [ ] **Step 3:** Implementează; verifică și adaptează eventualele teste din Etapa 1 care verificau ruta default `/setari/profil` (păstrând intenția testelor intactă!).
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): navigație Bibliotecă, texte Etapa 2 și primitive auto-expand/confirmare dublă"`.
@@ -245,11 +245,11 @@
 - [ ] **Step 1 (TDD RED):** Testează:
   - crearea unui client prin `NewClientSheet` → apare în raft cu `#001`, cod majuscule și tarif implicit din profil;
   - respinge cod duplicat între dosare active, permite reutilizarea unui cod dintr-un dosar `Încheiat`;
-  - comutare Mod Raft ↔ Mod Listă persistată în `localStorage['dc.library.view']`, iar fără preferință pe desktop cu `41` dosare deschide implicit Mod Listă;
+  - comutare Mod Raft ↔ Mod Listă persistată în `localStorage['terafolio.library.view']`, iar fără preferință pe desktop cu `41` dosare deschide implicit Mod Listă;
   - căutare live (după cod, motiv, număr `#002`) și filtrare după status (`Activ`, `În pauză`, `Încheiat`);
   - dosarele marcate (`pinned`) apar primele și afișează semnul albastru;
   - antetul afișează exact `"N dosare • 0 cu programare azi"` (cu pluralizare corectă).
-- [ ] **Step 2:** `pnpm -F @dc/web test src/features/library` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/features/library` → FAIL.
 - [ ] **Step 3:** Implementează conform machetei aprobate (`Screen 1 — Bibliotecă & Split-View`, Light + Dark).
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): bibliotecă clienți (Mod Raft, Mod Listă, căutare, filtre, split-view)"`.
@@ -273,7 +273,7 @@
   - *Ședințe* sortează descrescător, afișează insigna *Finalizată*/*În lucru*, nr. protocol și preview trunchiat la 140 caractere din primul câmp completat;
   - *+ Ședință nouă* creează protocol nou și navighează la `/protocoale/:id`;
   - *Șterge dosarul* deschide dialogul cu avertisment explicit, cere tastarea codului clientului, și la confirmare șterge dosarul + toate ședințele lui și revine la `/biblioteca`.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/features/dossier` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/features/dossier` → FAIL.
 - [ ] **Step 3:** Implementează conform machetei aprobate (`Screen 2 — Dosar`, Light + Dark).
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): hub dosar client (Date generale, Ședințe, Plan terapeutic, ștergere dublă)"`.
@@ -301,7 +301,7 @@
   - „Salvează și închide” pe o ședință goală `in_lucru` o șterge și apelează `/api/counters/protocol/release`; cu text sau finalizată o păstrează;
   - editare după finalizare: prima tastă creează exact 1 revizie cu textul anterior, tastările ulterioare nu adaugă revizii noi, antetul arată „Modificat după finalizare · dd.mm.yyyy”, iar „Versiuni anterioare” afișează diff-ul fără opțiune de ștergere;
   - Mod Focus ascunde navigația shell-ului și iese la tasta `Escape`.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/features/protocol` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/features/protocol` → FAIL.
 - [ ] **Step 3:** Implementează conform machetei aprobate (`Screen 3 — Protocol ACCPI`, Light + Dark).
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): protocol ACCPI, 5 casete auto-expand, revizii după finalizare și Mod Focus"`.
@@ -325,7 +325,7 @@
   - Funcționează atât pe protocoale `in_lucru`, cât și pe protocoale `finalizata` (design §10.3: *"Bannerul de conflict funcționează și pe protocoalele finalizate"* — la preluare/combinare pe un protocol finalizat, salvează revizie conform regulii variantei b!).
 
 - [ ] **Step 1 (TDD RED):** Testează apariția bannerului când `conflicts` e nevid, cele 3 acțiuni de rezolvare actualizând câmpul și golind `conflicts[]`, și comportamentul pe un protocol finalizat.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/features/conflicts` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/features/conflicts` → FAIL.
 - [ ] **Step 3:** Implementează și conectează în `DossierScreen` și `ProtocolScreen`.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): banner și sheet de rezolvare a conflictelor pe texte lungi"`.
@@ -353,9 +353,9 @@
   - cu `editedAfterFinalizeAt` setat, PDF-ul include textul/structurile de subsol fără erori;
   - `shareOrDownloadPdf` folosește `navigator.share` când `canShare` e `true` și face fallback la `downloadBlob` când nu e suportat;
   - în `protocol.test.tsx`: când `protocolProvisional === true` sau `client.numberProvisional === true`, butoanele Export PDF și Printare sunt dezactivate și afișează mesajul explicativ.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/pdf/protocol-pdf` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/pdf/protocol-pdf` → FAIL.
 - [ ] **Step 3:** Implementează `protocol-pdf.tsx`, `share-or-download.ts`, `print.css` și conectează în `ProtocolScreen.tsx`.
-- [ ] **Step 4:** `pnpm verify` + `pnpm -F @dc/web build` (confirmă că `@react-pdf/renderer` rămâne într-un chunk leneș, neinclus în bundle-ul inițial!) → PASS.
+- [ ] **Step 4:** `pnpm verify` + `pnpm -F @terafolio/web build` (confirmă că `@react-pdf/renderer` rămâne într-un chunk leneș, neinclus în bundle-ul inițial!) → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): export PDF A4 ACCPI multipagină, Web Share API și printare A4"`.
 
 ---
@@ -380,7 +380,7 @@
   - căutarea după cod (`AM`), număr dosar (`#001`), număr protocol (`0014`) sau acțiune (`Blochează`) filtrează instantaneu;
   - navigare cu `ArrowDown` + `Enter` execută acțiunea / navighează și închide paleta;
   - `Escape` sau `vault.lock()` închide paleta și curăță query-ul.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/features/command` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/features/command` → FAIL.
 - [ ] **Step 3:** Implementează și conectează în shell.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): command palette (Ctrl/Cmd+K) pentru dosare, protocoale și acțiuni rapide"`.
@@ -399,7 +399,7 @@
   - `command-palette.spec.ts` (`Ctrl+K` căutare dosar, protocol și „Blochează acum” → seiful se blochează și niciun text clinic nu rămâne în DOM)
 
 - [ ] **Step 1:** Scrie specificațiile E2E.
-- [ ] **Step 2:** `pnpm build && pnpm -F @dc/e2e test` → toate testele (Etapa 1 + Etapa 2) PASS pe `chromium-mobile` și `chromium-desktop`, cu **0 încălcări CSP**.
+- [ ] **Step 2:** `pnpm build && pnpm -F @terafolio/e2e test` → toate testele (Etapa 1 + Etapa 2) PASS pe `chromium-mobile` și `chromium-desktop`, cu **0 încălcări CSP**.
 - [ ] **Step 3:** Repară cauzele (nu testele) pentru orice eșec.
 - [ ] **Step 4: Commit** — `git commit -m "test(e2e): bibliotecă, dosar, protocol ACCPI, PDF multipagină, offline provizoriu, conflicte, Ctrl+K"`.
 
@@ -424,5 +424,5 @@
     - rate limit și validare pe `/api/counters/*`;
     - CSP 0 încălcări (inclusiv textarea auto-expand, diff, PDF, Command Palette).
   - Repară toate constatările Critice și Importante cu teste de regresie.
-- [ ] **Step 3: Verificare finală** — `pnpm verify` + `pnpm build` + `pnpm -F @dc/e2e test` → 100% verde.
+- [ ] **Step 3: Verificare finală** — `pnpm verify` + `pnpm build` + `pnpm -F @terafolio/e2e test` → 100% verde.
 - [ ] **Step 4: Commit** — `git commit -m "chore(etapa2): revizie impecable, DESIGN.md și audit de securitate"`.

@@ -1,4 +1,4 @@
-import { aadWrap } from '@dc/shared';
+import { aadWrap } from '@terafolio/shared';
 import { pinKek } from '../crypto/pin';
 import { unwrapDek, wrapDek } from '../crypto/dek';
 import { DecryptError } from '../crypto/aead';

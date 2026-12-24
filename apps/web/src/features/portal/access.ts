@@ -1,4 +1,11 @@
-import { b64u, B64u32, PortalView, utf8, type Envelope, type PortalGuestCommand } from '@dc/shared';
+import {
+  b64u,
+  B64u32,
+  PortalView,
+  utf8,
+  type Envelope,
+  type PortalGuestCommand,
+} from '@terafolio/shared';
 import { z } from 'zod';
 import { open, seal } from '../../crypto/aead';
 import { importDek } from '../../crypto/dek';

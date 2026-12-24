@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { hasRiskSignal, SCALE_FORMS, type ExpandedOccurrence } from '@dc/shared';
+import { hasRiskSignal, SCALE_FORMS, type ExpandedOccurrence } from '@terafolio/shared';
 import {
   selectAppointment,
   selectProfile,
@@ -413,7 +413,7 @@ export function PortalManager({
           >
             Tot portalul
           </Button>
-          <Link className="dc-btn dc-btn-ghost" to={'/biblioteca/' + client.id}>
+          <Link className="tf-btn tf-btn-ghost" to={'/biblioteca/' + client.id}>
             Vezi dosarul
           </Link>
         </div>
@@ -447,7 +447,7 @@ export function PortalManager({
                   isDisabled={working}
                   onPress={() => void run('read')}
                 >
-                  <Icon name="refresh" className="dc-icon-sm" /> Reîncarcă
+                  <Icon name="refresh" className="tf-icon-sm" /> Reîncarcă
                 </Button>
               </div>
               {access.invalidReply ? (
@@ -624,7 +624,7 @@ export function PortalManager({
             })}
             {scales.includes('ypcore') && (
               <p className="portal-note">
-                <Icon name="info" className="dc-icon-sm" />
+                <Icon name="info" className="tf-icon-sm" />
                 <span>
                   Pentru un minor, stabilește dinainte cu părintele sau cu tutorele folosirea
                   portalului.
@@ -633,7 +633,7 @@ export function PortalManager({
             )}
             {risky.length > 0 && (
               <p className="portal-note">
-                <Icon name="alertTriangle" className="dc-icon-sm" />
+                <Icon name="alertTriangle" className="tf-icon-sm" />
                 <span>
                   {listed(risky)} {risky.length === 1 ? 'întreabă' : 'întreabă fiecare'} despre
                   suicid sau auto-vătămare. Nu primești o alertă: un răspuns pozitiv apare primul în
@@ -654,7 +654,7 @@ export function PortalManager({
             <label className="portal-duration">
               Valabilitatea invitației
               <select
-                className="dc-input"
+                className="tf-input"
                 disabled={working}
                 value={days}
                 onChange={(e) => setDays(Number(e.target.value) as 7 | 30 | 90)}
@@ -692,7 +692,7 @@ export function PortalManager({
           )}
           {unsaved.length > 0 && (
             <div className="portal-note">
-              <Icon name="alertTriangle" className="dc-icon-sm" />
+              <Icon name="alertTriangle" className="tf-icon-sm" />
               <p>
                 {listed(unsaved.map((item) => SCALE_FORMS[item.scale].name))}{' '}
                 {unsaved.length === 1 ? 'nu este' : 'nu sunt'} încă în dosar. Următorul răspuns al

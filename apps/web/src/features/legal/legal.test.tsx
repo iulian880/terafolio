@@ -9,7 +9,7 @@ import {
   LEGAL_VERSION,
   PRIVACY_NOTICE_VERSION,
   type MeResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { routes } from '../../router';
 import { enter, useSession } from '../auth/auth-state';
 import { vault } from '../../local/vault';

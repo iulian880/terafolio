@@ -178,18 +178,18 @@ export function CodeInput({
     }
   };
 
-  const containerClass = className ? `dc-field ${className}` : 'dc-field';
+  const containerClass = className ? `tf-field ${className}` : 'tf-field';
 
   return (
     <div className={containerClass}>
-      <span id={labelId} className="dc-label">
+      <span id={labelId} className="tf-label">
         {label}
       </span>
       <div
         role="group"
         aria-labelledby={labelId}
         aria-describedby={describedBy}
-        className="dc-code-grid"
+        className="tf-code-grid"
       >
         {cells.map((digit, index) => (
           <input
@@ -209,17 +209,17 @@ export function CodeInput({
             onChange={(e) => handleChange(index, e)}
             onPaste={handlePaste}
             onKeyDown={(e) => handleKeyDown(index, e)}
-            className="dc-code-cell"
+            className="tf-code-cell"
           />
         ))}
       </div>
       {description ? (
-        <p id={descId} className="dc-field-description">
+        <p id={descId} className="tf-field-description">
           {description}
         </p>
       ) : null}
       {errorMessage ? (
-        <p id={errId} role="alert" className="dc-field-error">
+        <p id={errId} role="alert" className="tf-field-error">
           {errorMessage}
         </p>
       ) : null}

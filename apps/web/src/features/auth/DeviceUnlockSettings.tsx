@@ -114,7 +114,7 @@ export function DeviceUnlockSettings() {
           <small>Face ID, amprentă sau codul dispozitivului.</small>
         </span>
         <span className="ledger-state">{enabled ? t.settings.active : t.settings.inactive}</span>
-        <Icon name="chevronRight" className="dc-icon-sm" />
+        <Icon name="chevronRight" className="tf-icon-sm" />
       </button>
       <Sheet
         isOpen={open}

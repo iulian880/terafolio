@@ -4,7 +4,7 @@ import {
   weekBoundsIso,
   type CalendarPreferences,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { calendarNow, DEFAULT_CALENDAR } from './availability';
 import { AppointmentClient, AppointmentStatus } from './AppointmentCard';
 import { SwipeAppointment } from './SwipeAppointment';
@@ -69,8 +69,8 @@ export function WeekView({
 
   return (
     <>
-      <div className="dc-week-grid" data-from={from} data-to={to}>
-        <div className="dc-week-axis" aria-hidden="true">
+      <div className="tf-week-grid" data-from={from} data-to={to}>
+        <div className="tf-week-axis" aria-hidden="true">
           {Array.from({ length: to - from }, (_, i) => (
             <span key={i} {...at({ h: from + i, m: 0 })}>
               {String(from + i).padStart(2, '0')}:00
@@ -89,34 +89,34 @@ export function WeekView({
           return (
             <section
               key={dayIso}
-              className="dc-week-day"
+              className="tf-week-day"
               data-week-date={dayIso}
               data-drop-target={target === dayIso || undefined}
               data-today={isToday ? 'true' : undefined}
               data-off={!hours || undefined}
             >
-              <header className="dc-week-day-header">
-                <div className="dc-week-day-heading">
-                  <span className="dc-week-day-name" aria-label={weekdayFull}>
+              <header className="tf-week-day-header">
+                <div className="tf-week-day-heading">
+                  <span className="tf-week-day-name" aria-label={weekdayFull}>
                     {weekdayShort}
                   </span>
-                  <span className="dc-week-day-num">{dayNum}</span>
+                  <span className="tf-week-day-num">{dayNum}</span>
                   {isToday && <span className="sr-only">{t.calendar.today}</span>}
-                  {!dayOccurrences.length && <span className="dc-week-free">{empty}</span>}
+                  {!dayOccurrences.length && <span className="tf-week-free">{empty}</span>}
                 </div>
                 <button
                   type="button"
-                  className="dc-cal-day-add"
+                  className="tf-cal-day-add"
                   aria-label={`${t.calendar.newAppointment} — ${formatRomanianDayHeading(dayIso, todayIso)}`}
                   onClick={() => onNewAppointment(dayIso)}
                 >
-                  <Icon name="plus" className="dc-icon-sm" />
+                  <Icon name="plus" className="tf-icon-sm" />
                 </button>
               </header>
 
               {/* The pointer picks a free half hour here; the keyboard uses the + button above. */}
               <div
-                className="dc-week-body"
+                className="tf-week-body"
                 onMouseMove={(event) => {
                   const time = slotUnder(event);
                   if (time !== ghost?.time || dayIso !== ghost?.date)
@@ -130,14 +130,14 @@ export function WeekView({
               >
                 {hours && (
                   <span
-                    className="dc-week-open"
+                    className="tf-week-open"
                     aria-hidden="true"
                     {...span(toPoint(toMinutes(hours.start)), toPoint(toMinutes(hours.end)))}
                   />
                 )}
                 {ghost?.date === dayIso && (
                   <span
-                    className="dc-week-ghost"
+                    className="tf-week-ghost"
                     aria-hidden="true"
                     {...at(toPoint(toMinutes(ghost.time)))}
                   >
@@ -145,15 +145,15 @@ export function WeekView({
                   </span>
                 )}
                 {isToday && now.minute >= from * 60 && now.minute < to * 60 && (
-                  <span className="dc-week-now" aria-hidden="true" {...at(toPoint(now.minute))} />
+                  <span className="tf-week-now" aria-hidden="true" {...at(toPoint(now.minute))} />
                 )}
                 {dayOccurrences.length === 0 ? (
-                  <p className="dc-week-empty">
+                  <p className="tf-week-empty">
                     <span className="sr-only">{t.calendar.emptyDay} </span>
                     {empty}
                   </p>
                 ) : (
-                  <ul className="dc-week-items">
+                  <ul className="tf-week-items">
                     {placeDay(dayOccurrences).map(({ occ, start, end, lane, of }) => {
                       const client = clientsById.get(occ.clientId);
                       const key = `${occ.appointmentId}:${occ.originalDate}`;
@@ -166,21 +166,21 @@ export function WeekView({
                           data-appt-status={occ.status}
                         >
                           <SwipeAppointment occurrence={occ}>
-                            <div className="dc-week-event">
+                            <div className="tf-week-event">
                               <button
                                 type="button"
-                                className="dc-week-appt-btn"
+                                className="tf-week-appt-btn"
                                 onClick={() => onSelectOccurrence(occ)}
                               >
-                                <span className="dc-week-appt-top">
-                                  <span className="dc-appt-time">{occ.startTime}</span>
+                                <span className="tf-week-appt-top">
+                                  <span className="tf-appt-time">{occ.startTime}</span>
                                   {occ.isRecurring ? (
                                     <span
-                                      className="dc-appt-repeat"
+                                      className="tf-appt-repeat"
                                       aria-label={t.calendar.recurringBadge}
                                       title={t.calendar.recurringBadge}
                                     >
-                                      <Icon name="repeat" className="dc-icon-sm" />
+                                      <Icon name="repeat" className="tf-icon-sm" />
                                     </span>
                                   ) : null}
                                 </span>

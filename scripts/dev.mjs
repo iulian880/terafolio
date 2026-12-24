@@ -8,7 +8,7 @@ import { createServer } from '../apps/web/node_modules/vite/dist/node/index.js';
 const envFile = '.env.development';
 const secrets = [
   'POSTGRES_PASSWORD',
-  'DC_APP_PASSWORD',
+  'TERAFOLIO_APP_PASSWORD',
   'APP_ENCRYPTION_KEY',
   'SERVER_HMAC_SECRET',
 ];
@@ -27,7 +27,7 @@ const db = await localPostgres({
   port: 54320,
   persistent: true,
   adminPassword: process.env.POSTGRES_PASSWORD,
-  appPassword: process.env.DC_APP_PASSWORD,
+  appPassword: process.env.TERAFOLIO_APP_PASSWORD,
 });
 const mailWatch = watch('.data/mail', (event, name) => {
   if (event === 'rename' && name?.endsWith('.json'))

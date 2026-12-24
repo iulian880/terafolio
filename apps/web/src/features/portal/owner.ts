@@ -5,7 +5,7 @@ import {
   type PortalOwnerView,
   type PortalOwnerCommand,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { api, ApiError } from '../../api/client';
 import { vault } from '../../local/vault';
 import { createAppointmentRecord, updateAppointmentOccurrence } from '../../local/appointments';
@@ -151,12 +151,12 @@ async function request(command: PortalOwnerCommand, active: () => boolean) {
   if (!active() || !vault.userId) throw Error('expired');
   const { portal: wire } = await api
     .post('/portal/owner', command, PortalOwnerResult, {
-      'X-DC-User': vault.userId,
+      'X-Terafolio-User': vault.userId,
     })
     .catch((error: unknown) => {
       // A previous account's late response must never lock a different vault.
       if (error instanceof ApiError && error.code === 'unauthorized' && active())
-        window.dispatchEvent(new Event('dc-unauthorized'));
+        window.dispatchEvent(new Event('tf-unauthorized'));
       throw error;
     });
   if (!active()) throw Error('expired');

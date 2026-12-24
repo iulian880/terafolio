@@ -1,4 +1,4 @@
-import { UnlockBody, type UnlockResponse } from '@dc/shared';
+import { UnlockBody, type UnlockResponse } from '@terafolio/shared';
 import { eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

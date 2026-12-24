@@ -32,7 +32,7 @@
   - autor: „Construit de Iulian Petcu, dezvoltator, pentru psihoterapeuții din România.”;
   - link pe autentificare: „Ce este Terafolio?”
 - **Afirmații de securitate:** numai cele din spec §6. Fără „GDPR” ca certificare și fără promisiuni despre perioada de după beta.
-- **Identificatori care NU se schimbă:**
+- **Identificatori care NU se schimbă:** *(Înlocuit la 2026-12-24: și identificatorii de mai jos au primit numele nou, cu datele existente păstrate. Vezi `docs/redenumire-terafolio.md`.)*
   - `BACKUP_FORMAT`, `BACKUP_AAD`;
   - numele IndexedDB `dosare-clienti`;
   - prefixele `dc-`, `@dc/*`;

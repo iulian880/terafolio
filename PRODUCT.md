@@ -16,7 +16,7 @@ Psihoterapeuți din România (practică individuală; înregistrare deschisă, f
 
 ## Product Purpose
 
-**Terafolio** (fost „Dosare clienți” până la 2026-12-15) este spațiul complet de documentare clinică și organizare a cabinetului pentru psihoterapeuți (în limba română, cu suport nativ pentru standardul de protocol ACCPI). Permite gestionarea dosarelor anonimizate ale clienților, completarea și exportul PDF A4 al protocoalelor de ședință, calendarul cu recurențe, evidența plăților, scalele clinice (PHQ-9, GAD-7, stres 1–10), pregătirea supervizării și rapoartele de cabinet — cu sincronizare multi-device și funcționare completă offline.
+**Terafolio** este spațiul complet de documentare clinică și organizare a cabinetului pentru psihoterapeuți (în limba română, cu suport nativ pentru standardul de protocol ACCPI). Permite gestionarea dosarelor anonimizate ale clienților, completarea și exportul PDF A4 al protocoalelor de ședință, calendarul cu recurențe, evidența plăților, scalele clinice (PHQ-9, GAD-7, stres 1–10), pregătirea supervizării și rapoartele de cabinet — cu sincronizare multi-device și funcționare completă offline.
 
 ## Positioning
 
@@ -47,7 +47,7 @@ Arhitectură **Zero-Knowledge / End-to-End Encrypted (E2EE)**: tot conținutul c
 
 ## Brand Commitments
 
-- **Nume produs:** „Terafolio” (fost „Dosare clienți” până la 2026-12-15). Identificatorii interni (`dosare-clienti-backup`, baza locală `dosare-clienti`, prefixele `dc-`) rămân neschimbați pentru compatibilitate.
+- **Nume produs:** „Terafolio”, și în identificatorii interni (baza locală `terafolio`, formatul `terafolio-backup`, prefixul `tf-`). Numele vechi păstrate pentru compatibilitate sunt în `docs/redenumire-terafolio.md`.
 - **Culori fixe nenegociabile (standard clinic & ACCPI):**
   - Statusuri dosar: Activ `#2e9e4f`, În pauză `#3b82f6`, Încheiat `#8a8a8a`.
   - Protocol ACCPI: titlu `#1b3a5c`, chenar „PROTOCOL Nr.” `#8c1d40`, și cele 5 casete:
@@ -61,8 +61,8 @@ Arhitectură **Zero-Knowledge / End-to-End Encrypted (E2EE)**: tot conținutul c
 
 ## Evidence on Hand
 
-- Specificație aprobată: `docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md`.
-- Cerință originală: `docs/superpowers/specs/2026-12-13-dosare-clienti-v2-requirements.md`.
+- Specificație aprobată: `docs/superpowers/specs/2026-12-13-terafolio-v2-design.md`.
+- Cerință originală: `docs/superpowers/specs/2026-12-13-terafolio-v2-requirements.md`.
 - Texte oficiale validate în română pentru PHQ-9 și GAD-7: `docs/reference/scale-phq9-gad7-ro.md`.
 - Recomandări `ui-ux-pro-max`: `docs/design/ui-ux-pro-max-recommendations.md`.
 - Absențe declarate: fără logo comercial final al unui cabinet anume (se folosește un logo ACCPI/cabinet neutru configurabil de terapeut în setări); fără texte juridice (DPA/termeni — furnizate ulterior de operator); toate datele de demonstrație din machete sunt sintetice.

@@ -43,10 +43,10 @@ export function MoveHandle({ label, highlight, choose }: Props) {
     if (
       event.button !== 0 ||
       drag.current ||
-      event.currentTarget.closest('.dc-appt-swipe[data-revealed]')
+      event.currentTarget.closest('.tf-appt-swipe[data-revealed]')
     )
       return;
-    const grid = event.currentTarget.closest('.dc-week-grid');
+    const grid = event.currentTarget.closest('.tf-week-grid');
     if (!grid) return;
     suppressClick.current = false;
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -104,7 +104,7 @@ export function MoveHandle({ label, highlight, choose }: Props) {
   return (
     <button
       type="button"
-      className="dc-move-grip"
+      className="tf-move-grip"
       title="Trage pe altă zi sau apasă pentru a muta"
       aria-label={'Mută programarea · ' + label}
       aria-haspopup="dialog"

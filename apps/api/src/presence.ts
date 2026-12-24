@@ -1,9 +1,8 @@
-import { PresenceSignal, type LivePage, type OnlineReport } from '@dc/shared';
+import { PresenceSignal, type LivePage, type OnlineReport } from '@terafolio/shared';
 import { and, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Hono, MiddlewareHandler } from 'hono';
-import { getCookie } from 'hono/cookie';
 import type { AppDeps } from './app.js';
-import { getSession, requireSession, SESSION_COOKIE, type AppEnv } from './auth/session.js';
+import { getSession, requireSession, sessionToken, type AppEnv } from './auth/session.js';
 import { sessions, users } from './db/schema.js';
 import { HttpError } from './errors.js';
 import { readLimitedText } from './security/body-limit.js';
@@ -295,7 +294,7 @@ export function registerPresence(
       throw new HttpError(400, 'invalid_input');
     }
     const signal = PresenceSignal.parse(value);
-    const token = getCookie(c, SESSION_COOKIE);
+    const token = sessionToken(c);
     if (signal.page && !token && !guestPages.has(signal.page)) return c.body(null, 204);
     await state.record(signal, token ? sha256(token) : null);
     return c.body(null, 204);

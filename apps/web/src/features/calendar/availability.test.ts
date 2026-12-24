@@ -2,7 +2,7 @@ import {
   CalendarPreferencesSchema,
   DEFAULT_APPOINTMENT_TZ,
   type AppointmentData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { describe, expect, it } from 'vitest';
 import { checkAvailability } from './availability';
 

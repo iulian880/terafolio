@@ -7,7 +7,7 @@ import {
   LoginResponse,
   MeResponse,
   RecoveryStartResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { withUser } from '../src/db/client.js';

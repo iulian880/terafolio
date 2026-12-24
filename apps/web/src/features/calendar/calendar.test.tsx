@@ -12,7 +12,7 @@ import {
   uuid7,
   type AppointmentData,
   type ClientData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { createAppointmentRecord } from '../../local/appointments';
 import { localDb, wipeLocal } from '../../local/db';
 import {
@@ -255,7 +255,7 @@ describe('CalendarScreen', () => {
     const { container } = renderCalendar('/calendar');
 
     expect(screen.getByRole('heading', { level: 1, name: t.calendar.title })).toBeInTheDocument();
-    expect(container.querySelector('.dc-agenda-day[data-today]')).toHaveTextContent(
+    expect(container.querySelector('.tf-agenda-day[data-today]')).toHaveTextContent(
       t.calendar.todayBadge,
     );
     // „Programată” is the default, so only the other states are written on the card.

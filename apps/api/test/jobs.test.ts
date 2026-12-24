@@ -112,7 +112,7 @@ describe('Joburi de întreținere (jobs.ts)', () => {
     const t = await makeApp();
     const deps = makeDeps(t);
 
-    // Cont A: neverificat, vechi de 8 zile (+ eveniment audit pt. a verifica cascade sub dc_app)
+    // Cont A: neverificat, vechi de 8 zile (+ eveniment audit pt. a verifica cascade sub terafolio_app)
     const oldUnverified = fakeAccount('old-unverified@example.com');
     expect((await t.withJar().post('/api/auth/register', oldUnverified)).status).toBe(201);
     await audit(t.db, oldUnverified.userId, 'login_esuat', { ip: '1.2.3.4', ua: 'test' }, t.clock.now());
@@ -183,7 +183,7 @@ describe('Joburi de întreținere (jobs.ts)', () => {
     // Avansăm încă 11 zile (total 91 zile de la t0, 11 zile de la t80)
     t.clock.advance(11 * DAY_MS);
 
-    // Rulăm întreținerea prin conexiunea dc_app (cu FORCE ROW LEVEL SECURITY pe audit_events)
+    // Rulăm întreținerea prin conexiunea terafolio_app (cu FORCE ROW LEVEL SECURITY pe audit_events)
     const report = await runMaintenance(deps);
     expect(report.deletedOldAuditEvents).toBe(u1OldCount + u2OldCount);
 

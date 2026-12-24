@@ -23,19 +23,19 @@ CREATE INDEX "patient_portals_expiry_idx" ON "patient_portals" USING btree ("use
 --> statement-breakpoint
 -- Remove the broad default grant from 0001. No application query needs to
 -- return the verifier. Credentials and expiration cannot be edited in place.
-REVOKE ALL ON TABLE patient_portals FROM dc_app;
+REVOKE ALL ON TABLE patient_portals FROM terafolio_app;
 --> statement-breakpoint
 GRANT SELECT (user_id, record_id, locator, wrap, page, reply, revision, expires_at),
-  INSERT, UPDATE (page, reply, revision), DELETE ON TABLE patient_portals TO dc_app;
+  INSERT, UPDATE (page, reply, revision), DELETE ON TABLE patient_portals TO terafolio_app;
 --> statement-breakpoint
 ALTER TABLE patient_portals ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE patient_portals FORCE ROW LEVEL SECURITY;
 --> statement-breakpoint
-CREATE POLICY portal_owner ON patient_portals TO dc_app
+CREATE POLICY portal_owner ON patient_portals TO terafolio_app
   USING (user_id = nullif(current_setting('app.user_id', true), '')::uuid);
 --> statement-breakpoint
-CREATE POLICY portal_active_record ON patient_portals AS RESTRICTIVE FOR INSERT TO dc_app
+CREATE POLICY portal_active_record ON patient_portals AS RESTRICTIVE FOR INSERT TO terafolio_app
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.records r JOIN public.users u ON u.id = r.user_id
@@ -45,15 +45,15 @@ CREATE POLICY portal_active_record ON patient_portals AS RESTRICTIVE FOR INSERT 
     )
   );
 --> statement-breakpoint
-CREATE POLICY portal_guest_read ON patient_portals FOR SELECT TO dc_app
+CREATE POLICY portal_guest_read ON patient_portals FOR SELECT TO terafolio_app
   USING (locator = current_setting('app.portal_locator', true));
 --> statement-breakpoint
-CREATE POLICY portal_guest_reply ON patient_portals FOR UPDATE TO dc_app
+CREATE POLICY portal_guest_reply ON patient_portals FOR UPDATE TO terafolio_app
   USING (locator = current_setting('app.portal_locator', true));
 --> statement-breakpoint
 -- All guest operations require both components. A supplied locator alone
 -- never grants access. Maintenance runs in the owner's scope after expiry.
-CREATE POLICY portal_access ON patient_portals AS RESTRICTIVE TO dc_app
+CREATE POLICY portal_access ON patient_portals AS RESTRICTIVE TO terafolio_app
   USING (
     user_id = nullif(current_setting('app.user_id', true), '')::uuid
     OR (

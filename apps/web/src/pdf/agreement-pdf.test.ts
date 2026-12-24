@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { PROFILE_DEFAULTS, type ProfileData } from '@dc/shared';
+import { PROFILE_DEFAULTS, type ProfileData } from '@terafolio/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { pageCommands, placedTexts, texts } from '../test-pdf';
 import { agreementDocument, buildAgreementPdf, type AgreementPdfInput } from './agreement-pdf';

@@ -1,24 +1,24 @@
 # Listă de verificare pentru producție
 
-Fiecare punct are o comandă de verificare. Rulează lista la prima instalare, apoi lunar și după fiecare actualizare. În comenzi, `dosare.exemplu.ro` ține locul domeniului tău (`DC_DOMAIN`).
+Fiecare punct are o comandă de verificare. Rulează lista la prima instalare, apoi lunar și după fiecare actualizare. În comenzi, `terafolio.exemplu.ro` ține locul domeniului tău (`TERAFOLIO_DOMAIN`).
 
 ## 1. HTTPS, TLS și HSTS
 
 - [ ] DNS-ul A/AAAA pentru domeniu indică VPS-ul, iar porturile 80 și 443 (TCP și UDP) sunt deschise doar către Caddy.
       `docker compose -f docker-compose.prod.yml ps` arată porturi publicate numai pentru `caddy`.
 - [ ] Certificatul e valid și se reînnoiește automat.
-      `curl -sI https://dosare.exemplu.ro/api/healthz | head -1` întoarce `HTTP/2 200`, iar `docker compose -f docker-compose.prod.yml logs caddy | grep -i "certificate obtained"` confirmă emiterea.
+      `curl -sI https://terafolio.exemplu.ro/api/healthz | head -1` întoarce `HTTP/2 200`, iar `docker compose -f docker-compose.prod.yml logs caddy | grep -i "certificate obtained"` confirmă emiterea.
 - [ ] HTTP redirecționează la HTTPS.
-      `curl -sI http://dosare.exemplu.ro/` întoarce `308`, cu `Location: https://…`.
+      `curl -sI http://terafolio.exemplu.ro/` întoarce `308`, cu `Location: https://…`.
 - [ ] HSTS e prezent, fără `preload`.
-      `curl -sI https://dosare.exemplu.ro/ | grep -i strict-transport` afișează `max-age=63072000; includeSubDomains`.
+      `curl -sI https://terafolio.exemplu.ro/ | grep -i strict-transport` afișează `max-age=63072000; includeSubDomains`.
 - [ ] **Preload (opțional, ireversibil practic):** se activează doar după cel puțin 30 de zile fără probleme pe HTTPS și numai dacă **toate** subdomeniile servesc HTTPS. Atunci adaugă `; preload` în `deploy/Caddyfile` și în `apps/api/src/security/headers.ts`, apoi trimite domeniul la hstspreload.org. Ieșirea din listă durează luni.
 
 ## 2. Antete de securitate
 
 - [ ] Testul automat trece:
-      `node scripts/smoke-docker.mjs https://dosare.exemplu.ro` afișează `OK`. Verifică CSP-ul exact, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP și HSTS.
-- [ ] Antetul `Server` nu apare: `curl -sI https://dosare.exemplu.ro/ | grep -i '^server:'` nu afișează nimic.
+      `node scripts/smoke-docker.mjs https://terafolio.exemplu.ro` afișează `OK`. Verifică CSP-ul exact, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP și HSTS.
+- [ ] Antetul `Server` nu apare: `curl -sI https://terafolio.exemplu.ro/ | grep -i '^server:'` nu afișează nimic.
 - [ ] CSP-ul este setat numai de API (`apps/api/src/security/headers.ts`) și nu se relaxează. Caddy nu adaugă un CSP propriu.
 
 ## 3. Containere
@@ -34,7 +34,7 @@ Fiecare punct are o comandă de verificare. Rulează lista la prima instalare, a
 ## 4. Limitarea cererilor
 
 - [ ] Limitele de rată sunt active: după 11 cereri de autentificare greșite în 15 minute, de la același IP, apare `429`.
-      `for i in $(seq 1 11); do curl -s -o /dev/null -w '%{http_code}\n' -X POST https://dosare.exemplu.ro/api/auth/login -H 'Content-Type: application/json' -H 'Origin: https://dosare.exemplu.ro' -H 'X-DC-CSRF: 1' -d '{"email":"nu-exista@example.invalid","authKey":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}'; done | tail -1` afișează `429`.
+      `for i in $(seq 1 11); do curl -s -o /dev/null -w '%{http_code}\n' -X POST https://terafolio.exemplu.ro/api/auth/login -H 'Content-Type: application/json' -H 'Origin: https://terafolio.exemplu.ro' -H 'X-Terafolio-CSRF: 1' -d '{"email":"nu-exista@example.invalid","authKey":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}'; done | tail -1` afișează `429`.
 - [ ] `TRUST_PROXY=true` este setat **numai** pentru că API-ul nu are port publicat și e accesibil doar prin Caddy, care suprascrie `X-Forwarded-For` și `X-Real-IP`.
 
 ## 5. Backup-urile bazei de date
@@ -43,13 +43,13 @@ Backup-urile conțin doar date deja criptate de client, plus metadatele descrise
 
 - [ ] Backup zilnic criptat, cu retenție de 30 de zile. Retenția trebuie să rămână aliniată cu textul din aplicație („expiră în 30 de zile”). Exemplu de cron (ora 03:15):
   ```sh
-  15 3 * * * cd /opt/dosare && docker compose -f docker-compose.prod.yml exec -T postgres \
+  15 3 * * * cd /opt/terafolio && docker compose -f docker-compose.prod.yml exec -T postgres \
     pg_dump -U postgres -d postgres --format=custom \
-    | age -r "$(cat /opt/dosare/backup.pub)" > /var/backups/dosare/db-$(date +\%F).dump.age \
-    && find /var/backups/dosare -name 'db-*.dump.age' -mtime +30 -delete
+    | age -r "$(cat /opt/terafolio/backup.pub)" > /var/backups/terafolio/db-$(date +\%F).dump.age \
+    && find /var/backups/terafolio -name 'db-*.dump.age' -mtime +30 -delete
   ```
 - [ ] Copia de backup ajunge și în afara VPS-ului (alt furnizor din UE), cu aceeași retenție.
-- [ ] Verificare: `ls -l /var/backups/dosare | tail -3` arată fișierul de azi, cu dimensiune nenulă. Niciun fișier nu e mai vechi de 31 de zile.
+- [ ] Verificare: `ls -l /var/backups/terafolio | tail -3` arată fișierul de azi, cu dimensiune nenulă. Niciun fișier nu e mai vechi de 31 de zile.
 
 ## 6. Test de restaurare lunar
 
@@ -75,7 +75,7 @@ Backup-urile conțin doar date deja criptate de client, plus metadatele descrise
 
 Secretele se generează fiecare separat: `node -e "console.log(crypto.randomBytes(32).toString('base64url'))"`.
 
-- [ ] **`DC_APP_PASSWORD` / `POSTGRES_PASSWORD`:** schimbă parola rolului în Postgres (`ALTER ROLE dc_app PASSWORD '…'`, respectiv pentru `postgres`), actualizează `.env`, apoi rulează `docker compose -f docker-compose.prod.yml up -d`.
+- [ ] **`TERAFOLIO_APP_PASSWORD` / `POSTGRES_PASSWORD`:** schimbă parola rolului în Postgres (`ALTER ROLE terafolio_app PASSWORD '…'`, respectiv pentru `postgres`), actualizează `.env`, apoi rulează `docker compose -f docker-compose.prod.yml up -d`.
 - [ ] **`SERVER_HMAC_SECRET`:** după rotire, codurile de email în curs, codurile de rezervă 2FA și invitațiile din portalul pacientului nu mai sunt valide. Utilizatorii își regenerează codurile de rezervă din Setări → Securitate și trimit pacienților invitații noi. Anunță-i înainte.
 - [ ] **`APP_ENCRYPTION_KEY`:** cu ea sunt sigilate secretele TOTP. **Nu există încă un script de re-sigilare cu cheie nouă.** Până la apariția lui, rotirea înseamnă că fiecare utilizator își reconfigurează 2FA. Rotește doar la suspiciune de compromitere.
 - [ ] **SMTP:** rotește parola la furnizor, actualizează `SMTP_URL` și repornește `api`.
@@ -90,7 +90,7 @@ Secretele se generează fiecare separat: `node -e "console.log(crypto.randomByte
 
 ## 10. Monitorizare
 
-- [ ] Un monitor extern verifică `https://dosare.exemplu.ro/api/healthz` la fiecare minut și alertează după 3 eșecuri.
+- [ ] Un monitor extern verifică `https://terafolio.exemplu.ro/api/healthz` la fiecare minut și alertează după 3 eșecuri.
 - [ ] Healthcheck-ul intern e `healthy`: `docker compose -f docker-compose.prod.yml ps` arată `(healthy)` la `api` și `postgres`.
 - [ ] Jurnalele nu conțin date sensibile:
       `docker compose -f docker-compose.prod.yml logs --since 24h | grep -Ei 'cookie|authKey|totp|\?code=|@'` nu afișează nimic relevant. Jurnalele Caddy nu au query string, cookie-uri, `Referer` sau `Origin`, iar `remote_ip`/`client_ip` se termină în `.0` (IP mascat /24, /48 pentru IPv6).

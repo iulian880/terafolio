@@ -1,4 +1,4 @@
-import { formatProtocolNumber, type SessionData } from '@dc/shared';
+import { formatProtocolNumber, type SessionData } from '@terafolio/shared';
 import { t } from '../../text/ro';
 
 // One 16 pt row on the supplied A4 page corresponds to one writing line in the editor.

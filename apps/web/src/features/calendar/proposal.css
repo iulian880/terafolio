@@ -1,4 +1,4 @@
-.dc-proposal {
+.tf-proposal {
   display: grid;
   justify-items: center;
   align-items: safe center;
@@ -6,7 +6,7 @@
   padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.25rem, env(safe-area-inset-bottom));
   background: linear-gradient(160deg, var(--color-primary-soft), var(--color-bg) 55%);
 }
-.dc-proposal > section {
+.tf-proposal > section {
   width: min(100%, 36rem);
   min-width: 0;
   border: 1px solid var(--color-border);
@@ -15,7 +15,7 @@
   box-shadow: var(--shadow-md);
   overflow: hidden;
 }
-.dc-proposal header {
+.tf-proposal header {
   padding: 1.25rem clamp(1rem, 5vw, 2rem);
   display: flex;
   align-items: center;
@@ -25,24 +25,24 @@
   font: 600 var(--text-lead) var(--font-serif);
   position: relative;
 }
-.dc-proposal header svg {
+.tf-proposal header svg {
   position: absolute;
   inset: auto 0 0 auto;
   width: min(42%, 10rem);
   color: var(--color-brass);
 }
-.dc-proposal-content {
+.tf-proposal-content {
   padding: clamp(1rem, 5vw, 2rem);
 }
-.dc-proposal-content h1 {
+.tf-proposal-content h1 {
   margin: 0 0 0.4rem;
   font: 600 clamp(1.4rem, 5.5vw, 1.875rem)/1.2 var(--font-serif);
 }
-.dc-proposal-content > p {
+.tf-proposal-content > p {
   margin: 0;
   color: var(--color-ink-muted);
 }
-.dc-proposal-content fieldset {
+.tf-proposal-content fieldset {
   display: grid;
   gap: 0.5rem;
   padding: 0;
@@ -50,7 +50,7 @@
   border: 0;
   min-width: 0;
 }
-.dc-proposal fieldset label {
+.tf-proposal fieldset label {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.125rem 0.75rem;
@@ -63,45 +63,45 @@
     background-color 140ms,
     border-color 140ms;
 }
-.dc-proposal input[type='radio'] {
+.tf-proposal input[type='radio'] {
   inline-size: 1.125rem;
   block-size: 1.125rem;
   accent-color: var(--color-primary);
 }
-.dc-proposal fieldset label:has(:checked) {
+.tf-proposal fieldset label:has(:checked) {
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
 }
-.dc-proposal fieldset strong {
+.tf-proposal fieldset strong {
   font-variant-numeric: tabular-nums;
   color: var(--color-primary);
 }
-.dc-proposal-reply {
+.tf-proposal-reply {
   padding-top: 1rem;
   margin-top: 1rem;
   border-top: 1px solid var(--color-border);
 }
-.dc-proposal-reply p {
+.tf-proposal-reply p {
   margin: 0 0 1rem;
 }
-.dc-proposal-actions {
+.tf-proposal-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
 }
-.dc-copy-action {
+.tf-copy-action {
   display: grid;
   min-width: 0;
   gap: 0.5rem;
 }
 @media (max-width: 32rem) {
-  .dc-proposal fieldset label {
+  .tf-proposal fieldset label {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .dc-proposal fieldset input {
+  .tf-proposal fieldset input {
     grid-row: span 2;
   }
-  .dc-proposal-actions {
+  .tf-proposal-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }

@@ -1,4 +1,4 @@
-import { b64u, type RevokeOthersResponse, type SessionsListResponse } from '@dc/shared';
+import { b64u, type RevokeOthersResponse, type SessionsListResponse } from '@terafolio/shared';
 import { and, desc, eq, gt, isNull, ne } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

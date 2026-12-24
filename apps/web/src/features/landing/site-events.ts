@@ -6,7 +6,7 @@ import {
   type BrowserCounter,
   type ScreenCode,
   type SiteAction,
-} from '@dc/shared';
+} from '@terafolio/shared';
 
 // Explicit public actions only. No global click handlers, session cookies, URL, storage or retry queue.
 export function siteAction(action: SiteAction) {

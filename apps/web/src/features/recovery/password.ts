@@ -1,4 +1,4 @@
-import { b64u } from '@dc/shared';
+import { b64u } from '@terafolio/shared';
 import { rewrapForPassword } from '../../crypto/account';
 import { dekProof } from '../../crypto/dek';
 

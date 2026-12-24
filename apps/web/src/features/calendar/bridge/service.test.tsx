@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { CalendarCommand, CLIENT_DEFAULTS, uuid7, type CalendarEvent } from '@dc/shared';
+import { CalendarCommand, CLIENT_DEFAULTS, uuid7, type CalendarEvent } from '@terafolio/shared';
 import { vault } from '../../../local/vault';
 import { createAppointmentRecord } from '../../../local/appointments';
 import { localDb, wipeLocal } from '../../../local/db';
@@ -40,7 +40,7 @@ async function fakeApi(url: RequestInfo | URL, init?: RequestInit) {
   if (
     url !== '/api/calendar/sync' ||
     init?.redirect !== 'error' ||
-    new Headers(init.headers).get('X-DC-User') !== owner
+    new Headers(init.headers).get('X-Terafolio-User') !== owner
   )
     throw Error('unexpected request');
   const cmd = CalendarCommand.parse(JSON.parse(String(init.body)));

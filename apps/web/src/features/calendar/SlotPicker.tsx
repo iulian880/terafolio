@@ -35,7 +35,7 @@ export function SlotPicker({
   if (!days.length) return null;
   return (
     <div>
-      <div className="dc-free-days" role="group" aria-label="Următoarele 7 zile">
+      <div className="tf-free-days" role="group" aria-label="Următoarele 7 zile">
         {days.map(({ date, hours, slots }) => {
           const label = formatRomanianDayHeading(date, today);
           const count = chosen?.filter((value) => value.startsWith(date)).length ?? 0;
@@ -53,7 +53,7 @@ export function SlotPicker({
             <button
               key={date}
               type="button"
-              className="dc-free-day-label"
+              className="tf-free-day-label"
               title={name}
               aria-label={name}
               disabled={!slots.length}
@@ -69,12 +69,12 @@ export function SlotPicker({
       </div>
       {current ? (
         <>
-          <p className="dc-free-heading" aria-live="polite">
+          <p className="tf-free-heading" aria-live="polite">
             <strong>{formatRomanianDayHeading(current.date, today)}</strong>
             {pause > 0 && <span className="muted">Pauză de {pause} min</span>}
           </p>
           <div
-            className="dc-free-slots"
+            className="tf-free-slots"
             role="group"
             aria-label={formatRomanianDayHeading(current.date, today)}
           >
@@ -95,7 +95,7 @@ export function SlotPicker({
           </div>
         </>
       ) : (
-        <p className="dc-free-heading" role="status">
+        <p className="tf-free-heading" role="status">
           Nu există intervale libere în aceste 7 zile.
         </p>
       )}

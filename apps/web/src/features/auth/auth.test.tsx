@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, act, waitFor, fireEvent } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
 import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from 'react-router';
 import {
+  accountDeleted,
   advance,
   boot,
   checkReturningSession,
@@ -23,7 +25,7 @@ import { PendingTotpResetBanner } from '../recovery/PendingTotpResetBanner';
 import { vault } from '../../local/vault';
 import { api, NetworkError } from '../../api/client';
 import { createAccountKeys } from '../../crypto/account';
-import { b64u, KDF_DEFAULT, LEGAL_VERSION, PROFILE_ID, type MeResponse } from '@dc/shared';
+import { b64u, KDF_DEFAULT, LEGAL_VERSION, PROFILE_ID, type MeResponse } from '@terafolio/shared';
 import { localDb, wipeLocal } from '../../local/db';
 import { setPin } from '../../local/pin';
 import { skipPin, unlockDevice } from '../../local/shortcut';
@@ -41,6 +43,24 @@ afterEach(async () => {
   forgetHadAccount();
 });
 const full = { stage: 'full', userId: 'u1' } as const;
+it('deleting the account also removes what an older version still had to sync', async () => {
+  await localDb.open();
+  const old = new Dexie('dosare-clienti');
+  old.version(3).stores({ records: '&id, seq, dirty', meta: '&key' });
+  await old.table('records').put({ id: 'a', dirty: 1 });
+  old.close();
+  await accountDeleted();
+  expect(await Dexie.exists('dosare-clienti')).toBe(false);
+});
+it('opens the local database again when the person retries after a failed start', async () => {
+  vi.spyOn(api, 'get').mockRejectedValue(new ApiError(401, 'unauthorized'));
+  localDb.close({ disableAutoOpen: false });
+  vi.spyOn(Dexie, 'exists').mockRejectedValueOnce(Error('another tab holds it'));
+  await boot();
+  expect(useSession.getState().route).toBe('/indisponibil');
+  await boot();
+  expect(useSession.getState().route).toBe('/bun-venit');
+});
 async function remembered() {
   const userId = crypto.randomUUID();
   const me: MeResponse = {
@@ -595,7 +615,7 @@ it('a fresh load of the sign-in page on a device without an account shows the la
 
 it('a late sign-out signal after logout leaves the login form alone', async () => {
   // A request still in flight when the vault locked ends as a synthetic 401 and fires
-  // dc-unauthorized; with the vault already locked there is nothing left to sign out.
+  // tf-unauthorized; with the vault already locked there is nothing left to sign out.
   markHadAccount();
   vi.spyOn(api, 'get').mockRejectedValue(new ApiError(401, 'unauthorized'));
   useSession.setState({ me: null, route: '/autentificare', epoch: vault.epoch });
@@ -604,7 +624,7 @@ it('a late sign-out signal after logout leaves the login form alone', async () =
   const email = await screen.findByLabelText('Adresă de email');
   fireEvent.change(email, { target: { value: 'a@example.org' } });
   act(() => {
-    window.dispatchEvent(new Event('dc-unauthorized'));
+    window.dispatchEvent(new Event('tf-unauthorized'));
   });
   await new Promise((resolve) => setTimeout(resolve, 100));
   expect(screen.getByLabelText('Adresă de email')).toHaveValue('a@example.org');

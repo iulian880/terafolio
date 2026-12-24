@@ -1,4 +1,4 @@
-import { type SessionData, type ClientData } from '@dc/shared';
+import { type SessionData, type ClientData } from '@terafolio/shared';
 import { Document, Image, Page, Text, View, pdf } from '@react-pdf/renderer';
 import header from './accpi/antet.jpg?inline';
 import { formLabels } from '../features/protocol/accpi';

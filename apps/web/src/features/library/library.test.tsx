@@ -12,7 +12,7 @@ import {
   type AppointmentData,
   type ClientData,
   type SessionData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { api } from '../../api/client';
 import { wipeLocal } from '../../local/db';
 import { selectClients, useEntities, type ClientRecord } from '../../local/entities';
@@ -407,7 +407,7 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     expect(screen.getByRole('table')).toBeVisible();
     expect(document.querySelector('[style]')).toBeNull();
 
-    // Toggle back to Mod Raft -> persisted in localStorage['dc.library.view']
+    // Toggle back to Mod Raft -> persisted in localStorage['terafolio.library.view']
     await user.click(screen.getByRole('button', { name: t.library.viewShelf }));
     expect(localStorage.getItem(LIBRARY_VIEW_STORAGE_KEY)).toBe('raft');
     expect(screen.queryByRole('table')).toBeNull();

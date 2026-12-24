@@ -8,7 +8,7 @@ import {
   type ScaleKind,
   type ScaleResultData,
   type ScaleSeverity,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { t } from '../../text/ro';
 
 export const SCALE_SHORT_LABELS = Object.fromEntries(

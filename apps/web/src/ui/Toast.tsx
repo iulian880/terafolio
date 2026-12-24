@@ -82,7 +82,7 @@ export function clearToasts(): void {
 }
 
 export function toast(message: string, opts?: ToastOptions): string {
-  const id = `dc-toast-${nextId++}`;
+  const id = `tf-toast-${nextId++}`;
   const item: ToastItem = {
     id,
     message,
@@ -120,22 +120,22 @@ export function ToastRegion() {
   const items = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   return (
-    <div className="dc-toast-region" role="status" aria-live="polite" aria-atomic="false">
+    <div className="tf-toast-region" role="status" aria-live="polite" aria-atomic="false">
       {items.map((item) => (
         <div
           key={item.id}
           data-action={item.action ? 'true' : undefined}
-          className={`dc-toast dc-toast-${item.tone}`}
+          className={`tf-toast tf-toast-${item.tone}`}
         >
-          <div className="dc-toast-main">
-            <Icon name={TONE_ICON[item.tone]} className="dc-icon-sm dc-toast-icon" />
+          <div className="tf-toast-main">
+            <Icon name={TONE_ICON[item.tone]} className="tf-icon-sm tf-toast-icon" />
             <span>{item.message}</span>
           </div>
-          <div className="dc-toast-actions">
+          <div className="tf-toast-actions">
             {item.action ? (
               <AriaButton
                 type="button"
-                className="dc-btn dc-btn-ghost dc-btn-sm"
+                className="tf-btn tf-btn-ghost tf-btn-sm"
                 onPress={() => {
                   item.action?.onClick();
                   dismissToast(item.id);
@@ -146,11 +146,11 @@ export function ToastRegion() {
             ) : null}
             <AriaButton
               type="button"
-              className="dc-btn dc-btn-ghost dc-btn-sm"
+              className="tf-btn tf-btn-ghost tf-btn-sm"
               aria-label={t.common.close}
               onPress={() => dismissToast(item.id)}
             >
-              <Icon name="x" className="dc-icon-sm" />
+              <Icon name="x" className="tf-icon-sm" />
             </AriaButton>
           </div>
         </div>

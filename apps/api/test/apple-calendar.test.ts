@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CalendarReply, type CalendarAction } from '@dc/shared';
+import { CalendarReply, type CalendarAction } from '@terafolio/shared';
 import { appleCalendar } from '../src/calendar/apple.js';
 import { ProviderError, type AppleCommand } from '../src/calendar/provider.js';
 

@@ -6,7 +6,7 @@ import {
   type ScaleResultData,
   type ScaleSeverity,
   type SessionData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { Document, Page, Text, View, pdf } from '@react-pdf/renderer';
 import { SCALE_MAX_SCORE, SCALE_SHORT_LABELS } from '../features/scales/labels';
 import { fmtDate, t } from '../text/ro';

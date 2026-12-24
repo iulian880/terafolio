@@ -4,12 +4,13 @@ import {
   type BlobListResponse,
   type BlobPutResponse,
   type BlobQuotaResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppDeps } from '../app.js';
 import { type AppEnv, getSession, requireSession } from '../auth/session.js';
 import { HttpError } from '../errors.js';
+import { appHeader, LEGACY_BLOB_IV_HEADER } from '../legacy-names.js';
 import { readLimitedBytes } from '../security/body-limit.js';
 import { rateLimit } from '../security/rate-limit.js';
 import {
@@ -55,7 +56,7 @@ function parseBlobIv(rawHeader: string | undefined): Buffer {
   return Buffer.from(decoded);
 }
 
-/** `X-DC-Blob-Kind` is optional (older clients): missing means `document`. */
+/** `X-Terafolio-Blob-Kind` is optional (older clients): missing means `document`. */
 function parseBlobKind(rawHeader: string | undefined): 'logo' | 'document' {
   if (rawHeader === undefined || rawHeader === '') return 'document';
   const parsed = BlobKindSchema.safeParse(rawHeader);
@@ -111,8 +112,8 @@ export function createBlobRoutes(deps: AppDeps, opts?: BlobServiceOpts): Hono<Ap
     );
 
     const blobId = parseBlobId(c.req.param('id'));
-    const iv = parseBlobIv(c.req.header('x-dc-blob-iv'));
-    const kind = parseBlobKind(c.req.header('x-dc-blob-kind'));
+    const iv = parseBlobIv(appHeader(c, 'Blob-IV'));
+    const kind = parseBlobKind(appHeader(c, 'Blob-Kind'));
     const maxBytes = kind === 'logo' ? MAX_LOGO_CIPHERTEXT_BYTES : MAX_BLOB_CIPHERTEXT_BYTES;
     const ciphertext = await readLimitedBytes(c.req.raw, maxBytes);
 
@@ -141,7 +142,8 @@ export function createBlobRoutes(deps: AppDeps, opts?: BlobServiceOpts): Hono<Ap
       headers: {
         'Content-Type': 'application/octet-stream',
         'Content-Length': String(blob.size),
-        'X-DC-Blob-IV': b64u.encode(blob.iv),
+        'X-Terafolio-Blob-IV': b64u.encode(blob.iv),
+        [LEGACY_BLOB_IV_HEADER]: b64u.encode(blob.iv),
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
       },

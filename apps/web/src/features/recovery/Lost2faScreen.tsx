@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { TotpLostConfirmResponse } from '@dc/shared';
+import { TotpLostConfirmResponse } from '@terafolio/shared';
 import { api } from '../../api/client';
 import { fmtDateTime, t } from '../../text/ro';
 import { EmailCode, Entry, Form, useAction } from '../forms';

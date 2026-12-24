@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PROFILE_ID } from '@dc/shared';
+import { PROFILE_ID } from '@terafolio/shared';
 import { Link } from 'react-router';
 import { getLastBackupAt, isBackupStale } from '../../local/backup';
 import { localDb } from '../../local/db';
@@ -50,11 +50,11 @@ export function BackupBanner() {
   if (state.kind === 'hidden') return null;
   return (
     <Banner
-      className="dc-backup-reminder"
+      className="tf-backup-reminder"
       tone="warning"
       action={
         <div className="actions">
-          <Link to="/setari/backup" className="dc-btn dc-btn-secondary dc-btn-sm">
+          <Link to="/setari/backup" className="tf-btn tf-btn-secondary tf-btn-sm">
             {b.bannerAction}
           </Link>
           <Button
@@ -69,7 +69,7 @@ export function BackupBanner() {
               });
             }}
           >
-            <Icon name="x" className="dc-icon-sm" />
+            <Icon name="x" className="tf-icon-sm" />
           </Button>
         </div>
       }

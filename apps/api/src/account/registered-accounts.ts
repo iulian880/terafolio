@@ -1,4 +1,8 @@
-import { REGISTERED_PAGE_SIZE, type RegisteredAccounts, type RegisteredQuery } from '@dc/shared';
+import {
+  REGISTERED_PAGE_SIZE,
+  type RegisteredAccounts,
+  type RegisteredQuery,
+} from '@terafolio/shared';
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { sessions, siteTotals, users } from '../db/schema.js';

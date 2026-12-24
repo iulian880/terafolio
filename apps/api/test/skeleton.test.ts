@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { ApiErrorSchema, b64u } from '@dc/shared';
+import { ApiErrorSchema, b64u } from '@terafolio/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { createApp, noopSyncEvents } from '../src/app.js';
@@ -162,7 +162,7 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
 
     const cfg = loadConfig({
       PUBLIC_ORIGIN: 'http://localhost:8787',
-      DATABASE_URL: 'postgres://dc_app:pw@127.0.0.1:5432/dc',
+      DATABASE_URL: 'postgres://terafolio_app:pw@127.0.0.1:5432/terafolio',
       APP_ENCRYPTION_KEY: key1,
       SERVER_HMAC_SECRET: key2,
       MAIL_TRANSPORT: 'memory',
@@ -185,8 +185,8 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
 
     const cfgWithProxy = loadConfig({
       PUBLIC_ORIGIN: 'http://localhost:8787',
-      DATABASE_URL: 'postgres://dc_app:pw@127.0.0.1:5432/dc',
-      DATABASE_URL_MIGRATOR: 'postgres://postgres:pw@127.0.0.1:5432/dc',
+      DATABASE_URL: 'postgres://terafolio_app:pw@127.0.0.1:5432/terafolio',
+      DATABASE_URL_MIGRATOR: 'postgres://postgres:pw@127.0.0.1:5432/terafolio',
       APP_ENCRYPTION_KEY: key1,
       SERVER_HMAC_SECRET: key2,
       MAIL_TRANSPORT: 'memory',
@@ -196,11 +196,11 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     expect(cfgWithProxy.trustProxy).toBe(true);
     expect(cfgWithProxy.analyticsRequire2fa).toBe(true);
     expect(() => loadConfig({ ANALYTICS_REQUIRE_2FA: 'invalid' })).toThrow(/ANALYTICS_REQUIRE_2FA/);
-    expect(cfgWithProxy.migratorUrl).toBe('postgres://postgres:pw@127.0.0.1:5432/dc');
+    expect(cfgWithProxy.migratorUrl).toBe('postgres://postgres:pw@127.0.0.1:5432/terafolio');
 
     const cfgWithProxyOne = loadConfig({
       PUBLIC_ORIGIN: 'http://localhost:8787',
-      DATABASE_URL: 'postgres://dc_app:pw@127.0.0.1:5432/dc',
+      DATABASE_URL: 'postgres://terafolio_app:pw@127.0.0.1:5432/terafolio',
       APP_ENCRYPTION_KEY: key1,
       SERVER_HMAC_SECRET: key2,
       MAIL_TRANSPORT: 'memory',
@@ -211,7 +211,7 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     expect(() =>
       loadConfig({
         PUBLIC_ORIGIN: 'http://localhost:8787/extra-path',
-        DATABASE_URL: 'postgres://dc_app:pw@127.0.0.1:5432/dc',
+        DATABASE_URL: 'postgres://terafolio_app:pw@127.0.0.1:5432/terafolio',
         DATABASE_URL_MIGRATOR: 'http://not-postgres',
         APP_ENCRYPTION_KEY: b64u.encode(randomBytes(16)),
         SERVER_HMAC_SECRET: 'not*valid*b64u',
@@ -227,7 +227,7 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     const baseProd = {
       NODE_ENV: 'production',
       PUBLIC_ORIGIN: 'https://cabinet.exemplu.ro',
-      DATABASE_URL: 'postgres://dc_app:pw@127.0.0.1:5432/dc',
+      DATABASE_URL: 'postgres://terafolio_app:pw@127.0.0.1:5432/terafolio',
       APP_ENCRYPTION_KEY: b64u.encode(randomBytes(32)),
       SERVER_HMAC_SECRET: b64u.encode(randomBytes(32)),
     };
@@ -259,8 +259,8 @@ describe('API skeleton, config, security headers, origin, rate limit & server cr
     expect(() => loadMigratorUrl({})).toThrow(ConfigError);
     expect(() => loadMigratorUrl({ DATABASE_URL_MIGRATOR: 'http://invalid' })).toThrow(ConfigError);
     expect(
-      loadMigratorUrl({ DATABASE_URL_MIGRATOR: 'postgres://postgres:pw@127.0.0.1:5432/dc' }),
-    ).toBe('postgres://postgres:pw@127.0.0.1:5432/dc');
+      loadMigratorUrl({ DATABASE_URL_MIGRATOR: 'postgres://postgres:pw@127.0.0.1:5432/terafolio' }),
+    ).toBe('postgres://postgres:pw@127.0.0.1:5432/terafolio');
   });
 
   it('rateLimit allows N then blocks with retryAfter and resets after window', async () => {

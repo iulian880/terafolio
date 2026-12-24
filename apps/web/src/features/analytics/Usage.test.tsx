@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import type { SiteReport } from '@dc/shared';
+import type { SiteReport } from '@terafolio/shared';
 import { Snapshot, Usage } from './Usage';
 
 const report: SiteReport = {

@@ -19,14 +19,14 @@ const TONE_ICON: Record<BannerTone, IconName> = {
 };
 
 export function Banner({ tone, title, children, action, className }: BannerProps) {
-  const classes = ['dc-banner', `dc-banner-${tone}`, className].filter(Boolean).join(' ');
+  const classes = ['tf-banner', `tf-banner-${tone}`, className].filter(Boolean).join(' ');
 
   return (
     <div className={classes} role={tone === 'danger' ? 'alert' : 'status'}>
-      <div className="dc-banner-main">
-        <Icon name={TONE_ICON[tone]} className="dc-icon-sm dc-banner-icon" />
-        <div className="dc-banner-content">
-          {title ? <p className="dc-banner-title">{title}</p> : null}
+      <div className="tf-banner-main">
+        <Icon name={TONE_ICON[tone]} className="tf-icon-sm tf-banner-icon" />
+        <div className="tf-banner-content">
+          {title ? <p className="tf-banner-title">{title}</p> : null}
           <div>{children}</div>
         </div>
       </div>

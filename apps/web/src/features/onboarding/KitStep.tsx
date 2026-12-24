@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router';
-import { b64u } from '@dc/shared';
+import { b64u } from '@terafolio/shared';
 import { submit } from '../../api/client';
 import { newRecoveryBundle } from '../../crypto/account';
 import { vault } from '../../local/vault';

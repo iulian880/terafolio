@@ -4,7 +4,7 @@
 **/.impeccable/mocks
 **/.impeccable/review
 **/.impeccable/config.local.json
-dosare-clienti-server
+terafolio-server
 **/*.dump
 **/.env
 **/.env.*

@@ -18,7 +18,7 @@ export default defineConfig({
         use: { browserName: 'chromium' as const, colorScheme, ...viewports[size] },
       })),
     ),
-    ...(process.env.DC_EXTENDED
+    ...(process.env.TERAFOLIO_EXTENDED
       ? [320, 768, 1024].map((width) => ({
           name: 'width-' + width,
           use: {

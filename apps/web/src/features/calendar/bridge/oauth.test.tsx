@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
-import { b64u } from '@dc/shared';
+import { b64u } from '@terafolio/shared';
 import { vault } from '../../../local/vault';
 import { wipeLocal } from '../../../local/db';
 import { beginGoogle, deliverGoogleCallback } from './oauth';

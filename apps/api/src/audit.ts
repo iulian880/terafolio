@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { AuditEventType } from '@dc/shared';
+import type { AuditEventType } from '@terafolio/shared';
 import { type Db, withUser } from './db/client.js';
 import { auditEvents } from './db/schema.js';
 import { ipTrunc } from './security/server-crypto.js';

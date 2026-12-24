@@ -1,4 +1,4 @@
-import type { ClientData } from '@dc/shared';
+import type { ClientData } from '@terafolio/shared';
 import type { SessionRecord } from '../local/entities';
 
 export const SUPERVISION_COUNTS = [3, 5, 10, 'all'] as const;

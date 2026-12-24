@@ -8,7 +8,7 @@ import {
   BlobQuotaResponse,
   MAX_DOCUMENT_BYTES,
   MAX_LOGO_BYTES,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDb, withUser } from '../src/db/client.js';
@@ -65,7 +65,7 @@ describe('Blobs API & Postgres RLS', () => {
 
     const putRes = await t.put(`/api/blobs/${blobId}`, ciphertext, {
       'Content-Type': 'application/octet-stream',
-      'X-DC-Blob-IV': ivB64u,
+      'X-Terafolio-Blob-IV': ivB64u,
     });
     expect(putRes.status).toBe(200);
     expect(putRes.headers.get('cache-control')).toBe('no-store');
@@ -79,7 +79,7 @@ describe('Blobs API & Postgres RLS', () => {
     const getRes = await t.get(`/api/blobs/${blobId}`);
     expect(getRes.status).toBe(200);
     expect(getRes.headers.get('content-type')).toBe('application/octet-stream');
-    expect(getRes.headers.get('x-dc-blob-iv')).toBe(ivB64u);
+    expect(getRes.headers.get('x-terafolio-blob-iv')).toBe(ivB64u);
     expect(getRes.headers.get('cache-control')).toBe('no-store');
     expect(getRes.headers.get('x-content-type-options')).toBe('nosniff');
     const downloaded = Buffer.from(await getRes.arrayBuffer());
@@ -98,7 +98,7 @@ describe('Blobs API & Postgres RLS', () => {
     expect(ApiErrorSchema.parse(await getAfterDel.json())).toEqual({ error: 'not_found' });
   });
 
-  it('izolare strictă RLS între 2 conturi (direct în DB cu dc_app și prin HTTP API)', async () => {
+  it('izolare strictă RLS între 2 conturi (direct în DB cu terafolio_app și prin HTTP API)', async () => {
     const appUrl = requireEnv('TEST_DATABASE_URL');
     const adminUrl = requireEnv('TEST_ADMIN_URL');
     await truncateAll(adminUrl);
@@ -171,7 +171,7 @@ describe('Blobs API & Postgres RLS', () => {
     const ctA = randomBytes(128);
     const putA = await tA.put(`/api/blobs/${sharedId}`, ctA, {
       'Content-Type': 'application/octet-stream',
-      'X-DC-Blob-IV': ivA,
+      'X-Terafolio-Blob-IV': ivA,
     });
     expect(putA.status).toBe(200);
 
@@ -189,14 +189,14 @@ describe('Blobs API & Postgres RLS', () => {
     const ctB = randomBytes(64);
     const putB = await tB.put(`/api/blobs/${sharedId}`, ctB, {
       'Content-Type': 'application/octet-stream',
-      'X-DC-Blob-IV': ivB,
+      'X-Terafolio-Blob-IV': ivB,
     });
     expect(putB.status).toBe(200);
 
     // A își citește în continuare propriul blob intact
     const getA = await tA.get(`/api/blobs/${sharedId}`);
     expect(getA.status).toBe(200);
-    expect(getA.headers.get('x-dc-blob-iv')).toBe(ivA);
+    expect(getA.headers.get('x-terafolio-blob-iv')).toBe(ivA);
     expect(Buffer.from(await getA.arrayBuffer()).equals(ctA)).toBe(true);
   });
 
@@ -208,7 +208,7 @@ describe('Blobs API & Postgres RLS', () => {
 
     const res = await t.put(`/api/blobs/${randomUUID()}`, randomBytes(64), {
       'Content-Type': 'application/octet-stream',
-      'X-DC-Blob-IV': b64u.encode(randomBytes(12)),
+      'X-Terafolio-Blob-IV': b64u.encode(randomBytes(12)),
     });
     expect(res.status).toBe(403);
     expect(ApiErrorSchema.parse(await res.json())).toEqual({ error: 'email_unverified' });
@@ -222,7 +222,9 @@ describe('Blobs API & Postgres RLS', () => {
     const validCt = randomBytes(64);
 
     // Invalid UUID pe PUT / GET / DELETE
-    const putBadId = await t.put('/api/blobs/not-a-uuid', validCt, { 'X-DC-Blob-IV': validIv });
+    const putBadId = await t.put('/api/blobs/not-a-uuid', validCt, {
+      'X-Terafolio-Blob-IV': validIv,
+    });
     expect(putBadId.status).toBe(400);
     expect(ApiErrorSchema.parse(await putBadId.json())).toEqual({ error: 'invalid_input' });
 
@@ -241,20 +243,20 @@ describe('Blobs API & Postgres RLS', () => {
     expect(ApiErrorSchema.parse(await putNoIv.json())).toEqual({ error: 'invalid_iv' });
 
     const putBadB64 = await t.put(`/api/blobs/${blobId}`, validCt, {
-      'X-DC-Blob-IV': 'not+valid/base64==',
+      'X-Terafolio-Blob-IV': 'not+valid/base64==',
     });
     expect(putBadB64.status).toBe(400);
     expect(ApiErrorSchema.parse(await putBadB64.json())).toEqual({ error: 'invalid_iv' });
 
     const putShortIv = await t.put(`/api/blobs/${blobId}`, validCt, {
-      'X-DC-Blob-IV': b64u.encode(randomBytes(8)),
+      'X-Terafolio-Blob-IV': b64u.encode(randomBytes(8)),
     });
     expect(putShortIv.status).toBe(400);
     expect(ApiErrorSchema.parse(await putShortIv.json())).toEqual({ error: 'invalid_iv' });
 
     // Ciphertext prea mic (< 17 bytes: 1 byte plaintext + 16 bytes AES-GCM tag)
     const putTiny = await t.put(`/api/blobs/${blobId}`, randomBytes(16), {
-      'X-DC-Blob-IV': validIv,
+      'X-Terafolio-Blob-IV': validIv,
     });
     expect(putTiny.status).toBe(400);
     expect(ApiErrorSchema.parse(await putTiny.json())).toEqual({ error: 'invalid_input' });
@@ -271,7 +273,7 @@ describe('Blobs API & Postgres RLS', () => {
     const resDeclared = await t.put(`/api/blobs/${randomUUID()}`, randomBytes(32), {
       'Content-Type': 'application/octet-stream',
       'Content-Length': String(maxBytes + 1),
-      'X-DC-Blob-IV': iv,
+      'X-Terafolio-Blob-IV': iv,
     });
     expect(resDeclared.status).toBe(413);
     expect(ApiErrorSchema.parse(await resDeclared.json())).toEqual({ error: 'payload_too_large' });
@@ -280,7 +282,7 @@ describe('Blobs API & Postgres RLS', () => {
     const oversized = Buffer.alloc(maxBytes + 1, 0xaa);
     const resStream = await t.put(`/api/blobs/${randomUUID()}`, oversized, {
       'Content-Type': 'application/octet-stream',
-      'X-DC-Blob-IV': iv,
+      'X-Terafolio-Blob-IV': iv,
     });
     expect(resStream.status).toBe(413);
     expect(ApiErrorSchema.parse(await resStream.json())).toEqual({ error: 'payload_too_large' });
@@ -306,7 +308,7 @@ describe('Blobs API & Postgres RLS', () => {
     const iv = b64u.encode(randomBytes(12));
 
     // Upload 600 bytes → 200 (usedBytes = 600)
-    const r1 = await t.put(`/api/blobs/${id1}`, randomBytes(600), { 'X-DC-Blob-IV': iv });
+    const r1 = await t.put(`/api/blobs/${id1}`, randomBytes(600), { 'X-Terafolio-Blob-IV': iv });
     expect(r1.status).toBe(200);
     expect(BlobPutResponse.parse(await r1.json())).toEqual({
       id: id1,
@@ -317,25 +319,29 @@ describe('Blobs API & Postgres RLS', () => {
     await checkQuota(600);
 
     // Upload al doilea blob 500 bytes (600 + 500 = 1100 > 1024) → 413 quota_exceeded
-    const rExceed = await t.put(`/api/blobs/${id2}`, randomBytes(500), { 'X-DC-Blob-IV': iv });
+    const rExceed = await t.put(`/api/blobs/${id2}`, randomBytes(500), {
+      'X-Terafolio-Blob-IV': iv,
+    });
     expect(rExceed.status).toBe(413);
     expect(ApiErrorSchema.parse(await rExceed.json())).toEqual({ error: 'quota_exceeded' });
     await checkQuota(600);
 
     // Re-upload pe același id1 cu 800 bytes (delta = +200 → 800 ≤ 1024) → 200
-    const rGrow = await t.put(`/api/blobs/${id1}`, randomBytes(800), { 'X-DC-Blob-IV': iv });
+    const rGrow = await t.put(`/api/blobs/${id1}`, randomBytes(800), { 'X-Terafolio-Blob-IV': iv });
     expect(rGrow.status).toBe(200);
     expect(BlobPutResponse.parse(await rGrow.json()).usedBytes).toBe(800);
     await checkQuota(800);
 
     // Re-upload pe același id1 cu 400 bytes (delta = -400 → 400) → 200
-    const rShrink = await t.put(`/api/blobs/${id1}`, randomBytes(400), { 'X-DC-Blob-IV': iv });
+    const rShrink = await t.put(`/api/blobs/${id1}`, randomBytes(400), {
+      'X-Terafolio-Blob-IV': iv,
+    });
     expect(rShrink.status).toBe(200);
     expect(BlobPutResponse.parse(await rShrink.json()).usedBytes).toBe(400);
     await checkQuota(400);
 
     // Upload id2 cu 500 bytes (400 + 500 = 900 ≤ 1024) → 200
-    const r2 = await t.put(`/api/blobs/${id2}`, randomBytes(500), { 'X-DC-Blob-IV': iv });
+    const r2 = await t.put(`/api/blobs/${id2}`, randomBytes(500), { 'X-Terafolio-Blob-IV': iv });
     expect(r2.status).toBe(200);
     expect(BlobPutResponse.parse(await r2.json()).usedBytes).toBe(900);
     await checkQuota(900);
@@ -347,7 +353,7 @@ describe('Blobs API & Postgres RLS', () => {
 
     // Acum un nou upload de 500 bytes (500 + 500 = 1000 ≤ 1024) reușește
     const id3 = randomUUID();
-    const r3 = await t.put(`/api/blobs/${id3}`, randomBytes(500), { 'X-DC-Blob-IV': iv });
+    const r3 = await t.put(`/api/blobs/${id3}`, randomBytes(500), { 'X-Terafolio-Blob-IV': iv });
     expect(r3.status).toBe(200);
     expect(BlobPutResponse.parse(await r3.json()).usedBytes).toBe(1000);
     await checkQuota(1000);
@@ -361,7 +367,7 @@ describe('Blobs API & Postgres RLS', () => {
     expect(
       (
         await unauth.put(`/api/blobs/${randomUUID()}`, randomBytes(64), {
-          'X-DC-Blob-IV': b64u.encode(randomBytes(12)),
+          'X-Terafolio-Blob-IV': b64u.encode(randomBytes(12)),
         })
       ).status,
     ).toBe(401);
@@ -399,20 +405,20 @@ describe('Blobs API & Postgres RLS', () => {
     });
     const put = await t.put(`/api/blobs/${randomUUID()}`, randomBytes(64), {
       'Content-Type': 'application/octet-stream',
-      'X-DC-Blob-IV': b64u.encode(randomBytes(12)),
+      'X-Terafolio-Blob-IV': b64u.encode(randomBytes(12)),
     });
     expect(put.status).toBe(429);
     expect(ApiErrorSchema.parse(await put.json()).error).toBe('rate_limited');
     expect((await t.get('/api/blobs/quota')).status).toBe(200);
   });
 
-  it('X-DC-Blob-Kind: logo caps the ciphertext at MAX_LOGO_BYTES + 16; unknown kind is 400', async () => {
+  it('X-Terafolio-Blob-Kind: logo caps the ciphertext at MAX_LOGO_BYTES + 16; unknown kind is 400', async () => {
     const t = await makeApp();
     await onboardFull(t, 'blobs-logo@exemplu.ro');
     const headers = (kind: string) => ({
       'Content-Type': 'application/octet-stream',
-      'X-DC-Blob-IV': b64u.encode(randomBytes(12)),
-      'X-DC-Blob-Kind': kind,
+      'X-Terafolio-Blob-IV': b64u.encode(randomBytes(12)),
+      'X-Terafolio-Blob-Kind': kind,
     });
     const tooBig = await t.put(
       `/api/blobs/${randomUUID()}`,
@@ -449,7 +455,7 @@ describe('Blobs API & Postgres RLS', () => {
     const theirs = randomUUID();
     const hdr = {
       'Content-Type': 'application/octet-stream',
-      'X-DC-Blob-IV': b64u.encode(randomBytes(12)),
+      'X-Terafolio-Blob-IV': b64u.encode(randomBytes(12)),
     };
     expect((await t.put(`/api/blobs/${mine}`, randomBytes(100), hdr)).status).toBe(200);
     expect((await other.put(`/api/blobs/${theirs}`, randomBytes(50), hdr)).status).toBe(200);

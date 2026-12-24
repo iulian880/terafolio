@@ -401,7 +401,7 @@ describe('auth API schemas', () => {
     expect(
       TotpSetupResponse.parse({
         secret: 'JBSWY3DPEHPK3PXP',
-        otpauthUri: 'otpauth://totp/DosareClienti:ana@example.com?secret=JBSWY3DPEHPK3PXP',
+        otpauthUri: 'otpauth://totp/Terafolio:ana@example.com?secret=JBSWY3DPEHPK3PXP',
       }),
     ).toBeDefined();
 

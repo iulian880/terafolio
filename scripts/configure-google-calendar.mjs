@@ -5,10 +5,10 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const container = 'terafolio-api';
-const volume = 'dosare-clienti_calendar_config';
+const volume = 'terafolio_calendar_config';
 const path = '/run/terafolio/calendar';
 const filename = 'google-calendar.json';
-const source = new URL('../dosare-clienti-server/integrations/' + filename, import.meta.url);
+const source = new URL('../terafolio-server/integrations/' + filename, import.meta.url);
 
 function docker(args, input) {
   const result = spawnSync('docker', args, {
@@ -104,7 +104,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   } catch (e) {
     console.error(
       e?.code === 'ENOENT'
-        ? 'Lipsește dosare-clienti-server/integrations/google-calendar.json.'
+        ? 'Lipsește terafolio-server/integrations/google-calendar.json.'
         : 'Import nereușit. Verifică serviciul Funnel, fișierul OAuth web și adresa de redirecționare.',
     );
     process.exitCode = 1;

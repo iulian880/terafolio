@@ -1,4 +1,4 @@
-import { addDaysIso, DEFAULT_APPOINTMENT_TZ } from '@dc/shared';
+import { addDaysIso, DEFAULT_APPOINTMENT_TZ } from '@terafolio/shared';
 import { fmtDateTime } from '../../text/ro';
 import { calendarNow } from '../calendar/availability';
 import { formatRomanianDayHeading } from '../calendar/calendar-utils';

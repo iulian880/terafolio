@@ -6,20 +6,18 @@ import { join, basename, dirname, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 const source = 'terafolio-postgres';
-const local = basename(dirname(fileURLToPath(import.meta.url))) === 'dosare-clienti-server';
+const local = basename(dirname(fileURLToPath(import.meta.url))) === 'terafolio-server';
 const dir = realpathSync(
-  fileURLToPath(
-    new URL(local ? './backups/' : '../dosare-clienti-server/backups/', import.meta.url),
-  ),
+  fileURLToPath(new URL(local ? './backups/' : '../terafolio-server/backups/', import.meta.url)),
 );
 const name = process.argv[2] ?? '';
-if (!/^dosare-\d{4}-\d{2}-\d{2}_\d{4,6}\.dump$/.test(name))
+if (!/^terafolio-\d{4}-\d{2}-\d{2}_\d{4,6}\.dump$/.test(name))
   throw Error('Provide a local backup file name');
 const file = realpathSync(join(dir, name));
 if (dirname(file) !== dir || basename(file) !== name || !statSync(file).isFile())
   throw Error('Invalid archive');
 const token = () => randomBytes(24).toString('hex');
-const container = 'dc-restore-' + token().slice(0, 12);
+const container = 'terafolio-restore-' + token().slice(0, 12);
 function run(args, step, stdin = 'ignore', env = process.env, output = 'pipe', bin = 'docker') {
   const result = spawnSync(bin, args, {
     windowsHide: true,
@@ -51,12 +49,12 @@ const id = run(
     '-e',
     'POSTGRES_PASSWORD',
     '-e',
-    'DC_APP_PASSWORD',
+    'TERAFOLIO_APP_PASSWORD',
     image,
   ],
   'start isolated database',
   'ignore',
-  { ...process.env, POSTGRES_PASSWORD: token(), DC_APP_PASSWORD: token() },
+  { ...process.env, POSTGRES_PASSWORD: token(), TERAFOLIO_APP_PASSWORD: token() },
 );
 if (!/^[a-f0-9]{64}$/.test(id)) throw Error('Invalid drill container id');
 try {
@@ -76,6 +74,30 @@ try {
     }
   }
   if (!ready) throw Error('Drill database did not start');
+  // A backup names the role that owned the access rules on its day: dc_app before 2026-12-24
+  // (docs/redenumire-terafolio.md). The one this image did not create has to exist as well.
+  run(
+    [
+      'exec',
+      id,
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'postgres',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-c',
+      `do $$ declare role text; begin
+         foreach role in array array['terafolio_app', 'dc_app'] loop
+           if not exists (select from pg_roles where rolname = role) then
+             execute format('create role %I', role);
+           end if;
+         end loop;
+       end $$`,
+    ],
+    'prepare roles',
+  );
   const input = openSync(file, 'r');
   try {
     run(
@@ -124,11 +146,11 @@ try {
 }
 
 // Optional second copy, CMS envelope for a certificate whose private key stays off this host.
-const { DC_BACKUP_SECONDARY, DC_BACKUP_CERT } = process.env;
-if (DC_BACKUP_SECONDARY || DC_BACKUP_CERT) {
-  if (!DC_BACKUP_SECONDARY || !DC_BACKUP_CERT)
+const { TERAFOLIO_BACKUP_SECONDARY, TERAFOLIO_BACKUP_CERT } = process.env;
+if (TERAFOLIO_BACKUP_SECONDARY || TERAFOLIO_BACKUP_CERT) {
+  if (!TERAFOLIO_BACKUP_SECONDARY || !TERAFOLIO_BACKUP_CERT)
     throw Error('Set both secondary directory and certificate');
-  const folder = realpathSync(DC_BACKUP_SECONDARY);
+  const folder = realpathSync(TERAFOLIO_BACKUP_SECONDARY);
   if (folder === dir) throw Error('Expected separate destination');
   const dest = join(folder, name + '.cms');
   const pending = dest + '.' + token() + '.tmp';
@@ -145,13 +167,13 @@ if (DC_BACKUP_SECONDARY || DC_BACKUP_CERT) {
           'DER',
           '-in',
           file,
-          resolve(DC_BACKUP_CERT),
+          resolve(TERAFOLIO_BACKUP_CERT),
         ],
         'encrypt copy',
         'ignore',
         process.env,
         out,
-        process.env.DC_OPENSSL ?? 'openssl',
+        process.env.TERAFOLIO_OPENSSL ?? 'openssl',
       );
     } finally {
       closeSync(out);

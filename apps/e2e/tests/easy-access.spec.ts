@@ -2,11 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/csp';
 import {
-  emailAddress,
   field,
-  acceptLegal,
   submit,
-  digits,
   button,
   kit,
   login,
@@ -15,33 +12,10 @@ import {
   createClient,
   synced,
   requestRecovery,
+  optionalAccount,
 } from '../fixtures/flow';
-import { readMail, codeFrom } from '../fixtures/mail';
 import { totpFresh } from '../fixtures/totp';
 
-async function optionalAccount(page: Page, always = false) {
-  const email = emailAddress(),
-    password = randomUUID();
-  await page.goto('/inregistrare');
-  await field(page, 'Adresă de email').fill(email);
-  await field(page, 'Parolă nouă').fill(password);
-  await field(page, 'Confirmă parola').fill(password);
-  await field(page, 'Ține minte acest dispozitiv').check();
-  if (always) await page.getByRole('combobox', { name: 'Durată' }).selectOption('always');
-  await acceptLegal(page);
-  await submit(page);
-  await expect(page).toHaveURL(/verificare$/);
-  await expect(field(page, 'Activează autentificarea în doi pași')).not.toBeChecked();
-  await digits(page, codeFrom((await readMail('verify', email)).text, 8));
-  await submit(page);
-  const sent = page.waitForRequest((request) => request.url().endsWith('/recovery-code/rotate'));
-  await button(page, 'Generează kitul de recuperare').click();
-  const recoveryCode = await page.locator('code.secret').innerText();
-  expect((await sent).postData()).not.toContain(recoveryCode);
-  await kit(page);
-  await button(page, 'Continuă fără PIN').click();
-  return { email, password, recoveryCode };
-}
 /** The dossiers offered on the first screen once the vault is open. */
 const recent = (page: Page) => page.locator('.day-recent strong');
 
@@ -79,7 +53,7 @@ test('Mereu survives a browser restart with the same profile and stops after log
     await csp(third);
     await third.goto('/autentificare');
     await expect(field(third, 'Adresă de email')).toBeVisible();
-    await expect(third.locator('.dc-binder-code')).toHaveCount(0);
+    await expect(third.locator('.tf-binder-code')).toHaveCount(0);
   } finally {
     await context.close();
   }

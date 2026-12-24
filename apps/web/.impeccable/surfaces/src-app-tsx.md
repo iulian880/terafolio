@@ -5,7 +5,7 @@ primary_target: "src/App.tsx"
 related_targets: []
 ---
 
-# Surface brief — Dosare clienți v2 (App Shell & Core Workspace)
+# Surface brief — Terafolio v2 (App Shell & Core Workspace)
 
 - **Scope:** Primary web/PWA application (`apps/web`) — mobile-first shell (bottom bar + bottom sheets + safe-area) and desktop collapsible sidebar + master-detail split-view.
 - **Visitor mode:** Operate

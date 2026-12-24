@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { b64u, UnlockResponse } from '@dc/shared';
+import { b64u, UnlockResponse } from '@terafolio/shared';
 import { api } from '../../api/client';
 import { passwordKeys } from '../../crypto/kdf';
 import { skipPin } from '../../local/shortcut';
@@ -18,7 +18,7 @@ async function verifyPassword(password: string) {
       '/auth/unlock',
       { authKey: b64u.encode(authKey) },
       UnlockResponse,
-      { 'X-DC-User': me.userId },
+      { 'X-Terafolio-User': me.userId },
     );
     if (result.userId !== me.userId) throw new FormError(t.errors.unauthorized);
   } finally {

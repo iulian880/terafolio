@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Hono } from 'hono';
-import { pageIds, PUBLIC_PAGES, type PageId } from '@dc/shared';
+import { pageIds, PUBLIC_PAGES, type PageId } from '@terafolio/shared';
 import type { AppEnv } from './auth/session.js';
 
 type Page = { html: string; title: string; description: string };

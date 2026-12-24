@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type ClientData, uuid7 } from '@dc/shared';
+import { type ClientData, uuid7 } from '@terafolio/shared';
 import { AutoGrowTextarea, Button, SelectField, TextField } from '../../ui';
 import type { ClientProps } from './CaseStudio';
 type Member = NonNullable<ClientData['family']>[number];

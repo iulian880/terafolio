@@ -11,7 +11,7 @@ import {
   type AppointmentData,
   type AppointmentOverride,
   type ClientData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { ApiError } from '../api/client';
 import { FakeServer } from '../../test/fake-server';
 import { LocalDb, localDb, wipeLocal } from './db';

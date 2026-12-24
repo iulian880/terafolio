@@ -1,4 +1,4 @@
-import { ApiErrorSchema, type ErrorCode } from '@dc/shared';
+import { ApiErrorSchema, type ErrorCode } from '@terafolio/shared';
 import { z } from 'zod';
 
 export class ApiError extends Error {
@@ -38,7 +38,7 @@ async function request<T>(
       path,
     )
   ) {
-    headers = { 'X-DC-User': owner, ...headers };
+    headers = { 'X-Terafolio-User': owner, ...headers };
   }
   let response: Response;
   let raw: string;
@@ -82,7 +82,7 @@ async function request<T>(
     const err = ApiErrorSchema.safeParse(value);
     // The account was deleted (here or on another device): every screen must drop its data.
     if (err.data?.error === 'account_deleted') {
-      globalThis.window?.dispatchEvent(new Event('dc-account-deleted'));
+      globalThis.window?.dispatchEvent(new Event('tf-account-deleted'));
     }
     throw new ApiError(response.status, err.data?.error ?? 'internal', err.data?.retryAfterSec);
   }

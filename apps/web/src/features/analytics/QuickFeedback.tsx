@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FEEDBACK_TOPICS, type FeedbackVote } from '@dc/shared';
+import { FEEDBACK_TOPICS, type FeedbackVote } from '@terafolio/shared';
 import { ApiError } from '../../api/client';
 import { Icon } from '../../ui';
 import { Form, FormError, useAction } from '../forms';
@@ -68,7 +68,7 @@ export function QuickFeedback() {
             <p>Poți vota o dată la 24 de ore. Administratorul vede totalurile pe categorii.</p>
             <Form action={action} submit={submit} label="Trimite votul" disabled={!topic}>
               <select
-                className="dc-input"
+                className="tf-input"
                 aria-label="Ce vrei să îmbunătățim"
                 value={topic}
                 onChange={(event) => setTopic(event.target.value as FeedbackVote['topic'])}

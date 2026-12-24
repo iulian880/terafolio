@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { addDaysIso, IsoDateSchema } from '@dc/shared';
+import { addDaysIso, IsoDateSchema } from '@terafolio/shared';
 import {
   selectAppointments,
   selectClient,

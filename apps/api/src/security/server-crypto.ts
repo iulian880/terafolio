@@ -8,7 +8,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import { isIP } from 'node:net';
-import { b64u } from '@dc/shared';
+import { b64u } from '@terafolio/shared';
 
 const AES_KEY_LEN = 32;
 const GCM_IV_LEN = 12;

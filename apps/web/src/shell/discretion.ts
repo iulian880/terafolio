@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import type { ClientRecord } from '../local/entities';
+import { adoptKey } from '../local/legacy-keys';
 
 // Screen preference only. The encrypted records and exports are never rewritten.
-const key = 'dc.hide-names';
+const key = 'terafolio.hide-names';
+adoptKey('sessionStorage', 'dc.hide-names', key);
 function initial() {
   try {
     return sessionStorage.getItem(key) === 'yes';

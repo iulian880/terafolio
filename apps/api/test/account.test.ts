@@ -4,7 +4,7 @@ import {
   AuditListResponseSchema,
   RevokeOthersResponseSchema,
   SessionsListResponseSchema,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { withUser } from '../src/db/client.js';
 import { eq } from 'drizzle-orm';

@@ -39,7 +39,7 @@ export function DashboardScreen() {
     report.cancellationRate === null ? null : Math.round(report.cancellationRate * 1000) / 10;
 
   return (
-    <div className="dc-dashboard">
+    <div className="tf-dashboard">
       <dl className="figures">
         <div>
           <dt>{r.kpi.activeDossiers}</dt>
@@ -67,7 +67,7 @@ export function DashboardScreen() {
         </div>
       </dl>
 
-      <div className="dc-dashboard-charts">
+      <div className="tf-dashboard-charts">
         <MonthBarChart
           title={r.charts.sessions12Months}
           series={sessionSeries}

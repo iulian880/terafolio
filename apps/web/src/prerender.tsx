@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
-import { isResource, pageIds, PUBLIC_PAGES } from '@dc/shared';
+import { isResource, pageIds, PUBLIC_PAGES } from '@terafolio/shared';
 import { GuideScreen } from './features/landing/GuideScreen';
 import { LandingScreen } from './features/landing/LandingScreen';
 import { LegalScreen } from './features/legal/LegalScreen';

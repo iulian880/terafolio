@@ -36,17 +36,17 @@ export function SelectField<T extends string = string>({
   const descId = description ? `${selectId}-desc` : undefined;
   const errId = errorMessage ? `${selectId}-err` : undefined;
   const describedBy = [descId, errId].filter(Boolean).join(' ') || undefined;
-  const containerClass = className ? `dc-field ${className}` : 'dc-field';
+  const containerClass = className ? `tf-field ${className}` : 'tf-field';
 
   return (
     <div className={containerClass}>
-      <label htmlFor={selectId} className="dc-label">
+      <label htmlFor={selectId} className="tf-label">
         {label}
       </label>
-      <div className="dc-select-wrap">
+      <div className="tf-select-wrap">
         <select
           id={selectId}
-          className="dc-select"
+          className="tf-select"
           value={value}
           onChange={(e) => onChange(e.target.value as T)}
           disabled={disabled}
@@ -64,17 +64,17 @@ export function SelectField<T extends string = string>({
             </option>
           ))}
         </select>
-        <svg viewBox="0 0 24 24" className="dc-select-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="tf-select-arrow" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </div>
       {description ? (
-        <p id={descId} className="dc-field-description">
+        <p id={descId} className="tf-field-description">
           {description}
         </p>
       ) : null}
       {errorMessage ? (
-        <p id={errId} role="alert" className="dc-field-error">
+        <p id={errId} role="alert" className="tf-field-error">
           {errorMessage}
         </p>
       ) : null}

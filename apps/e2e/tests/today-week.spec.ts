@@ -18,11 +18,11 @@ test('the day starts a session and the week places appointments on their hours',
     await page.getByRole('dialog').getByRole('button', { name: 'Salvează', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   };
-  await day.locator('.dc-cal-day-add').click();
+  await day.locator('.tf-cal-day-add').click();
   await book('10:00');
-  const events = day.locator('.dc-week-items > li');
+  const events = day.locator('.tf-week-items > li');
   if (wide) {
-    const body = await day.locator('.dc-week-body').boundingBox();
+    const body = await day.locator('.tf-week-body').boundingBox();
     const first = await events.first().boundingBox();
     if (!body || !first) throw Error('missing week grid');
     // Default program, 08:00–20:00: twelve equal hours.
@@ -34,7 +34,7 @@ test('the day starts a session and the week places appointments on their hours',
     await book('');
     await expect(events).toHaveCount(2);
   } else {
-    await expect(page.locator('.dc-week-axis')).toBeHidden();
+    await expect(page.locator('.tf-week-axis')).toBeHidden();
     await expect(events.first()).toHaveCSS('position', 'static');
   }
   expect(await page.evaluate(() => document.querySelector('[style]'))).toBeNull();
@@ -43,7 +43,7 @@ test('the day starts a session and the week places appointments on their hours',
   await page.getByRole('link', { name: 'Astăzi', exact: true }).click();
   await expect(page.getByRole('link', { name: 'TW1' }).first()).toBeVisible();
   await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
-  await page.locator('a.dc-binder').click();
+  await page.locator('a.tf-binder').click();
   await expect(page.getByRole('tab')).toHaveText(['Rezumat', 'Ședințe', 'Plan', 'Mai multe']);
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
@@ -69,9 +69,9 @@ test('phones start at the first question while paper keeps the whole ACCPI heade
   await createClient(page, 'AH2');
   await button(page, '+ Ședință nouă').click();
   await expect(q1(page)).toBeVisible();
-  const toggle = page.locator('.dc-accpi-toggle');
-  const banner = page.locator('.dc-accpi-banner');
-  const meta = page.locator('.dc-accpi-meta');
+  const toggle = page.locator('.tf-accpi-toggle');
+  const banner = page.locator('.tf-accpi-banner');
+  const meta = page.locator('.tf-accpi-meta');
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(toggle).toContainText('AH2');
   await expect(toggle).toContainText('Ședința 1');

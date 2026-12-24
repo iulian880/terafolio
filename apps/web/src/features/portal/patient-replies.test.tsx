@@ -3,7 +3,13 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDaysIso, CLIENT_DEFAULTS, DEFAULT_APPOINTMENT_TZ, PROFILE_ID, uuid7 } from '@dc/shared';
+import {
+  addDaysIso,
+  CLIENT_DEFAULTS,
+  DEFAULT_APPOINTMENT_TZ,
+  PROFILE_ID,
+  uuid7,
+} from '@terafolio/shared';
 import { wipeLocal } from '../../local/db';
 import {
   selectAppointment,

@@ -77,7 +77,7 @@ export function useShelfMove(
       target instanceof Element && list.contains(target)
         ? (target.closest<HTMLElement>('[data-slot]')?.dataset.slot ?? '')
         : '';
-    const pane = list.closest<HTMLElement>('.dc-library-master');
+    const pane = list.closest<HTMLElement>('.tf-library-master');
     const hit = (p: Pick<MouseEvent, 'clientX' | 'clientY'>) =>
       folder(document.elementFromPoint(p.clientX, p.clientY));
     let frame = 0,
@@ -145,7 +145,7 @@ export function useShelfMove(
       suppress.current = false;
       const p = 'touches' in e ? e.touches[0] : e;
       if (!p || list?.querySelector('[data-held="true"]')) return;
-      const link = e.target instanceof Element ? e.target.closest<HTMLElement>('.dc-binder') : null;
+      const link = e.target instanceof Element ? e.target.closest<HTMLElement>('.tf-binder') : null;
       if (!link) return;
       stop();
       from = folder(e.target);

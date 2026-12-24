@@ -1,4 +1,4 @@
-import { PROFILE_DEFAULTS, type AgreementSigner, type ProfileData } from '@dc/shared';
+import { PROFILE_DEFAULTS, type AgreementSigner, type ProfileData } from '@terafolio/shared';
 import { describe, expect, it } from 'vitest';
 import { agreementSections, changeSection, ORIGINAL } from './text';
 

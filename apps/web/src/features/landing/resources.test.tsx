@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { PUBLIC_PAGES, resourceIds, type ResourceId } from '@dc/shared';
+import { PUBLIC_PAGES, resourceIds, type ResourceId } from '@terafolio/shared';
 import { prerender } from '../../prerender';
 import { GuideScreen } from './GuideScreen';
 import { guides } from './guides';

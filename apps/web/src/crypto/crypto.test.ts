@@ -14,7 +14,7 @@ import {
   utf8,
   type Envelope,
   type KdfParams,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { deriveMasterKey, hkdf, passwordKeys } from './kdf.js';
 import { DecryptError, open, seal } from './aead.js';
 import { dekProof, generateDek, importDek, unwrapDek, wrapDek } from './dek.js';

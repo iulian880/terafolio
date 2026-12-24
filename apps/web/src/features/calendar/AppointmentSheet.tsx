@@ -8,7 +8,7 @@ import {
   type AppointmentStatus,
   type ExpandedOccurrence,
   type RecurrenceFreq,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import {
   cancelAppointment,
   createAppointmentRecord,
@@ -691,25 +691,25 @@ function AppointmentSheetContent({
         </>
       }
     >
-      <form className="dc-appt-form" onSubmit={handleSubmit} noValidate>
+      <form className="tf-appt-form" onSubmit={handleSubmit} noValidate>
         {isEdit && appointment && appointment.conflicts.length > 0 ? (
           <ConflictBanner record={appointment} />
         ) : null}
 
         {isEdit && isRecurring ? (
-          <div className="dc-appt-scope">
-            <span className="dc-appt-scope-label" id="dc-appt-scope-label">
+          <div className="tf-appt-scope">
+            <span className="tf-appt-scope-label" id="tf-appt-scope-label">
               {t.calendar.editScopeLabel}
             </span>
             <div
-              className="dc-appt-scope-group"
+              className="tf-appt-scope-group"
               role="radiogroup"
-              aria-labelledby="dc-appt-scope-label"
+              aria-labelledby="tf-appt-scope-label"
             >
               <button
                 type="button"
                 role="radio"
-                className="dc-appt-scope-btn"
+                className="tf-appt-scope-btn"
                 aria-checked={scope === 'occurrence'}
                 disabled={busy}
                 onClick={() => handleScopeChange('occurrence')}
@@ -719,7 +719,7 @@ function AppointmentSheetContent({
               <button
                 type="button"
                 role="radio"
-                className="dc-appt-scope-btn"
+                className="tf-appt-scope-btn"
                 aria-checked={scope === 'series'}
                 disabled={busy}
                 onClick={() => handleScopeChange('series')}
@@ -731,7 +731,7 @@ function AppointmentSheetContent({
         ) : null}
 
         {noClientsAvailable ? (
-          <div className="dc-appt-empty-clients">
+          <div className="tf-appt-empty-clients">
             <p>{t.calendar.noClientsHint}</p>
             <Link to="/biblioteca" onClick={() => onOpenChange(false)}>
               {t.calendar.goToLibrary}
@@ -767,7 +767,7 @@ function AppointmentSheetContent({
         <div className="field-pair">
           <TextField
             label={t.calendar.fields.date}
-            className="dc-field-mono"
+            className="tf-field-mono"
             type="date"
             value={date}
             onChange={(value) => {
@@ -779,7 +779,7 @@ function AppointmentSheetContent({
           />
           <TextField
             label={t.calendar.fields.startTime}
-            className="dc-field-mono"
+            className="tf-field-mono"
             type="time"
             value={startTime}
             onChange={(value) => {
@@ -794,7 +794,7 @@ function AppointmentSheetContent({
         <div className="field-pair">
           <TextField
             label={t.calendar.fields.duration}
-            className="dc-field-mono"
+            className="tf-field-mono"
             type="number"
             inputMode="numeric"
             value={duration}
@@ -853,7 +853,7 @@ function AppointmentSheetContent({
                 {seriesEnd === 'until' ? (
                   <TextField
                     label={t.calendar.seriesUntilLabel}
-                    className="dc-field-mono"
+                    className="tf-field-mono"
                     type="date"
                     value={seriesUntil}
                     onChange={(value) => {
@@ -870,7 +870,7 @@ function AppointmentSheetContent({
                 {seriesEnd === 'count' ? (
                   <TextField
                     label={t.calendar.seriesCountLabel}
-                    className="dc-field-mono"
+                    className="tf-field-mono"
                     type="number"
                     inputMode="numeric"
                     value={seriesCount}
@@ -900,7 +900,7 @@ function AppointmentSheetContent({
           />
         )}
         {onWaitingList && (
-          <label className="dc-waiting-check">
+          <label className="tf-waiting-check">
             <input
               type="checkbox"
               checked={removeWaiting}
@@ -940,7 +940,7 @@ function AppointmentSheetContent({
             {wrongProtocol ? (
               <p role="alert">Protocolul nu corespunde programării. Verifică dosarul.</p>
             ) : linkedSession || effectiveStatus !== 'anulata' ? (
-              <div className="dc-appt-quick-actions">
+              <div className="tf-appt-quick-actions">
                 <Button
                   variant="secondary"
                   loading={busy}
@@ -956,11 +956,11 @@ function AppointmentSheetContent({
               </div>
             ) : null}
 
-            <div className="dc-appt-danger-zone">
+            <div className="tf-appt-danger-zone">
               {pendingConfirm ? (
-                <div className="dc-appt-confirm" role="alert">
+                <div className="tf-appt-confirm" role="alert">
                   <p>{confirmMessage}</p>
-                  <div className="dc-appt-confirm-actions">
+                  <div className="tf-appt-confirm-actions">
                     <Button
                       variant="secondary"
                       size="sm"
@@ -980,7 +980,7 @@ function AppointmentSheetContent({
                   </div>
                 </div>
               ) : (
-                <div className="dc-appt-danger-actions">
+                <div className="tf-appt-danger-actions">
                   {canShowCancelButton ? (
                     <Button
                       variant="secondary"

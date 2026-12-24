@@ -12,7 +12,7 @@ import {
   PasswordChangeBody,
   RecoveryCompleteBody,
   type MeResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { newRecoveryBundle } from '../../crypto/account';
 import * as dek from '../../crypto/dek';
 import { parseRecoveryCode, recoveryKek } from '../../crypto/recovery';

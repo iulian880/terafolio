@@ -42,10 +42,10 @@ Din rădăcina proiectului, cu dependențele instalate și configurația locală
 ```powershell
 pnpm verify
 pnpm build
-pnpm -F @dc/e2e exec playwright test
-$env:DC_AUDIT = '1'
-$env:DC_EXTENDED = '1'
-pnpm -F @dc/e2e exec playwright test -c capture.config.ts --workers=3
+pnpm -F @terafolio/e2e exec playwright test
+$env:TERAFOLIO_AUDIT = '1'
+$env:TERAFOLIO_EXTENDED = '1'
+pnpm -F @terafolio/e2e exec playwright test -c capture.config.ts --workers=3
 ```
 
 Capturile și rapoartele JSON se generează local în `apps/web/.impeccable/review/`. Folosește numai date sintetice. Scenariile de recuperare și configurare pot afișa coduri de test în capturi. La patru și la șapte procese paralele, unele cereri de autentificare au primit răspunsul HTTP 429. Rularea cu trei procese a trecut cu limitele serverului neschimbate.

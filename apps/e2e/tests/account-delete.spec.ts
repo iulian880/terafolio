@@ -19,7 +19,7 @@ function localRows(page: Page) {
   return page.evaluate(
     () =>
       new Promise<number>((resolve, reject) => {
-        const open = indexedDB.open('dosare-clienti');
+        const open = indexedDB.open('terafolio');
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const db = open.result;

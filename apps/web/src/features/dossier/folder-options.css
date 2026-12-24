@@ -24,7 +24,7 @@
   --folder-edge: #d58052;
 }
 
-.dc-dossier .folder-waiting {
+.tf-dossier .folder-waiting {
   margin-block: -0.3rem;
   justify-self: start;
 }
@@ -128,7 +128,7 @@
   font: 600 var(--text-small)/1.2 var(--font-sans);
   text-align: center;
 }
-.folder-order .dc-icon {
+.folder-order .tf-icon {
   transform: rotate(90deg);
 }
 .folder-history {
@@ -138,7 +138,7 @@
   gap: 0.25rem;
   margin-top: -0.55rem;
 }
-.folder-history .dc-btn {
+.folder-history .tf-btn {
   padding-inline: 0.45rem;
 }
 .folder-history-preview label,
@@ -161,7 +161,7 @@
   margin: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dc-library-detail .dc-dossier.dc-page-card {
+  .tf-library-detail .tf-dossier.tf-page-card {
     transform-origin: 12% top;
     animation: folder-open 260ms cubic-bezier(0.18, 0.76, 0.32, 1);
   }

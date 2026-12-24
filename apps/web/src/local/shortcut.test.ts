@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { b64u, uuid7 } from '@dc/shared';
+import { b64u, uuid7 } from '@terafolio/shared';
 import { api } from '../api/client';
 import { vault } from './vault';
 import { localDb, wipeLocal } from './db';

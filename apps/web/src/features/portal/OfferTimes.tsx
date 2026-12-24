@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addDaysIso } from '@dc/shared';
+import { addDaysIso } from '@terafolio/shared';
 import { selectProfile, useEntities } from '../../local/entities';
 import { Icon, TextField } from '../../ui';
 import { calendarNow } from '../calendar/availability';
@@ -91,7 +91,7 @@ export function OfferTimes({
                 aria-label={'Scoate ' + visitLabel(slot.date, slot.time)}
                 onClick={() => remove(slot)}
               >
-                <Icon name="x" className="dc-icon-sm" />
+                <Icon name="x" className="tf-icon-sm" />
               </button>
             </li>
           ))}

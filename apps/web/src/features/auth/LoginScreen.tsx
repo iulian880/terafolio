@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { RememberDevice } from '@dc/shared';
+import type { RememberDevice } from '@terafolio/shared';
 import { RememberDeviceField } from './RememberDeviceField';
 import { Link } from 'react-router';
 import { PasswordField, Button } from '../../ui';

@@ -82,7 +82,7 @@ function ConnectionPanel({ p }: { p: Provider }) {
     if (p === 'google' && !state.connected && vault.userId) {
       void api
         .get('/calendar/config', z.object({ clientId: z.string().nullish() }), {
-          'X-DC-User': vault.userId,
+          'X-Terafolio-User': vault.userId,
         })
         .then((r) => {
           if (active) setClient(availableGoogleClient(r.clientId) ? r.clientId : null);
@@ -259,7 +259,7 @@ function ConnectionPanel({ p }: { p: Provider }) {
           <label>
             Adresa contului Apple
             <input
-              className="dc-input"
+              className="tf-input"
               type="email"
               maxLength={254}
               autoComplete="off"
@@ -273,7 +273,7 @@ function ConnectionPanel({ p }: { p: Provider }) {
           <label>
             Parolă specifică aplicației
             <input
-              className="dc-input"
+              className="tf-input"
               autoComplete="new-password"
               type="password"
               maxLength={32}

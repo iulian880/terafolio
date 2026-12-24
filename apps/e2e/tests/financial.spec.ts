@@ -23,7 +23,7 @@ async function openFinancial(page: Page) {
 }
 
 async function receiptPreview(page: Page, name: string) {
-  if (!process.env.DC_CP_PREVIEW) return;
+  if (!process.env.TERAFOLIO_CP_PREVIEW) return;
   await page.waitForTimeout(300);
   await page.screenshot({
     path: '../../.data/cp-receipt-' + name + '-' + test.info().project.name + '.png',
@@ -43,7 +43,7 @@ test('a cash payment gets a numbered receipt that can be printed and cancelled',
   await finishSession(page);
   await synced(page);
   await openFinancial(page);
-  const row = page.locator('tr.dc-financial-row');
+  const row = page.locator('tr.tf-financial-row');
   await row.getByRole('button', { name: /^Încasează/ }).click();
   await row.getByRole('button', { name: 'Cash', exact: true }).click();
   await row.getByRole('button', { name: /^Chitanță/ }).click();
@@ -65,7 +65,7 @@ test('a cash payment gets a numbered receipt that can be printed and cancelled',
   expect(file.suggestedFilename()).toBe('Chitanta-TF-0001.pdf');
   const bytes = await readFile(await file.path());
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
-  if (process.env.DC_CP_PREVIEW) await file.saveAs('../../.data/cp-receipt.pdf');
+  if (process.env.TERAFOLIO_CP_PREVIEW) await file.saveAs('../../.data/cp-receipt.pdf');
   await button(page, 'Anulează chitanța').click();
   await button(page, 'Confirmă anularea').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Închide', exact: true }).click();
@@ -99,7 +99,7 @@ test('payments: totals, two-tap collection, no clinical revision, UTF-8 BOM CSV 
   await more(page, /Programări/);
   await button(page, '+ Programare').click();
   await button(page, 'Salvează').click();
-  await expect(page.locator('.dc-dossier-appt-card')).toHaveCount(1);
+  await expect(page.locator('.tf-dossier-appt-card')).toHaveCount(1);
 
   // Create 2 finalized sessions, neither paid yet
   await button(page, '+ Ședință nouă').click();
@@ -119,9 +119,9 @@ test('payments: totals, two-tap collection, no clinical revision, UTF-8 BOM CSV 
   const menu = await protocolTool(page);
   await expect(menu.getByRole('button', { name: /Versiuni anterioare/ })).toHaveCount(0);
   await menu.getByRole('button', { name: 'Ecran complet' }).click();
-  await expect(page.locator('.dc-protocol-payment')).toHaveCount(0);
+  await expect(page.locator('.tf-protocol-payment')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(page.locator('.dc-protocol-payment')).toBeVisible();
+  await expect(page.locator('.tf-protocol-payment')).toBeVisible();
   await synced(page);
 
   // 3. Încasări: verify KPIs, collect 0002 in two taps, verify immediate update + reload persistence
@@ -129,11 +129,11 @@ test('payments: totals, two-tap collection, no clinical revision, UTF-8 BOM CSV 
 
   await expect(page.locator('[data-kpi="paid"]')).toContainText('300 RON');
   await expect(page.locator('[data-kpi="unpaid"]')).toContainText('300 RON');
-  await expect(page.locator('.dc-financial-method-row', { hasText: 'Card' })).toContainText(
+  await expect(page.locator('.tf-financial-method-row', { hasText: 'Card' })).toContainText(
     '300 RON',
   );
 
-  const row2 = page.locator('tr.dc-financial-row', { hasText: 'Protocol 0002' });
+  const row2 = page.locator('tr.tf-financial-row', { hasText: 'Protocol 0002' });
   await row2.getByRole('button', { name: /^Încasează/ }).click();
   await row2.getByRole('button', { name: 'Cash', exact: true }).click();
 
@@ -167,10 +167,10 @@ test('payments: totals, two-tap collection, no clinical revision, UTF-8 BOM CSV 
   await expect(page.getByRole('heading', { name: /Dosar .*#001 · FN42/ })).toBeVisible();
 
   await page.getByRole('tab', { name: /Ședințe/ }).click();
-  await expect(page.locator('.dc-payment-badge').first()).toContainText('Plătită');
+  await expect(page.locator('.tf-payment-badge').first()).toContainText('Plătită');
 
   await more(page, /Programări/);
-  await expect(page.locator('.dc-dossier-appt-card')).toHaveCount(1);
+  await expect(page.locator('.tf-dossier-appt-card')).toHaveCount(1);
 
   await more(page, 'Șterge dosarul');
   const deleteDialog = page.getByRole('dialog');
@@ -191,9 +191,9 @@ test('payments: totals, two-tap collection, no clinical revision, UTF-8 BOM CSV 
 
   // Verify appointment disappeared from Calendar and sessions disappeared from Încasări
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
-  await expect(page.locator('.dc-appt-card')).toHaveCount(0);
+  await expect(page.locator('.tf-appt-card')).toHaveCount(0);
 
   await openFinancial(page);
-  await expect(page.locator('tr.dc-financial-row')).toHaveCount(0);
+  await expect(page.locator('tr.tf-financial-row')).toHaveCount(0);
   await expect(page.locator('[data-kpi="paid"]')).toContainText('0 RON');
 });

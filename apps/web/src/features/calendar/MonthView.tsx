@@ -1,4 +1,4 @@
-import { monthGridIso, type ExpandedOccurrence } from '@dc/shared';
+import { monthGridIso, type ExpandedOccurrence } from '@terafolio/shared';
 import { AppointmentCard } from './AppointmentCard';
 import type { ClientRecord } from '../../local/entities';
 import { fmtCount, t } from '../../text/ro';
@@ -40,17 +40,17 @@ export function MonthView({
   const selectedIsToday = selectedDate === todayIso;
 
   return (
-    <div className="dc-month-layout">
-      <div className="dc-month-calendar">
-        <div className="dc-month-weekdays" aria-hidden="true">
+    <div className="tf-month-layout">
+      <div className="tf-month-calendar">
+        <div className="tf-month-weekdays" aria-hidden="true">
           {t.calendar.weekdaysShort.map((label) => (
-            <span key={label} className="dc-month-weekday">
+            <span key={label} className="tf-month-weekday">
               {label}
             </span>
           ))}
         </div>
 
-        <div className="dc-month-grid">
+        <div className="tf-month-grid">
           {gridDates.map((dayIso) => {
             const [cellYear, cellMonth, cellDay] = parseIsoDateParts(dayIso);
             const isOutside = cellYear !== year || cellMonth !== month;
@@ -67,7 +67,7 @@ export function MonthView({
               <button
                 key={dayIso}
                 type="button"
-                className="dc-month-cell"
+                className="tf-month-cell"
                 data-date={dayIso}
                 data-outside={isOutside ? 'true' : undefined}
                 data-today={isToday ? 'true' : undefined}
@@ -76,11 +76,11 @@ export function MonthView({
                 aria-current={isToday ? 'date' : undefined}
                 onClick={() => onSelectDate(dayIso)}
               >
-                <span className="dc-month-day-num" aria-hidden="true">
+                <span className="tf-month-day-num" aria-hidden="true">
                   {cellDay}
                 </span>
                 {count > 0 && (
-                  <span className="dc-month-count" aria-hidden="true">
+                  <span className="tf-month-count" aria-hidden="true">
                     {count}
                   </span>
                 )}
@@ -108,14 +108,14 @@ export function MonthView({
       </div>
 
       <aside
-        className="dc-month-detail"
+        className="tf-month-detail"
         aria-label={formatRomanianDayHeading(selectedDate, todayIso)}
       >
-        <header className="dc-month-detail-header">
-          <h2 className="dc-month-detail-title">
+        <header className="tf-month-detail-header">
+          <h2 className="tf-month-detail-title">
             <span>{formatRomanianDayHeading(selectedDate, todayIso)}</span>
             {selectedIsToday ? (
-              <span className="dc-today-badge">{t.calendar.todayBadge}</span>
+              <span className="tf-today-badge">{t.calendar.todayBadge}</span>
             ) : null}
           </h2>
           <Button variant="secondary" size="sm" onPress={() => onNewAppointment(selectedDate)}>
@@ -124,9 +124,9 @@ export function MonthView({
         </header>
 
         {selectedOccurrences.length === 0 ? (
-          <p className="muted dc-month-detail-empty">{t.calendar.emptyDay}</p>
+          <p className="muted tf-month-detail-empty">{t.calendar.emptyDay}</p>
         ) : (
-          <ul className="dc-agenda-items">
+          <ul className="tf-agenda-items">
             {selectedOccurrences.map((occ) => (
               <AppointmentCard
                 key={occ.appointmentId + ':' + occ.originalDate}

@@ -1,4 +1,4 @@
-import type { AuditEvent } from '@dc/shared';
+import type { AuditEvent } from '@terafolio/shared';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { fmtDateTime, t } from '../../text/ro';
 import { Banner, Button } from '../../ui';
@@ -26,7 +26,7 @@ export function AuditLogPanel() {
   }, [load]);
 
   return (
-    <section className="stack dc-account-panel" aria-labelledby={titleId}>
+    <section className="stack tf-account-panel" aria-labelledby={titleId}>
       <h2 id={titleId}>{a.title}</h2>
       <p className="muted">{a.description}</p>
       {failed && (
@@ -43,9 +43,9 @@ export function AuditLogPanel() {
       )}
       {events && events.length === 0 && <p className="muted">{a.empty}</p>}
       {events && events.length > 0 && (
-        <ol className="ledger dc-account-list" aria-label={a.title}>
+        <ol className="ledger tf-account-list" aria-label={a.title}>
           {events.map((event, index) => (
-            <li key={`${event.createdAt}-${index}`} className="dc-account-item">
+            <li key={`${event.createdAt}-${index}`} className="tf-account-item">
               <span className="ledger-text">
                 <strong>{a.types[event.type]}</strong>
                 <small>

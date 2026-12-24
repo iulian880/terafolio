@@ -15,7 +15,7 @@ import {
   formatDossierNumber,
   type ClientData,
   type DossierSection,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { downloadBlob } from '../../lib/download';
 import { useFound } from '../../lib/found';
 import { buildFinancialCsv, financialCsvFilename } from '../../lib/financial';
@@ -174,10 +174,10 @@ function Dossier({ clientId }: { clientId: string }) {
   const current = () => mounted.current && vault.isUnlocked() && vault.epoch === epoch;
   if (!client)
     return (
-      <section className="dc-page-card">
+      <section className="tf-page-card">
         <Heading>Dosarul nu a fost găsit</Heading>
-        <Link className="dc-dossier-back" to="/biblioteca">
-          <Icon name="chevronLeft" className="dc-icon-sm" />
+        <Link className="tf-dossier-back" to="/biblioteca">
+          <Icon name="chevronLeft" className="tf-icon-sm" />
           {d.backToLibrary}
         </Link>
       </section>
@@ -283,7 +283,7 @@ function Dossier({ clientId }: { clientId: string }) {
   );
   return (
     <section
-      className="dc-page-card dc-dossier"
+      className="tf-page-card tf-dossier"
       data-folder={data.folderColor}
       data-cloth={clothOf(data)}
       data-turn={turn}
@@ -292,7 +292,7 @@ function Dossier({ clientId }: { clientId: string }) {
         if (event.target instanceof HTMLTextAreaElement) lastEdit.current = null;
       }}
     >
-      <header className="dc-dossier-header">
+      <header className="tf-dossier-header">
         <div className="dossier-cover">
           <Link className="cover-button" to="/biblioteca" aria-label={d.backToLibrary}>
             <Icon name="chevronLeft" />
@@ -300,16 +300,16 @@ function Dossier({ clientId }: { clientId: string }) {
           <div className="cover-plate">
             <Heading ref={heading} tabIndex={-1}>
               {data.displayName?.trim() || 'Dosar'}{' '}
-              <span className="dc-dossier-number">{label}</span>
+              <span className="tf-dossier-number">{label}</span>
             </Heading>
             <p>
-              <span className="dc-status-pill" data-status={data.status}>
-                <span className="dc-status-dot" aria-hidden="true" />
+              <span className="tf-status-pill" data-status={data.status}>
+                <span className="tf-status-dot" aria-hidden="true" />
                 {t.library.status[data.status]}
               </span>
               <span>{fmtCount(sessions.length, 'ședință', 'ședințe')}</span>
               {data.supervision && (
-                <span className="dc-supervision-badge">{t.supervision.dossierBadge}</span>
+                <span className="tf-supervision-badge">{t.supervision.dossierBadge}</span>
               )}
             </p>
           </div>
@@ -328,7 +328,7 @@ function Dossier({ clientId }: { clientId: string }) {
         <SaveBadge quiet />
         {data.numberProvisional && (
           <p className="muted">
-            <strong className="dc-dossier-tag">{t.library.provisional}</strong>{' '}
+            <strong className="tf-dossier-tag">{t.library.provisional}</strong>{' '}
             {t.protocol.provisionalClientBlocked}
           </p>
         )}
@@ -422,7 +422,7 @@ function Dossier({ clientId }: { clientId: string }) {
                   aria-label={'Înapoi la „Mai multe” din ' + sectionTitle(activeName)}
                   onClick={() => backToList(activeName)}
                 >
-                  <Icon name="chevronLeft" className="dc-icon-sm" />
+                  <Icon name="chevronLeft" className="tf-icon-sm" />
                   <strong>{sectionTitle(activeName)}</strong>
                 </button>
                 {panel(activeName)}

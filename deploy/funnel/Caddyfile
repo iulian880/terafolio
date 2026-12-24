@@ -41,6 +41,8 @@
 			request>uri regexp "\?.*$" ""
 			request>headers>Cookie delete
 			request>headers>Authorization delete
+			request>headers>X-Terafolio-User delete
+			# Trimis de aplicațiile instalate înainte de 2026-12-24 (docs/redenumire-terafolio.md).
 			request>headers>X-Dc-User delete
 			request>headers>Referer delete
 			request>headers>Origin delete

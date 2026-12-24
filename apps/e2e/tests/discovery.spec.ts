@@ -68,7 +68,7 @@ test('public navigation reports only the current screen and clears it on pagehid
   page.on('request', (req) => {
     if (req.url().endsWith('/api/presence')) {
       expect(req.headers()['referer']).toBeFalsy();
-      expect(req.headers()['x-dc-user']).toBeUndefined();
+      expect(req.headers()['x-terafolio-user']).toBeUndefined();
       const body = req.postDataJSON();
       expect(Object.keys(body).sort()).toEqual(['page', 'seq', 'tab']);
       expect(body.tab).toMatch(/^[a-f0-9-]{36}$/);
@@ -77,7 +77,7 @@ test('public navigation reports only the current screen and clears it on pagehid
     if (req.url().endsWith('/api/site-event')) {
       events.push(req.postData() ?? '');
       expect(req.headers()['referer']).toBeFalsy();
-      expect(req.headers()['x-dc-user']).toBeUndefined();
+      expect(req.headers()['x-terafolio-user']).toBeUndefined();
     }
   });
   await page.goto('/bun-venit?utm_source=private');
@@ -135,7 +135,7 @@ test('the stats link is private and the owner can inspect paths and download a r
   });
   const { email: ownerEmail } = await onboard(page);
   await expect.poll(() => signedSignals.at(-1)).toBe('i');
-  await expect(page.locator('.dc-shell-banner')).toBeEmpty();
+  await expect(page.locator('.tf-shell-banner')).toBeEmpty();
   await profile(page);
   await expect.poll(() => signedSignals.at(-1)).toBe('profile');
   await expect(page.getByRole('button', { name: 'Oprește raportarea', exact: true })).toHaveCount(
@@ -185,7 +185,7 @@ test('the stats link is private and the owner can inspect paths and download a r
   await page.route('**/api/admin/registered-accounts', (route) => {
     const request = route.request();
     expect(request.method()).toBe('POST');
-    expect(request.headers()['x-dc-user']).toBeTruthy();
+    expect(request.headers()['x-terafolio-user']).toBeTruthy();
     const { query, page: current, sort } = request.postDataJSON();
     const createdAt = '2026-06-02T22:15:00.000Z';
     const lastSeenAt = '2026-12-20T23:04:00.000Z';
@@ -318,7 +318,7 @@ test('the stats link is private and the owner can inspect paths and download a r
   await expect(row.locator('.live-current')).toContainText('Calendar');
   await expect(live.locator('.live-current').getByText('Ghid ACCPI')).toBeVisible();
   await expect(live.getByText('Tu', { exact: true })).toBeVisible();
-  if (process.env.DC_ANALYTICS_PREVIEW)
+  if (process.env.TERAFOLIO_ANALYTICS_PREVIEW)
     await page.screenshot({ path: '../../.data/inline-' + testInfo.project.name + '.png' });
   await accountHeader.click();
   await expect(accounts.getByRole('list')).toBeHidden();
@@ -330,7 +330,7 @@ test('the stats link is private and the owner can inspect paths and download a r
   await expect(page.getByRole('button', { name: /Din asistenți AI/ })).toContainText('90');
   await page.getByRole('button', { name: '7 zile' }).click();
   await expect(page.getByRole('button', { name: /Din asistenți AI/ })).toContainText('21');
-  if (process.env.DC_ANALYTICS_PREVIEW)
+  if (process.env.TERAFOLIO_ANALYTICS_PREVIEW)
     await page.screenshot({ path: '../../.data/panel-' + testInfo.project.name + '.png' });
   changed = true;
   await expect(row.locator('.live-current').getByText('Protocol', { exact: true })).toBeVisible();
@@ -348,7 +348,7 @@ test('the stats link is private and the owner can inspect paths and download a r
   await expect(live.getByRole('list')).toBeHidden();
   await expect(accounts.getByText(ownerEmail, { exact: true })).toBeVisible();
   await registered.scrollIntoViewIfNeeded();
-  if (process.env.DC_ANALYTICS_PREVIEW)
+  if (process.env.TERAFOLIO_ANALYTICS_PREVIEW)
     await registered.screenshot({
       path: '../../.data/registered-' + testInfo.project.name + '.png',
     });
@@ -376,7 +376,7 @@ test('the stats link is private and the owner can inspect paths and download a r
   await expect(page.getByRole('heading', { name: 'Ordinea ecranelor' })).toBeVisible();
   await page.locator('.stats-paths select').selectOption('k');
   await expect(page.locator('.stats-paths li')).toHaveCount(2);
-  if (process.env.DC_ANALYTICS_PREVIEW)
+  if (process.env.TERAFOLIO_ANALYTICS_PREVIEW)
     await page.screenshot({
       path: '../../.data/paths-' + testInfo.project.name + '.png',
       fullPage: true,
@@ -411,7 +411,7 @@ test('the owner can search connected accounts without joining emails to activity
     await route.fulfill({ response: res, json: { ...(await res.json()), canViewAnalytics: true } });
   });
   await page.route('**/api/admin/online-accounts', (route) => {
-    expect(route.request().headers()['x-dc-user']).toBeTruthy();
+    expect(route.request().headers()['x-terafolio-user']).toBeTruthy();
     return route.fulfill({
       json: {
         accounts: [
@@ -435,7 +435,7 @@ test('the owner can search connected accounts without joining emails to activity
   await expect(list.getByText(email, { exact: true })).toBeVisible();
   await expect(page.locator('.stats-live')).toHaveCount(0);
   expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
-  if (process.env.DC_ANALYTICS_PREVIEW)
+  if (process.env.TERAFOLIO_ANALYTICS_PREVIEW)
     await page.screenshot({
       path: '../../.data/accounts-' + testInfo.project.name + '.png',
       fullPage: true,

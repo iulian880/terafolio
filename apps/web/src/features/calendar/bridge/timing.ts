@@ -4,7 +4,7 @@ import {
   DEFAULT_APPOINTMENT_TZ,
   zonedDateTimeToUtc,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { todayIsoDate } from '../../../local/numbering';
 import type { BusyWindow } from '../external-calendar';
 

@@ -1,9 +1,9 @@
-# Recomandări UI/UX Pro Max — Dosare clienți v2
+# Recomandări UI/UX Pro Max — Terafolio v2
 
 > **Rol:** Input pentru procesul de design **impeccable** (Sarcina 2, Pasul 1). Nu reprezintă decizii finale de identitate vizuală; direcția finală este aleasă și aprobată prin fluxul `impeccable` și `docs/design/APPROVAL.md`.
 
 **Interogări rulate (`ui-ux-pro-max` v2.15.0):**
-- `--design-system "clinical psychotherapy records calm tactile editorial app" --density 5 --motion 3 -p "Dosare clienti"`
+- `--design-system "clinical psychotherapy records calm tactile editorial app" --density 5 --motion 3 -p "Terafolio"`
 - `--domain ux`: `"accessible authentication form validation"`, `"bottom navigation mobile safe area"`
 - `--domain color`: `"mental health therapy wellness calm"`
 - `--domain typography`: `"editorial calm readable clinical"`

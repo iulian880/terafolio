@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { hasRiskSignal, scaleSeverity, type ScaleKind } from '@dc/shared';
+import { hasRiskSignal, scaleSeverity, type ScaleKind } from '@terafolio/shared';
 import { useChartWidth } from '../../lib/use-chart-width';
 import type { ScaleRecord } from '../../local/entities';
 import { t } from '../../text/ro';
@@ -130,19 +130,19 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
   })`;
 
   return (
-    <section className="dc-chart-card" aria-label={chartLabel}>
-      <div className="dc-chart-header">
-        <h3 className="dc-chart-title">
+    <section className="tf-chart-card" aria-label={chartLabel}>
+      <div className="tf-chart-header">
+        <h3 className="tf-chart-title">
           {t.scales.chart.title} — {SCALE_SHORT_LABELS[scale]}
         </h3>
-        <span className="dc-chart-subtitle">
+        <span className="tf-chart-subtitle">
           {points.length} {points.length === 1 ? 'evaluare' : 'evaluări'}
         </span>
       </div>
 
-      <div className="dc-chart-svg-wrap" ref={frame}>
+      <div className="tf-chart-svg-wrap" ref={frame}>
         <svg
-          className="dc-chart-svg"
+          className="tf-chart-svg"
           width={width}
           height={VIEW_H}
           viewBox={`0 0 ${width} ${VIEW_H}`}
@@ -155,13 +155,13 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
             return (
               <g key={tick}>
                 <line
-                  className={isThreshold ? 'dc-chart-threshold' : 'dc-chart-grid'}
+                  className={isThreshold ? 'tf-chart-threshold' : 'tf-chart-grid'}
                   x1={PAD_LEFT}
                   y1={y}
                   x2={width - PAD_RIGHT}
                   y2={y}
                 />
-                <text className="dc-chart-axis-label" x={PAD_LEFT - 8} y={y + 4} textAnchor="end">
+                <text className="tf-chart-axis-label" x={PAD_LEFT - 8} y={y + 4} textAnchor="end">
                   {tick}
                 </text>
               </g>
@@ -172,7 +172,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
             xLabelIndices.has(index) ? (
               <text
                 key={`x-${pt.record.id}`}
-                className="dc-chart-axis-label"
+                className="tf-chart-axis-label"
                 x={pt.x}
                 y={VIEW_H - 10}
                 textAnchor="middle"
@@ -182,7 +182,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
             ) : null,
           )}
 
-          {pathD ? <path className="dc-chart-line" d={pathD} /> : null}
+          {pathD ? <path className="tf-chart-line" d={pathD} /> : null}
 
           {coords.map((pt) => {
             const isActive = pt.record.id === activePoint.record.id;
@@ -193,9 +193,9 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
               : '';
             const ariaLabel = `${dateText}: scor ${pt.record.data.score}/${maxScore}${sevText}${riskText}`;
             const classes = [
-              'dc-chart-point',
-              pt.risk ? 'dc-chart-point-risk' : '',
-              isActive ? 'dc-chart-point-active' : '',
+              'tf-chart-point',
+              pt.risk ? 'tf-chart-point-risk' : '',
+              isActive ? 'tf-chart-point-active' : '',
             ]
               .filter(Boolean)
               .join(' ');
@@ -203,7 +203,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
             return (
               <g
                 key={pt.record.id}
-                className="dc-chart-point-target"
+                className="tf-chart-point-target"
                 tabIndex={0}
                 role="button"
                 aria-label={ariaLabel}
@@ -218,7 +218,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
                 }}
               >
                 {/* Transparent hit area: at least 24 px wide (WCAG 2.5.8), up to 44 px. */}
-                <circle className="dc-chart-hit" cx={pt.x} cy={pt.y} r={hitRadius} />
+                <circle className="tf-chart-hit" cx={pt.x} cy={pt.y} r={hitRadius} />
                 <circle className={classes} cx={pt.x} cy={pt.y} r={isActive ? 7 : 5.5} />
               </g>
             );
@@ -226,21 +226,21 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
         </svg>
       </div>
 
-      <div className="dc-chart-tooltip" aria-live="polite">
-        <span className="dc-chart-tooltip-date">
+      <div className="tf-chart-tooltip" aria-live="polite">
+        <span className="tf-chart-tooltip-date">
           {displayIsoDate(activePoint.record.data.date)}
         </span>
-        <span className="dc-chart-tooltip-score">
+        <span className="tf-chart-tooltip-score">
           {activePoint.record.data.score} / {maxScore}
         </span>
         {activePoint.sev ? (
-          <span className="dc-scale-severity" data-severity={activePoint.sev}>
+          <span className="tf-scale-severity" data-severity={activePoint.sev}>
             {formatSeverityLabel(activePoint.sev)}
           </span>
         ) : null}
         {activePoint.risk ? (
-          <span className="dc-scale-risk-badge">
-            <Icon name="alertCircle" className="dc-icon-sm" />
+          <span className="tf-scale-risk-badge">
+            <Icon name="alertCircle" className="tf-icon-sm" />
             <span>
               Item {activePoint.risk.no} pozitiv ({activePoint.risk.points}/{activePoint.risk.max})
               — Semnal clinic
@@ -248,7 +248,7 @@ export function ScaleTrendChart({ scale, results }: ScaleTrendChartProps) {
           </span>
         ) : null}
       </div>
-      {t.scales.reading[scale] && <p className="dc-scale-note">{t.scales.reading[scale]}</p>}
+      {t.scales.reading[scale] && <p className="tf-scale-note">{t.scales.reading[scale]}</p>}
     </section>
   );
 }

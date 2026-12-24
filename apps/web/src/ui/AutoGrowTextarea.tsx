@@ -59,23 +59,23 @@ export function AutoGrowTextarea({
   const describedBy = [descId, errId].filter(Boolean).join(' ') || undefined;
 
   const hint = description ? (
-    <p id={descId} className="dc-field-description">
+    <p id={descId} className="tf-field-description">
       {description}
     </p>
   ) : null;
-  const containerClass = className ? `dc-field ${className}` : 'dc-field';
-  const wrapClass = ruled ? 'dc-autogrow dc-autogrow-ruled' : 'dc-autogrow';
+  const containerClass = className ? `tf-field ${className}` : 'tf-field';
+  const wrapClass = ruled ? 'tf-autogrow tf-autogrow-ruled' : 'tf-autogrow';
 
   return (
     <div className={containerClass} ref={field} tabIndex={mark && -1}>
       {label ? (
-        <label htmlFor={inputId} className="dc-label">
+        <label htmlFor={inputId} className="tf-label">
           {label}
         </label>
       ) : null}
       {descriptionFirst && hint}
       <div className={wrapClass}>
-        <div className="dc-autogrow-mirror" aria-hidden="true">
+        <div className="tf-autogrow-mirror" aria-hidden="true">
           {mark ? (
             <>
               {value.slice(0, mark.start)}
@@ -91,7 +91,7 @@ export function AutoGrowTextarea({
           autoCorrect="off"
           spellCheck={false}
           id={inputId}
-          className="dc-autogrow-input"
+          className="tf-autogrow-input"
           value={value}
           onChange={(e) => {
             setEdited(found);
@@ -111,7 +111,7 @@ export function AutoGrowTextarea({
       </div>
       {!descriptionFirst && hint}
       {errorMessage ? (
-        <p id={errId} role="alert" className="dc-field-error">
+        <p id={errId} role="alert" className="tf-field-error">
           {errorMessage}
         </p>
       ) : null}

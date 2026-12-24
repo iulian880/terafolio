@@ -1,10 +1,10 @@
 import { defineConfig } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
-process.env.DC_E2E_ADMIN ??= randomBytes(32).toString('base64url');
-// DC_E2E_BASE_URL rulează testele pe o instanță deja pornită (de ex. containerul Docker);
-// atunci nu se mai pornește serverul local, iar emailurile se citesc din Mailpit (DC_E2E_MAILPIT).
-const external = process.env.DC_E2E_BASE_URL;
-const localTls = !external && process.env.DC_WEBKIT === '1';
+process.env.TERAFOLIO_E2E_ADMIN ??= randomBytes(32).toString('base64url');
+// TERAFOLIO_E2E_BASE_URL rulează testele pe o instanță deja pornită (de ex. containerul Docker);
+// atunci nu se mai pornește serverul local, iar emailurile se citesc din Mailpit (TERAFOLIO_E2E_MAILPIT).
+const external = process.env.TERAFOLIO_E2E_BASE_URL;
+const localTls = !external && process.env.TERAFOLIO_WEBKIT === '1';
 const baseURL = external ?? (localTls ? 'https://localhost:8791' : 'http://localhost:8787');
 export default defineConfig({
   testDir: 'tests',
@@ -20,7 +20,7 @@ export default defineConfig({
     actionTimeout: 9000,
   },
   projects: [
-    ...(process.env.DC_WEBKIT === '1'
+    ...(process.env.TERAFOLIO_WEBKIT === '1'
       ? [
           {
             name: 'webkit-mobile',

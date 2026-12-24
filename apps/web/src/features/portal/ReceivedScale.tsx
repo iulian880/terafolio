@@ -6,7 +6,7 @@ import {
   SCALE_FORMS,
   scaleSeverity,
   scoreScale,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { useEntities } from '../../local/entities';
 import { t } from '../../text/ro';
 import { Banner, Button, Icon, toast } from '../../ui';
@@ -53,11 +53,11 @@ export function ReceivedScale({
     <div role="group" aria-labelledby={id} className="portal-scale">
       <p className="portal-scale-score">
         <strong id={id}>{name}</strong>{' '}
-        <span className="dc-scale-score">
+        <span className="tf-scale-score">
           {score} / {SCALE_MAX_SCORE[scale]}
         </span>{' '}
         {severity && (
-          <span className="dc-scale-severity" data-severity={severity}>
+          <span className="tf-scale-severity" data-severity={severity}>
             {formatSeverityLabel(severity)}
           </span>
         )}
@@ -90,7 +90,7 @@ export function ReceivedScale({
       </details>
       {added ? (
         <p className="portal-added">
-          <Icon name="checkCircle" className="dc-icon-sm" />
+          <Icon name="checkCircle" className="tf-icon-sm" />
           <span>În dosar, cu data {displayIsoDate(dateOf(filled))}</span>
         </p>
       ) : (

@@ -3,7 +3,7 @@ import {
   formatDossierNumber,
   zonedDateTimeToUtc,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import type { ClientRecord } from '../local/entities';
 
 const ICS_MAX_LINE_OCTETS = 75;
@@ -153,7 +153,7 @@ export function buildCalendarIcs(
 
     lines.push(
       'BEGIN:VEVENT',
-      `UID:dc-${occ.appointmentId}-${occ.originalDate}@dosare-clienti.local`,
+      `UID:terafolio-${occ.appointmentId}-${occ.originalDate}@terafolio.local`,
       `DTSTAMP:${dtstamp}`,
       dtStartLine,
       dtEndLine,

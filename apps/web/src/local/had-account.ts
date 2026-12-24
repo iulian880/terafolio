@@ -1,10 +1,13 @@
+import { adoptKey } from './legacy-keys';
+
 /**
  * A tiny non-clinical mark that survives logout (unlike IndexedDB, which `wipeLocal` clears):
  * it tells the router this device has had an account, so a signed-out device goes straight to
  * sign-in instead of the landing page. Deleting the account forgets it. Unusable storage
  * (private mode, blocked) reads as "never had an account".
  */
-export const HAD_ACCOUNT_KEY = 'dc-a-avut-cont';
+export const HAD_ACCOUNT_KEY = 'terafolio-a-avut-cont';
+adoptKey('localStorage', 'dc-a-avut-cont', HAD_ACCOUNT_KEY);
 
 export function hadAccountHere(): boolean {
   try {

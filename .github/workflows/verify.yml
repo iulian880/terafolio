@@ -26,7 +26,7 @@ jobs:
       - name: Versions the browser caches depend on
         id: browsers
         run: |
-          playwright=$(pnpm -F @dc/e2e exec playwright --version | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)
+          playwright=$(pnpm -F @terafolio/e2e exec playwright --version | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)
           test -n "$playwright"
           {
             echo "playwright=$playwright"
@@ -52,7 +52,7 @@ jobs:
         run: scripts/ci-browser-packages.sh "$HOME/.cache/playwright-debs" "${{ steps.browser-packages.outputs.cache-hit }}"
       # Downloads nothing when the browsers were restored.
       - name: Install the browsers
-        run: pnpm -F @dc/e2e exec playwright install chromium webkit --only-shell
+        run: pnpm -F @terafolio/e2e exec playwright install chromium webkit --only-shell
       # Saved before the tests, so a failing test does not cost the next run a download.
       - name: Keep the browsers
         if: steps.browser-files.outputs.cache-hit != 'true'
@@ -67,8 +67,8 @@ jobs:
           path: ~/.cache/playwright-debs
           key: ${{ steps.browser-packages.outputs.cache-primary-key }}
       - name: Cabinet, recovery and offline conflict checks
-        run: pnpm -F @dc/e2e test cabinet.spec.ts calendar-portal.spec.ts session-studio.spec.ts command-palette.spec.ts device-proposal.spec.ts calendar-swipe.spec.ts settings-backup.spec.ts offline-provisional-conflict.spec.ts easy-access.spec.ts --timeout=150000
+        run: pnpm -F @terafolio/e2e test cabinet.spec.ts calendar-portal.spec.ts session-studio.spec.ts command-palette.spec.ts device-proposal.spec.ts calendar-swipe.spec.ts settings-backup.spec.ts offline-provisional-conflict.spec.ts easy-access.spec.ts renamed-storage.spec.ts --timeout=150000
       - name: Touch controls and writing on a narrow WebKit screen
         env:
-          DC_WEBKIT: '1'
-        run: pnpm -F @dc/e2e test cabinet.spec.ts calendar-portal.spec.ts session-studio.spec.ts keyboard-scroll.spec.ts --project=webkit-mobile --timeout=150000
+          TERAFOLIO_WEBKIT: '1'
+        run: pnpm -F @terafolio/e2e test cabinet.spec.ts calendar-portal.spec.ts session-studio.spec.ts keyboard-scroll.spec.ts renamed-storage.spec.ts --project=webkit-mobile --timeout=150000

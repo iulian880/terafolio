@@ -1,4 +1,4 @@
-import { b64u, type MeResponse } from '@dc/shared';
+import { b64u, type MeResponse } from '@terafolio/shared';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

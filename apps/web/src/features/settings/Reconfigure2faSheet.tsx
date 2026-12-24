@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { t } from '../../text/ro';
-import { b64u } from '@dc/shared';
+import { b64u } from '@terafolio/shared';
 import { passwordKeys } from '../../crypto/kdf';
 import { PasswordField } from '../../ui';
 import { useSession, refreshMe } from '../auth/auth-state';

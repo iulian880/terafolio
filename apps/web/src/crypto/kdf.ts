@@ -1,5 +1,5 @@
 import { argon2id } from 'hash-wasm';
-import { HKDF_INFO, KDF_DEFAULT, utf8, type KdfParams } from '@dc/shared';
+import { HKDF_INFO, KDF_DEFAULT, utf8, type KdfParams } from '@terafolio/shared';
 
 function toBufferSource(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   if (bytes.buffer instanceof ArrayBuffer) {

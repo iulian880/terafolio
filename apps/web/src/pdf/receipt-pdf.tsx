@@ -1,4 +1,4 @@
-import { leiInWords, receiptLabel, type ReceiptData } from '@dc/shared';
+import { leiInWords, receiptLabel, type ReceiptData } from '@terafolio/shared';
 import { Document, Page, Text, View, pdf } from '@react-pdf/renderer';
 import { fmtDate } from '../text/ro';
 import { registerPdfFonts } from './fonts';

@@ -12,10 +12,10 @@
 .portal-manager .portal-response {
   background: var(--color-primary-soft);
 }
-.portal-manager .portal-delivery .dc-btn {
+.portal-manager .portal-delivery .tf-btn {
   width: 100%;
 }
-.portal-manager .dc-input {
+.portal-manager .tf-input {
   min-width: 0;
   width: 100%;
 }
@@ -44,7 +44,7 @@
   letter-spacing: 0.13em;
   font-size: var(--text-title);
 }
-.portal-manager .portal-response .dc-btn {
+.portal-manager .portal-response .tf-btn {
   margin-top: 0.55rem;
 }
 .portal-manager [role='alert'] {
@@ -72,7 +72,7 @@
 .portal-offer > small {
   color: var(--color-ink-muted);
 }
-.portal-offer .dc-free-heading {
+.portal-offer .tf-free-heading {
   display: flex;
   justify-content: space-between;
   margin: 0.75rem 0 0.5rem;
@@ -129,7 +129,7 @@
 .portal-note > :is(p, span) {
   flex: 1 1 14rem;
 }
-.portal-note .dc-icon {
+.portal-note .tf-icon {
   flex: none;
   margin-top: 0.1rem;
 }
@@ -148,10 +148,10 @@
   align-items: center;
   gap: 0.35rem 0.65rem;
 }
-.portal-scale .dc-btn {
+.portal-scale .tf-btn {
   justify-self: start;
 }
-.portal-manager .portal-scale .dc-banner {
+.portal-manager .portal-scale .tf-banner {
   color: var(--color-ink);
 }
 .portal-manager .disclosure {
@@ -195,7 +195,7 @@
   margin-right: auto;
 }
 @media (max-width: 40rem) {
-  .portal-brief .dc-btn {
+  .portal-brief .tf-btn {
     flex: 1;
   }
   .portal-brief .portal-brief-main {
@@ -207,7 +207,7 @@
   .portal-manager .case-feature {
     padding: 0.75rem 1rem;
   }
-  .portal-manager .case-actions .dc-btn-primary {
+  .portal-manager .case-actions .tf-btn-primary {
     flex: 1;
   }
   .portal-manager .portal-duration {

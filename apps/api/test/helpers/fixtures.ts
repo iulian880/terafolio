@@ -6,7 +6,7 @@ import {
   type RegisterBody,
   TotpConfirmResponse,
   TotpSetupResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import * as OTPAuth from 'otpauth';
 import type { MailTag, MemoryMailer } from '../../src/mail/mailer.js';
 import type { TestApp } from './test-app.js';

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { startCalendarSync } from '../calendar/bridge/service';
 import { startInbox } from '../portal/inbox';
 import { Navigate, Outlet, useLocation, useNavigationType } from 'react-router';
-import { AUTO_LOCK_MINUTES, PROFILE_DEFAULTS, PROFILE_ID, publicPage } from '@dc/shared';
+import { AUTO_LOCK_MINUTES, PROFILE_DEFAULTS, PROFILE_ID, publicPage } from '@terafolio/shared';
 import {
   useSession,
   boot,
@@ -137,8 +137,8 @@ export function AuthGate() {
         if (first) toast(t.account.deletedToast, { tone: 'info' });
       });
     };
-    window.addEventListener('dc-unauthorized', expired);
-    window.addEventListener('dc-account-deleted', deleted);
+    window.addEventListener('tf-unauthorized', expired);
+    window.addEventListener('tf-account-deleted', deleted);
     window.addEventListener('online', online);
     const idle = startIdleLock({
       minutes: () => {
@@ -160,14 +160,14 @@ export function AuthGate() {
     return () => {
       off();
       idle();
-      window.removeEventListener('dc-unauthorized', expired);
-      window.removeEventListener('dc-account-deleted', deleted);
+      window.removeEventListener('tf-unauthorized', expired);
+      window.removeEventListener('tf-account-deleted', deleted);
       window.removeEventListener('online', online);
     };
   }, [route, epoch, pathname]);
   if (!route || signingOut || resume)
     return (
-      <main className="dc-auth-page">
+      <main className="tf-auth-page">
         <Spinner label={t.app.loading} />
       </main>
     );

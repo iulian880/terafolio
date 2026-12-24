@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { CLIENT_DEFAULTS, MAX_DOCUMENT_BYTES, uuid7 } from '@dc/shared';
+import { CLIENT_DEFAULTS, MAX_DOCUMENT_BYTES, uuid7 } from '@terafolio/shared';
 import { FakeServer } from '../../test/fake-server';
 import {
   BLOB_ORPHAN_GRACE_MS,
@@ -34,7 +34,7 @@ afterEach(async () => {
   await wipeLocal();
 });
 
-it('tags uploads with X-DC-Blob-Kind: logo for the practice logo and document otherwise', async () => {
+it('tags uploads with X-Terafolio-Blob-Kind: logo for the practice logo and document otherwise', async () => {
   const clientId = await createClientRecord(
     { ...CLIENT_DEFAULTS, code: 'AB', startDate: '2026-04-01', fee: 100 },
     server,
@@ -90,7 +90,7 @@ it('refuses an oversized downloaded ciphertext and does not cache it', async () 
         status: 200,
         headers: {
           'Content-Length': String(size),
-          'X-DC-Blob-IV': 'AAAAAAAAAAAAAAAA',
+          'X-Terafolio-Blob-IV': 'AAAAAAAAAAAAAAAA',
         },
       }),
   );

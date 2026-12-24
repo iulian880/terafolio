@@ -26,24 +26,24 @@ describe('account-api', () => {
   ])('%s signals an expired or revoked session to the app shell', async (_name, call) => {
     respond(401, { error: 'unauthorized' });
     const expired = vi.fn();
-    window.addEventListener('dc-unauthorized', expired);
+    window.addEventListener('tf-unauthorized', expired);
     try {
       await expect(call()).rejects.toBeInstanceOf(ApiError);
       expect(expired).toHaveBeenCalledTimes(1);
     } finally {
-      window.removeEventListener('dc-unauthorized', expired);
+      window.removeEventListener('tf-unauthorized', expired);
     }
   });
 
   it('does not signal expiry for other errors', async () => {
     respond(429, { error: 'rate_limited' });
     const expired = vi.fn();
-    window.addEventListener('dc-unauthorized', expired);
+    window.addEventListener('tf-unauthorized', expired);
     try {
       await expect(listSessions()).rejects.toBeInstanceOf(ApiError);
       expect(expired).not.toHaveBeenCalled();
     } finally {
-      window.removeEventListener('dc-unauthorized', expired);
+      window.removeEventListener('tf-unauthorized', expired);
     }
   });
 });

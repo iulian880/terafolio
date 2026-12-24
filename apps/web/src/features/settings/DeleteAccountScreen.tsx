@@ -1,4 +1,4 @@
-import { b64u, isDeleteConfirmation } from '@dc/shared';
+import { b64u, isDeleteConfirmation } from '@terafolio/shared';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -32,7 +32,7 @@ export function DeleteAccountScreen() {
 
   return (
     <form
-      className="stack dc-delete-account"
+      className="stack tf-delete-account"
       onSubmit={(event) => {
         event.preventDefault();
         if (ready) void action.run(remove);

@@ -29,7 +29,7 @@ export function PinPad({
   return (
     <div className="pin-pad">
       <div className="pin-entry">
-        <label className="dc-label" htmlFor={id}>
+        <label className="tf-label" htmlFor={id}>
           {t.lock.pinLabel}
         </label>
         <div className="pin-field">

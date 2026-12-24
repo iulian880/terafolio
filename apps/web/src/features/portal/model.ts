@@ -6,7 +6,7 @@ import {
   LocalTimeSchema,
   QUESTION_SCALES,
   type QuestionScale,
-} from '@dc/shared';
+} from '@terafolio/shared';
 
 /** What a patient can be asked to fill in alone, always in this order. */
 export const PORTAL_SCALES = QUESTION_SCALES;

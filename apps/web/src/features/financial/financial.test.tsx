@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, uuid7, type SessionData } from '@dc/shared';
+import { CLIENT_DEFAULTS, uuid7, type SessionData } from '@terafolio/shared';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -170,7 +170,7 @@ describe('FinancialScreen', () => {
     expect(screen.getByRole('region', { name: t.financial.title })).toBeVisible();
     expect(screen.getByText('Decembrie 2026')).toBeVisible();
 
-    const kpiSection = document.querySelector('.dc-financial-kpis');
+    const kpiSection = document.querySelector('.tf-financial-kpis');
     expect(kpiSection).not.toBeNull();
     expect(within(kpiSection as HTMLElement).getByText('750 RON')).toBeVisible();
     expect(within(kpiSection as HTMLElement).getByText('3 ședințe')).toBeVisible();

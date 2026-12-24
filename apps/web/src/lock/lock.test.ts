@@ -24,6 +24,23 @@ it('broadcasts lock across connections', async () => {
   off();
 });
 
+it('locks a tab with the version from before the rename, and is locked by it', async () => {
+  // Exactly what that version does with its channel.
+  const older = new BroadcastChannel('dc-lock');
+  const received = vi.fn();
+  older.onmessage = (e) => received(e.data.type, e.data.tab !== 'older');
+  const cb = vi.fn();
+  const off = onRemoteLock(cb, 'another');
+  broadcastLock();
+  await vi.waitFor(() => expect(received).toHaveBeenCalledExactlyOnceWith('lock', true));
+  // The same lock reaches a current tab once, not once per channel.
+  await vi.waitFor(() => expect(cb).toHaveBeenCalledOnce());
+  older.postMessage({ type: 'lock', tab: 'older' });
+  await vi.waitFor(() => expect(cb).toHaveBeenCalledTimes(2));
+  off();
+  older.close();
+});
+
 it('does not receive its own lock', async () => {
   const cb = vi.fn();
   const off = onRemoteLock(cb);

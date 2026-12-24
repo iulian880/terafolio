@@ -26,7 +26,7 @@ Acquire::Retries "5";
 Acquire::http::Timeout "30";
 Acquire::https::Timeout "30";
 CONF
-pnpm -F @dc/e2e exec playwright install-deps chromium webkit
+pnpm -F @terafolio/e2e exec playwright install-deps chromium webkit
 
 sudo rm -rf "$debs/partial" "$debs/lock"
 sudo chown -R "$(id -u):$(id -g)" "$debs"

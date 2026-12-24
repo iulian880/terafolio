@@ -1,4 +1,4 @@
-import { RegisteredQuery } from '@dc/shared';
+import { RegisteredQuery } from '@terafolio/shared';
 import type { Hono } from 'hono';
 import type { AppDeps } from '../app.js';
 import { type AppEnv, parseJsonBody, requireSession } from '../auth/session.js';

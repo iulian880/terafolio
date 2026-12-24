@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { formatProtocolNumber, type PaymentMethod, type PaymentStatus } from '@dc/shared';
+import { formatProtocolNumber, type PaymentMethod, type PaymentStatus } from '@terafolio/shared';
 import { downloadBlob } from '../../lib/download';
 import {
   buildFinancialCsv,
@@ -128,8 +128,8 @@ export function FinancialScreen() {
   }
 
   return (
-    <section className="dc-financial" aria-label={f.title}>
-      <div className="dc-financial-bar">
+    <section className="tf-financial" aria-label={f.title}>
+      <div className="tf-financial-bar">
         <div className="period-nav">
           <h2>{monthLabel}</h2>
           <button
@@ -138,7 +138,7 @@ export function FinancialScreen() {
             aria-label={f.prevMonth}
             onClick={() => setYearMonth((prev) => shiftYearMonth(prev, -1))}
           >
-            <Icon name="chevronLeft" className="dc-icon-sm" />
+            <Icon name="chevronLeft" className="tf-icon-sm" />
           </button>
           {!isCurrentMonth && (
             <button type="button" className="step-btn" onClick={() => setYearMonth(thisMonth)}>
@@ -151,7 +151,7 @@ export function FinancialScreen() {
             aria-label={f.nextMonth}
             onClick={() => setYearMonth((prev) => shiftYearMonth(prev, 1))}
           >
-            <Icon name="chevronRight" className="dc-icon-sm" />
+            <Icon name="chevronRight" className="tf-icon-sm" />
           </button>
         </div>
         <div className="segments" data-glide="payments" role="group" aria-label={f.filterStatus}>
@@ -168,7 +168,7 @@ export function FinancialScreen() {
         </div>
       </div>
 
-      <dl className="figures dc-financial-kpis" aria-label={monthLabel}>
+      <dl className="figures tf-financial-kpis" aria-label={monthLabel}>
         <div data-kpi="paid">
           <dt>{f.kpi.collected}</dt>
           <dd>
@@ -197,7 +197,7 @@ export function FinancialScreen() {
           {([...METHODS, 'unspecified'] as const)
             .filter((m) => m !== 'unspecified' || summary.byMethod.unspecified.count > 0)
             .map((m) => (
-              <dd key={m} className="dc-financial-method-row">
+              <dd key={m} className="tf-financial-method-row">
                 <span>{f.methods[m]}</span> <span>{money(summary.byMethod[m].amount)}</span>
               </dd>
             ))}
@@ -205,19 +205,19 @@ export function FinancialScreen() {
       </dl>
 
       {summary.rows.length === 0 ? (
-        <div className="dc-financial-empty">
+        <div className="tf-financial-empty">
           <h3>{f.emptyTitle}</h3>
           <p className="muted">{f.emptyDescription}</p>
         </div>
       ) : filteredRows.length === 0 ? (
-        <div className="dc-financial-empty">
+        <div className="tf-financial-empty">
           <h3>{f.emptyFilteredTitle}</h3>
           <Button variant="secondary" onPress={() => setStatusFilter('all')}>
             {f.resetFilters}
           </Button>
         </div>
       ) : (
-        <table className="dc-financial-table">
+        <table className="tf-financial-table">
           <thead>
             <tr>
               <th scope="col">{f.columns.date}</th>
@@ -245,7 +245,7 @@ export function FinancialScreen() {
                   : undefined;
 
               return (
-                <tr key={row.sessionId} className="dc-financial-row">
+                <tr key={row.sessionId} className="tf-financial-row">
                   <td className="cell-date">
                     <time dateTime={row.date}>{date}</time>
                   </td>
@@ -287,7 +287,7 @@ export function FinancialScreen() {
                           ))}
                           <option value="pro_bono">{f.status.pro_bono}</option>
                         </select>
-                        <Icon name="chevronRight" className="dc-icon-sm" />
+                        <Icon name="chevronRight" className="tf-icon-sm" />
                       </span>
                       {collectable && <CollectPayment session={collectable} label={protocol} />}
                       {session && (
@@ -304,7 +304,7 @@ export function FinancialScreen() {
 
       <ReceiptRegister yearMonth={yearMonth} />
 
-      <footer className="dc-financial-export">
+      <footer className="tf-financial-export">
         <Button variant="ghost" onPress={handleExportMonth}>
           <Icon name="download" />
           {f.exportCsvMonth}

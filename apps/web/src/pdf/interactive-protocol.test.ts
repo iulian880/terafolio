@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 import { afterEach, expect, it, vi } from 'vitest';
-import { uuid7, type SessionData } from '@dc/shared';
+import { uuid7, type SessionData } from '@terafolio/shared';
 import { buildEditableProtocol } from './interactive-protocol';
 
 const session: SessionData = {

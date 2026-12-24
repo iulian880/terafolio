@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, uuid7, type ClientData, type SessionData } from '@dc/shared';
+import { CLIENT_DEFAULTS, uuid7, type ClientData, type SessionData } from '@terafolio/shared';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -116,7 +116,7 @@ describe('Pregătire supervizare', () => {
       'aria-pressed',
       'true',
     );
-    expect(screen.getByText(s.dossierBadge, { selector: '.dc-dossier-header *' })).toBeVisible();
+    expect(screen.getByText(s.dossierBadge, { selector: '.tf-dossier-header *' })).toBeVisible();
 
     const user2 = renderAt('/biblioteca');
     const library = screen.getAllByRole('region', { name: t.library.title }).at(-1);

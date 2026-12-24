@@ -1,4 +1,4 @@
-import type { AgreementSigner, ClientFrequency, ProfileData } from '@dc/shared';
+import type { AgreementSigner, ClientFrequency, ProfileData } from '@terafolio/shared';
 
 /**
  * Raised whenever an original text below changes in meaning, so that the therapist is asked to

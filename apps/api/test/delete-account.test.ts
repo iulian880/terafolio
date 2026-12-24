@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { ApiErrorSchema, b64u } from '@dc/shared';
+import { ApiErrorSchema, b64u } from '@terafolio/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDb } from '../src/db/client.js';
 import * as logModule from '../src/log.js';
@@ -49,7 +49,7 @@ async function seedData(client: TestApp): Promise<void> {
   const blobId = randomUUID();
   const put = await client.put(`/api/blobs/${blobId}`, randomBytes(64), {
     'Content-Type': 'application/octet-stream',
-    'X-DC-Blob-IV': b64u.encode(randomBytes(12)),
+    'X-Terafolio-Blob-IV': b64u.encode(randomBytes(12)),
   });
   expect(put.status).toBe(200);
 }
@@ -132,9 +132,9 @@ describe('DELETE /api/account', () => {
     expect(ApiErrorSchema.parse(await res.json())).toEqual({ error: 'account_deleted' });
     // An unknown cookie is still a plain 401.
     const stranger = t.withJar();
-    expect((await stranger.get('/api/auth/me', { cookie: '__Host-dc_session=nope' })).status).toBe(
-      401,
-    );
+    expect(
+      (await stranger.get('/api/auth/me', { cookie: '__Host-terafolio_session=nope' })).status,
+    ).toBe(401);
   });
 
   it('is rate limited after 5 wrong passwords', async () => {

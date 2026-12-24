@@ -1,24 +1,24 @@
 /* Payments of one month: figures first, then one row per session. */
-.dc-financial {
+.tf-financial {
   container: financial / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
-.dc-financial-bar {
+.tf-financial-bar {
   display: grid;
   gap: 0.75rem;
 }
-.dc-financial .segments > button {
+.tf-financial .segments > button {
   padding-inline: 0.35rem;
 }
-.dc-financial-method-row {
+.tf-financial-method-row {
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
-.dc-financial-table {
+.tf-financial-table {
   width: 100%;
   overflow: hidden;
   border: 1px solid var(--color-border);
@@ -26,18 +26,18 @@
   border-spacing: 0;
   background: var(--color-surface);
 }
-.dc-financial-table th {
+.tf-financial-table th {
   padding: 0.7rem 0.9rem;
   color: var(--color-ink-muted);
   font: 500 var(--text-small) / 1.3 var(--font-sans);
   text-align: left;
 }
-.dc-financial-table td {
+.tf-financial-table td {
   padding: 0.4rem 0.9rem;
   border-top: 1px solid var(--color-border);
   vertical-align: middle;
 }
-.dc-financial-table :is(.cell-amount, th:nth-child(4)) {
+.tf-financial-table :is(.cell-amount, th:nth-child(4)) {
   text-align: right;
 }
 .cell-date,
@@ -48,15 +48,15 @@
 .cell-amount {
   font-weight: 600;
 }
-.dc-financial-row a {
+.tf-financial-row a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--color-ink);
   text-decoration: none;
 }
-.dc-financial-row a:hover,
-.dc-financial-row a:hover strong {
+.tf-financial-row a:hover,
+.tf-financial-row a:hover strong {
   color: var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -99,7 +99,7 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
-.payment-state .dc-icon {
+.payment-state .tf-icon {
   position: absolute;
   right: 0.45rem;
   rotate: 90deg;
@@ -111,7 +111,7 @@
 .payment-state[data-payment-status='platita'] {
   color: var(--color-primary);
 }
-.dc-financial-empty {
+.tf-financial-empty {
   display: grid;
   justify-items: start;
   gap: 0.6rem;
@@ -120,26 +120,26 @@
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
-.dc-financial-empty h3 {
+.tf-financial-empty h3 {
   font: 600 var(--text-lead) / 1.35 var(--font-serif);
 }
-.dc-financial-export {
+.tf-financial-export {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
 }
 @container financial (min-width: 46rem) {
-  .dc-financial-bar {
+  .tf-financial-bar {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
 }
 @container financial (max-width: 45.999rem) {
-  .dc-financial-table,
-  .dc-financial-table tbody {
+  .tf-financial-table,
+  .tf-financial-table tbody {
     display: block;
   }
-  .dc-financial-table thead {
+  .tf-financial-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -147,17 +147,17 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .dc-financial-row {
+  .tf-financial-row {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 0.75rem;
     padding: 0.5rem 1rem;
   }
-  .dc-financial-row + .dc-financial-row {
+  .tf-financial-row + .tf-financial-row {
     border-top: 1px solid var(--color-border);
   }
-  .dc-financial-table td {
+  .tf-financial-table td {
     padding: 0;
     border: 0;
   }
@@ -178,10 +178,10 @@
   .cell-status {
     grid-column: 1 / -1;
   }
-  .dc-financial-row > * + * {
+  .tf-financial-row > * + * {
     margin-top: -0.5rem;
   }
-  .dc-financial-row > .cell-amount {
+  .tf-financial-row > .cell-amount {
     margin-top: 0;
   }
 }

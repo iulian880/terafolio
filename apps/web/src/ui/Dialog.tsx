@@ -50,35 +50,35 @@ export function DialogSurface({
     { isOpen: true, isDismissable, isKeyboardDismissDisabled: !isDismissable, onClose: close },
     ref,
   );
-  const overlayClass = sheet ? 'dc-modal-overlay dc-modal-overlay-sheet' : 'dc-modal-overlay';
-  const modalClass = size === 'md' ? 'dc-modal' : `dc-modal dc-modal-${size}`;
+  const overlayClass = sheet ? 'tf-modal-overlay tf-modal-overlay-sheet' : 'tf-modal-overlay';
+  const modalClass = size === 'md' ? 'tf-modal' : `tf-modal tf-modal-${size}`;
 
   return (
     <Overlay shouldContainFocus restoreFocus>
       <div {...underlayProps} className={overlayClass}>
-        <div {...overlayProps} ref={ref} className={sheet ? 'dc-sheet-modal' : modalClass}>
+        <div {...overlayProps} ref={ref} className={sheet ? 'tf-sheet-modal' : modalClass}>
           <AriaDialog
-            className="dc-dialog-surface"
+            className="tf-dialog-surface"
             render={(props) => <section {...props} aria-modal="true" />}
           >
-            {sheet ? <div className="dc-sheet-handle" aria-hidden="true" /> : null}
-            <div className="dc-dialog-header">
-              <Heading slot="title" className="dc-dialog-title">
+            {sheet ? <div className="tf-sheet-handle" aria-hidden="true" /> : null}
+            <div className="tf-dialog-header">
+              <Heading slot="title" className="tf-dialog-title">
                 {title}
               </Heading>
               {isDismissable ? (
                 <AriaButton
                   type="button"
-                  className="dc-btn dc-btn-ghost dc-btn-sm"
+                  className="tf-btn tf-btn-ghost tf-btn-sm"
                   aria-label={t.common.close}
                   onPress={close}
                 >
-                  <Icon name="x" className="dc-icon-sm" />
+                  <Icon name="x" className="tf-icon-sm" />
                 </AriaButton>
               ) : null}
             </div>
-            <div className="dc-dialog-body">{children}</div>
-            {footer ? <div className="dc-dialog-footer">{footer}</div> : null}
+            <div className="tf-dialog-body">{children}</div>
+            {footer ? <div className="tf-dialog-footer">{footer}</div> : null}
           </AriaDialog>
         </div>
       </div>

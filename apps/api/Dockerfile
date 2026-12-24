@@ -14,12 +14,12 @@ COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY apps/e2e/package.json apps/e2e/
-RUN pnpm install --frozen-lockfile --filter "@dc/api..." --filter "@dc/web..."
+RUN pnpm install --frozen-lockfile --filter "@terafolio/api..." --filter "@terafolio/web..."
 
 COPY . .
-RUN pnpm -F @dc/web build \
-  && pnpm -F @dc/api build \
-  && pnpm --filter @dc/api deploy --prod /out/api
+RUN pnpm -F @terafolio/web build \
+  && pnpm -F @terafolio/api build \
+  && pnpm --filter @terafolio/api deploy --prod /out/api
 
 FROM node:26-slim AS runtime
 ENV NODE_ENV=production \

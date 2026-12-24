@@ -1,4 +1,4 @@
-import { HKDF_INFO, type Envelope } from '@dc/shared';
+import { HKDF_INFO, type Envelope } from '@terafolio/shared';
 import { DecryptError, open, seal } from './aead.js';
 import { hkdf } from './kdf.js';
 

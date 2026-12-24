@@ -1,4 +1,4 @@
-import { b64u } from '@dc/shared';
+import { b64u } from '@terafolio/shared';
 import { vault } from '../../../local/vault';
 
 function nonce() {

@@ -5,7 +5,7 @@
 	email {$ACME_EMAIL}
 }
 
-{$DC_DOMAIN} {
+{$TERAFOLIO_DOMAIN} {
 	encode zstd gzip
 
 	header {
@@ -32,6 +32,8 @@
 			request>uri regexp "\?.*$" ""
 			request>headers>Cookie delete
 			request>headers>Authorization delete
+			request>headers>X-Terafolio-User delete
+			# Trimis de aplicațiile instalate înainte de 2026-12-24 (docs/redenumire-terafolio.md).
 			request>headers>X-Dc-User delete
 			# IP trunchiat ca în API (/24 pentru IPv4, /48 pentru IPv6), fără Referer/Origin.
 			request>remote_ip ip_mask 24 48

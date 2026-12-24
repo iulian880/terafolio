@@ -11,6 +11,7 @@ import {
   PROFILE_ID,
   SessionInfoSchema,
   b64u,
+  backupAad,
   isDeleteConfirmation,
 } from '../src/index.js';
 
@@ -36,7 +37,13 @@ describe('BackupFileSchema', () => {
   };
 
   it('accepts a well-formed v1 file', () => {
-    expect(BackupFileSchema.parse(valid)).toMatchObject({ format: 'dosare-clienti-backup', v: 1 });
+    expect(BackupFileSchema.parse(valid)).toMatchObject({ format: 'terafolio-backup', v: 1 });
+  });
+
+  it('accepts a file saved under the name from before 2026-12-24', () => {
+    const old = { ...valid, format: 'dosare-clienti-backup' };
+    expect(backupAad(BackupFileSchema.parse(old))).toBe('dosare-clienti-backup/v1');
+    expect(backupAad(BackupFileSchema.parse(valid))).toBe('terafolio-backup/v1');
   });
 
   it('rejects another version, another format, a short IV and missing fields', () => {

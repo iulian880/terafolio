@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { PUBLIC_PAGES, type ResourceId } from '@dc/shared';
+import { PUBLIC_PAGES, type ResourceId } from '@terafolio/shared';
 import { Icon } from '../../ui';
 import { t } from '../../text/ro';
 import { ContactLinks } from '../contact/ContactLinks';
@@ -59,7 +59,7 @@ export function PublicFooter() {
 
 export function DemoLink() {
   return (
-    <Link className="dc-btn dc-btn-lg dc-btn-secondary lp-demo-link" to={PUBLIC_PAGES.demo}>
+    <Link className="tf-btn tf-btn-lg tf-btn-secondary lp-demo-link" to={PUBLIC_PAGES.demo}>
       <Icon name="library" /> Încearcă demo
     </Link>
   );

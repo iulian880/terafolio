@@ -4,7 +4,7 @@ import {
   uuid7,
   type ScaleKind,
   type ScaleResultData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { selectClient, useEntities } from './entities';
 import { todayIsoDate } from './numbering';
 import { vault } from './vault';

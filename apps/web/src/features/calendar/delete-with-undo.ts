@@ -1,4 +1,4 @@
-import type { ExpandedOccurrence } from '@dc/shared';
+import type { ExpandedOccurrence } from '@terafolio/shared';
 import { deleteAppointmentOccurrence, deleteAppointmentRecord } from '../../local/appointments';
 import { selectAppointment, selectClient, useEntities } from '../../local/entities';
 import { saveQueue } from '../../local/save-queue';

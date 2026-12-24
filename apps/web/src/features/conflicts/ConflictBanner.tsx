@@ -9,7 +9,7 @@ export function ConflictBanner(props: ConflictProps) {
   return (
     <>
       <Banner
-        className="dc-conflict-banner"
+        className="tf-conflict-banner"
         tone="warning"
         title={t.conflicts.bannerTitle}
         action={<Button onPress={() => setOpen(true)}>{t.conflicts.compareAction}</Button>}

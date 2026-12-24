@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { NOTE_HISTORY_LIMIT, type NoteSnapshot } from '@dc/shared';
+import { NOTE_HISTORY_LIMIT, type NoteSnapshot } from '@terafolio/shared';
 import { mergeNoteHistory, snapshot, startsNoteEdit } from './note-history';
 
 it('keeps bounded, deduplicated and deterministic history across devices', () => {

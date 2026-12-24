@@ -1,4 +1,4 @@
-import { utf8 } from '@dc/shared';
+import { utf8 } from '@terafolio/shared';
 import { selectScalesForClient, useEntities, type EntitiesState } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
 import { createScaleResult } from '../../local/scales';

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { CalendarCommand, type CalendarAction, type CalendarEvent } from '@dc/shared';
+import { CalendarCommand, type CalendarAction, type CalendarEvent } from '@terafolio/shared';
 import { ProviderError, type AppleCommand, type ProviderResponse } from './provider.js';
 import {
   appleTransport,

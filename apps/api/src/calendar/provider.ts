@@ -1,4 +1,4 @@
-import type { CalendarCommand, CalendarReply } from '@dc/shared';
+import type { CalendarCommand, CalendarReply } from '@terafolio/shared';
 
 export class ProviderError extends Error {
   constructor(

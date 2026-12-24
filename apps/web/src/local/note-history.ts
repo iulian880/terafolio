@@ -1,4 +1,4 @@
-import { NOTE_HISTORY_LIMIT, uuid7, type NoteSnapshot } from '@dc/shared';
+import { NOTE_HISTORY_LIMIT, uuid7, type NoteSnapshot } from '@terafolio/shared';
 
 // The transport handles oversized records. Never discard an existing version
 // merely because the uncompressed text is large or contains multibyte letters.

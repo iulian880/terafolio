@@ -14,7 +14,7 @@ import {
   SessionDataSchema,
   utf8,
   type Envelope,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { DecryptError, open, seal } from '../crypto/aead';
 import { dekProof, importDek } from '../crypto/dek';
 import { createHlc } from './hlc';
@@ -72,7 +72,7 @@ class Vault {
       if (globalThis.navigator?.locks) {
         await new Promise<void>((resolve, reject) => {
           void navigator.locks
-            .request('dc-replica', { mode: 'shared' }, async () => {
+            .request('terafolio-replica', { mode: 'shared' }, async () => {
               if (this.epoch !== epoch || this.key) {
                 reject(Error('expired'));
                 return;

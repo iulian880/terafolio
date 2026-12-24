@@ -26,7 +26,7 @@ export function LegalConsent({
   return (
     <div className="legal-consent">
       <p className="legal-consent-docs">{t.legal.consentDocs}</p>
-      <ul className="dc-legal-links">
+      <ul className="tf-legal-links">
         {DOCS.map(([id, name]) => (
           <li key={id}>
             <a href={LEGAL_PATHS[id]} target="_blank" rel="noopener">

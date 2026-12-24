@@ -13,8 +13,8 @@ export function Spinner({
   decorative = false,
   className,
 }: SpinnerProps) {
-  const sizeClass = `dc-spinner-${size}`;
-  const cls = className ? `dc-spinner ${className}` : 'dc-spinner';
+  const sizeClass = `tf-spinner-${size}`;
+  const cls = className ? `tf-spinner ${className}` : 'tf-spinner';
 
   return (
     <span
@@ -25,7 +25,7 @@ export function Spinner({
     >
       <svg
         viewBox="0 0 24 24"
-        className={`dc-spinner-svg ${sizeClass}`}
+        className={`tf-spinner-svg ${sizeClass}`}
         fill="none"
         aria-hidden="true"
       >

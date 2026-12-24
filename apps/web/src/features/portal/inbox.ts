@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { hasRiskSignal, PortalReplies, SCALE_FORMS } from '@dc/shared';
+import { hasRiskSignal, PortalReplies, SCALE_FORMS } from '@terafolio/shared';
 import { api, ApiError } from '../../api/client';
 import { selectClient, useEntities, type EntitiesState } from '../../local/entities';
 import { vault } from '../../local/vault';
@@ -50,7 +50,9 @@ export async function checkInbox(isLive = () => true) {
   const active = () => isLive() && vault.isUnlocked() && vault.epoch === epoch;
   if (!userId || !active()) return;
   try {
-    const { replies } = await api.get('/portal/replies', PortalReplies, { 'X-DC-User': userId });
+    const { replies } = await api.get('/portal/replies', PortalReplies, {
+      'X-Terafolio-User': userId,
+    });
     if (!active()) return;
     const known = new Map(useInbox.getState().items.map((item) => [item.iv, item]));
     const items: WaitingReply[] = replies

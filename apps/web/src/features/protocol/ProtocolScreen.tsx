@@ -7,7 +7,7 @@ import {
   type PaymentMethod,
   type PaymentStatus,
   type SessionData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useFound } from '../../lib/found';
@@ -110,7 +110,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
   if (!session)
     return (
       <WorkspaceShell>
-        <section className="dc-page-card">
+        <section className="tf-page-card">
           {!busy && (
             <>
               <h1>{p.notFound}</h1>
@@ -214,7 +214,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
   function labelInput(field: keyof typeof labels, label: string) {
     return (
       <>
-        <span className="dc-print-only" aria-hidden="true" data-value={labels[field]} />
+        <span className="tf-print-only" aria-hidden="true" data-value={labels[field]} />
         <input
           aria-label={label}
           aria-describedby={hintId}
@@ -357,7 +357,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
       <div className="protocol-notices">
         <SaveBadge quiet />
         {data.supervision && !focusMode && (
-          <span className="dc-supervision-badge">{t.supervision.sessionBadge}</span>
+          <span className="tf-supervision-badge">{t.supervision.sessionBadge}</span>
         )}
         {templateFits && (
           <Button size="sm" isDisabled={busy} onPress={applyTemplate}>
@@ -374,14 +374,14 @@ function Protocol({ sessionId }: { sessionId: string }) {
       </div>
       <ConflictBanner record={session} beforeMutate={beforeMutate} />
       <article
-        className="dc-accpi-sheet"
+        className="tf-accpi-sheet"
         data-print-blocked={blocked}
         data-header={headerOpen ? 'open' : 'closed'}
       >
         {/* Phones start at the first question. Paper and PDF always carry the whole header. */}
         <button
           type="button"
-          className="dc-accpi-toggle"
+          className="tf-accpi-toggle"
           aria-expanded={headerOpen}
           onClick={() => setHeaderOpen(!headerOpen)}
         >
@@ -390,15 +390,15 @@ function Protocol({ sessionId }: { sessionId: string }) {
             {fmtDate(data.date)}
           </span>
           <span>
-            Antet <Icon name="chevronRight" className="dc-icon-sm" />
+            Antet <Icon name="chevronRight" className="tf-icon-sm" />
           </span>
         </button>
-        <header className="dc-accpi-header">
+        <header className="tf-accpi-header">
           {logoUrl ? (
-            <img className="dc-accpi-logo" src={logoUrl} alt={t.profile.logoTitle} />
+            <img className="tf-accpi-logo" src={logoUrl} alt={t.profile.logoTitle} />
           ) : (
             <img
-              className="dc-accpi-banner"
+              className="tf-accpi-banner"
               src={accpiHeader}
               alt="ACCPI"
               width="1600"
@@ -406,7 +406,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
             />
           )}
           <h1>{p.title}</h1>
-          <label className="dc-accpi-number">
+          <label className="tf-accpi-number">
             <span>{p.numberBoxLabel}</span>
             {labelInput('protocolLabel', p.numberLabel)}
           </label>
@@ -416,14 +416,14 @@ function Protocol({ sessionId }: { sessionId: string }) {
           </span>
         </header>
         {data.editedAfterFinalizeAt !== null && (
-          <p className="dc-accpi-edited">
+          <p className="tf-accpi-edited">
             {p.editedAfterFinalizeAt(fmtDate(data.editedAfterFinalizeAt))}
           </p>
         )}
-        <div className="dc-accpi-meta">
+        <div className="tf-accpi-meta">
           <label>
             {p.meta.date}
-            <span className="dc-print-only" aria-hidden="true" data-value={fmtDate(data.date)} />
+            <span className="tf-print-only" aria-hidden="true" data-value={fmtDate(data.date)} />
             <input
               type="date"
               disabled={busy}
@@ -433,7 +433,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
           </label>
           <label>
             {p.meta.therapist}
-            <span className="dc-print-only" aria-hidden="true" data-value={data.therapistName} />
+            <span className="tf-print-only" aria-hidden="true" data-value={data.therapistName} />
             <input
               disabled={busy}
               autoComplete="off"
@@ -459,7 +459,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
             description={p.guidance[field]}
             descriptionFirst
             rows={rows}
-            className={'dc-accpi-box dc-accpi-box-' + (i + 1)}
+            className={'tf-accpi-box tf-accpi-box-' + (i + 1)}
             value={data[field]}
             onChange={(value) => save(field, value)}
             mark={mark(field, data[field])}
@@ -469,19 +469,19 @@ function Protocol({ sessionId }: { sessionId: string }) {
           />
         ))}
         {data.editedAfterFinalizeAt !== null && (
-          <footer className="dc-print-only">
+          <footer className="tf-print-only">
             {p.editedAfterFinalizeFooter(fmtDate(data.editedAfterFinalizeAt))}
           </footer>
         )}
       </article>
       {!focusMode && !running && (
         <section
-          className="dc-protocol-payment"
+          className="tf-protocol-payment"
           data-payment-status={data.paymentStatus}
           aria-label={f.fields.status}
         >
-          <div className="dc-protocol-payment-group">
-            <span className="dc-label">{f.fields.status}</span>
+          <div className="tf-protocol-payment-group">
+            <span className="tf-label">{f.fields.status}</span>
             <div
               className="segments"
               data-glide="payment"
@@ -509,11 +509,11 @@ function Protocol({ sessionId }: { sessionId: string }) {
               options={PAYMENT_METHODS}
               placeholder={data.paymentMethod === null ? f.methods.unspecified : undefined}
               disabled={busy}
-              className="dc-protocol-payment-method"
+              className="tf-protocol-payment-method"
             />
           )}
-          <div className="dc-field dc-protocol-payment-amount">
-            <label htmlFor={amountInputId} className="dc-label">
+          <div className="tf-field tf-protocol-payment-amount">
+            <label htmlFor={amountInputId} className="tf-label">
               {f.fields.amount}
             </label>
             <input
@@ -523,7 +523,7 @@ function Protocol({ sessionId }: { sessionId: string }) {
               min={0}
               max={100000}
               step={1}
-              className="dc-input"
+              className="tf-input"
               disabled={busy || data.paymentStatus === 'pro_bono'}
               value={data.paymentStatus === 'pro_bono' ? 0 : data.paymentAmount}
               onChange={(event) => handlePaymentAmountChange(event.target.value)}

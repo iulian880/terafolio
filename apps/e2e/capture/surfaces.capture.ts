@@ -35,9 +35,9 @@ function reviewer(page: Page, info: TestInfo, phase = '') {
   const dir = '../web/.impeccable/review/' + phase + info.project.name + '/';
   let n = 0;
   const audit: Record<string, unknown>[] = [];
-  // DC_AUDIT=1: WCAG 2.2 AA (axe) and touch-target sizes at every captured state.
+  // TERAFOLIO_AUDIT=1: WCAG 2.2 AA (axe) and touch-target sizes at every captured state.
   const check = async (name: string, p: Page) => {
-    if (!process.env.DC_AUDIT) return;
+    if (!process.env.TERAFOLIO_AUDIT) return;
     const axe = await new AxeBuilder({ page: p })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
@@ -94,7 +94,7 @@ function reviewer(page: Page, info: TestInfo, phase = '') {
     if (!phase && size && height > size.height) await p.setViewportSize(size);
   };
   const finish = () => {
-    if (!process.env.DC_AUDIT) return;
+    if (!process.env.TERAFOLIO_AUDIT) return;
     writeFileSync(
       dir + '../audit-' + phase + info.project.name + '.json',
       JSON.stringify(audit, null, 1),
@@ -142,7 +142,7 @@ test('capture populated shelf and verify navigation at narrow widths', async ({ 
   await button(page, 'Marchează dosarul B').click();
   await synced(page);
   await button(page, 'Raft').click();
-  await expect(page.locator('.dc-toast')).toHaveCount(0, { timeout: 10000 });
+  await expect(page.locator('.tf-toast')).toHaveCount(0, { timeout: 10000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   const shelf = page.getByTestId('binder-shelf');
   const folders = shelf.getByRole('link');
@@ -335,7 +335,7 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
   await page.getByRole('table').getByRole('link', { name: /MN21/ }).click();
   await more(page, 'Date generale');
   await field(page, 'Motivul prezentării').fill('Gestionarea schimbărilor de rutină.');
-  await page.locator('.dc-dossier').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.locator('.tf-dossier').evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot('dossier-details');
   await page.getByRole('tab', { name: 'Rezumat', exact: true }).click();
   await shot('dossier');
@@ -358,7 +358,7 @@ test('capture every Phase 2 surface', async ({ page, browser, baseURL, csp }, in
   await shot('protocol-menu');
   await page.keyboard.press('Escape');
   await protocolTool(page, 'Ecran complet');
-  await q1(page).evaluate((el) => el.closest('.dc-accpi-box')?.scrollIntoView());
+  await q1(page).evaluate((el) => el.closest('.tf-accpi-box')?.scrollIntoView());
   await shot('focus');
   await page.keyboard.press('Escape');
   await button(page, 'Încheie').click();
@@ -435,7 +435,7 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await field(page, 'Notițe programare').fill('Ședință săptămânală de monitorizare.');
   await button(page, 'Salvează').click();
 
-  const todaySection = page.locator('.dc-agenda-day[data-today="true"]');
+  const todaySection = page.locator('.tf-agenda-day[data-today="true"]');
   await expect(todaySection).toContainText('Azi');
   await expect(todaySection).toContainText('#001 · CL31');
   await shot('calendar-agenda');
@@ -449,8 +449,8 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await shot('calendar-month');
 
   await button(page, 'Agendă').click();
-  await expect(todaySection.locator('.dc-appt-card').first()).toBeVisible();
-  await todaySection.locator('.dc-appt-card').first().click();
+  await expect(todaySection.locator('.tf-appt-card').first()).toBeVisible();
+  await todaySection.locator('.tf-appt-card').first().click();
   await expect(page.getByRole('radio', { name: 'Doar această ocurență' })).toBeVisible();
   await shot('appointment-sheet');
   await page.keyboard.press('Escape');
@@ -460,7 +460,7 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await shot('ics-export');
   await page.keyboard.press('Escape');
 
-  await todaySection.locator('.dc-appt-card').first().click();
+  await todaySection.locator('.tf-appt-card').first().click();
   await button(page, 'Marchează efectuată și deschide protocolul').click();
   await expect(page.getByLabel('Număr protocol', { exact: true })).toHaveValue('0001');
   await q1(page).fill('Clientul descrie o săptămână echilibrată.');
@@ -468,7 +468,7 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await openProtocol(page, '0001');
   await synced(page);
   await page
-    .locator('.dc-protocol-payment')
+    .locator('.tf-protocol-payment')
     .evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shot('protocol-payment');
 
@@ -478,7 +478,7 @@ test('capture every Phase 3 surface', async ({ page }, info) => {
   await q1(page).fill('Observații pentru ședința curentă.');
   await finishSession(page);
   await more(page, /Programări/);
-  await expect(page.locator('.dc-dossier-appt-card').first()).toBeVisible();
+  await expect(page.locator('.tf-dossier-appt-card').first()).toBeVisible();
   await shot('dossier-appointments');
 
   await page.getByRole('link', { name: 'Rapoarte', exact: true }).first().click();
@@ -513,9 +513,9 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
   await more(page, /Scale & Evoluție/);
   await button(page, '+ Aplică scală').first().click();
   const sheet = page.getByRole('dialog');
-  const items = sheet.locator('.dc-scale-item');
+  const items = sheet.locator('.tf-scale-item');
   for (const [index, value] of [1, 2, 1, 1, 2, 1, 1, 0, 1].entries())
-    await items.nth(index).locator('.dc-scale-option-btn').nth(value).click();
+    await items.nth(index).locator('.tf-scale-option-btn').nth(value).click();
   await shot('phq9-form-item9-alert');
   await button(page, 'Salvează evaluarea').click();
   await button(page, '+ Aplică scală').first().click();
@@ -524,9 +524,9 @@ test('capture every Phase 4 surface', async ({ page }, info) => {
     .getByRole('button', { name: 'GAD-7' })
     .click();
   for (let index = 0; index < 7; index++)
-    await sheet.locator('.dc-scale-item').nth(index).locator('.dc-scale-option-btn').nth(1).click();
+    await sheet.locator('.tf-scale-item').nth(index).locator('.tf-scale-option-btn').nth(1).click();
   await button(page, 'Salvează evaluarea').click();
-  await expect(page.locator('svg.dc-chart-svg')).toBeVisible();
+  await expect(page.locator('svg.tf-chart-svg')).toBeVisible();
   await shot('scales-tab');
 
   await more(page, /^Documente/);
@@ -691,7 +691,7 @@ test('capture palette and style previews with the matching library', async ({ pa
   await button(page, 'Marchează dosarul BD').click();
   await button(page, 'Raft').click();
   await synced(page);
-  await expect(page.locator('.dc-toast')).toHaveCount(0, { timeout: 10000 });
+  await expect(page.locator('.tf-toast')).toHaveCount(0, { timeout: 10000 });
   for (const [palette, style] of [
     ['Trandafir', 'Petale'],
     ['Lavandă', 'Atelier'],
@@ -700,7 +700,7 @@ test('capture palette and style previews with the matching library', async ({ pa
     await settings(page, 'Aspect');
     await page.getByRole('radio', { name: palette, exact: true }).check();
     await page.getByRole('radio', { name: style, exact: true }).check();
-    await page.locator('.dc-appearance').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.locator('.tf-appearance').evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await shot('look-' + style);
     await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
     await expect(page.getByTestId('binder-shelf').getByRole('link')).toHaveCount(6);
@@ -711,11 +711,11 @@ test('capture palette and style previews with the matching library', async ({ pa
   await button(page, '+ Programare').first().click();
   await field(page, 'Client').selectOption({ label: 'Ana Matei · #001 · AM' });
   await button(page, 'Salvează').click();
-  await expect(page.locator('.dc-appt-client').first()).toContainText('Ana Matei');
+  await expect(page.locator('.tf-appt-client').first()).toContainText('Ana Matei');
   await shot('calendar-studio');
-  await page.locator('.dc-appt-card').first().click();
+  await page.locator('.tf-appt-card').first().click();
   await button(page, 'Marchează efectuată și deschide protocolul').click();
-  await expect(page.locator('.dc-accpi-box-1')).toHaveCSS('background-color', 'rgb(232, 245, 242)');
+  await expect(page.locator('.tf-accpi-box-1')).toHaveCSS('background-color', 'rgb(232, 245, 242)');
   await shot('protocol-studio');
   finish();
 });

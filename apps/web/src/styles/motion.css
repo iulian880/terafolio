@@ -17,22 +17,22 @@
   );
 }
 @media screen and (prefers-reduced-motion: no-preference) {
-  .dc-mobile-header {
+  .tf-mobile-header {
     view-transition-name: header;
   }
-  .dc-bottom-nav {
+  .tf-bottom-nav {
     view-transition-name: dock;
   }
-  .dc-rail {
+  .tf-rail {
     view-transition-name: rail;
   }
-  .dc-modal-overlay {
+  .tf-modal-overlay {
     view-transition-name: veil;
   }
-  :is(.dc-modal, .dc-sheet-modal) {
+  :is(.tf-modal, .tf-sheet-modal) {
     view-transition-name: sheet;
   }
-  .dc-toast-region:not(:empty) {
+  .tf-toast-region:not(:empty) {
     view-transition-name: toasts;
   }
   ::view-transition {
@@ -73,7 +73,7 @@
   ::view-transition-old(dock):only-child,
   ::view-transition-old(rail):only-child {
     display: block;
-    animation: dc-fade-out 0.18s ease-in both;
+    animation: tf-fade-out 0.18s ease-in both;
   }
 
   /*
@@ -81,10 +81,10 @@
    * window, not the page, so a long scrolled list does not drag the next screen with it.
    */
   ::view-transition-old(root) {
-    animation: dc-page-leave 0.16s ease-in both;
+    animation: tf-page-leave 0.16s ease-in both;
   }
   ::view-transition-new(root) {
-    animation: dc-page-enter 0.42s var(--ease-out) both;
+    animation: tf-page-enter 0.42s var(--ease-out) both;
   }
   html[data-route='right'] {
     --from: 2.25rem 0;
@@ -105,14 +105,14 @@
     --to: 0 1.25rem;
     --to-scale: 0.985;
   }
-  @keyframes dc-page-leave {
+  @keyframes tf-page-leave {
     to {
       opacity: 0;
       translate: var(--to, 0 0);
       scale: var(--to-scale, 1);
     }
   }
-  @keyframes dc-page-enter {
+  @keyframes tf-page-enter {
     from {
       opacity: 0;
       translate: var(--from, 0 0);
@@ -134,7 +134,7 @@
   /* On phones the chosen folder grows into the cover of the open dossier, and back. */
   @media (max-width: 1023px) {
     .dossier-cover,
-    .dc-binder[data-opening] {
+    .tf-binder[data-opening] {
       view-transition-name: folder;
     }
     ::view-transition-group(folder) {
@@ -151,20 +151,20 @@
   }
 
   /* Sheets rise with a little weight and leave as a picture of themselves. */
-  .dc-modal-overlay {
-    animation: dc-veil 0.22s ease-out;
+  .tf-modal-overlay {
+    animation: tf-veil 0.22s ease-out;
   }
-  .dc-modal-overlay-sheet .dc-sheet-modal {
-    animation: dc-sheet-rise 0.42s var(--ease-out);
+  .tf-modal-overlay-sheet .tf-sheet-modal {
+    animation: tf-sheet-rise 0.42s var(--ease-out);
   }
-  .dc-modal-overlay .dc-modal {
-    animation: dc-dialog-pop 0.34s var(--ease-out);
+  .tf-modal-overlay .tf-modal {
+    animation: tf-dialog-pop 0.34s var(--ease-out);
   }
   ::view-transition-old(sheet):only-child {
-    animation: dc-sheet-fall 0.24s ease-in both;
+    animation: tf-sheet-fall 0.24s ease-in both;
   }
   ::view-transition-old(veil):only-child {
-    animation: dc-fade-out 0.24s ease-in both;
+    animation: tf-fade-out 0.24s ease-in both;
   }
   ::view-transition-group(veil) {
     z-index: 3;
@@ -172,37 +172,37 @@
   ::view-transition-group(sheet) {
     z-index: 3;
   }
-  @keyframes dc-veil {
+  @keyframes tf-veil {
     from {
       background-color: transparent;
     }
   }
-  @keyframes dc-sheet-rise {
+  @keyframes tf-sheet-rise {
     from {
       transform: translateY(40%);
       opacity: 0;
     }
   }
-  @keyframes dc-dialog-pop {
+  @keyframes tf-dialog-pop {
     from {
       transform: translateY(0.9rem) scale(0.965);
       opacity: 0;
     }
   }
-  @keyframes dc-sheet-fall {
+  @keyframes tf-sheet-fall {
     to {
       transform: translateY(18%);
       opacity: 0;
     }
   }
-  @keyframes dc-fade-out {
+  @keyframes tf-fade-out {
     to {
       opacity: 0;
     }
   }
 
   /* A theme change is one circle over the whole screen, so no part moves on its own. */
-  html[data-ripple] :is(.dc-mobile-header, .dc-bottom-nav, .dc-rail, .dc-toast-region) {
+  html[data-ripple] :is(.tf-mobile-header, .tf-bottom-nav, .tf-rail, .tf-toast-region) {
     view-transition-name: none;
   }
   html[data-ripple]::view-transition-group(root) {
@@ -217,7 +217,7 @@
   }
 
   /* Small things answer the finger. */
-  :is(.dc-btn, .day-row, .day-start, .more-list > button, .dc-session-card) {
+  :is(.tf-btn, .day-row, .day-start, .more-list > button, .tf-session-card) {
     transition:
       background-color 0.17s ease,
       color 0.17s ease,
@@ -225,46 +225,46 @@
       box-shadow 0.17s ease,
       scale 0.2s var(--ease-out);
   }
-  :is(.dc-btn, .day-start):active:not(:disabled) {
+  :is(.tf-btn, .day-start):active:not(:disabled) {
     scale: 0.965;
   }
 
   /* Folders settle on the shelf one after another. */
-  .dc-shelf-slot {
-    animation: dc-shelve 0.5s var(--ease-out) backwards;
+  .tf-shelf-slot {
+    animation: tf-shelve 0.5s var(--ease-out) backwards;
   }
   /* …but stay put when one of them is just being returned to its place. */
-  html[data-route='out'] .dc-shelf-slot {
+  html[data-route='out'] .tf-shelf-slot {
     animation: none;
   }
-  .dc-shelf-slot:nth-child(2) {
+  .tf-shelf-slot:nth-child(2) {
     animation-delay: 28ms;
   }
-  .dc-shelf-slot:nth-child(3) {
+  .tf-shelf-slot:nth-child(3) {
     animation-delay: 56ms;
   }
-  .dc-shelf-slot:nth-child(4) {
+  .tf-shelf-slot:nth-child(4) {
     animation-delay: 84ms;
   }
-  .dc-shelf-slot:nth-child(5) {
+  .tf-shelf-slot:nth-child(5) {
     animation-delay: 112ms;
   }
-  .dc-shelf-slot:nth-child(6) {
+  .tf-shelf-slot:nth-child(6) {
     animation-delay: 140ms;
   }
-  .dc-shelf-slot:nth-child(7) {
+  .tf-shelf-slot:nth-child(7) {
     animation-delay: 168ms;
   }
-  .dc-shelf-slot:nth-child(8) {
+  .tf-shelf-slot:nth-child(8) {
     animation-delay: 196ms;
   }
-  .dc-shelf-slot:nth-child(9) {
+  .tf-shelf-slot:nth-child(9) {
     animation-delay: 224ms;
   }
-  .dc-shelf-slot:nth-child(n + 10) {
+  .tf-shelf-slot:nth-child(n + 10) {
     animation-delay: 250ms;
   }
-  @keyframes dc-shelve {
+  @keyframes tf-shelve {
     from {
       opacity: 0;
       transform: translateY(-0.9rem) rotate(-1.2deg);
@@ -273,7 +273,7 @@
 
   /* The day opens: land rises layer by layer, then the light. */
   .scene-land > g {
-    animation: dc-land 0.95s var(--ease-out) backwards;
+    animation: tf-land 0.95s var(--ease-out) backwards;
   }
   .scene-land > .scene-mid {
     animation-delay: 0.08s;
@@ -282,13 +282,13 @@
     animation-delay: 0.16s;
   }
   .scene-light {
-    animation: dc-light 1.3s var(--ease-out) backwards;
+    animation: tf-light 1.3s var(--ease-out) backwards;
   }
   .scene-birds {
-    animation: dc-birds 26s linear;
+    animation: tf-birds 26s linear;
   }
   .scene-stars > circle {
-    animation: dc-twinkle 4.5s ease-in-out 8 alternate;
+    animation: tf-twinkle 4.5s ease-in-out 8 alternate;
   }
   .scene-stars > circle:nth-child(3n) {
     animation-duration: 3.2s;
@@ -297,34 +297,34 @@
     animation-duration: 6s;
   }
   .scene-ribbons > path {
-    animation: dc-ribbon 11s ease-in-out 6 alternate;
+    animation: tf-ribbon 11s ease-in-out 6 alternate;
   }
   .scene-ribbons > :last-child {
     animation-duration: 8s;
     animation-direction: alternate-reverse;
   }
   .scene-art[data-land='sea'] .scene-land > :is(.scene-mid, .scene-near) > path {
-    animation: dc-wave 7s ease-in-out 8 alternate;
+    animation: tf-wave 7s ease-in-out 8 alternate;
   }
   .scene-art[data-land='sea'] .scene-land > .scene-near > path {
     animation-duration: 5s;
     animation-direction: alternate-reverse;
   }
   .scene-glint {
-    animation: dc-glint 3.4s ease-in-out 12 alternate;
+    animation: tf-glint 3.4s ease-in-out 12 alternate;
   }
-  @keyframes dc-land {
+  @keyframes tf-land {
     from {
       transform: translateY(46px);
     }
   }
-  @keyframes dc-light {
+  @keyframes tf-light {
     from {
       opacity: 0;
       transform: translateY(44px);
     }
   }
-  @keyframes dc-birds {
+  @keyframes tf-birds {
     from {
       transform: translate(64px, 14px);
     }
@@ -332,12 +332,12 @@
       transform: translate(0, 0);
     }
   }
-  @keyframes dc-twinkle {
+  @keyframes tf-twinkle {
     to {
       opacity: 0.25;
     }
   }
-  @keyframes dc-ribbon {
+  @keyframes tf-ribbon {
     from {
       transform: translateX(16px) skewX(-5deg);
       opacity: 0.55;
@@ -346,7 +346,7 @@
       transform: translateX(-20px) skewX(6deg);
     }
   }
-  @keyframes dc-wave {
+  @keyframes tf-wave {
     from {
       transform: translateX(-34px);
     }
@@ -354,7 +354,7 @@
       transform: translateX(26px);
     }
   }
-  @keyframes dc-glint {
+  @keyframes tf-glint {
     to {
       opacity: 0.25;
       transform: translateX(8px);
@@ -362,7 +362,7 @@
   }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
-  .dc-toast {
+  .tf-toast {
     animation: toast-in 0.42s cubic-bezier(0.22, 1.2, 0.36, 1);
   }
   @keyframes toast-in {

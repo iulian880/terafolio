@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { uuid7 } from '@dc/shared';
+import { uuid7 } from '@terafolio/shared';
 import { downloadBlob } from '../../lib/download';
 import { selectClients, selectProfile, useEntities } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
@@ -124,13 +124,13 @@ export function ImportClients({ close, done }: { close: () => void; done: () => 
         </>
       }
     >
-      <div className="dc-import">
+      <div className="tf-import">
         <p>
           Prima linie trebuie să conțină coloana <strong>Cod</strong>. Restul câmpurilor sunt
           opționale. Fișierul se citește pe dispozitiv. Doar dosarele confirmate se salvează și se
           sincronizează criptat.
         </p>
-        <div className="dc-import-source">
+        <div className="tf-import-source">
           <input
             ref={input}
             hidden
@@ -179,7 +179,7 @@ export function ImportClients({ close, done }: { close: () => void; done: () => 
                 <strong>Dosare de importat · {preview.items.length}</strong>
               </p>
             )}
-            <ol className="dc-import-rows" aria-label="Previzualizare dosare">
+            <ol className="tf-import-rows" aria-label="Previzualizare dosare">
               {preview.items.map(({ row, code, name, draft, issue }, index) => (
                 <li key={index}>
                   <span className="muted">Rând {row}</span>
@@ -195,7 +195,7 @@ export function ImportClients({ close, done }: { close: () => void; done: () => 
                         {draft.age && ' · ' + draft.age + ' ani'}
                       </p>
                     )}
-                    {issue && <p className="dc-import-error">{issue}</p>}
+                    {issue && <p className="tf-import-error">{issue}</p>}
                   </div>
                 </li>
               ))}

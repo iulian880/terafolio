@@ -141,7 +141,7 @@ describe('Mail templates & transports', () => {
   });
 
   it('FileMailer creates directory and writes one JSON per message', async () => {
-    const base = await mkdtemp(path.join(os.tmpdir(), 'dc-file-mailer-'));
+    const base = await mkdtemp(path.join(os.tmpdir(), 'tf-file-mailer-'));
     tempDirs.push(base);
     const outDir = path.join(base, 'nested-outbox');
     const mailer = new FileMailer(outDir);

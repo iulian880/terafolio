@@ -7,7 +7,7 @@ import {
   SCALE_FORMS,
   STRES10_QUESTION,
   uuid7,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -81,7 +81,7 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     const dialogEl = screen.getByRole('dialog');
     const dialog = within(dialogEl);
 
-    // License notice from @dc/shared is visible
+    // License notice from @terafolio/shared is visible
     expect(dialog.getByText(PFIZER_SCALE_LICENSE)).toBeVisible();
 
     // Associate with session
@@ -290,14 +290,14 @@ describe('Scale clinice (PHQ-9, GAD-7, Stres 1–10) & Evoluție', () => {
     const svg = container.querySelector('svg');
     expect(svg).not.toBeNull();
     expect(svg?.getAttribute('viewBox')).toBeTruthy();
-    expect(container.querySelector('path.dc-chart-line')).not.toBeNull();
+    expect(container.querySelector('path.tf-chart-line')).not.toBeNull();
 
     const [firstPoint, secondPoint] = screen.getAllByRole('button');
     if (!firstPoint || !secondPoint) throw new Error('Expected 2 chart points');
     // Chronological order: March 10 first, April 5 second
     expect(firstPoint.getAttribute('aria-label')).toContain('10.03.2026');
     expect(secondPoint.getAttribute('aria-label')).toContain('05.04.2026');
-    expect(secondPoint.querySelector('.dc-chart-point-risk')).not.toBeNull();
+    expect(secondPoint.querySelector('.tf-chart-point-risk')).not.toBeNull();
 
     // Focus/click first point updates aria-live tooltip
     fireEvent.focus(firstPoint);

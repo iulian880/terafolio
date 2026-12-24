@@ -3,7 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import { CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { CLIENT_DEFAULTS, uuid7 } from '@terafolio/shared';
 import { ImportClients } from './ImportClients';
 import { parseCSV, previewRows, readClientSheet } from './import-clients';
 import { parseXlsx } from './xlsx';

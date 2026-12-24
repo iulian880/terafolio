@@ -26,6 +26,8 @@ export const PIN_KDF = {
   p: 1,
 } as const satisfies KdfParams;
 
+// These labels, and the ones in the functions below, are part of every key and ciphertext. Changing
+// one locks people out of their accounts, so they kept the old prefix (docs/redenumire-terafolio.md).
 export const HKDF_INFO = {
   auth: 'dc/v1/auth',
   kek: 'dc/v1/kek',

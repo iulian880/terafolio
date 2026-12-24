@@ -62,7 +62,7 @@ export function ConflictSheet({
             toast(c.resolvedToast, { tone: 'success' });
           }
           return (
-            <section aria-label={label} className="dc-conflict" key={key}>
+            <section aria-label={label} className="tf-conflict" key={key}>
               <h3 tabIndex={-1}>{label}</h3>
               <p>{c.detectedAt(fmtDateTime(entry.detectedAt))}</p>
               <strong>{c.currentLabel}</strong>

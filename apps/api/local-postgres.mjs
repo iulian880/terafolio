@@ -27,7 +27,7 @@ export async function localPostgres({ databaseDir, port, persistent, adminPasswo
     const adminUrl = url('postgres', adminPassword);
     await bootstrapRoles(adminUrl, appPassword);
     return {
-      env: { DATABASE_URL_MIGRATOR: adminUrl, DATABASE_URL: url('dc_app', appPassword) },
+      env: { DATABASE_URL_MIGRATOR: adminUrl, DATABASE_URL: url('terafolio_app', appPassword) },
       stop: () => pg.stop(),
     };
   } catch (error) {

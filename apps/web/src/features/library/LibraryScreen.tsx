@@ -2,7 +2,7 @@ import { searchFor } from '../command/CommandPalette';
 import { StartHere } from '../today/StartHere';
 import { usePractice } from './usePractice';
 import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { PROFILE_ID, type ShelfSort } from '@dc/shared';
+import { PROFILE_ID, type ShelfSort } from '@terafolio/shared';
 import { pulse } from '../../ui/haptics';
 import { LibraryPreferences } from './LibraryPreferences';
 import { Outlet, useNavigate, useParams } from 'react-router';
@@ -166,17 +166,17 @@ export function LibraryScreen() {
   };
 
   const libraryPane = (
-    <section ref={master} className="dc-library-master" aria-label={t.library.title}>
-      <header className="dc-library-header">
-        <div className="dc-library-heading">
+    <section ref={master} className="tf-library-master" aria-label={t.library.title}>
+      <header className="tf-library-header">
+        <div className="tf-library-heading">
           <h1>{t.library.title}</h1>
-          <p className="dc-library-stats">
+          <p className="tf-library-stats">
             {t.library.summary(allClients.length, todayAppointmentsCount)}
           </p>
         </div>
         <button
           type="button"
-          className="dc-btn dc-btn-secondary dc-btn-md dc-import-button"
+          className="tf-btn tf-btn-secondary tf-btn-md tf-import-button"
           aria-label="Importă dosare"
           title="Importă dosare din Excel sau CSV"
           onClick={() => setImportOpen(true)}
@@ -185,7 +185,7 @@ export function LibraryScreen() {
         </button>
         <Button
           variant="primary"
-          className="dc-create-client"
+          className="tf-create-client"
           aria-label={t.library.newClient}
           onPress={() => setNewSheetOpen(true)}
         >
@@ -194,16 +194,16 @@ export function LibraryScreen() {
       </header>
 
       {allClients.length > 0 && (
-        <div className="dc-library-controls">
-          <div className="dc-library-toolbar">
-            <div className="dc-library-search">
-              <Icon name="search" className="dc-icon-sm dc-library-search-icon" />
+        <div className="tf-library-controls">
+          <div className="tf-library-toolbar">
+            <div className="tf-library-search">
+              <Icon name="search" className="tf-icon-sm tf-library-search-icon" />
               <input
                 type="search"
                 ref={search}
                 autoCorrect="off"
                 spellCheck={false}
-                className="dc-input dc-library-search-input"
+                className="tf-input tf-library-search-input"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t.library.searchPlaceholder}
@@ -213,21 +213,21 @@ export function LibraryScreen() {
               {query ? (
                 <button
                   type="button"
-                  className="dc-library-search-clear"
+                  className="tf-library-search-clear"
                   aria-label={t.library.clearSearch}
                   onClick={() => {
                     setQuery('');
                     search.current?.focus();
                   }}
                 >
-                  <Icon name="x" className="dc-icon-sm" />
+                  <Icon name="x" className="tf-icon-sm" />
                 </button>
               ) : null}
             </div>
 
             <button
               type="button"
-              className="dc-tune"
+              className="tf-tune"
               data-active={customFilters || sort !== 'standard'}
               aria-label="Sortare și filtre"
               title="Sortare și filtre"
@@ -238,7 +238,7 @@ export function LibraryScreen() {
               <span>Sortare și filtre</span>
             </button>
             <div
-              className="segments dc-view-switch"
+              className="segments tf-view-switch"
               data-glide="library"
               role="group"
               aria-label={t.library.viewSwitchLabel}
@@ -250,7 +250,7 @@ export function LibraryScreen() {
                 aria-pressed={viewMode === 'raft'}
                 onClick={() => handleSelectViewMode('raft')}
               >
-                <Icon name="grid" className="dc-icon-sm" />
+                <Icon name="grid" className="tf-icon-sm" />
                 <span>{t.library.viewShelf}</span>
               </button>
               <button
@@ -260,18 +260,18 @@ export function LibraryScreen() {
                 aria-pressed={viewMode === 'lista'}
                 onClick={() => handleSelectViewMode('lista')}
               >
-                <Icon name="list" className="dc-icon-sm" />
+                <Icon name="list" className="tf-icon-sm" />
                 <span>{t.library.viewList}</span>
               </button>
             </div>
           </div>
 
-          <div className="dc-library-filters" role="group" aria-label={t.library.filterStatusLabel}>
+          <div className="tf-library-filters" role="group" aria-label={t.library.filterStatusLabel}>
             {STATUS_FILTERS.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
-                className="dc-filter-chip"
+                className="tf-filter-chip"
                 data-status={opt.value === 'toate' ? undefined : opt.value}
                 aria-pressed={statusFilter === opt.value}
                 onClick={() => {
@@ -280,14 +280,14 @@ export function LibraryScreen() {
                 }}
               >
                 {opt.value !== 'toate' ? (
-                  <span className="dc-status-dot" aria-hidden="true" />
+                  <span className="tf-status-dot" aria-hidden="true" />
                 ) : null}
                 <span>{opt.label}</span>
               </button>
             ))}
             <button
               type="button"
-              className="dc-filter-chip"
+              className="tf-filter-chip"
               aria-label={t.supervision.filterLabel}
               aria-pressed={supervisionOnly}
               title={t.supervision.filterActive}
@@ -296,12 +296,12 @@ export function LibraryScreen() {
                 setSupervisionOnly((v) => !v);
               }}
             >
-              <Icon name="flag" className="dc-icon-sm" />
+              <Icon name="flag" className="tf-icon-sm" />
               <span>{t.supervision.filterLabel}</span>
             </button>
           </div>
           {(customFilters || (sort !== 'standard' && sort !== 'manual')) && (
-            <div className="dc-library-applied">
+            <div className="tf-library-applied">
               <button type="button" onClick={() => setPreferences(true)}>
                 {[
                   sort !== 'standard' && sortLabels[sort],
@@ -317,7 +317,7 @@ export function LibraryScreen() {
                 aria-label="Elimină sortarea și filtrele suplimentare"
                 onClick={() => applyPreferences('standard', clearFilters)}
               >
-                <Icon name="x" className="dc-icon-sm" />
+                <Icon name="x" className="tf-icon-sm" />
               </button>
             </div>
           )}
@@ -330,11 +330,11 @@ export function LibraryScreen() {
       )}
 
       {allClients.length === 0 ? (
-        <div className="dc-library-empty dc-library-welcome">
-          <div className="dc-shelf dc-shelf-intro" aria-hidden="true">
-            <div className="dc-binder dc-sample-folder">
-              <span className="dc-binder-tab" />
-              <Icon name="library" className="dc-icon-lg" />
+        <div className="tf-library-empty tf-library-welcome">
+          <div className="tf-shelf tf-shelf-intro" aria-hidden="true">
+            <div className="tf-binder tf-sample-folder">
+              <span className="tf-binder-tab" />
+              <Icon name="library" className="tf-icon-lg" />
             </div>
           </div>
           <h2>{t.library.emptyTitle}</h2>
@@ -342,8 +342,8 @@ export function LibraryScreen() {
           <StartHere start={() => setNewSheetOpen(true)} />
         </div>
       ) : filteredClients.length === 0 ? (
-        <div className="dc-library-empty dc-page-card">
-          <Icon name="search" className="dc-icon-lg dc-library-empty-icon" />
+        <div className="tf-library-empty tf-page-card">
+          <Icon name="search" className="tf-icon-lg tf-library-empty-icon" />
           <h2>{t.library.emptyFilteredTitle}</h2>
           <p className="muted">{t.library.emptyFilteredDescription}</p>
           {query.trim().length > 2 && (
@@ -381,12 +381,12 @@ export function LibraryScreen() {
 
   return (
     <WorkspaceShell>
-      <div className={isDesktop && clientId ? 'dc-library-split' : 'dc-library-single'}>
+      <div className={isDesktop && clientId ? 'tf-library-split' : 'tf-library-single'}>
         {(isDesktop || !clientId) && libraryPane}
         {clientId && (
           <aside
             key={clientId}
-            className={isDesktop ? 'dc-library-detail' : 'dc-library-mobile-detail'}
+            className={isDesktop ? 'tf-library-detail' : 'tf-library-mobile-detail'}
             aria-label={t.dossier.title}
           >
             <Outlet />

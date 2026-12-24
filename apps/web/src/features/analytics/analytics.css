@@ -756,7 +756,7 @@
 .stats-experiments strong {
   color: var(--color-primary);
 }
-.stats-experiments .dc-btn {
+.stats-experiments .tf-btn {
   margin-top: 1rem;
 }
 @container (width <= 58rem) {
@@ -804,13 +804,13 @@
   .stats-toolbar {
     gap: 0.4rem;
   }
-  .stats-toolbar .dc-btn {
+  .stats-toolbar .tf-btn {
     padding-inline: 0.52rem;
     font-size: 0;
     gap: 0;
     min-width: 44px;
   }
-  .stats-toolbar .dc-btn svg {
+  .stats-toolbar .tf-btn svg {
     width: 1.2rem;
     height: 1.2rem;
   }

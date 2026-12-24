@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import type { Hono } from 'hono';
-import { CalendarCommand, CalendarReply } from '@dc/shared';
+import { CalendarCommand, CalendarReply } from '@terafolio/shared';
 import {
   parseJsonBody,
   requireSession,
@@ -11,6 +11,7 @@ import {
 } from '../auth/session.js';
 import { hmac, ipTrunc } from '../security/server-crypto.js';
 import type { AppDeps } from '../app.js';
+import { appHeader } from '../legacy-names.js';
 import { rateLimit } from '../security/rate-limit.js';
 import { ProviderError, type GoogleConfig } from './provider.js';
 import { appleCalendar } from './apple.js';
@@ -54,7 +55,7 @@ export function registerCalendar(app: Hono<AppEnv>, deps: AppDeps) {
   });
   app.post('/api/calendar/sync', auth, async (c) => {
     const owner = getSession(c).userId;
-    if (c.req.header('X-DC-User') !== owner) return c.json({ error: 'forbidden' }, 403);
+    if (appHeader(c, 'User') !== owner) return c.json({ error: 'forbidden' }, 403);
     if (
       c.req.url.includes('?') ||
       c.req.header('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/json'

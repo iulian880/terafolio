@@ -60,7 +60,9 @@ test('login requires TOTP, rejects a wrong code and accepts a fresh one', async 
   await digits(page, await totpFresh(account.totpSecret));
   await submit(page);
   await pin(page);
-  const session = (await page.context().cookies()).find((c) => c.name === '__Host-dc_session');
+  const session = (await page.context().cookies()).find(
+    (c) => c.name === '__Host-terafolio_session',
+  );
   expect(session?.expires).toBeGreaterThan(Date.now() / 1000 + 89 * 86400);
   await page.goto('/autentificare');
   await expect(page).toHaveURL(/deblocare$/);

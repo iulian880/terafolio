@@ -50,17 +50,17 @@
   --radius-md: 20px;
   --radius-lg: 26px;
 }
-[data-design='petals'] :is(.dc-btn, .dc-rail-link, .dc-bottom-link, .dc-cal-day-add) {
+[data-design='petals'] :is(.tf-btn, .tf-rail-link, .tf-bottom-link, .tf-cal-day-add) {
   border-radius: 999px;
 }
-[data-design='petals'] :is(.dc-rail, .dc-mobile-header) {
+[data-design='petals'] :is(.tf-rail, .tf-mobile-header) {
   border-color: var(--color-rail-accent);
   background-image: url('../features/library/sprig.svg');
   background-size: 122px auto;
   background-repeat: no-repeat;
   background-position: right -28px bottom -18px;
 }
-[data-design='petals'] .dc-mobile-header {
+[data-design='petals'] .tf-mobile-header {
   background-size: 76px auto;
   background-position: 45% 48%;
 }
@@ -71,16 +71,16 @@
   --radius-lg: 8px;
   --shadow-sm: none;
 }
-[data-design='studio'] :is(.dc-page-card, .dc-btn, .dc-bottom-nav) {
+[data-design='studio'] :is(.tf-page-card, .tf-btn, .tf-bottom-nav) {
   box-shadow: none;
 }
-[data-design='studio'] :is(.dc-rail, .dc-mobile-header) {
+[data-design='studio'] :is(.tf-rail, .tf-mobile-header) {
   border-width: 0;
 }
-[data-design='studio'] :is(.dc-main, .dc-sheet) :is(h1, h2, h3):not(.dc-accpi-sheet *) {
+[data-design='studio'] :is(.tf-main, .tf-sheet) :is(h1, h2, h3):not(.tf-accpi-sheet *) {
   letter-spacing: -0.02em;
   font-weight: 700;
 }
-[data-design='studio'] .dc-appt-card {
+[data-design='studio'] .tf-appt-card {
   padding-block: 0.55rem;
 }

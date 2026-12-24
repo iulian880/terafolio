@@ -1,4 +1,4 @@
-import { isSessionEmpty } from '@dc/shared';
+import { isSessionEmpty } from '@terafolio/shared';
 import type { SessionRecord } from './entities';
 
 // An untouched draft inherits the client's fee. During reconciliation the

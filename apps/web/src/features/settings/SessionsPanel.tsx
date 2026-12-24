@@ -1,4 +1,4 @@
-import type { SessionInfo } from '@dc/shared';
+import type { SessionInfo } from '@terafolio/shared';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { fmtDateTime, t } from '../../text/ro';
 import { Banner, Button, Dialog, toast } from '../../ui';
@@ -48,7 +48,7 @@ export function SessionsPanel() {
   }
 
   return (
-    <section className="stack dc-account-panel" aria-labelledby={titleId}>
+    <section className="stack tf-account-panel" aria-labelledby={titleId}>
       <h2 id={titleId}>{s.title}</h2>
       <p className="muted">{s.description}</p>
       {failed && (
@@ -64,11 +64,11 @@ export function SessionsPanel() {
         </Banner>
       )}
       {sessions && (
-        <ul className="ledger dc-account-list" aria-label={s.title}>
+        <ul className="ledger tf-account-list" aria-label={s.title}>
           {sessions.map((session) => {
             const device = describeUserAgent(session.userAgent);
             return (
-              <li key={session.id} className="dc-account-item">
+              <li key={session.id} className="tf-account-item">
                 <span className="ledger-text">
                   <strong>{device}</strong>
                   <small>

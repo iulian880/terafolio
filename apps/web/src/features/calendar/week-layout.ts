@@ -1,4 +1,4 @@
-import type { CalendarPreferences, ExpandedOccurrence } from '@dc/shared';
+import type { CalendarPreferences, ExpandedOccurrence } from '@terafolio/shared';
 
 /** Positions are written as data attributes: the strict CSP leaves no room for inline styles. */
 export type Point = { h: number; m: number };

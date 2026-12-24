@@ -4,15 +4,15 @@ import { B64u16, B64uIv, B64uNonEmpty } from '../envelope.js';
 import { DocumentMimeSchema } from './document.js';
 import { createRecordPayloadSchema } from './record.js';
 
-export const BACKUP_FORMAT = 'dosare-clienti-backup';
+export const BACKUP_FORMAT = 'terafolio-backup';
+/** Files saved before 2026-12-24. People keep backups for years, so these stay readable forever. */
+export const LEGACY_BACKUP_FORMAT = 'dosare-clienti-backup';
 export const BACKUP_VERSION = 1;
-/** Additional authenticated data that binds the ciphertext to this format and version. */
-export const BACKUP_AAD = 'dosare-clienti-backup/v1';
 export const BACKUP_STALE_DAYS = 30;
 
 /** The file on disk: only KDF parameters, salt, IV and ciphertext — never plaintext. */
 export const BackupFileSchema = z.object({
-  format: z.literal(BACKUP_FORMAT),
+  format: z.enum([BACKUP_FORMAT, LEGACY_BACKUP_FORMAT]),
   v: z.literal(BACKUP_VERSION),
   kdf: KdfParamsSchema,
   salt: B64u16,
@@ -20,6 +20,11 @@ export const BackupFileSchema = z.object({
   ct: B64uNonEmpty,
 });
 export type BackupFile = z.infer<typeof BackupFileSchema>;
+
+/** Additional authenticated data: binds the ciphertext to the format and version in its header. */
+export function backupAad({ format, v }: Pick<BackupFile, 'format' | 'v'>): string {
+  return `${format}/v${v}`;
+}
 
 export const BackupBlobSchema = z.object({
   id: z.string().uuid(),

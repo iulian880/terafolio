@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { addDaysIso, type ClientData, type DossierSection } from '@dc/shared';
+import { addDaysIso, type ClientData, type DossierSection } from '@terafolio/shared';
 import { useFound } from '../../lib/found';
 import type { ClientRecord, SessionRecord } from '../../local/entities';
 import { fmtDate, t } from '../../text/ro';

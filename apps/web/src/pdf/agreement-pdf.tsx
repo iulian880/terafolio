@@ -1,4 +1,4 @@
-import type { AgreementSigner, ClientData, ProfileData } from '@dc/shared';
+import type { AgreementSigner, ClientData, ProfileData } from '@terafolio/shared';
 import { Document, Image, Page, Text, View, pdf } from '@react-pdf/renderer';
 import type { ReactNode } from 'react';
 import { agreementSections, FREQUENCY, type AgreementSection } from '../features/agreement/text';

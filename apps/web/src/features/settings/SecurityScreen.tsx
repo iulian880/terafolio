@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useEffect, useState, type ComponentType } from 'react';
-import { AUTO_LOCK_MINUTES, PROFILE_ID } from '@dc/shared';
+import { AUTO_LOCK_MINUTES, PROFILE_ID } from '@terafolio/shared';
 import { selectProfile, useEntities } from '../../local/entities';
 import { hasPin } from '../../local/pin';
 import { t } from '../../text/ro';
@@ -55,7 +55,7 @@ function Row({
           <small>{option.hint}</small>
         </span>
         {state && <span className="ledger-state">{state}</span>}
-        <Icon name="chevronRight" className="dc-icon-sm" />
+        <Icon name="chevronRight" className="tf-icon-sm" />
       </button>
     </li>
   );

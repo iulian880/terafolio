@@ -5,7 +5,7 @@ import {
   type BlobQuotaResponse,
   MAX_DOCUMENT_BYTES,
   MAX_LOGO_BYTES,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import { type Db, withUser } from '../db/client.js';
 import { blobs, users } from '../db/schema.js';

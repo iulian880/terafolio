@@ -88,8 +88,8 @@ export function UpdatePrompt() {
     }
   }
   return (
-    <div className="dc-toast-region">
-      <div role="status" className="dc-toast update-prompt">
+    <div className="tf-toast-region">
+      <div role="status" className="tf-toast update-prompt">
         {t.access.refresh}
         <Button isDisabled={busy} onPress={() => void apply()}>
           {t.access.update}

@@ -1,4 +1,4 @@
-import { b64u, KDF_DEFAULT, PreloginBody, type PreloginResponse } from '@dc/shared';
+import { b64u, KDF_DEFAULT, PreloginBody, type PreloginResponse } from '@terafolio/shared';
 import { sql } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { CLIENT_DEFAULTS, uuid7, type SessionData } from '@dc/shared';
+import { CLIENT_DEFAULTS, uuid7, type SessionData } from '@terafolio/shared';
 import { afterEach, expect, it, vi } from 'vitest';
 import { downloadBlob } from '../lib/download';
 import { shareOrDownloadPdf } from '../lib/share-or-download';

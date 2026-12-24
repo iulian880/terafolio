@@ -109,7 +109,7 @@
   color: var(--color-ink-muted);
   pointer-events: none;
 }
-.connected-search input.dc-input {
+.connected-search input.tf-input {
   padding-inline-start: 2.5rem;
   width: 100%;
 }

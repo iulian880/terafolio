@@ -1,5 +1,5 @@
 import { useState, useEffect, type ReactNode } from 'react';
-import { livePages, type OnlineReport } from '@dc/shared';
+import { livePages, type OnlineReport } from '@terafolio/shared';
 import { Icon } from '../../ui';
 import { AccountCount, AccountRows } from '../settings/ConnectedAccounts';
 import { getOnlineAccounts, getOnlineReport } from '../settings/account-api';
@@ -49,7 +49,7 @@ function OnlineUser({ row, tick }: { row: OnlineReport['online'][number]; tick: 
               ),
             )}
           </div>
-          <Icon name="chevronRight" className="dc-icon-sm" />
+          <Icon name="chevronRight" className="tf-icon-sm" />
         </summary>
         <div className="live-totals">
           <strong>Timp total pe pagină în această vizită</strong>

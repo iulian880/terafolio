@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { CounterName, CounterNextResponse } from '@dc/shared';
+import type { CounterName, CounterNextResponse } from '@terafolio/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import { type Db, withUser } from '../db/client.js';
 import { counters } from '../db/schema.js';

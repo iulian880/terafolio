@@ -1,5 +1,5 @@
 {
-  "name": "@dc/e2e",
+  "name": "@terafolio/e2e",
   "private": true,
   "type": "module",
   "scripts": {

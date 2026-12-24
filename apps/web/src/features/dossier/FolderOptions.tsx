@@ -5,7 +5,7 @@ import {
   PROFILE_ID,
   type DossierSection,
   type FolderColor,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { useEntities, selectProfile } from '../../local/entities';
 import { t } from '../../text/ro';
 import { Button, Icon, Sheet } from '../../ui';

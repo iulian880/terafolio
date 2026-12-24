@@ -1,4 +1,4 @@
-import { aadWrap, b64u, DeviceUnlockResponse } from '@dc/shared';
+import { aadWrap, b64u, DeviceUnlockResponse } from '@terafolio/shared';
 import { api } from '../api/client';
 import { unwrapDek, wrapDek } from '../crypto/dek';
 import { DecryptError } from '../crypto/aead';
@@ -9,7 +9,7 @@ import { vault } from './vault';
 // The session contribution is fetched on every use. Never persist it in the browser.
 async function sessionKek(userId: string, key: CryptoKey) {
   const session = await api.post('/auth/unlock/device', {}, DeviceUnlockResponse, {
-    'X-DC-User': userId,
+    'X-Terafolio-User': userId,
   });
   if (session.userId !== userId) throw Error('different account');
   const salt = new Uint8Array(b64u.decode(session.salt));

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { b64u } from '@dc/shared';
+import { b64u } from '@terafolio/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { rateLimits } from '../src/db/schema.js';
 import { createTestApp, type TestApp } from './helpers/test-app.js';

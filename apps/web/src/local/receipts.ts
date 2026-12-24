@@ -6,7 +6,7 @@ import {
   type PaymentStatus,
   type ProfileData,
   type ReceiptData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { api } from '../api/client';
 import {
   selectProfile,
@@ -108,7 +108,7 @@ export async function issueReceipt(
       '/counters/receipt/next',
       {},
       CounterNextResponse,
-      vault.userId ? { 'X-DC-User': vault.userId } : undefined,
+      vault.userId ? { 'X-Terafolio-User': vault.userId } : undefined,
     );
     if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('locked');
     const id = uuid7();

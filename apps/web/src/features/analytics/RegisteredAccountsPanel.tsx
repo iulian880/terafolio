@@ -1,5 +1,9 @@
 import { useCallback, useState } from 'react';
-import { REGISTERED_PAGE_SIZE, type RegisteredAccounts, type RegisteredQuery } from '@dc/shared';
+import {
+  REGISTERED_PAGE_SIZE,
+  type RegisteredAccounts,
+  type RegisteredQuery,
+} from '@terafolio/shared';
 import { fmtDateTime } from '../../text/ro';
 import { Button, Icon } from '../../ui';
 import { getRegisteredAccounts } from '../settings/account-api';
@@ -19,7 +23,7 @@ function AccountRow({
       <div className="registered-identity">
         <bdi dir="ltr">{email}</bdi>
         <span className={emailVerified ? 'email-confirmed' : 'email-pending'}>
-          <Icon name={emailVerified ? 'checkCircle' : 'clock'} className="dc-icon-sm" />
+          <Icon name={emailVerified ? 'checkCircle' : 'clock'} className="tf-icon-sm" />
           {emailVerified ? 'Confirmat' : 'Neconfirmat'}
         </span>
       </div>
@@ -77,10 +81,10 @@ export function RegisteredAccountsPanel() {
     >
       <div className="registered-tools">
         <label className="connected-search">
-          <Icon name="search" className="dc-icon-sm" />
+          <Icon name="search" className="tf-icon-sm" />
           <input
             type="search"
-            className="dc-input"
+            className="tf-input"
             aria-label="Caută în conturile înregistrate"
             placeholder="Caută după email"
             autoComplete="off"
@@ -93,7 +97,7 @@ export function RegisteredAccountsPanel() {
         </label>
         <select
           aria-label="Sortează conturile înregistrate"
-          className="dc-input"
+          className="tf-input"
           value={input.sort}
           onChange={(e) =>
             setInput({ ...input, sort: e.target.value as RegisteredQuery['sort'], page: 1 })

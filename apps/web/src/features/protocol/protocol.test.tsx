@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { CLIENT_DEFAULTS, uuid7 } from '@terafolio/shared';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router';
@@ -87,9 +87,9 @@ it('shows the ACCPI form and persists every answer encrypted', async () => {
   expect(screen.getByLabelText(p.numberLabel)).toHaveValue('0001');
   expect(screen.getByLabelText(p.meta.clientId)).toHaveValue('#001 · AM');
   expect(screen.getByLabelText(p.meta.sessionNo)).toHaveValue('1');
-  expect(document.querySelectorAll('.dc-accpi-meta > *')).toHaveLength(4);
+  expect(document.querySelectorAll('.tf-accpi-meta > *')).toHaveLength(4);
   for (const [key, label] of Object.entries(p.questions)) {
-    expect(screen.getByLabelText(label).closest('.dc-autogrow-ruled')).toBeTruthy();
+    expect(screen.getByLabelText(label).closest('.tf-autogrow-ruled')).toBeTruthy();
     edit(label, key);
   }
   expect(document.querySelector('[style]')).toBeNull();
@@ -204,9 +204,9 @@ it('records the opening snapshot once, shows read-only changes and isolates Esca
   expect(document.querySelector('[style]')).toBeNull();
   await user.keyboard('{Escape}');
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(document.querySelector('.dc-shell-focus')).toBeTruthy();
+  expect(document.querySelector('.tf-shell-focus')).toBeTruthy();
   await user.keyboard('{Escape}');
-  expect(document.querySelector('.dc-shell-focus')).toBeNull();
+  expect(document.querySelector('.tf-shell-focus')).toBeNull();
 });
 it('prevents provisional exports', async () => {
   useEntities.getState().put('session', id, { protocolProvisional: true });
@@ -291,7 +291,7 @@ it('prevents provisional dossier exports including keyboard printing', async () 
   expect(menu.getByRole('button', { name: t.pdf.exportAction })).toBeDisabled();
   expect(menu.getByRole('button', { name: t.pdf.editableAction })).toBeDisabled();
   expect(screen.getByText(p.provisionalClientBlocked)).toBeVisible();
-  expect(document.querySelector('.dc-accpi-sheet')).toHaveAttribute('data-print-blocked', 'true');
+  expect(document.querySelector('.tf-accpi-sheet')).toHaveAttribute('data-print-blocked', 'true');
   expect(fireEvent.keyDown(window, { key: 'p', ctrlKey: true })).toBe(false);
 });
 
@@ -326,7 +326,7 @@ it.each([true, false])('guards PDF delivery after async work, lock=%s', async (l
 it('updates payment status, method and amount without inline styles', async () => {
   useEntities.getState().put('session', id, { status: 'finalizata' });
   const user = open();
-  const paymentBar = document.querySelector('.dc-protocol-payment');
+  const paymentBar = document.querySelector('.tf-protocol-payment');
   expect(paymentBar).not.toBeNull();
   expect(paymentBar).toHaveAttribute('data-payment-status', 'neplatita');
 
@@ -382,15 +382,15 @@ it('does not create clinical revisions or editedAfterFinalizeAt when editing pay
 
 it('asks for payment after the session, never beside the running answers or in full screen', async () => {
   const user = open();
-  expect(document.querySelector('.dc-protocol-payment')).toBeNull();
+  expect(document.querySelector('.tf-protocol-payment')).toBeNull();
   act(() => {
     useEntities.getState().put('session', id, { status: 'finalizata' });
   });
-  expect(document.querySelector('.dc-protocol-payment')).not.toBeNull();
+  expect(document.querySelector('.tf-protocol-payment')).not.toBeNull();
   await tool(user, p.focusEnter);
-  expect(document.querySelector('.dc-protocol-payment')).toBeNull();
+  expect(document.querySelector('.tf-protocol-payment')).toBeNull();
   await user.click(screen.getByRole('button', { name: p.focusExit }));
-  expect(document.querySelector('.dc-protocol-payment')).not.toBeNull();
+  expect(document.querySelector('.tf-protocol-payment')).not.toBeNull();
 });
 it.each([
   { noteDraft: 'Doar notițe rapide' },
