@@ -79,6 +79,17 @@ Preferințele se mută fiecare la prima citire (`apps/web/src/local/legacy-keys.
 - **Fișiere `.ics`:** dacă imporți un export nou în calendarul în care ai mai importat unul vechi, programările comune apar a doua oară, o singură dată. Calendarele conectate din aplicație (Google și Apple) nu sunt afectate.
 - **File deschise în timpul actualizării:** se blochează și cer PIN-ul sau parola, ca la o blocare obișnuită.
 
+## Mutarea instalării de pe calculatorul personal
+
+Făcută la 2026-12-24, după o repetiție completă pe o copie izolată, inclusiv cu revenirea la vechea instalare. Site-ul a fost întrerupt 16 secunde.
+
+1. Backup al bazei, verificat prin restaurare de probă.
+2. Volumele, copiate sub numele noi și comparate fișier cu fișier: conținut, proprietar, permisiuni.
+3. Folderul privat, cele 38 de backup-uri existente și numele variabilelor din `.env`, redenumite. Valorile au rămas aceleași.
+4. Rolul `dc_app`, redenumit `terafolio_app`. Apoi fiecare tabel a fost comparat cu starea dinainte: număr de rânduri, conținut, drepturi și politici de acces.
+5. Sarcina de backup, recreată sub numele nou cu aceleași setări și rulată o dată.
+6. Volumele și imaginile vechi, șterse abia după un backup nou, verificat la fel. Backup-urile au rămas toate.
+
 ## Actualizarea altei instalări
 
 Pentru o instalare pe VPS făcută înainte de 2026-12-24. Compose adaugă numele proiectului în fața volumelor, deci fără pasul 3 ar porni cu o bază goală.
