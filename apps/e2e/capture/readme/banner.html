@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Terafolio</title>
+  <!-- The shelf of the app itself, so the banner changes when the shelf does. -->
+  <link rel="stylesheet" href="../../../web/src/features/library/shelf.css" />
+  <link rel="stylesheet" href="art.css" />
+  <style>
+    body {
+      width: 1600px;
+      container-type: inline-size;
+    }
+    .tf-shelf {
+      --row: 440px;
+      --frame: 12px;
+      border-bottom-width: 12px;
+      border-radius: 28px;
+      box-shadow: inset 0 3px 7px #603f2329;
+    }
+    /* The plant stands on the board, and its ends hang in front of it. */
+    .tf-shelf::before {
+      left: -12px;
+      top: 42px;
+      width: 236px;
+      height: 398px;
+      background-size: 100% 812px;
+      filter: none;
+    }
+    .tf-shelf::after {
+      top: 112px;
+      right: 34px;
+      width: 120px;
+      height: 290px;
+    }
+    .row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 24px;
+      height: var(--row);
+      padding: 0 176px 40px 236px;
+    }
+    .tf-binder {
+      --spine: 20px;
+      width: 164px;
+      height: 188px;
+      padding: 0 12px 0 32px;
+      gap: 0;
+    }
+    .tf-binder .tf-binder-plate {
+      padding: 14px 4px 16px;
+    }
+    .tf-binder .tf-binder-code {
+      font-size: 23px;
+    }
+    .cover {
+      --spine: 46px;
+      width: 772px;
+      height: 332px;
+      padding: 0 44px 0 90px;
+      border-radius: 8px 14px 14px 8px;
+    }
+    .cover .tf-binder-plate {
+      padding: 40px 16px 42px;
+      gap: 18px;
+      box-shadow:
+        inset 0 0 0 7px var(--label),
+        inset 0 0 0 9px #b08a4c,
+        inset 0 0 0 13px var(--label),
+        inset 0 0 0 14px #b08a4c99,
+        0 3px 8px #0000004d;
+    }
+    .name {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font: 700 96px/1 var(--font-serif);
+      letter-spacing: -0.02em;
+      color: #1a1d1b;
+    }
+    .name img {
+      width: 92px;
+      height: 92px;
+    }
+    .what {
+      font: 400 27px/1.3 var(--font-sans);
+      color: #3b4a43;
+      white-space: nowrap;
+    }
+    .cover .tf-binder-ribbon {
+      right: 62px;
+      top: -8px;
+      width: 32px;
+      height: 74px;
+    }
+  </style>
+  <body>
+    <div class="tf-shelf">
+      <div class="row">
+        <div class="tf-binder" data-cloth="5">
+          <div class="tf-binder-plate">
+            <span class="tf-binder-code" data-ro="Notițe">Notes</span>
+          </div>
+        </div>
+        <div class="tf-binder cover" data-cloth="1">
+          <span class="tf-binder-ribbon"></span>
+          <div class="tf-binder-plate">
+            <span class="name"
+              ><img src="../../../web/public/icons/icon.svg" alt="" />Terafolio</span
+            >
+            <span class="what" data-ro="Dosare criptate pentru psihoterapeuți"
+              >Encrypted practice records for psychotherapists</span
+            >
+          </div>
+        </div>
+        <div class="tf-binder" data-cloth="3">
+          <div class="tf-binder-plate"><span class="tf-binder-code">Calendar</span></div>
+        </div>
+      </div>
+    </div>
+    <script src="language.js"></script>
+  </body>
+</html>

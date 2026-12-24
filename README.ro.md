@@ -1,8 +1,24 @@
-# Terafolio
+<div align="center">
 
-**Terafolio** este o aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
+<img src="docs/assets/banner.ro.webp" alt="Terafolio, dosare criptate pentru psihoterapeuți" width="860" />
 
-Aplicația include dosare ACCPI, ședințe, scale clinice, portal pentru pacienți, cu cerere de programare, mementouri, acord terapeutic cu informare GDPR, documente, logo, calendar, evidență financiară, chitanțe pentru plățile cash, rapoarte, setări, backup criptat cu parolă, sesiuni active, jurnal de securitate și ștergerea contului. Pentru instalarea în producție, vezi instrucțiunile Docker și Caddy de mai jos.
+### Tot cabinetul pe un singur raft, pe un server care nu îl poate citi.
+
+Terafolio este o aplicație web pentru psihoterapeuți: dosare, protocoale de ședință după standardul ACCPI, calendar, scale clinice și încasări, pe telefon între ședințe și pe calculator la birou.
+
+**[📖 In English](README.md)** · **[🖼️ Ecrane](README.md#screens)** · **[🚀 Pornire rapidă](#pornire-rapidă-fără-docker)** · **[🚢 Producție](#producție-vps-în-ue)** · **[🔐 Securitate](#securitate-pe-scurt)** · **[📚 Documentație](#documentație)**
+
+<br />
+
+<img src="docs/assets/hero.ro.webp" alt="Biblioteca și un dosar deschis pe calculator, ecranul Astăzi pe telefon" width="100%" />
+
+</div>
+
+---
+
+Terafolio funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end: serverul nu poate citi datele clinice.
+
+Aplicația include dosare ACCPI, ședințe, scale clinice, portal pentru pacienți, cu cerere de programare, mementouri, acord terapeutic cu informare GDPR, documente, logo, calendar, evidență financiară, chitanțe pentru plățile cash, rapoarte, setări, backup criptat cu parolă, sesiuni active, jurnal de securitate și ștergerea contului. Toate pozele sunt din aplicația reală, cu un cabinet inventat. Pentru instalarea în producție, vezi instrucțiunile Docker și Caddy de mai jos.
 
 La actualizarea unei instalări existente, migrațiile se aplică automat: în producție, serviciul `migrate` din `docker-compose.prod.yml` rulează înainte de pornirea API-ului. Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului. O instalare făcută înainte de 2026-12-24 are nevoie de câțiva pași în plus: [`docs/redenumire-terafolio.md`](docs/redenumire-terafolio.md).
 
@@ -124,6 +140,12 @@ pnpm -F @terafolio/e2e test                               # E2E pe build-ul de p
 ```
 
 Testele E2E pornesc un PostgreSQL temporar (port 54330) și API-ul pe portul 8787. Verifică CSP-ul strict pe fiecare pagină: orice încălcare face testul să pice.
+
+Pozele din README se refac după build, cu un cabinet inventat (`apps/e2e/capture/readme`), dacă se schimbă interfața:
+
+```sh
+pnpm -F @terafolio/e2e readme
+```
 
 ## Structura
 

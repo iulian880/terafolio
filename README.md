@@ -1,30 +1,175 @@
-# Terafolio
+<div align="center">
 
-A Romanian-language web app for psychotherapists to manage client records, session notes and appointments. It encrypts clinical content on the device and synchronizes records across devices.
+<img src="docs/assets/banner.webp" alt="Terafolio, encrypted practice records for psychotherapists" width="860" />
 
-[Documentație în română](README.ro.md) · [Production checklist](docs/SECURITY-CHECKLIST.md) · [Security notes](docs/SECURITY-NOTES.md)
+### The whole practice on one shelf, on a server that cannot read it.
 
-## When two devices edit the same note
+Terafolio is a web app for psychotherapists in Romania. It holds client files, session protocols, the calendar, clinical scales and payments, on the phone between sessions and on the computer at the desk.
 
-One device loses its connection. A second device saves a different edit to the same field. On reconnect, the author can compare both versions and choose which text to keep or combine. The [end-to-end test](apps/e2e/tests/offline-provisional-conflict.spec.ts) checks that the result reaches both devices.
+[![Tests](https://img.shields.io/github/actions/workflow/status/iulian880/terafolio/verify.yml?branch=main&style=flat&label=tests&labelColor=1B342D)](https://github.com/iulian880/terafolio/actions/workflows/verify.yml)
+![Encryption](https://img.shields.io/badge/encrypted%20on%20the%20device-AES--256--GCM-1F7A5A?style=flat&labelColor=1B342D)
+![Offline](https://img.shields.io/badge/works-offline-1F7A5A?style=flat&labelColor=1B342D)
+![Web app](https://img.shields.io/badge/React%2019-installable%20web%20app-B98543?style=flat&labelColor=1B342D)
+![Server](https://img.shields.io/badge/Hono-PostgreSQL%2017-B98543?style=flat&labelColor=1B342D)
+![Interface](https://img.shields.io/badge/interface-Romanian-5D7F92?style=flat&labelColor=1B342D)
 
-![Two browser sessions start with the same note, edit it separately, resolve the conflict and display the same merged text](docs/offline-conflict.gif)
+**[📖 În română](README.ro.md)** · **[🖼️ Screens](#screens)** · **[🔐 Security](#-security)** · **[🧱 Architecture](#-architecture)** · **[🚀 Quick start](#-quick-start)**
 
-These five frames come from a local Playwright run using synthetic records. [Read the specification](docs/superpowers/plans/2026-12-13-terafolio-v2-etapa2-biblioteca-dosar-protocol.md) or [check the latest synchronization tests](https://github.com/iulian880/terafolio/actions/workflows/verify.yml).
+<br />
 
-## Workflows
+<img src="docs/assets/hero.webp" alt="The client library with an open file on a computer, and the Today screen on a phone" width="100%" />
 
-- Organize client files and filter them by appointment, supervision status or unfinished sessions.
-- Record sessions using ACCPI forms and track PHQ-9, GAD-7, WHO-5, CORE-10 and YP-CORE assessments.
-- Schedule appointments, export calendar entries and prepare reports.
-- Share appointments, free times, worksheets and questionnaires with a client through an encrypted portal. Clients can ask for one of the offered times; nothing is booked until the therapist accepts. Replies wait on the first screen.
-- Issue numbered receipts for cash payments and export the register for an accountant.
-- Prepare a therapy agreement and a GDPR notice, filled in from the client file.
-- Work offline and download a password-encrypted backup from **Setări → Backup**.
+</div>
 
-## Local development
+---
 
-Use Node.js 26 and pnpm 12.29.0. The development server starts its own PostgreSQL instance.
+## ✨ Why Terafolio
+
+| | |
+| :--- | :--- |
+| 🔐 **Sealed before it leaves** | Files, notes, appointments, payments and documents are encrypted on the device. The server stores them and cannot read them. |
+| 📶 **Works without internet** | With a PIN set, files open and save offline. Changes wait on the device and leave when the connection is back. |
+| 🔀 **Two devices, no lost note** | If the same text was changed in two places, both versions are kept and the therapist chooses. |
+| 📝 **The ACCPI protocol, in five boxes** | Filled in on the phone or at the desk, with the earlier versions kept and an A4 PDF at the end. |
+| 🌅 **The day is already prepared** | The first screen shows who comes next, what to follow up from last time, clients' replies and the reminders for tomorrow. |
+| 💌 **A private page for each client** | Opened with a link and a separate code. The client confirms a session, asks for another time or fills in a questionnaire. |
+| 🎨 **A shelf worth opening** | Cloth binders on an oak shelf, twelve themes, light and dark. |
+
+## 🔁 How a note travels
+
+```mermaid
+flowchart LR
+  A["✍️ Note written<br/>on the phone"] --> B["🔒 Sealed on the phone<br/>with AES-256-GCM"]
+  B --> C[("🗄️ Server<br/>keeps sealed envelopes")]
+  C --> D["🔓 Opened on the computer<br/>with the same account"]
+  B -. "no internet" .-> W["📥 Waits on the phone"]
+  W -. "internet is back" .-> C
+```
+
+---
+
+<a id="screens"></a>
+
+## 🖼️ Screens
+
+Taken from the real app, with an invented practice. The interface is in Romanian.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/today.webp" alt="Today screen" /><br /><b>Today.</b> The next session, clients' replies, the agenda and the reminders for tomorrow.</td>
+    <td width="50%"><img src="docs/assets/dossier.webp" alt="Client library with an open file" /><br /><b>Library and client file.</b> Each client is a binder. The open one starts with the next session and what to follow up.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/protocol.webp" alt="ACCPI session protocol" /><br /><b>Session protocol.</b> The five boxes of the ACCPI form, on lined paper.</td>
+    <td width="50%"><img src="docs/assets/calendar.webp" alt="Calendar, week view" /><br /><b>Calendar.</b> Repeating sessions, their status and the hours outside the working time.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/scales.webp" alt="Clinical scales" /><br /><b>Clinical scales.</b> The score is calculated in the app and its course is drawn over time.</td>
+    <td width="50%"><img src="docs/assets/payments.webp" alt="Payments" /><br /><b>Payments.</b> What was paid and how, what is still owed, and the receipts for cash.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/reports.webp" alt="Reports" /><br /><b>Reports.</b> Sessions and income over the last twelve months.</td>
+    <td width="50%"><img src="docs/assets/appearance.webp" alt="Appearance settings" /><br /><b>Appearance.</b> Twelve themes, each light and dark, and three styles for the files.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/assets/phone-today.webp" alt="Today on a phone" /><br /><b>Today,</b> on the phone.</td>
+    <td width="25%"><img src="docs/assets/phone-dossier.webp" alt="Client file on a phone" /><br /><b>The client file,</b> between two sessions.</td>
+    <td width="25%"><img src="docs/assets/phone-library.webp" alt="Client library on a phone, dark theme" /><br /><b>The same shelf</b> in the evening.</td>
+    <td width="25%"><img src="docs/assets/phone-portal.webp" alt="The page that a client opens" /><br /><b>The client's page,</b> opened with a link and a code.</td>
+  </tr>
+</table>
+
+---
+
+## 🔀 When two devices edit the same note
+
+<table>
+  <tr>
+    <td width="66%"><img src="docs/assets/conflict-1-offline.webp" alt="The computer is offline and the note waits to be sent" /><br /><b>1. The computer is offline.</b> The note is saved there and waits to be sent.</td>
+    <td width="34%" rowspan="2"><img src="docs/assets/conflict-2-phone.webp" alt="The phone changes the same box" /><br /><b>2. The phone writes in the same box.</b> It is online, so its text reaches the server first.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/conflict-3-choice.webp" alt="Both versions, with the differences marked" /><br /><b>3. The computer is back online.</b> Both texts are shown, with the differences marked. The therapist keeps one, takes the other or combines them.</td>
+  </tr>
+</table>
+
+Changes to different fields merge on their own. An [end-to-end test](apps/e2e/tests/offline-provisional-conflict.spec.ts) checks that both texts survive and that the result reaches both devices.
+
+---
+
+## 🧩 Capabilities in detail
+
+<details>
+<summary><b>Open the full list</b></summary>
+
+<br />
+
+| Area | What Terafolio does |
+| :--- | :--- |
+| **Client files** | A shelf arranged by hand or a list, with sorting and filters for status, appointments, flags, supervision and unfinished sessions. The name is optional: a file can carry only a number and a code. Import from `.xlsx` or `.csv`. <kbd>Ctrl</kbd>+<kbd>K</kbd> searches the files, the appointments and the text of the sessions. |
+| **Session protocol** | The ACCPI form with its five boxes, numbered automatically. A closed protocol can still be edited and keeps its earlier versions. A4 PDF, PDF with fields to fill in, and print. Notes can be dictated in Romanian where the browser recognises speech on the device. |
+| **Calendar** | Agenda, week and month, repeating sessions, free hours, waiting list. The `.ics` export carries no names. An optional sync with a separate Google or Apple calendar shows only the client's code, the time and the length. |
+| **Clinical scales** | PHQ-9, GAD-7, WHO-5, CORE-10, YP-CORE and stress from 1 to 10, with the score and the history of each client. The [sources of the texts](docs/reference) are documented. |
+| **The client's page** | An invitation lasts 7, 30 or 90 days and needs a link and an eight-digit code, sent separately. The client can confirm, ask to move or cancel, ask for one of the offered hours, fill in a worksheet or questionnaires and leave a message. Nothing is booked until the therapist accepts. It is not an emergency channel, and the page says so. |
+| **Payments and receipts** | Status and method on each session, a monthly summary and a CSV file for the accountant. Numbered receipts for cash, two copies on one A4 page. An issued receipt can be cancelled, not changed. Terafolio [does not issue invoices](docs/chitante-facturi.md). |
+| **Supervision** | Files and sessions can be marked for supervision. The case summary, as a PDF, carries the code instead of the name. |
+| **Documents** | PDF, PNG, JPEG, WebP and text files, up to 10 MB each and 250 MB per account, encrypted on the device. A therapy agreement and a GDPR notice can be filled in from the client file. |
+| **Backup** | One file with everything, encrypted on the device with its own password. Importing it replaces the data or adds only what is missing. |
+| **Account** | Verified email, a recovery kit, optional two-step sign-in with ten backup codes, unlocking with a PIN, Face ID or fingerprint, automatic lock, the list of open sessions, a security log and account deletion. |
+
+</details>
+
+---
+
+## 🔐 Security
+
+```mermaid
+flowchart LR
+  P["Password"] --> K["Argon2id + HKDF<br/>on the device"]
+  K --> A["Sign-in key"] --> S[("Server")]
+  K --> W["Wrapping key<br/>stays on the device"]
+  W --> D["Data key<br/>random, 256 bits"]
+  D --> R["AES-256-GCM<br/>one envelope for each record"] --> S
+```
+
+- **The password stays on the device.** The server receives a separate sign-in key, the data key already wrapped, a proof that the device holds it, and sealed envelopes. Each envelope is tied to its account and its record.
+- **A lost password needs the recovery kit** or a device that is still signed in. Without them nobody can open the records, not even the person who runs the server.
+- **The client's page has its own keys**, derived from the link and the code. It gives no access to the therapist's records.
+- **Around the encryption:** a strict Content Security Policy, checked by the end-to-end tests, `__Host-` cookies, rate limits, and row-level security in PostgreSQL.
+
+**What the server does see:** the account's email, sign-in times and how much the app is used, the number, size and time of the encrypted records, how many files, protocols and receipts there are, which client pages are open and until when, a shortened IP address and the browser. Two optional features pass more through it without storing it: calendar sync sends the time, the length and the client's code, and the recovery code can be sent by email. The app lists all of this in **Setări → Securitate → Ce vede serverul**.
+
+---
+
+## 🧱 Architecture
+
+```mermaid
+flowchart LR
+  subgraph device["On the device"]
+    UI["Interface<br/>React 19"] --> V["Vault<br/>Web Crypto, Argon2id"]
+    V --> DB[("IndexedDB<br/>sealed envelopes")]
+    DB <--> SY["Sync<br/>merges field by field"]
+  end
+  SY <-- "HTTPS" --> API["API<br/>Hono"]
+  API --> PG[("PostgreSQL 17<br/>row-level security")]
+```
+
+| Folder | What is inside |
+| :--- | :--- |
+| [`apps/web`](apps/web) | React 19, TypeScript, Vite and Tailwind CSS 4, installable as a PWA. Dexie for local storage, React Aria for the controls, PDFs made in the browser. |
+| [`apps/api`](apps/api) | Hono, Drizzle and PostgreSQL 17 with row-level security: accounts, sync, encrypted files, client pages, email. |
+| [`packages/shared`](packages/shared) | Zod schemas for the requests and for the records inside the envelopes, and the constants of the encryption. |
+| [`apps/e2e`](apps/e2e) | Playwright on the production build, on a phone and on a desktop, in Chromium and in WebKit. Also takes the pictures on this page. |
+| [`deploy`](deploy), [`docker`](docker), [`scripts`](scripts) | Caddy, PostgreSQL roles, backup check, automatic publishing and the smoke test. |
+
+---
+
+## 🚀 Quick start
+
+You need Node.js 26 and pnpm 12.29.0. Docker is not needed: the development server starts its own PostgreSQL.
 
 ```sh
 git clone https://github.com/iulian880/terafolio.git
@@ -34,33 +179,55 @@ pnpm install
 pnpm dev
 ```
 
-Open [the app](http://localhost:5173) and register a test account. Read the verification code in the email file saved under `.data/mail/`. The terminal prints the filename. Check the [API health endpoint](http://localhost:8787/api/healthz) if the app cannot connect.
+Open <http://localhost:5173> and register a test account. The verification code is in the email saved under `.data/mail/`; the terminal prints the file name. If the app cannot connect, check <http://localhost:8787/api/healthz>.
 
-The first run generates secrets in `.env.development`. PostgreSQL stores data in `.data/pg` and listens on port 54320. Keep these files private and use synthetic data for development.
+The first run writes random secrets to `.env.development` and keeps the database in `.data/pg`, on port 54320. Both stay out of git. Use invented data for development.
 
-## Architecture
+### Tests
 
-| Layer | Implementation |
-| --- | --- |
-| [Web app](apps/web) | React, TypeScript, Vite PWA and Dexie for local storage |
-| [API](apps/api) | Hono, Drizzle and PostgreSQL with row-level security |
-| [Shared contracts](packages/shared) | Zod schemas for API requests and encrypted records |
-| [End-to-end tests](apps/e2e) | Playwright with mobile and desktop Chromium profiles |
-
-## Verification
-
-Stop the development server before running the end-to-end suite. The test API also uses port 8787.
+Stop the development server first, because the end-to-end tests also use port 8787.
 
 ```sh
-pnpm verify
+pnpm verify                                              # unit tests, types, lint, diacritics
 pnpm build
-pnpm -F @terafolio/e2e exec playwright install chromium
+pnpm -F @terafolio/e2e exec playwright install chromium  # once
 pnpm -F @terafolio/e2e test
 ```
 
-## Deployment
+To take the pictures on this page again, after a build:
 
-The [Romanian guide](README.ro.md) covers local Docker Compose, production with Caddy and hosting with Tailscale Funnel. Review the [production checklist](docs/SECURITY-CHECKLIST.md) before using real records. Configure database backups separately and test a restore. An installation from before 2026-12-24 needs [a few extra steps](docs/redenumire-terafolio.md) (in Romanian) when it is updated.
+```sh
+pnpm -F @terafolio/e2e readme
+```
+
+---
+
+## 🚢 Deployment
+
+The full guide is in Romanian.
+
+| Where | What runs |
+| :--- | :--- |
+| [On your computer, to try it](README.ro.md#docker-compose) | Docker Compose with a local mailbox (Mailpit). |
+| [On a server](README.ro.md#producție-vps-în-ue) | PostgreSQL, the migration, the API and Caddy, with automatic HTTPS. |
+| [On a personal computer](README.ro.md#producție-pe-calculatorul-personal-tailscale-funnel) | Docker Desktop and Tailscale Funnel, without a domain and without open ports in the router. Optional: publish each commit from `main` after its tests pass. |
+
+Go through the [production checklist](docs/SECURITY-CHECKLIST.md) before using real records, set up database backups and test a restore. An installation from before 2026-12-24 needs [a few extra steps](docs/redenumire-terafolio.md) when it is updated.
+
+---
+
+## 📚 Documentation
+
+In Romanian.
+
+| Document | Contents |
+| :--- | :--- |
+| [Guide](README.ro.md) | Installation, production, updates, automatic publishing, tests. |
+| [Production checklist](docs/SECURITY-CHECKLIST.md) · [Security notes](docs/SECURITY-NOTES.md) | HTTPS, containers, email, backup, restore and monitoring; the reviews of each stage and the accepted compromises. |
+| [Calendar and client page](docs/calendar-portal.md) · [Receipts](docs/chitante-facturi.md) | Google and Apple calendars, invitations, questionnaires, numbered receipts. |
+| [Running the beta](docs/operare-beta.md) · [Statistics](docs/statistici.md) · [Administration](docs/admin-operations.md) | Checking a backup, usage figures without content, what to look at after an update. |
+| [The rename from 2026-12-24](docs/redenumire-terafolio.md) | What changed, the old names kept for compatibility, restoring an older backup. |
+| [Design](docs/superpowers/specs/2026-12-13-terafolio-v2-design.md) · [Requirements](docs/superpowers/specs/2026-12-13-terafolio-v2-requirements.md) · [Product](PRODUCT.md) | How the app was planned and the rules it follows. |
 
 ## License
 
