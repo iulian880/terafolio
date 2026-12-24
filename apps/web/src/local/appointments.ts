@@ -7,7 +7,7 @@ import {
   type AppointmentSeries,
   type AppointmentStatus,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { api } from '../api/client';
 import {
   selectAppointment,

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { PUBLIC_PAGES, type LivePage, type PresenceSignal } from '@dc/shared';
+import { PUBLIC_PAGES, type LivePage, type PresenceSignal } from '@terafolio/shared';
 import { metricsEnabled, screenCode } from '../landing/site-events';
 
 const specific = new Map<string, LivePage>([

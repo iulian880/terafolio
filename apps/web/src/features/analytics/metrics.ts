@@ -1,4 +1,4 @@
-import { validFlow, type SiteReport } from '@dc/shared';
+import { validFlow, type SiteReport } from '@terafolio/shared';
 
 export type Metrics = Record<string, number>;
 export type Row = SiteReport['days'][number];

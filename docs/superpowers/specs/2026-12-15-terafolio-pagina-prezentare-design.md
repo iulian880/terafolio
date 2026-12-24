@@ -137,6 +137,8 @@ Orice altă afirmație de securitate se verifică în cod înainte de a ajunge p
 - antetul PDF-urilor, dacă îl conține;
 - README.
 
+> **Înlocuit la 2026-12-24:** și identificatorii de mai jos au primit numele nou, cu datele existente păstrate. Vezi `docs/redenumire-terafolio.md`.
+
 **Nu se schimbă** (identificatori interni, pentru compatibilitate):
 - `BACKUP_FORMAT` și `BACKUP_AAD` (`dosare-clienti-backup`). Altfel, backup-urile existente nu s-ar mai putea importa.
 - Prefixele `dc-` din CSS și din evenimente, pachetul `@dc/shared`, numele bazei locale de date.

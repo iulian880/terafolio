@@ -13,7 +13,7 @@ import {
   type RegisteredQuery,
   type AuditEvent,
   type SessionInfo,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { api, ApiError, submit } from '../../api/client';
 
 /**
@@ -25,7 +25,7 @@ async function signedIn<T>(call: () => Promise<T>): Promise<T> {
     return await call();
   } catch (error) {
     if (error instanceof ApiError && error.code === 'unauthorized') {
-      globalThis.window?.dispatchEvent(new Event('dc-unauthorized'));
+      globalThis.window?.dispatchEvent(new Event('tf-unauthorized'));
     }
     throw error;
   }

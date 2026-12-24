@@ -3,13 +3,15 @@ import {
   expandAppointmentOccurrences,
   formatClientLabel,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import type { AppointmentRecord, ClientRecord } from '../../local/entities';
+import { adoptKey } from '../../local/legacy-keys';
 import { t } from '../../text/ro';
 
 export type CalendarViewMode = 'agenda' | 'saptamana' | 'luna';
 
-export const CALENDAR_VIEW_STORAGE_KEY = 'dc.calendar.view';
+export const CALENDAR_VIEW_STORAGE_KEY = 'terafolio.calendar.view';
+adoptKey('localStorage', 'dc.calendar.view', CALENDAR_VIEW_STORAGE_KEY);
 
 const MONTHS_SHORT_RO = [
   'ian.',

@@ -8,7 +8,7 @@ const outDir = 'node_modules/.cache/terafolio-ssr';
 await build({
   configFile: false,
   publicDir: false,
-  ssr: { noExternal: ['@dc/shared'] },
+  ssr: { noExternal: ['@terafolio/shared'] },
   build: { ssr: 'src/prerender.tsx', outDir, emptyOutDir: true },
 });
 const { prerender } = await import(pathToFileURL(join(outDir, 'prerender.js')).href);

@@ -14,7 +14,7 @@
     pointer-events: none;
   }
 }
-.dc-toast.update-prompt {
+.tf-toast.update-prompt {
   flex-wrap: wrap;
   gap: 0.4rem;
 }

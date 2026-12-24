@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DEFAULT_APPOINTMENT_TZ } from '@dc/shared';
+import { DEFAULT_APPOINTMENT_TZ } from '@terafolio/shared';
 import {
   selectAllSessions,
   selectAppointments,

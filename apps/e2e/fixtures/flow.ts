@@ -91,6 +91,30 @@ export async function onboard(
   await pin(page);
   return { email, password, totpSecret, backupCodes, recoveryCode };
 }
+/** An account without 2FA and without PIN, remembered on this device. */
+export async function optionalAccount(page: Page, always = false) {
+  const email = emailAddress(),
+    password = randomUUID();
+  await page.goto('/inregistrare');
+  await field(page, 'Adresă de email').fill(email);
+  await field(page, 'Parolă nouă').fill(password);
+  await field(page, 'Confirmă parola').fill(password);
+  await field(page, 'Ține minte acest dispozitiv').check();
+  if (always) await page.getByRole('combobox', { name: 'Durată' }).selectOption('always');
+  await acceptLegal(page);
+  await submit(page);
+  await expect(page).toHaveURL(/verificare$/);
+  await expect(field(page, 'Activează autentificarea în doi pași')).not.toBeChecked();
+  await digits(page, codeFrom((await readMail('verify', email)).text, 8));
+  await submit(page);
+  const sent = page.waitForRequest((request) => request.url().endsWith('/recovery-code/rotate'));
+  await button(page, 'Generează kitul de recuperare').click();
+  const recoveryCode = await page.locator('code.secret').innerText();
+  expect((await sent).postData()).not.toContain(recoveryCode);
+  await kit(page);
+  await button(page, 'Continuă fără PIN').click();
+  return { email, password, recoveryCode };
+}
 export async function logout(page: Page) {
   await page.getByRole('link', { name: /^Securitate/ }).click();
   await button(page, 'Deconectează-te').click();
@@ -172,7 +196,7 @@ export async function finishSession(page: Page, paid?: 'Cash' | 'Card' | 'Transf
 }
 /** Phones show the ACCPI header as one row until it is opened. */
 export async function openAccpiHeader(page: Page) {
-  const toggle = page.locator('.dc-accpi-toggle');
+  const toggle = page.locator('.tf-accpi-toggle');
   // Attached on every width; visible only where the header can be folded.
   await toggle.waitFor({ state: 'attached' });
   if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'false')

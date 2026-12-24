@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { AdminAccess } from '@dc/shared';
+import type { AdminAccess } from '@terafolio/shared';
 import { ApiError } from '../../api/client';
 import { Button, Icon, Spinner } from '../../ui';
 import { t } from '../../text/ro';

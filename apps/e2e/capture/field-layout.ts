@@ -20,14 +20,14 @@ export function measureFields() {
     ) {
       issues.push(name(control) + ' exceeds ' + name(parent));
     }
-    if (control.matches('.dc-field > .dc-input, .dc-select, .dc-autogrow-input')) {
+    if (control.matches('.tf-field > .tf-input, .tf-select, .tf-autogrow-input')) {
       if (Math.abs(box.width - bounds.width) > 1) {
         issues.push(name(control) + ' does not fill its column');
       }
     }
   }
   for (const grid of document.querySelectorAll(
-    '.field-pair, .dc-dossier-fields, .dc-scale-form-meta, .dc-accpi-meta, .dc-protocol-payment',
+    '.field-pair, .tf-dossier-fields, .tf-scale-form-meta, .tf-accpi-meta, .tf-protocol-payment',
   )) {
     let previous: { cell: DOMRect; box: DOMRect } | undefined;
     for (const cell of grid.children) {

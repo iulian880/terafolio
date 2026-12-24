@@ -1,5 +1,5 @@
 {
-  "name": "@dc/api",
+  "name": "@terafolio/api",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "build": "tsup"
   },
   "dependencies": {
-    "@dc/shared": "workspace:*",
+    "@terafolio/shared": "workspace:*",
     "@hono/node-server": "^2.1.11",
     "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",

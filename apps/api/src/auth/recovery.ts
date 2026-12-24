@@ -4,7 +4,7 @@ import {
   RecoveryRequestBody,
   RecoveryStartBody,
   type RecoveryStartResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { eq, sql } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

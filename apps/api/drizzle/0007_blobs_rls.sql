@@ -1,4 +1,4 @@
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "blobs" TO dc_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "blobs" TO terafolio_app;
 --> statement-breakpoint
 ALTER TABLE "blobs" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint

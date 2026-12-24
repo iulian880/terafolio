@@ -22,7 +22,7 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const classes = ['dc-btn', `dc-btn-${variant}`, `dc-btn-${size}`, className]
+  const classes = ['tf-btn', `tf-btn-${variant}`, `tf-btn-${size}`, className]
     .filter(Boolean)
     .join(' ');
 

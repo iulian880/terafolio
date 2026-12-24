@@ -4,7 +4,7 @@ import {
   DEFAULT_APPOINTMENT_TZ,
   IsoDateSchema,
   LocalTimeSchema,
-} from '@dc/shared';
+} from '@terafolio/shared';
 
 // Keep only occupied intervals, in local calendar time. Never load remote URLs or
 // retain imported summaries, locations, identifiers, guests, or descriptions.

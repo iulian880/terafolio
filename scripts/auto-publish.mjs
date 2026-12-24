@@ -25,9 +25,9 @@ const COMMIT = /^[0-9a-f]{40}$/;
 const IMAGE = /^sha256:[0-9a-f]{64}$/;
 /** Container → the tag Compose starts it from. */
 const IMAGES = {
-  'terafolio-api': 'dosare-clienti-api:prod',
-  'terafolio-caddy': 'dosare-clienti-caddy:funnel',
-  'terafolio-postgres': 'dosare-clienti-postgres:funnel',
+  'terafolio-api': 'terafolio-api:prod',
+  'terafolio-caddy': 'terafolio-caddy:funnel',
+  'terafolio-postgres': 'terafolio-postgres:funnel',
 };
 const previous = (tag) => tag.slice(0, tag.indexOf(':')) + ':inainte';
 const COMPOSE = [
@@ -37,7 +37,7 @@ const COMPOSE = [
   '-f',
   'docker-compose.funnel.yml',
   '--env-file',
-  'dosare-clienti-server/.env',
+  'terafolio-server/.env',
   '-p',
   'terafolio',
 ];
@@ -180,7 +180,7 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
       '-ExecutionPolicy',
       'Bypass',
       '-File',
-      'dosare-clienti-server/backup.ps1',
+      'terafolio-server/backup.ps1',
     ],
     15 * MINUTE,
   );
@@ -217,8 +217,8 @@ function reason(error) {
 }
 
 function systemDeps(root) {
-  const server = join(root, 'dosare-clienti-server');
-  if (!existsSync(join(server, 'backup.ps1'))) throw Error('Lipsește dosare-clienti-server');
+  const server = join(root, 'terafolio-server');
+  if (!existsSync(join(server, 'backup.ps1'))) throw Error('Lipsește terafolio-server');
   const logs = join(server, 'logs');
   mkdirSync(logs, { recursive: true });
   const logFile = join(logs, 'auto-publish.log');

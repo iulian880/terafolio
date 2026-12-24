@@ -11,8 +11,8 @@ if ($Remove) {
   return
 }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-if (-not (Test-Path (Join-Path $root 'dosare-clienti-server\backup.ps1'))) {
-  throw 'dosare-clienti-server is missing; this is not the production folder.'
+if (-not (Test-Path (Join-Path $root 'terafolio-server\backup.ps1'))) {
+  throw 'terafolio-server is missing; this is not the production folder.'
 }
 $node = Join-Path $env:ProgramFiles 'nodejs\node.exe'
 if (-not (Test-Path $node)) { throw 'Node.js is missing.' }

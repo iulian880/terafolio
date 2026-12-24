@@ -1,4 +1,4 @@
-import { PUBLIC_PAGES, type PageId } from '@dc/shared';
+import { PUBLIC_PAGES, type PageId } from '@terafolio/shared';
 import { guides, questions, resources } from './guides';
 
 const copy = {

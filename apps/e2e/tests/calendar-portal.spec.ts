@@ -21,7 +21,7 @@ async function schedule(page: Page) {
   await field(page, 'Ora de început').fill('10:00');
   await field(page, 'Notițe programare').fill('Exemplu privat din calendar');
   await button(page, 'Salvează').click();
-  await expect(page.locator('.dc-agenda-day').first()).toContainText('10:00');
+  await expect(page.locator('.tf-agenda-day').first()).toContainText('10:00');
   await synced(page);
 }
 /** The clipboard is not readable in every browser, so what the app copies is kept on the page. */
@@ -45,7 +45,7 @@ async function invite(page: Page) {
   return { link, code: await page.getByRole('dialog').locator('output').innerText() };
 }
 async function capture(page: Page, name: string) {
-  if (process.env.DC_CP_PREVIEW && test.info().project.name.startsWith('chromium')) {
+  if (process.env.TERAFOLIO_CP_PREVIEW && test.info().project.name.startsWith('chromium')) {
     await page.waitForTimeout(300);
     await page.screenshot({
       path: '../../.data/cp-' + name + '-' + test.info().project.name + '.png',
@@ -322,7 +322,7 @@ test('PHQ-9 and GAD-7 filled in by the patient: help on question 9, first on the
     await page.getByTestId('binder-shelf').getByRole('link').first().click();
     await more(page, /Scale & Evoluție/);
     await expect(page.getByText('Completat în portal', { exact: true })).toHaveCount(2);
-    await expect(page.locator('.dc-dossier-header')).toContainText(
+    await expect(page.locator('.tf-dossier-header')).toContainText(
       'Alertă clinică — PHQ-9 item 9 pozitiv',
     );
     await synced(page);
@@ -401,7 +401,7 @@ test('scales chosen for the case: printed points, help under its own question, h
     await button(page, 'Am citit').click();
     await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
     await page.getByTestId('binder-shelf').getByRole('link').first().click();
-    await expect(page.locator('.dc-dossier-header')).toContainText(
+    await expect(page.locator('.tf-dossier-header')).toContainText(
       'Alertă clinică — CORE-10 item 6 pozitiv',
     );
     await more(page, /Scale & Evoluție/);
@@ -527,9 +527,9 @@ test('calendar sync sends only code and time, previews incoming moves before acc
   await expect(page.getByRole('dialog')).toContainText('11:00');
   await width(page);
   await capture(page, 'review');
-  await expect(page.locator('.dc-agenda-day').first()).toContainText('10:00');
+  await expect(page.locator('.tf-agenda-day').first()).toContainText('10:00');
   await button(page, 'Aplică ora propusă').click();
-  await expect(page.locator('.dc-agenda-day').first()).toContainText('11:00');
+  await expect(page.locator('.tf-agenda-day').first()).toContainText('11:00');
 });
 
 test('Google connection returns through the isolated callback tab and stops on revoked access', async ({

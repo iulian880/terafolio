@@ -1,4 +1,4 @@
-import { LEGAL_VERSION } from '@dc/shared';
+import { LEGAL_VERSION } from '@terafolio/shared';
 import { t } from '../../text/ro';
 
 export type LegalDocId = 'termeni' | 'confidentialitate' | 'acord-prelucrare';

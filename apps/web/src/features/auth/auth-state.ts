@@ -8,7 +8,7 @@ import {
   UnlockResponse,
   b64u,
   aadWrap,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import {
   bindAccount,
   invalidateRequests,
@@ -21,6 +21,7 @@ import { passwordKeys } from '../../crypto/kdf';
 import { unwrapDek } from '../../crypto/dek';
 import { vault } from '../../local/vault';
 import { localDb, wipeLocal } from '../../local/db';
+import { deleteLegacyDb } from '../../local/legacy-db';
 import { forgetHadAccount, hadAccountHere, markHadAccount } from '../../local/had-account';
 import { hasPin } from '../../local/pin';
 import { skipPin, unlockDevice } from '../../local/shortcut';
@@ -80,7 +81,7 @@ export function decideRoute({ me, local }: Input) {
 }
 async function withReplicaLock<T>(fn: () => Promise<T>): Promise<T> {
   if (globalThis.navigator?.locks) {
-    return navigator.locks.request('dc-replica', { signal: AbortSignal.timeout(3000) }, fn);
+    return navigator.locks.request('terafolio-replica', { signal: AbortSignal.timeout(3000) }, fn);
   }
   return fn();
 }
@@ -115,7 +116,7 @@ export async function refreshMeIfOnline() {
     return await refreshMe();
   } catch (e) {
     if ((e instanceof ApiError && e.status === 401) || e instanceof FormError) {
-      globalThis.window?.dispatchEvent(new Event('dc-unauthorized'));
+      globalThis.window?.dispatchEvent(new Event('tf-unauthorized'));
     } else if (!(e instanceof NetworkError)) {
       return null;
     }
@@ -160,6 +161,8 @@ async function readSession(id: number, allowResume: boolean) {
   const epoch = vault.epoch;
   set({ me: null, route: '', resumeDevice: false });
   try {
+    // After a failed start the database stays closed until it is told to open: this is the retry.
+    if (!localDb.isOpen()) await localDb.open();
     const owner = await localDb.meta.get('userId');
     const pin = await localDb.device.get('pin');
     const userId = owner ? String(owner.value) : undefined;
@@ -379,7 +382,7 @@ export async function unlockPassword(me: MeResponse, password: string) {
       '/auth/unlock',
       { authKey: b64u.encode(authKey) },
       UnlockResponse,
-      { 'X-DC-User': me.userId },
+      { 'X-Terafolio-User': me.userId },
     );
     if (result.userId !== me.userId) throw new FormError(t.errors.unauthorized);
     await openVault(
@@ -455,6 +458,7 @@ export async function accountDeleted(): Promise<boolean> {
   deletingAccount = (async () => {
     await lock();
     await withReplicaLock(() => wipeLocal());
+    await deleteLegacyDb();
     forgetHadAccount();
     set({ route: '/bun-venit', me: null });
   })();

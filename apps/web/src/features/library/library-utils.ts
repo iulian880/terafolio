@@ -4,8 +4,9 @@ import {
   formatDossierNumber,
   type ClientStatus,
   type ShelfSort,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import type { ClientRecord, SessionRecord, AppointmentRecord } from '../../local/entities';
+import { adoptKey } from '../../local/legacy-keys';
 
 export type LibraryViewMode = 'raft' | 'lista';
 export type LibraryStatusFilter = 'toate' | ClientStatus;
@@ -149,7 +150,8 @@ export function moveVisible(
   return all.map((id) => (subset.has(id) ? (moved[i++] ?? id) : id));
 }
 
-export const LIBRARY_VIEW_STORAGE_KEY = 'dc.library.view';
+export const LIBRARY_VIEW_STORAGE_KEY = 'terafolio.library.view';
+adoptKey('localStorage', 'dc.library.view', LIBRARY_VIEW_STORAGE_KEY);
 export const DESKTOP_AUTO_LIST_THRESHOLD = 40;
 
 const STATUS_RANK: Record<ClientStatus, number> = {

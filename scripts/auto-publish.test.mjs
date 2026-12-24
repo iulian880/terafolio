@@ -67,7 +67,7 @@ test('publishes a commit with green CI: backup, kept images, build, start, smoke
     seen,
     seen.toSorted((a, b) => a - b),
   );
-  assert.ok(pc.calls.includes(`docker tag ${image('1')} dosare-clienti-api:inainte`));
+  assert.ok(pc.calls.includes(`docker tag ${image('1')} terafolio-api:inainte`));
   assert.deepEqual(pc.saved(), { published: NEW });
   assert.equal(await autoPublish(pc.deps), 'current');
 });
@@ -126,8 +126,8 @@ for (const [step, broken] of [
       const pc = computer({ fail: broken });
       assert.equal(await autoPublish(pc.deps), 'rolled-back');
       assert.equal(pc.head(), OLD);
-      assert.ok(pc.calls.includes(`docker tag ${image('1')} dosare-clienti-api:prod`));
-      assert.ok(pc.calls.includes(`docker tag ${image('2')} dosare-clienti-caddy:funnel`));
+      assert.ok(pc.calls.includes(`docker tag ${image('1')} terafolio-api:prod`));
+      assert.ok(pc.calls.includes(`docker tag ${image('2')} terafolio-caddy:funnel`));
       assert.match(pc.calls.at(-1), /smoke-docker/);
       assert.deepEqual(pc.saved(), { failed: NEW });
       assert.equal(await autoPublish(pc.deps), 'failed-before');
@@ -165,7 +165,7 @@ test('never removes volumes and never logs command output', async () => {
 /** Like the pipe in production, both forms belong to the process that opened them. */
 const lockAddress = (name) =>
   (process.platform === 'win32' ? '\\\\.\\pipe\\' : join(tmpdir(), '/')) +
-  `dc-${process.pid}-${name}`;
+  `terafolio-${process.pid}-${name}`;
 
 test('one check at a time', async () => {
   const lock = lockAddress('one');
@@ -194,7 +194,7 @@ test('returns to the old version even when the log and the state cannot be writt
   pc.deps.state = { read: state.read, write: (value) => locking(() => state.write(value)) };
   assert.equal(await autoPublish(pc.deps), 'rolled-back');
   assert.equal(pc.head(), OLD);
-  assert.ok(pc.calls.includes(`docker tag ${image('1')} dosare-clienti-api:prod`));
+  assert.ok(pc.calls.includes(`docker tag ${image('1')} terafolio-api:prod`));
   // Still recorded as unfinished, so the next check repeats the rollback instead of publishing.
   assert.equal(pc.saved().pending.target, NEW);
 });
@@ -246,7 +246,7 @@ for (const part of ['--ff-only', 'build', '--no-build'])
     assert.equal(pc.saved().pending.target, NEW);
     assert.equal(await autoPublish(pc.deps), 'rolled-back');
     assert.equal(pc.head(), OLD);
-    assert.ok(pc.calls.includes(`docker tag ${image('1')} dosare-clienti-api:prod`));
+    assert.ok(pc.calls.includes(`docker tag ${image('1')} terafolio-api:prod`));
     assert.match(pc.calls.at(-1), /smoke-docker/);
     assert.deepEqual(pc.saved(), { failed: NEW });
     assert.equal(await autoPublish(pc.deps), 'failed-before');
@@ -269,7 +269,7 @@ test('does not undo a version that was changed by hand after an interruption', a
   pc.calls.length = 0;
   await autoPublish(pc.deps);
   assert.equal(at(pc.calls, 'git reset'), -1);
-  assert.equal(at(pc.calls, `docker tag ${image('1')} dosare-clienti-api:prod`), -1);
+  assert.equal(at(pc.calls, `docker tag ${image('1')} terafolio-api:prod`), -1);
 });
 
 test('a dry run does not undo anything either', async () => {
@@ -321,5 +321,5 @@ test('notices a file added by hand while the publish is running', async () => {
   assert.equal(await autoPublish(duringBuild.deps), 'rolled-back');
   assert.equal(duringBuild.head(), OLD);
   const start = at(duringBuild.calls, ' up -d');
-  assert.ok(start > at(duringBuild.calls, `docker tag ${image('1')} dosare-clienti-api:prod`));
+  assert.ok(start > at(duringBuild.calls, `docker tag ${image('1')} terafolio-api:prod`));
 });

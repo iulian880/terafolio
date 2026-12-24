@@ -12,7 +12,7 @@ import {
   PROFILE_ID,
   uuid7,
   type AppointmentData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { api } from '../../api/client';
 import { localDb, wipeLocal } from '../../local/db';
 import {

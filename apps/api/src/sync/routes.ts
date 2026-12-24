@@ -1,4 +1,4 @@
-import { PullQuery, PushBody } from '@dc/shared';
+import { PullQuery, PushBody } from '@terafolio/shared';
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import type { AppDeps, SyncEventsLike } from '../app.js';

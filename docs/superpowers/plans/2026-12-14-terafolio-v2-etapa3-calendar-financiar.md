@@ -1,21 +1,21 @@
-# Dosare clienți v2 — Etapa 3 (Calendar & Evidență financiară) Implementation Plan
+# Terafolio v2 — Etapa 3 (Calendar & Evidență financiară) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Un psihoterapeut autentificat își gestionează complet **Calendarul de programări** (vederi *Agendă* cu indicator `· Azi`, *Săptămână* și *Lună*, programări individuale și recurente săptămânal/bilunar în ora locală `Europe/Bucharest` cu suport corect pentru trecerea la ora de vară/iarnă, modificări/anulări pe ocurență sau pe întreaga serie, statusuri de prezență cu deschidere directă a protocolului legat, tabul *Programări* în dosar, contorul real `M cu programare azi` în bibliotecă, export `.ics` local strict anonimizat cu avertisment de confidențialitate) și **Evidența financiară** (marcare status plată *Plătită / Neplătită / Pro bono*, metodă *Cash / Card / Transfer* și sumă direct pe ședință și din registrul lunar, insignă de plată în tabul *Ședințe*, sumar lunar încasări/restanțe/defalcare pe metode, export `.csv` local pentru contabilitate UTF-8 BOM cu separator `;` fără cod de client sau date clinice, plus butonul *„Exportă CSV-ul financiar înainte”* în dialogul de ștergere a dosarului) — totul criptat E2EE zero-knowledge, offline-first, fără migrare DB pe server, în designul aprobat *Atelier Pânză de Carte & Alamă*.
 
 **Architecture:**
-- **Zero modificări necesare pe serverul API (`@dc/api`) și zero migrații PostgreSQL:** toate programările (`kind: 'appointment'`) sunt înregistrări criptate client-side în tabela opacă `records` existentă, iar câmpurile financiare (`paymentStatus`, `paymentMethod`, `paymentAmount`, `appointmentId`) există deja pe `SessionData` încă din Etapa 2. Serverul rămâne complet orb la ore, programări, prezențe și sume.
-- **`@dc/shared`:** schema `AppointmentData` (`date`, `startTime`, `tz`, `durationMin`, `status`, `note`, `series`, `overrides`, `sessionId`), extinderea `EntityKind = 'profile' | 'client' | 'session' | 'appointment'`, `LONG_TEXT_FIELDS.appointment = ['note']`, plus motorul pur de expandare a recurențelor în ora locală `Europe/Bucharest` (DST-safe prin `Intl.DateTimeFormat`, zero dependențe externe grele).
-- **`@dc/web`:**
+- **Zero modificări necesare pe serverul API (`@terafolio/api`) și zero migrații PostgreSQL:** toate programările (`kind: 'appointment'`) sunt înregistrări criptate client-side în tabela opacă `records` existentă, iar câmpurile financiare (`paymentStatus`, `paymentMethod`, `paymentAmount`, `appointmentId`) există deja pe `SessionData` încă din Etapa 2. Serverul rămâne complet orb la ore, programări, prezențe și sume.
+- **`@terafolio/shared`:** schema `AppointmentData` (`date`, `startTime`, `tz`, `durationMin`, `status`, `note`, `series`, `overrides`, `sessionId`), extinderea `EntityKind = 'profile' | 'client' | 'session' | 'appointment'`, `LONG_TEXT_FIELDS.appointment = ['note']`, plus motorul pur de expandare a recurențelor în ora locală `Europe/Bucharest` (DST-safe prin `Intl.DateTimeFormat`, zero dependențe externe grele).
+- **`@terafolio/web`:**
   - Extinderea `vault`, `useEntities`, `merge3` și `saveQueue` cu `appointment` și reuniune per-cheie (`originalDate`, după `hlc`) pe `overrides`, astfel încât două dispozitive care actualizează ocurențe diferite ale aceleiași serii să nu se suprascrie reciproc;
   - `deleteClientCascade` extins să șteargă (tombstone) și toate programările clientului;
   - Generatoare locale pure pentru `.ics` (RFC 5545, `VTIMEZONE` `Europe/Bucharest`, titlu strict `Ședință #001`) și `.csv` (UTF-8 BOM, `;`, neutralizare CSV-injection, zero cod/date clinice);
   - Navigație actualizată la 4 taburi (`Bibliotecă · Calendar · Financiar · Setări`), `CalendarScreen` (Agendă / Săptămână / Lună + `AppointmentSheet` + `IcsExportDialog`), `AppointmentsTab` & „Exportă CSV înainte” în `DossierScreen`, control plată pe `ProtocolScreen` (ascuns la print și în Mod Focus, fără a polua reviziile clinice), `FinancialScreen` și extinderea Command Palette (`Ctrl/Cmd+K`) cu programări și acțiuni rapide.
 
 **Spec & Design Reference:**
-- `docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md` (§6.3, §7, §9, §10.1, §10.2, §10.4, §10.5 — **are prioritate**)
-- `docs/superpowers/specs/2026-12-13-dosare-clienti-v2-requirements.md` (§4.4–4.5)
+- `docs/superpowers/specs/2026-12-13-terafolio-v2-design.md` (§6.3, §7, §9, §10.1, §10.2, §10.4, §10.5 — **are prioritate**)
+- `docs/superpowers/specs/2026-12-13-terafolio-v2-requirements.md` (§4.4–4.5)
 - `docs/design/APPROVAL.md` (ecranele aprobate #4 *Calendar & Programări* și #5 *Sumar financiar lunar & CSV*) și `apps/web/DESIGN.md`
 
 **Decizii tehnice de planificare (față de design, cu motivul):**
@@ -34,7 +34,7 @@
 - **Fără dialoguri native:** fără `alert`, `confirm`, `prompt`. Toate confirmările, avertismentele de export `.ics` și foile de programare sunt componente React Aria accesibile.
 - **CSP strict (`style-src 'self'`):** ZERO `<script>` inline, ZERO `style="..."` inline în JSX/HTML DOM, ZERO biblioteci care injectează `<style>` la rulare.
 - **Zero-knowledge & Confidențialitate la export:**
-  - Niciun detaliu de programare (oră, notă, client) și nicio sumă/plată NU ajunge în clar pe server, în IndexedDB, în loguri, în URL-uri sau în `localStorage` (doar preferința pură de vedere `'agenda' | 'saptamana' | 'luna'` stă în `localStorage['dc.calendar.view']`).
+  - Niciun detaliu de programare (oră, notă, client) și nicio sumă/plată NU ajunge în clar pe server, în IndexedDB, în loguri, în URL-uri sau în `localStorage` (doar preferința pură de vedere `'agenda' | 'saptamana' | 'luna'` stă în `localStorage['terafolio.calendar.view']`).
   - Exportul `.ics` conține exclusiv titlul `Ședință #001` (fără cod de client, fără motiv, fără notițe clinice) și afișează un avertisment explicit despre prezența orelor înainte de descărcare.
   - Exportul `.csv` folosește UTF-8 cu BOM și `;`, coloanele `Data;Dosar;Sumă (RON);Status;Metodă` (`#001` fără cod de client și fără conținut clinic) și neutralizează formulele Excel (`=`, `+`, `-`, `@`).
   - La blocare (`vault.lock()`), toate programările, sumele, dialogurile și URL-urile de descărcare `blob:` sunt curățate/revocate imediat.
@@ -46,11 +46,11 @@
 2. **Editare / anulare serie vs ocurență + merge multi-dispozitiv:** modificarea unei singure ocurențe (mutare dată/oră, status, anulare) nu afectează restul seriei, iar două dispozitive care editează ocurențe diferite ale aceleiași serii fuzionează curat fără pierdere de date; conflictele pe `note` intră în `conflicts[]`.
 3. **Flux „Efectuată” → „Deschide protocolul”:** creează ședință legată cu data efectivă a programării și tariful clientului; click-urile ulterioare deschid aceeași ședință fără duplicate; ștergerea dosarului face cascade și peste programări.
 4. **Confidențialitate `.ics` și `.csv`:** zero scurgeri de cod client (`AM`), motiv sau text clinic; `.ics` valid RFC 5545 cu `VTIMEZONE` și avertisment pre-descărcare; `.csv` cu UTF-8 BOM, `;` și protecție formula-injection.
-5. **Plăți pe protocol & sumar lunar:** editarea plății pe un protocol finalizat nu adaugă revizii clinice; bara de plată dispare în Mod Focus și la `@media print`; `pnpm -F @dc/e2e test` trece cu **0 încălcări CSP** și 0 violări `axe`.
+5. **Plăți pe protocol & sumar lunar:** editarea plății pe un protocol finalizat nu adaugă revizii clinice; bara de plată dispare în Mod Focus și la `@media print`; `pnpm -F @terafolio/e2e test` trece cu **0 încălcări CSP** și 0 violări `axe`.
 
 ---
 
-### Task 1: Contracte partajate (`@dc/shared`) — `AppointmentData`, recurențe `Europe/Bucharest` (DST) și `EntityKind`
+### Task 1: Contracte partajate (`@terafolio/shared`) — `AppointmentData`, recurențe `Europe/Bucharest` (DST) și `EntityKind`
 
 **Files:**
 - Create: `packages/shared/src/domain/appointment.ts`
@@ -71,14 +71,14 @@
 - Modifies (`record.ts`): adaugă `'appointment'` în `ENTITY_KINDS`, `EntityDataMap`, `AnyRecordPayload` și `LONG_TEXT_FIELDS.appointment = ['note']`.
 
 - [ ] **Step 1 (TDD RED):** Scrie `packages/shared/test/appointment-recurrence.test.ts` acoperind validarea schemelor, programare unică, recurențe `weekly` și `biweekly` cu `until` și `count`, mutare/anulare ocurență prin `overrides` peste marginile intervalului, conversia `zonedDateTimeToUtc` peste tranzițiile DST din martie și octombrie în `Europe/Bucharest`, și calculele `weekBoundsIso` / `monthGridIso`.
-- [ ] **Step 2:** `pnpm -F @dc/shared test` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/shared test` → FAIL.
 - [ ] **Step 3:** Implementează `appointment.ts`, `recurrence.ts`, actualizează `record.ts` și `index.ts`.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(shared): schemă Appointment, recurențe Europe/Bucharest DST și EntityKind extins"`.
 
 ---
 
-### Task 2: Store local, criptare, merge CRDT `overrides`, operații programări & cascade delete (`@dc/web`)
+### Task 2: Store local, criptare, merge CRDT `overrides`, operații programări & cascade delete (`@terafolio/web`)
 
 **Files:**
 - Modify: `apps/web/src/local/vault.ts` (adaugă `appointment` în uniunea discriminată Zod)
@@ -95,7 +95,7 @@
   - merge pe 2 dispozitive: ocurențe diferite editate offline pe aceeași serie se păstrează ambele; editări concurente pe `note` produc `conflicts[]`;
   - `markAttendanceAndOpenProtocol`: marchează `efectuata`, creează ședință legată cu `date = effectiveDate` și `appointmentId`, salvează `sessionId` pe programare/override, iar un al doilea apel returnează aceeași ședință fără duplicat (dar recreează dacă ședința veche a fost ștearsă);
   - `deleteClientCascade` șterge (tombstone) clientul, ședințele ȘI programările lui.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/local/appointments` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/local/appointments` → FAIL.
 - [ ] **Step 3:** Implementează modificările în `vault.ts`, `entities.ts`, `merge.ts`, `save-queue.ts`, `engine.ts`, `numbering.ts` și `appointments.ts`.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): store programări, merge CRDT per ocurență, legătură protocol și cascade delete"`.
@@ -120,7 +120,7 @@
   - `financialCsvFilename(opts?: { yearMonth?: string; dossierNumber?: number }): string`.
 
 - [ ] **Step 1 (TDD RED):** Scrie `apps/web/src/lib/ics-and-csv.test.ts` verificând structura RFC 5545, `VTIMEZONE`, date peste DST, absența absolută a codului client/notițelor/motivului în `.ics`, excluderea anulatelor, sumarul lunar pe toate statusurile/metodele, BOM + `;` + absența codului/textului clinic + neutralizarea formulelor (`=CMD|...`) în `.csv`.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/lib/ics-and-csv` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/lib/ics-and-csv` → FAIL.
 - [ ] **Step 3:** Implementează `ics-export.ts` și `financial.ts`.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): generatoare locale pure pentru export .ics anonimizat și sumar/CSV financiar"`.
@@ -139,7 +139,7 @@
 - Modify tests: `apps/web/src/ui/stage2-ui.test.tsx`, `apps/web/src/features/auth/auth.test.tsx`, `apps/web/src/features/library/library.test.tsx`
 
 - [ ] **Step 1 (TDD RED):** Actualizează/adaugă teste pentru cele 4 taburi din `NAV_ITEMS`, protecția `AuthGate` pe `/calendar` și `/financiar`, și afișarea reală `"2 dosare • 1 cu programare azi"` în `LibraryScreen` (ignorând programările anulate).
-- [ ] **Step 2:** `pnpm -F @dc/web test src/ui/stage2-ui src/features/auth/auth src/features/library/library` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/ui/stage2-ui src/features/auth/auth src/features/library/library` → FAIL.
 - [ ] **Step 3:** Implementează modificările și verifică zero sedile prin `pnpm check:diacritics`.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): navigație Calendar/Financiar, texte Etapa 3 și contor programări azi în Bibliotecă"`.
@@ -156,7 +156,7 @@
 - Test: `apps/web/src/features/calendar/appointment-sheet.test.tsx`
 
 - [ ] **Step 1 (TDD RED):** Testează crearea unei programări recurente săptămânale, editarea unei singure ocurențe vs întreaga serie, acțiunea „Efectuată → Deschide protocolul” (navigare spre `/protocoale/:id` și idempotență la redeschidere), anularea fără `window.confirm`, bannerul de avertisment + descărcarea `.ics` în `IcsExportDialog`, și zero inline `style=`.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/features/calendar/appointment-sheet` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/features/calendar/appointment-sheet` → FAIL.
 - [ ] **Step 3:** Implementează `AppointmentSheet.tsx`, `IcsExportDialog.tsx` și suportul `AppointmentRecord` în `ConflictSheet.tsx`.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): foaie programare recurentă/ocurență, legătură protocol și dialog export .ics"`.
@@ -167,7 +167,7 @@
 
 **Files:**
 - Create în `apps/web/src/features/calendar/`:
-  - `CalendarScreen.tsx` (folosește `WorkspaceShell`, comutator `Agendă | Săptămână | Lună` persistat în `localStorage['dc.calendar.view']`, navigare `< / Azi / >`, `+ Programare`, `Exportă .ics`, suport query params `?data=YYYY-MM-DD&nou=1&programare=ID` pentru deep-link din Command Palette)
+  - `CalendarScreen.tsx` (folosește `WorkspaceShell`, comutator `Agendă | Săptămână | Lună` persistat în `localStorage['terafolio.calendar.view']`, navigare `< / Azi / >`, `+ Programare`, `Exportă .ics`, suport query params `?data=YYYY-MM-DD&nou=1&programare=ID` pentru deep-link din Command Palette)
   - `AgendaView.tsx` (grupată pe zile cu insigna clară `· Azi`, interval orar, `#001 · COD`, recurență, pill de prezență + acțiuni rapide)
   - `WeekView.tsx` (Luni–Duminică; grilă 7 coloane pe desktop, listă structurată pe mobil fără overflow orizontal la 390px, evidențiere cu alamă pe ziua curentă, click pe zi/ocurență)
   - `MonthView.tsx` (grilă Luni–Duminică cu indicatori pe zile + panou detaliu al zilei selectate)
@@ -175,8 +175,8 @@
 - Modify: `apps/web/src/router.tsx` (montează `<CalendarScreen />` pe `/calendar`)
 - Test: `apps/web/src/features/calendar/calendar.test.tsx`
 
-- [ ] **Step 1 (TDD RED):** Testează afișarea `· Azi` în Agendă, comutarea `Agendă ↔ Săptămână ↔ Lună` cu persistență în `localStorage['dc.calendar.view']`, navigarea între săptămâni/luni și revenirea la „Azi”, filtrarea programărilor pe ziua selectată în Lună, deschiderea `AppointmentSheet` și `IcsExportDialog`, și zero inline `style=`.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/features/calendar` → FAIL.
+- [ ] **Step 1 (TDD RED):** Testează afișarea `· Azi` în Agendă, comutarea `Agendă ↔ Săptămână ↔ Lună` cu persistență în `localStorage['terafolio.calendar.view']`, navigarea între săptămâni/luni și revenirea la „Azi”, filtrarea programărilor pe ziua selectată în Lună, deschiderea `AppointmentSheet` și `IcsExportDialog`, și zero inline `style=`.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/features/calendar` → FAIL.
 - [ ] **Step 3:** Implementează componentele și stilurile conform machetei aprobate (`Screen 4 — Calendar & Programări`, Light + Dark).
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): ecran Calendar cu vederi Agendă (· Azi), Săptămână și Lună"`.
@@ -194,7 +194,7 @@
 - Test: `apps/web/src/features/dossier/dossier.test.tsx`
 
 - [ ] **Step 1 (TDD RED):** Extinde `dossier.test.tsx` testând: tabul *Programări* (creare programare din dosar, afișare viitoare/trecute, deschidere protocol), insigna de plată în tabul *Ședințe*, și dialogul de ștergere oferind „Exportă CSV-ul financiar înainte” + ștergerea în cascadă inclusiv a programărilor.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/features/dossier` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/features/dossier` → FAIL.
 - [ ] **Step 3:** Implementează modificările.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): tab Programări în dosar, insignă plată în Ședințe și export CSV înainte de ștergere"`.
@@ -214,7 +214,7 @@
 - [ ] **Step 1 (TDD RED):** Testează:
   - în `protocol.test.tsx`: marcarea plății (`Plătită` + `Card` + sumă, `Pro bono` resetează metoda) se persistă criptat; editarea plății pe un protocol **finalizat** NU adaugă intrare în `revisions[]`; secțiunea de plată nu apare în Mod Focus;
   - în `financial.test.tsx`: sumarul lunar calculează corect încasări, restanțe, pro bono și defalcarea Cash/Card/Transfer; navigarea pe luni schimbă cifrele; marcarea rapidă *„Plătită”* din registru actualizează imediat totalurile; exportul CSV descarcă conținut valid UTF-8 BOM cu `;` și zero coduri client; zero `style=` inline.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/features/financial src/features/protocol` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/features/financial src/features/protocol` → FAIL.
 - [ ] **Step 3:** Implementează modificările și stilurile conform `DESIGN.md`.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): evidență financiară pe protocol, ecran Financiar lunar și export CSV contabilitate"`.
@@ -229,7 +229,7 @@
 - Test: `apps/web/src/features/command/command-palette.test.tsx`
 
 - [ ] **Step 1 (TDD RED):** Extinde `command-palette.test.tsx` testând căutarea programărilor după cod/dată/oră, executarea „+ Programare nouă”, „Calendar” și „Financiar”, și curățarea imediată la `vault.lock()`.
-- [ ] **Step 2:** `pnpm -F @dc/web test src/features/command` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/features/command` → FAIL.
 - [ ] **Step 3:** Implementează modificările.
 - [ ] **Step 4:** `pnpm verify` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): extinde Command Palette (Ctrl/Cmd+K) cu programări și acțiuni Calendar/Financiar"`.
@@ -244,7 +244,7 @@
 - Modify: `apps/e2e/tests/command-palette.spec.ts` (adaugă verificarea căutării unei programări prin `Ctrl+K` și absența orelor/sumelor în clar în URL, `localStorage`, IndexedDB și DOM după blocare)
 
 - [ ] **Step 1:** Scrie specificațiile E2E.
-- [ ] **Step 2:** `pnpm build && pnpm -F @dc/e2e test` → toate testele (Etapa 1 + Etapa 2 + Etapa 3) PASS pe `chromium-mobile` și `chromium-desktop`, cu **0 încălcări CSP**.
+- [ ] **Step 2:** `pnpm build && pnpm -F @terafolio/e2e test` → toate testele (Etapa 1 + Etapa 2 + Etapa 3) PASS pe `chromium-mobile` și `chromium-desktop`, cu **0 încălcări CSP**.
 - [ ] **Step 3:** Repară cauzele reale (nu testele) pentru orice eșec.
 - [ ] **Step 4: Commit** — `git commit -m "test(e2e): calendar recurent, export .ics anonimizat, financiar lunar, CSV și Ctrl+K"`.
 
@@ -259,10 +259,10 @@
 - Modify: `README.md` (actualizează sumarul Etapei 3)
 
 - [ ] **Step 1 (Impeccable finish review & `axe` audit):**
-  - Rulează capturile Phase 3 cu `DC_AUDIT=1` (390×844 și 1440×900, Light + Dark): **0 încălcări `axe`**, **0 overflow orizontal**, **0 ținte <44×44 px pe mobil**.
+  - Rulează capturile Phase 3 cu `TERAFOLIO_AUDIT=1` (390×844 și 1440×900, Light + Dark): **0 încălcări `axe`**, **0 overflow orizontal**, **0 ținte <44×44 px pe mobil**.
   - Rulează `impeccable detect --json` și rezolvă constatările materiale.
 - [ ] **Step 2 (Audit independent de securitate Etapa 3):**
   - Verifică: zero ore/notițe/sume în clar în IndexedDB/`localStorage`/URL/loguri; `.ics` strict `Ședință #001` fără cod sau note; `.csv` fără cod/date clinice + formula-safe; `deleteClientCascade` șterge programările; `vault.lock()` curăță complet DOM-ul, memoria și revocă URL-urile `blob:`; 0 încălcări CSP.
   - Repară toate constatările Critice și Importante cu teste de regresie.
-- [ ] **Step 3 (Verificare finală):** `pnpm verify` + `pnpm build` + `pnpm -F @dc/e2e test` → 100% verde.
+- [ ] **Step 3 (Verificare finală):** `pnpm verify` + `pnpm build` + `pnpm -F @terafolio/e2e test` → 100% verde.
 - [ ] **Step 4: Commit** — `git commit -m "chore(etapa3): revizie impecable, DESIGN.md și audit de securitate"`.

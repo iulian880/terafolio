@@ -1,4 +1,4 @@
-import { HKDF_INFO, PIN_KDF, concatBytes, type KdfParams } from '@dc/shared';
+import { HKDF_INFO, PIN_KDF, concatBytes, type KdfParams } from '@terafolio/shared';
 import { deriveMasterKey, hkdf } from './kdf.js';
 
 const PIN_RE = /^\d{4,12}$/;

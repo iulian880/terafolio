@@ -31,7 +31,7 @@ export function AppointmentProposal() {
       '. Aștept confirmarea.'
     : '';
   return (
-    <main className="dc-proposal">
+    <main className="tf-proposal">
       <title>{'Propunere de programare · ' + t.app.name}</title>
       <section>
         <header>
@@ -49,7 +49,7 @@ export function AppointmentProposal() {
             ))}
           </svg>
         </header>
-        <div className="dc-proposal-content">
+        <div className="tf-proposal-content">
           {!options?.slots.length ? (
             <>
               <h1>{options ? 'Intervalele au trecut' : 'Link incomplet sau invalid'}</h1>
@@ -84,9 +84,9 @@ export function AppointmentProposal() {
                 valabilă după confirmare.
               </p>
               {selected && (
-                <div className="dc-proposal-reply">
+                <div className="tf-proposal-reply">
                   <p aria-live="polite">{reply}</p>
-                  <div className="dc-proposal-actions">
+                  <div className="tf-proposal-actions">
                     <CopyAction label="Copiază răspunsul" text={reply} />
                     <Button
                       variant="secondary"
@@ -97,7 +97,7 @@ export function AppointmentProposal() {
                         downloadBlob(blob, 'interval-propus.ics');
                       }}
                     >
-                      <Icon name="calendar" className="dc-icon-sm" />
+                      <Icon name="calendar" className="tf-icon-sm" />
                       Păstrează în calendar
                     </Button>
                   </div>

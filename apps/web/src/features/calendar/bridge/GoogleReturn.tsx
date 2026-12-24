@@ -14,8 +14,8 @@ export function GoogleReturn() {
     return close;
   }, []);
   return (
-    <main className="dc-auth-page">
-      <section className="dc-page-card">
+    <main className="tf-auth-page">
+      <section className="tf-page-card">
         <h1>Google Calendar</h1>
         <p role="status">{text}</p>
       </section>

@@ -5,7 +5,7 @@ import {
   type CounterNextResponse,
   CounterReleaseBody,
   type CounterReleaseResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { Hono } from 'hono';
 import type { AppDeps } from '../app.js';
 import { type AppEnv, getSession, parseJsonBody, requireSession } from '../auth/session.js';

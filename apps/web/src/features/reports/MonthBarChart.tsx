@@ -5,7 +5,7 @@ import { longMonthLabel, shortMonthLabel } from '../../lib/reports';
 export interface BarSeries {
   key: string;
   label: string;
-  /** CSS modifier, e.g. `cash` → `.dc-bar-cash`. */
+  /** CSS modifier, e.g. `cash` → `.tf-bar-cash`. */
   tone: string;
 }
 
@@ -61,9 +61,9 @@ export function MonthBarChart({
 
   if (peak === 0)
     return (
-      <section className="dc-chart-card" aria-label={title}>
-        <div className="dc-chart-header">
-          <h2 className="dc-chart-title">{title}</h2>
+      <section className="tf-chart-card" aria-label={title}>
+        <div className="tf-chart-header">
+          <h2 className="tf-chart-title">{title}</h2>
         </div>
         <p className="muted">{emptyText}</p>
       </section>
@@ -91,15 +91,15 @@ export function MonthBarChart({
   };
 
   return (
-    <section className="dc-chart-card" aria-label={title}>
-      <div className="dc-chart-header">
-        <h2 className="dc-chart-title">{title}</h2>
-        {subtitle && <span className="dc-chart-subtitle">{subtitle}</span>}
+    <section className="tf-chart-card" aria-label={title}>
+      <div className="tf-chart-header">
+        <h2 className="tf-chart-title">{title}</h2>
+        {subtitle && <span className="tf-chart-subtitle">{subtitle}</span>}
       </div>
-      <div className="dc-chart-svg-wrap" ref={frame}>
+      <div className="tf-chart-svg-wrap" ref={frame}>
         <svg
           ref={drawing}
-          className="dc-chart-svg"
+          className="tf-chart-svg"
           width={width}
           height={VIEW_H}
           viewBox={`0 0 ${width} ${VIEW_H}`}
@@ -109,14 +109,14 @@ export function MonthBarChart({
           {ticks.map((tick, index) => (
             <g key={tick}>
               <line
-                className="dc-chart-grid"
+                className="tf-chart-grid"
                 x1={padLeft}
                 y1={yFor(tick)}
                 x2={width - PAD_RIGHT}
                 y2={yFor(tick)}
               />
               <text
-                className="dc-chart-axis-label"
+                className="tf-chart-axis-label"
                 x={padLeft - 6}
                 y={yFor(tick) + 4}
                 textAnchor="end"
@@ -131,7 +131,7 @@ export function MonthBarChart({
             return (
               <g
                 key={month.yearMonth}
-                className={'dc-bar' + (index === active ? ' dc-bar-active' : '')}
+                className={'tf-bar' + (index === active ? ' tf-bar-active' : '')}
                 tabIndex={0}
                 role="button"
                 aria-label={describe(index)}
@@ -147,7 +147,7 @@ export function MonthBarChart({
                 }}
               >
                 <rect
-                  className="dc-bar-hit"
+                  className="tf-bar-hit"
                   x={r1(padLeft + slot * index)}
                   y={PAD_TOP}
                   width={r1(slot)}
@@ -162,7 +162,7 @@ export function MonthBarChart({
                   return (
                     <rect
                       key={s.key}
-                      className={'dc-bar-segment dc-bar-' + s.tone}
+                      className={'tf-bar-segment tf-bar-' + s.tone}
                       x={x}
                       y={top}
                       width={barW}
@@ -172,7 +172,7 @@ export function MonthBarChart({
                 })}
                 {(months.length - 1 - index) % labelEvery === 0 && (
                   <text
-                    className="dc-chart-axis-label"
+                    className="tf-chart-axis-label"
                     x={r1(x + barW / 2)}
                     y={VIEW_H - 10}
                     textAnchor="middle"
@@ -186,13 +186,13 @@ export function MonthBarChart({
         </svg>
       </div>
       {current && (
-        <div className="dc-chart-tooltip" aria-live="polite">
+        <div className="tf-chart-tooltip" aria-live="polite">
           <strong>{longMonthLabel(current.yearMonth)}</strong>
           <span className="tabular-nums">{format(currentTotal)}</span>
           {series.length > 1 &&
             series.map((s) => (
-              <span key={s.key} className="dc-bar-legend-item">
-                <span className={'dc-bar-swatch dc-bar-' + s.tone} aria-hidden="true" />
+              <span key={s.key} className="tf-bar-legend-item">
+                <span className={'tf-bar-swatch tf-bar-' + s.tone} aria-hidden="true" />
                 {s.label} <span className="tabular-nums">{format(current.values[s.key] ?? 0)}</span>
               </span>
             ))}

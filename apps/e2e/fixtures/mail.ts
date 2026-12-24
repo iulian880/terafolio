@@ -31,7 +31,7 @@ async function readMailpit(base: string, tag: string, to: string, after: number)
   throw Error('Missing Mailpit email ' + tag);
 }
 export async function readMail(tag: string, to: string, after = 0): Promise<{ text: string }> {
-  const mailpit = process.env.DC_E2E_MAILPIT;
+  const mailpit = process.env.TERAFOLIO_E2E_MAILPIT;
   if (mailpit) return readMailpit(mailpit.replace(/\/+$/, ''), tag, to, after);
   const deadline = Date.now() + 5000;
   while (Date.now() < deadline) {

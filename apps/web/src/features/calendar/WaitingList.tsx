@@ -37,14 +37,14 @@ export function WaitingList({
       onOpenChange={close}
       footer={<Button onPress={close}>{t.common.close}</Button>}
     >
-      <div className="dc-schedule">
+      <div className="tf-schedule">
         {!clients.length ? (
           <Link to="/biblioteca" onClick={close}>
             {t.calendar.goToLibrary}
           </Link>
         ) : (
           options.length > 0 && (
-            <div className="dc-waiting-add">
+            <div className="tf-waiting-add">
               <SelectField
                 label="Adaugă pe listă"
                 value={canAdd ? selected : ''}
@@ -68,7 +68,7 @@ export function WaitingList({
           </p>
         )}
         {waiting.length > 0 && (
-          <ul className="dc-waiting-list">
+          <ul className="tf-waiting-list">
             {waiting.map((client) => (
               <li key={client.id}>
                 <AppointmentClient client={client} />

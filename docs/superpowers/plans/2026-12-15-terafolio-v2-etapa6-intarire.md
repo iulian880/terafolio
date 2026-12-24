@@ -1,13 +1,13 @@
-# Dosare clienți v2 — Etapa 6 (Întărire înainte de date reale) Implementation Plan
+# Terafolio v2 — Etapa 6 (Întărire înainte de date reale) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Închide constatările minore amânate din Etapa 5 (`docs/SECURITY-NOTES.md` §8 și ledger-ul Etapei 5), ca aplicația să fie pregătită pentru primele conturi reale.
 
 **Architecture:**
-- **`@dc/api`:** cheile de limitare legate de email devin `hmac(serverHmacSecret, email)`; emailul nu mai apare în clar în `rate_limits`.
-- **`@dc/web`:**
-  - clientul API trimite `X-DC-User` și pe rutele de sesiuni, jurnal și cont;
+- **`@terafolio/api`:** cheile de limitare legate de email devin `hmac(serverHmacSecret, email)`; emailul nu mai apare în clar în `rate_limits`.
+- **`@terafolio/web`:**
+  - clientul API trimite `X-Terafolio-User` și pe rutele de sesiuni, jurnal și cont;
   - `accountDeleted()` rulează o singură dată, chiar dacă evenimentul vine de două ori;
   - `lastBackupAt` devine câmp sincronizat al profilului (§8 din specificație), nu valoare locală;
   - backup: id-uri UUID validate, indicator de putere pentru parola de backup, faza „se criptează” în progres.
@@ -15,7 +15,7 @@
 
 **Tech Stack:** Hono, Drizzle/Postgres 17, Zod 3, React 19 + React Aria, Dexie, Playwright, Docker Compose, Caddy 2.
 
-**Spec:** `docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md`. Relevante:
+**Spec:** `docs/superpowers/specs/2026-12-13-terafolio-v2-design.md`. Relevante:
 - §8 (profil: `lastBackupAt`);
 - §10.9 (backup și banner la peste 30 de zile);
 - §13 (securitate, IP trunchiat, loguri fără date sensibile).
@@ -36,7 +36,7 @@ Constatările sursă: `docs/SECURITY-NOTES.md` §8 („Constatări minore, amân
 - CSP exact `EXACT_CSP`, fără relaxare: fără `style=` inline, fără `<style>` injectat, fără scripturi inline.
 - Fără `alert`/`confirm`/`prompt` nativ.
 - WCAG 2.2 AA: ținte de cel puțin 44 px pe mobil, fără overflow orizontal; informația nu se transmite doar prin culoare.
-- Comenzi: `pnpm verify`, `pnpm build`, `pnpm -F @dc/e2e test`. Folosește `pnpm exec`, nu `npx`. Rulează `prettier --write` doar pe fișierele task-ului.
+- Comenzi: `pnpm verify`, `pnpm build`, `pnpm -F @terafolio/e2e test`. Folosește `pnpm exec`, nu `npx`. Rulează `prettier --write` doar pe fișierele task-ului.
 
 ## Review Focus
 
@@ -61,29 +61,29 @@ Constatările sursă: `docs/SECURITY-NOTES.md` §8 („Constatări minore, amân
   - un login eșuat pentru `ana@example.com`, o cerere de recuperare (`recovery-req`, `recovery-start-email`) și o cerere „2FA pierdut” pentru aceeași adresă;
   - apoi `SELECT key FROM rate_limits`: niciun rând nu conține `ana@example.com` sau `example.com`;
   - limita per email încă funcționează: după `LOGIN_EMAIL_FAIL_LIMIT` eșecuri, încă un login pentru aceeași adresă primește `429`.
-- [ ] **Step 2:** `pnpm -F @dc/api test -- rate-limit-keys`. Așteptat: FAIL (cheile conțin emailul).
+- [ ] **Step 2:** `pnpm -F @terafolio/api test -- rate-limit-keys`. Așteptat: FAIL (cheile conțin emailul).
 - [ ] **Step 3:** Implementează `emailRateKey` și înlocuiește toate cele 6 chei `` `…:${email}` `` (login-fail, recovery-req, recovery-start-email, recovery-complete-email, totp-lost-req, totp-lost-confirm-email). Citirea directă din `login.ts` (rândul `rateLimits` după `key`) folosește aceeași cheie.
-- [ ] **Step 4:** `pnpm -F @dc/api test`. Așteptat: PASS, inclusiv testele existente de login/recuperare/2FA pierdut.
+- [ ] **Step 4:** `pnpm -F @terafolio/api test`. Așteptat: PASS, inclusiv testele existente de login/recuperare/2FA pierdut.
 - [ ] **Step 5:** Commit `fix(securitate): cheile de limitare nu mai conțin emailul în clar`.
 
 ---
 
-### Task 2: Web — `X-DC-User` pe rutele de cont și o singură ștergere locală
+### Task 2: Web — `X-Terafolio-User` pe rutele de cont și o singură ștergere locală
 
 **Files:**
-- Modify: `apps/web/src/api/client.ts` (regex-ul de rute cu `X-DC-User`), `apps/web/src/features/auth/auth-state.ts` (`accountDeleted`), `apps/web/src/features/auth/AuthGate.tsx`
+- Modify: `apps/web/src/api/client.ts` (regex-ul de rute cu `X-Terafolio-User`), `apps/web/src/features/auth/auth-state.ts` (`accountDeleted`), `apps/web/src/features/auth/AuthGate.tsx`
 - Test: `apps/web/src/api/client.test.ts`, `apps/web/src/features/auth/auth.test.tsx` (sau testul existent al `auth-state`)
 
 **Interfaces:**
 - Produces: `accountDeleted(): Promise<boolean>` — `true` doar pentru apelul care a făcut ștergerea; apelurile concurente primesc aceeași promisiune de lucru și întorc `false`. După terminare, un apel nou poate rula din nou.
 
 - [ ] **Step 1: Scrie testele care pică**
-  - `client.test.ts`: cu un proprietar setat (`scope()` = `'u-a'`), cererile către `/auth/sessions`, `/auth/sessions/x/revoke`, `/auth/sessions/revoke-others`, `/audit` și `DELETE /account` trimit `X-DC-User: u-a`.
-  - testul auth: două apeluri `accountDeleted()` în paralel → `wipeLocal` rulează o dată; rezultatele sunt `[true, false]`; `AuthGate` arată toast-ul „cont șters” o singură dată la două evenimente `dc-account-deleted` consecutive.
-- [ ] **Step 2:** `pnpm -F @dc/web test -- client auth`. Așteptat: FAIL.
+  - `client.test.ts`: cu un proprietar setat (`scope()` = `'u-a'`), cererile către `/auth/sessions`, `/auth/sessions/x/revoke`, `/auth/sessions/revoke-others`, `/audit` și `DELETE /account` trimit `X-Terafolio-User: u-a`.
+  - testul auth: două apeluri `accountDeleted()` în paralel → `wipeLocal` rulează o dată; rezultatele sunt `[true, false]`; `AuthGate` arată toast-ul „cont șters” o singură dată la două evenimente `tf-account-deleted` consecutive.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test -- client auth`. Așteptat: FAIL.
 - [ ] **Step 3:** Extinde regex-ul cu `auth\/sessions`, `audit` și `account` (ancorat, ca `/accounting` să nu se potrivească). Implementează garda din `accountDeleted` cu o promisiune la nivel de modul. `AuthGate` arată toast-ul doar când rezultatul e `true`.
-- [ ] **Step 4:** `pnpm -F @dc/web test`. Așteptat: PASS.
-- [ ] **Step 5:** Commit `fix(web): X-DC-User pe rutele de cont și o singură ștergere locală la cont șters`.
+- [ ] **Step 4:** `pnpm -F @terafolio/web test`. Așteptat: PASS.
+- [ ] **Step 5:** Commit `fix(web): X-Terafolio-User pe rutele de cont și o singură ștergere locală la cont șters`.
 
 ---
 
@@ -107,9 +107,9 @@ Constatările sursă: `docs/SECURITY-NOTES.md` §8 („Constatări minore, amân
     - o înregistrare de profil primită (simulând sincronizarea de pe A) cu `lastBackupAt` recent face `getLastBackupAt()` să o întoarcă;
     - „Înlocuiește tot” cu un backup al cărui profil are `lastBackupAt` mai vechi păstrează valoarea curentă mai nouă; cu una mai nouă, o preia.
   - banner: cu un profil care are `lastBackupAt` de azi, bannerul nu apare; după actualizarea profilului în store dintr-o valoare veche într-una nouă, bannerul dispare fără remontare.
-- [ ] **Step 2:** `pnpm -F @dc/shared test && pnpm -F @dc/web test -- backup`. Așteptat: FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/shared test && pnpm -F @terafolio/web test -- backup`. Așteptat: FAIL.
 - [ ] **Step 3:** Implementează. Importul profilului calculează `lastBackupAt = max(curent, importat)` pe toate ramurile (merge și replace).
-- [ ] **Step 4:** `pnpm -F @dc/shared test && pnpm -F @dc/web test`. Așteptat: PASS.
+- [ ] **Step 4:** `pnpm -F @terafolio/shared test && pnpm -F @terafolio/web test`. Așteptat: PASS.
 - [ ] **Step 5:** Commit `feat(backup): data ultimului backup se sincronizează între dispozitive prin profil`.
 
 ---
@@ -139,7 +139,7 @@ Constatările sursă: `docs/SECURITY-NOTES.md` §8 („Constatări minore, amân
     - progresul primește `(total - 1, total, 'encrypting')` înainte de `(total, total)`.
   - `backup-password.test.ts`: `'scurta'` → `slaba`; `'parolacuzece'` → `acceptabila`; `'Cal-Verde-Pe-Deal-7'` → `buna`; `'aaaaaaaaaaaaaaaa'` (16) → `buna`.
   - `backup-screen.test.tsx`: indicatorul are text (nu doar culoare) și e legat de câmpul parolei prin `aria-describedby`; faza „Se criptează backup-ul…” apare în regiunea de progres (`aria-live`).
-- [ ] **Step 2:** `pnpm -F @dc/shared test && pnpm -F @dc/web test -- backup`. Așteptat: FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/shared test && pnpm -F @terafolio/web test -- backup`. Așteptat: FAIL.
 - [ ] **Step 3:** Implementează. Indicatorul folosește clasele existente de text/ton (fără `style=` inline).
 - [ ] **Step 4:** `pnpm verify`. Așteptat: PASS.
 - [ ] **Step 5:** Commit `feat(backup): validare UUID, indicator pentru parola de backup și progres la criptare`.
@@ -160,7 +160,7 @@ Constatările sursă: `docs/SECURITY-NOTES.md` §8 („Constatări minore, amân
 - [ ] **Step 1:** Verifică întâi starea actuală (RED): `docker compose -f docker-compose.prod.yml --env-file <prod.env de test> config` arată o singură rețea `default`. Așteptat: nicio rețea `internal`.
 - [ ] **Step 2:** Implementează rețelele și filtrele.
 - [ ] **Step 3: Verificare reală** (stack-ul de producție local, cu override-urile din scratchpad dacă montările din D: tot nu sunt partajate):
-  - `caddy adapt` pe Caddyfile cu `DC_DOMAIN=localhost` reușește;
+  - `caddy adapt` pe Caddyfile cu `TERAFOLIO_DOMAIN=localhost` reușește;
   - `node scripts/smoke-docker.mjs https://localhost` → OK;
   - din containerul `postgres`, o conexiune spre exterior (`wget -T 5 https://example.com`) eșuează; din `api`, `postgres:5432` e accesibil (smoke-ul trece) și rezolvarea DNS externă funcționează;
   - o linie din logul Caddy are `remote_ip`/`client_ip` cu ultimul octet `0` și nu conține `Referer`/`Origin`.
@@ -177,7 +177,7 @@ Constatările sursă: `docs/SECURITY-NOTES.md` §8 („Constatări minore, amân
 
 - [ ] **Step 1: Scrie testul E2E** în `account-delete.spec.ts`: contextele A și B, același cont, ambele deblocate în spațiul de lucru cu un dosar sincronizat. A șterge contul. B ajunge la `/autentificare` fără reîncărcare manuală (în cel mult 20 s), iar `localRows()` pe B dă 0 în toate store-urile.
   - Dacă B nu observă singur ștergerea (fluxul SSE e închis, dar nu se mai face nicio cerere), ruling: se reface conexiunea SSE / se face o cerere `/auth/me` la deconectarea fluxului, cu test unitar pe motorul de sincronizare înainte de reparație.
-- [ ] **Step 2:** `pnpm -F @dc/e2e test -- account-delete`. Așteptat: PASS pe mobil și desktop (sau RED → reparație → PASS, cu ruling).
-- [ ] **Step 3:** `pnpm verify && pnpm build && pnpm -F @dc/e2e test`. Așteptat: tot verde.
+- [ ] **Step 2:** `pnpm -F @terafolio/e2e test -- account-delete`. Așteptat: PASS pe mobil și desktop (sau RED → reparație → PASS, cu ruling).
+- [ ] **Step 3:** `pnpm verify && pnpm build && pnpm -F @terafolio/e2e test`. Așteptat: tot verde.
 - [ ] **Step 4:** `docs/SECURITY-NOTES.md` §9 „Etapa 6”: ce s-a închis (M-1, M-3, M-4, M-5, M-6, minorele din revizia finală), ce rămâne asumat (M-2, dispozitivul purjat), cu testele aferente.
 - [ ] **Step 5:** Commit `chore(etapa6): E2E pe al doilea dispozitiv, verificare finală și note de securitate`.

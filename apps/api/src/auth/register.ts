@@ -1,4 +1,4 @@
-import { b64u, LEGAL_VERSION, RegisterBody } from '@dc/shared';
+import { b64u, LEGAL_VERSION, RegisterBody } from '@terafolio/shared';
 import { type Algorithm, hash, hashRaw, parseOptions } from '@node-rs/argon2';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

@@ -5,7 +5,7 @@ import type {
   NoteSnapshot,
   RecordPayload,
   SessionRevision,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { mergeNoteHistory } from '../local/note-history';
 
 export function mergeAppointmentOverrides(

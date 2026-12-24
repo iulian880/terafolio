@@ -27,7 +27,7 @@ async function backupSettings(page: Page) {
 
 async function openDossier(page: Page) {
   await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
-  await page.locator('a.dc-binder', { hasText: CODE }).click();
+  await page.locator('a.tf-binder', { hasText: CODE }).click();
   await expect(page.getByRole('heading', { name: new RegExp('Dosar .*' + CODE) })).toBeVisible();
 }
 
@@ -68,7 +68,7 @@ test('an encrypted backup restores a deleted dossier with its protocol and docum
   await field(page, `Tastează codul ${CODE} pentru a confirma`).fill(CODE);
   await button(page, 'Șterge definitiv').click();
   await expect(page).toHaveURL(/biblioteca$/);
-  await expect(page.locator('a.dc-binder', { hasText: CODE })).toHaveCount(0);
+  await expect(page.locator('a.tf-binder', { hasText: CODE })).toHaveCount(0);
 
   await backupSettings(page);
   await page.getByLabel('Alege fișierul de backup', { exact: true }).setInputFiles(backupPath);

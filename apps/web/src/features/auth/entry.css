@@ -25,8 +25,8 @@
 .entry .entry-form > .stack {
   gap: 0.85rem;
 }
-.entry .entry-form .dc-btn-primary,
-.dc-auth-page.dc-open-vault .dc-btn {
+.entry .entry-form .tf-btn-primary,
+.tf-auth-page.tf-open-vault .tf-btn {
   border-radius: var(--radius-md);
   min-height: 3.15rem;
   font-size: 1.05rem;
@@ -71,21 +71,21 @@
   padding-top: 0.9rem;
   justify-content: center;
 }
-.entry .dc-contact,
-.entry .entry-form > .dc-legal-links {
+.entry .tf-contact,
+.entry .entry-form > .tf-legal-links {
   justify-content: center;
   gap: 0 1rem;
 }
-.entry .entry-form > .dc-legal-links {
+.entry .entry-form > .tf-legal-links {
   margin-top: 0;
 }
-.entry .entry-form .dc-legal-links a {
+.entry .entry-form .tf-legal-links a {
   text-decoration-color: var(--color-border-strong);
 }
-.entry .entry-form .dc-legal-links a:hover {
+.entry .entry-form .tf-legal-links a:hover {
   text-decoration-color: currentColor;
 }
-.entry .legal-consent .dc-legal-links {
+.entry .legal-consent .tf-legal-links {
   justify-content: flex-start;
   column-gap: 1rem;
   font-size: 0.96rem;
@@ -126,12 +126,12 @@
 .entry .keypad .key:not(.key-ok) {
   box-shadow: var(--shadow-sm);
 }
-.dc-auth-page.dc-open-vault {
+.tf-auth-page.tf-open-vault {
   justify-content: center;
   background:
     radial-gradient(ellipse at 50% 40%, var(--color-primary-soft), transparent 70%), var(--color-bg);
 }
-.dc-auth-page.dc-open-vault section {
+.tf-auth-page.tf-open-vault section {
   width: min(100%, 22rem);
   padding: clamp(1.5rem, 5vw, 2.25rem);
   background: var(--color-surface);
@@ -141,7 +141,7 @@
   box-shadow: var(--shadow-md);
   overflow-wrap: anywhere;
 }
-.dc-auth-page.dc-open-vault h1 {
+.tf-auth-page.tf-open-vault h1 {
   margin-bottom: 1.35rem;
 }
 @media (max-width: 899px) {

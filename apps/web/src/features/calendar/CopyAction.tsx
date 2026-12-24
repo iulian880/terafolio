@@ -14,16 +14,16 @@ export function CopyAction({ text, label }: { text: string; label: string }) {
     }
   }
   return (
-    <div className="dc-copy-action">
+    <div className="tf-copy-action">
       <Button variant="primary" isDisabled={!text} onPress={() => void copy()}>
-        {text && copied === text && <Icon name="check" className="dc-icon-sm" />}
+        {text && copied === text && <Icon name="check" className="tf-icon-sm" />}
         <span aria-live="polite">{text && copied === text ? 'Copiat' : label}</span>
       </Button>
       {manual && text && (
         <label>
           Copiază manual
           <input
-            className="dc-input"
+            className="tf-input"
             readOnly
             value={text}
             onFocus={(event) => event.target.select()}

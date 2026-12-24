@@ -7,5 +7,5 @@ export default defineConfig({
   target: 'node26',
   format: ['esm'],
   splitting: false,
-  noExternal: ['@dc/shared'],
+  noExternal: ['@terafolio/shared'],
 });

@@ -29,7 +29,7 @@ const pageSize = 60;
 
 /** Opens the search with words already typed. They stay in memory, never in an address. */
 export function searchFor(query: string) {
-  window.dispatchEvent(new CustomEvent('dc-search', { detail: query }));
+  window.dispatchEvent(new CustomEvent('tf-search', { detail: query }));
 }
 
 export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void) {
@@ -68,11 +68,11 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
       if (event instanceof CustomEvent) open(String(event.detail));
     };
     window.addEventListener('keydown', shortcut);
-    window.addEventListener('dc-search', search);
+    window.addEventListener('tf-search', search);
     const off = vault.onLock(close);
     return () => {
       window.removeEventListener('keydown', shortcut);
-      window.removeEventListener('dc-search', search);
+      window.removeEventListener('tf-search', search);
       off();
     };
   }, []);
@@ -138,14 +138,14 @@ export function useCommandPalette(focusMode: boolean, onToggleFocus?: () => void
   const trigger = (
     <button
       type="button"
-      className="dc-rail-icon-btn dc-command-trigger"
+      className="tf-rail-icon-btn tf-command-trigger"
       aria-label={copy.trigger + ' ' + copy.shortcutHint}
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+k Meta+k"
       title={copy.trigger + ' (' + copy.shortcutHint + ')'}
       onClick={() => open()}
     >
-      <Icon name="search" className="dc-icon-sm" />
+      <Icon name="search" className="tf-icon-sm" />
       <span>{copy.trigger}</span>
       <kbd>{copy.shortcutHint}</kbd>
     </button>
@@ -181,7 +181,7 @@ interface Props {
 function Excerpt({ passage }: { passage: Passage }) {
   const { before, match, after } = excerpt(passage);
   return (
-    <span className="dc-command-excerpt">
+    <span className="tf-command-excerpt">
       {before}
       {match && <mark>{match}</mark>}
       {after}
@@ -244,7 +244,7 @@ export function CommandPalette({
   return (
     <Dialog isOpen size="lg" title={copy.title} onOpenChange={close}>
       <input
-        className="dc-input"
+        className="tf-input"
         ref={input}
         role="combobox"
         aria-label={copy.trigger}
@@ -285,7 +285,7 @@ export function CommandPalette({
           }
         }}
       />
-      <div role="listbox" aria-label={copy.title} id={list} className="dc-command-results">
+      <div role="listbox" aria-label={copy.title} id={list} className="tf-command-results">
         {items.slice(start, end).map((item, offset) => {
           const i = start + offset;
           return (
@@ -299,7 +299,7 @@ export function CommandPalette({
               }
             >
               {(i === start || items[i - 1]?.group !== item.group) && (
-                <div aria-hidden="true" className="dc-command-group">
+                <div aria-hidden="true" className="tf-command-group">
                   {copy.groups[item.group]}
                   {query.trim() && ` (${items.filter((x) => x.group === item.group).length})`}
                 </div>
@@ -320,7 +320,7 @@ export function CommandPalette({
         })}
       </div>
       {items.length > pageSize && (
-        <div className="dc-command-pages">
+        <div className="tf-command-pages">
           <Button
             size="sm"
             aria-controls={list}
@@ -328,7 +328,7 @@ export function CommandPalette({
             isDisabled={start === 0}
             onPress={() => changePage(start - pageSize)}
           >
-            <Icon name="chevronLeft" className="dc-icon-sm" />
+            <Icon name="chevronLeft" className="tf-icon-sm" />
           </Button>
           <span role="status">
             {start + 1}–{end} din {items.length}
@@ -340,7 +340,7 @@ export function CommandPalette({
             isDisabled={end >= items.length}
             onPress={() => changePage(end)}
           >
-            <Icon name="chevronRight" className="dc-icon-sm" />
+            <Icon name="chevronRight" className="tf-icon-sm" />
           </Button>
         </div>
       )}

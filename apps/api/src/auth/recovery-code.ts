@@ -1,4 +1,4 @@
-import { b64u, RecoveryRotateBody } from '@dc/shared';
+import { b64u, RecoveryRotateBody } from '@terafolio/shared';
 import { eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

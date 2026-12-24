@@ -1,4 +1,4 @@
-import type { ClientData } from '@dc/shared';
+import type { ClientData } from '@terafolio/shared';
 import { useFound } from '../../lib/found';
 import { t } from '../../text/ro';
 import { AutoGrowTextarea } from '../../ui';
@@ -20,7 +20,7 @@ export function PlanTab({
 }) {
   const { mark } = useFound();
   return (
-    <div className="dc-dossier-form">
+    <div className="tf-dossier-form">
       {sections.map(([key, label]) => (
         <AutoGrowTextarea
           key={key}

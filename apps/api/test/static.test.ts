@@ -10,8 +10,8 @@ let app: TestApp;
 let dir: string;
 let outside: string;
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'dc-fixture-'));
-  outside = await mkdtemp(join(tmpdir(), 'dc-outside-'));
+  dir = await mkdtemp(join(tmpdir(), 'tf-fixture-'));
+  outside = await mkdtemp(join(tmpdir(), 'tf-outside-'));
   await writeFile(join(outside, 'secret.txt'), 'top secret');
   await mkdir(join(dir, 'assets'));
   await writeFile(join(dir, 'index.html'), '<html lang="ro"></html>');

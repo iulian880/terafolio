@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { it, expect, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
-import { PROFILE_DEFAULTS, ProfileDataSchema } from '@dc/shared';
+import { PROFILE_DEFAULTS, ProfileDataSchema } from '@terafolio/shared';
 import { MemoryRouter } from 'react-router';
 import { AppearanceSettings } from './AppearanceSettings';
 import { ProfileScreen, usePreferences } from './ProfileScreen';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageIds, SiteReport } from '@dc/shared';
+import { pageIds, SiteReport } from '@terafolio/shared';
 import { screenCode } from '../landing/site-events';
 import { csv, monthly, pages, popularity, series, totals, usageSummary } from './metrics';
 

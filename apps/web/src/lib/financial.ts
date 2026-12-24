@@ -3,7 +3,7 @@ import {
   formatDossierNumber,
   type PaymentMethod,
   type PaymentStatus,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import type { ClientRecord, ReceiptRecord, SessionRecord } from '../local/entities';
 
 export interface MethodBucket {

@@ -6,7 +6,7 @@ import {
   type RecordPayload,
   type SessionData,
   type SessionRevision,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { merge3 } from './merge';
 
 function record(note: string, stamp: string): RecordPayload<{ note: string }> {

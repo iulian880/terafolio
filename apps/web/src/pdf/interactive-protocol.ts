@@ -1,6 +1,6 @@
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFHexString, PDFName, TextAlignment, rgb, type PDFFont } from 'pdf-lib';
-import type { ClientData, SessionData } from '@dc/shared';
+import type { ClientData, SessionData } from '@terafolio/shared';
 import { accpiAnswers, formLabels } from '../features/protocol/accpi';
 import { fmtDate, t } from '../text/ro';
 import sheetUrl from './accpi/protocol.pdf?url';

@@ -1,4 +1,4 @@
-# Dosare clienți v2 — Etapa 1 (Fundația) Implementation Plan
+# Terafolio v2 — Etapa 1 (Fundația) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,8 +12,8 @@
 **Tech Stack:** Node 26 LTS, pnpm, TypeScript strict, Hono + `@hono/node-server`, Drizzle ORM + drizzle-kit + `pg`, `@node-rs/argon2`, `otpauth`, `nodemailer`, Zod, `embedded-postgres` (teste/dev), Vite, React, React Router, Tailwind CSS v4 (`@tailwindcss/vite`), React Aria Components, Dexie, Zustand, `hash-wasm`, `@react-pdf/renderer`, `qrcode`, `vite-plugin-pwa`, Vitest, Testing Library, `fake-indexeddb`, Playwright. Skill-uri: **impeccable**, **ui-ux-pro-max**.
 
 **Spec:**
-- `docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md` (design aprobat; **are prioritate**)
-- `docs/superpowers/specs/2026-12-13-dosare-clienti-v2-requirements.md` (cerința originală)
+- `docs/superpowers/specs/2026-12-13-terafolio-v2-design.md` (design aprobat; **are prioritate**)
+- `docs/superpowers/specs/2026-12-13-terafolio-v2-requirements.md` (cerința originală)
 
 **Etape:** acesta e planul **etapei 1** din §15. Etapele 2–5 primesc fiecare planul lor după ce etapa 1 e livrată și verificată:
 - etapa 2: bibliotecă, dosar, protocol;
@@ -24,7 +24,7 @@
 **Abateri față de design, decise la planificare** (cu motivul):
 - **Node 26 LTS** în loc de 22: 26 e Active LTS din oct. 2026 și e versiunea instalată local.
 - **Teste și dezvoltare cu `embedded-postgres`** (Postgres 17 real, pornit din Node). Docker nu e instalat pe mașina de dezvoltare. Docker Compose rămâne calea de rulare livrată (Task 20).
-- **Cookie `__Host-dc_session` cu `Path=/`** în loc de `Path=/api`: prefixul `__Host-` cere `Path=/` și dă protecție mai bună.
+- **Cookie `__Host-terafolio_session` cu `Path=/`** în loc de `Path=/api`: prefixul `__Host-` cere `Path=/` și dă protecție mai bună.
 - **Kitul de recuperare se creează după 2FA.** `register` urcă doar `wrappedDekPassword`. R se generează la pasul de kit și se urcă prin `recovery-code/rotate`. Așa R pleacă doar după verificarea emailului, cum cere §5.4.
 - **Sesiune cu `stage`** (`onboarding` | `full`). Până la confirmarea 2FA, sesiunea poate doar finaliza înregistrarea.
 - **Endpoint nou `POST /api/auth/unlock {authKey}`** (sesiune `full`): întoarce `wrappedDekPassword` fără un nou TOTP. Se folosește după 10 PIN-uri greșite sau când stocarea locală a fost ștearsă.
@@ -59,7 +59,7 @@
 - **Coduri de rezervă 2FA:** 10 bucăți, 10 caractere Crockford fiecare, afișate `XXXXX-XXXXX`, stocate ca HMAC.
 - **Sesiuni:**
   - token de 32 de octeți aleatori; în DB se ține doar `sha256` lui;
-  - cookie `__Host-dc_session; HttpOnly; Secure; SameSite=Strict; Path=/`;
+  - cookie `__Host-terafolio_session; HttpOnly; Secure; SameSite=Strict; Path=/`;
   - expiră după 30 de zile de inactivitate sau 90 de zile absolut.
 - **Cereri care modifică date** (non-GET pe `/api`): `Origin` trebuie să fie egal cu `config.publicOrigin`, altfel 403.
 - **CSP exact**, pe toate răspunsurile: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`.
@@ -77,7 +77,7 @@
 ## Review Focus
 
 1. **Tab închis în timpul debounce-ului de 400 ms.** Modificarea trebuie să ajungă în IndexedDB prin flush la `pagehide`. Testul e în Task 13.
-2. **Două taburi deschise pe același dispozitiv.** Un singur tab sincronizează la un moment dat (`navigator.locks` cu numele `dc-sync`, Task 14). Blocarea într-un tab le blochează pe toate (`BroadcastChannel` `dc-lock`, Task 16).
+2. **Două taburi deschise pe același dispozitiv.** Un singur tab sincronizează la un moment dat (`navigator.locks` cu numele `terafolio-sync`, Task 14). Blocarea într-un tab le blochează pe toate (`BroadcastChannel` `terafolio-lock`, Task 16).
 3. **Ceasul unui dispozitiv e decalat cu ore.** HLC-ul preia maximul dintre ceasul local și ultimul timestamp remote văzut, deci o editare ulterioară sortează după cea remote. Testul e în Task 13.
 4. **Emailul scris cu majuscule sau spații** (`' Ana@Example.com '`). Trebuie să ducă la același cont și la același salt la prelogin, iar o a doua înregistrare dă `email_taken`. Testul e în Task 7.
 5. **Stocarea locală ștearsă de browser** (ITP pe iOS, evacuare, curățare manuală), cu sesiunea încă validă. Aplicația cere parola (`/auth/unlock`), refolosește sesiunea fără un nou TOTP și trage totul din nou. Testul e în Task 16.
@@ -89,7 +89,7 @@
 **Files:**
 - Create: `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc.json`, `.editorconfig`, `.gitignore`, `.nvmrc` (`26`)
 - Create: `scripts/check-diacritics.mjs`
-- Create: `packages/shared/package.json` (`@dc/shared`), `packages/shared/tsconfig.json`, `packages/shared/vitest.config.ts`
+- Create: `packages/shared/package.json` (`@terafolio/shared`), `packages/shared/tsconfig.json`, `packages/shared/vitest.config.ts`
 - Create: `packages/shared/src/index.ts`, `packages/shared/src/bytes.ts`, `packages/shared/src/base32.ts`
 - Test: `packages/shared/test/bytes.test.ts`, `packages/shared/test/base32.test.ts`, `scripts/check-diacritics.test.mjs`
 
@@ -136,7 +136,7 @@ it('crockford.decode throws InvalidCodeError on U', () => expect(() => crockford
   - curăță fișierul.
 
 - [ ] **Step 3: Rulează și confirmă că pică**
-  - `pnpm -F @dc/shared test` → FAIL (module inexistente).
+  - `pnpm -F @terafolio/shared test` → FAIL (module inexistente).
   - `node --test scripts/check-diacritics.test.mjs` → FAIL.
 - [ ] **Step 4: Implementează**
   - `bytes.ts` și `base32.ts`, cu alfabetul Crockford `0123456789ABCDEFGHJKMNPQRSTVWXYZ`.
@@ -171,7 +171,7 @@ git add -A && git commit -m "chore: monorepo, toolchain, bytes/base32 și garda 
   - numele fișierelor de font, folosite în Task 12 (UI) și Task 15 (PDF).
 
 - [ ] **Step 1:** Invocă skill-ul **ui-ux-pro-max** pentru recomandări de sistem de design.
-  - Produs: „Dosare clienți — dosare clinice pentru psihoterapeuți, RO”.
+  - Produs: „Terafolio — dosare clinice pentru psihoterapeuți, RO”.
   - Mod: aplicație de lucru (Operate).
   - Platforme: PWA mobil + desktop split-view.
   - Cuvinte-cheie: calm, clinic, de încredere, tactil.
@@ -277,9 +277,9 @@ it('recovery code format is 8 groups of 4', () => {
 it('profile defaults validate', () => expect(ProfileDataSchema.parse(PROFILE_DEFAULTS)).toEqual(PROFILE_DEFAULTS));
 ```
 
-- [ ] **Step 2:** `pnpm -F @dc/shared test` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/shared test` → FAIL.
 - [ ] **Step 3:** Implementează fișierele de mai sus, cu schemele exact cum sunt listate.
-- [ ] **Step 4:** `pnpm -F @dc/shared test` → PASS; `pnpm typecheck` → 0.
+- [ ] **Step 4:** `pnpm -F @terafolio/shared test` → PASS; `pnpm typecheck` → 0.
 - [ ] **Step 5: Commit** — `git commit -am "feat(shared): contracte API, plicuri, constante criptografice, profil"` (cu `git add packages/shared`).
 
 ---
@@ -287,12 +287,12 @@ it('profile defaults validate', () => expect(ProfileDataSchema.parse(PROFILE_DEF
 ### Task 4: Nucleul criptografic al clientului
 
 **Files:**
-- Create: `apps/web/package.json` (`@dc/web`; deocamdată doar dependențele pentru crypto și Vitest), `apps/web/tsconfig.json`, `apps/web/vitest.config.ts`
+- Create: `apps/web/package.json` (`@terafolio/web`; deocamdată doar dependențele pentru crypto și Vitest), `apps/web/tsconfig.json`, `apps/web/vitest.config.ts`
 - Create în `apps/web/src/crypto/`: `kdf.ts`, `aead.ts`, `dek.ts`, `recovery.ts`, `pin.ts`, `account.ts`
 - Test: `apps/web/src/crypto/crypto.test.ts` (mediu `node`; WebCrypto e global în Node 26)
 
 **Interfaces:**
-- Consumes: `@dc/shared` (constante, `Envelope`, `crockford`, `b64u`).
+- Consumes: `@terafolio/shared` (constante, `Envelope`, `crockford`, `b64u`).
 - Produces:
   - `deriveMasterKey(password: string, salt: Uint8Array, params: KdfParams): Promise<Uint8Array>` (hash-wasm `argon2id`, `outputType: 'binary'`, `hashLength: 32`, `memorySize: params.m`, `iterations: params.t`, `parallelism: params.p`).
   - `hkdf(ikm: Uint8Array, info: string, salt?: Uint8Array): Promise<Uint8Array>` (32 de octeți, salt implicit gol).
@@ -338,9 +338,9 @@ it('pin kek depends on deviceSecret', async () => { /* same pin, different devic
 it('isValidPin', () => { expect(isValidPin('123')).toBe(false); expect(isValidPin('1234')).toBe(true); expect(isValidPin('1234567890123')).toBe(false); expect(isValidPin('12a4')).toBe(false); });
 ```
 
-- [ ] **Step 2:** `pnpm -F @dc/web test src/crypto` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/crypto` → FAIL.
 - [ ] **Step 3:** Implementează modulele. Pentru `wrapDek` se folosește `seal(kek, dekRaw, aad)`. După folosire, octeții intermediari (`masterKey`, `ikm` PIN) se suprascriu cu `.fill(0)`.
-- [ ] **Step 4:** `pnpm -F @dc/web test src/crypto` → PASS.
+- [ ] **Step 4:** `pnpm -F @terafolio/web test src/crypto` → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): nucleu criptografic (Argon2id, HKDF, AES-GCM, DEK/KEK, recuperare, PIN)"`.
 
 ---
@@ -348,7 +348,7 @@ it('isValidPin', () => { expect(isValidPin('123')).toBe(false); expect(isValidPi
 ### Task 5: Schema DB, migrații, RLS și harness Postgres pentru teste
 
 **Files:**
-- Create: `apps/api/package.json` (`@dc/api`), `apps/api/tsconfig.json`, `apps/api/vitest.config.ts`, `apps/api/drizzle.config.ts`
+- Create: `apps/api/package.json` (`@terafolio/api`), `apps/api/tsconfig.json`, `apps/api/vitest.config.ts`, `apps/api/drizzle.config.ts`
 - Create: `apps/api/src/db/schema.ts`, `apps/api/src/db/client.ts`, `apps/api/src/db/bootstrap.ts`
 - Create: `apps/api/drizzle/` (generat) și `apps/api/drizzle/*_rls.sql` (`drizzle-kit generate --custom --name=rls`)
 - Create: `apps/api/test/setup/global-setup.ts`, `apps/api/test/helpers/db.ts`
@@ -365,13 +365,13 @@ it('isValidPin', () => { expect(isValidPin('123')).toBe(false); expect(isValidPi
     - Coloanele de tip timp sunt `timestamptz`.
   - `createDb(url: string): { db: Db; pool: pg.Pool }` (`drizzle({ client: pool, schema })`).
   - `withUser<T>(db: Db, userId: string, fn: (tx: Tx) => Promise<T>): Promise<T>`: rulează într-o tranzacție `select set_config('app.user_id', $1, true)`.
-  - `bootstrapRoles(adminUrl: string, appPassword: string): Promise<void>`: creează rolul `dc_app` (LOGIN, NOSUPERUSER, NOBYPASSRLS), idempotent.
+  - `bootstrapRoles(adminUrl: string, appPassword: string): Promise<void>`: creează rolul `terafolio_app` (LOGIN, NOSUPERUSER, NOBYPASSRLS), idempotent.
   - `runMigrations(migratorUrl: string): Promise<void>` (`migrate` din `drizzle-orm/node-postgres/migrator`).
   - Migrația RLS:
-    - `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO dc_app`;
+    - `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO terafolio_app`;
     - `ENABLE` + `FORCE ROW LEVEL SECURITY` pe `records` și `audit_events`;
     - politica `user_isolation USING (user_id = current_setting('app.user_id', true)::uuid) WITH CHECK (same)`.
-  - Harness de test: `globalSetup` pornește `EmbeddedPostgres({ databaseDir: <tmp>, port: 54329, persistent: false })`, apoi `initialise()`, `start()`, `createDatabase('dc_test')`, `bootstrapRoles`, `runMigrations`. Expune `TEST_DATABASE_URL` (rolul `dc_app`) și `TEST_ADMIN_URL`. `teardown` face `stop()`.
+  - Harness de test: `globalSetup` pornește `EmbeddedPostgres({ databaseDir: <tmp>, port: 54329, persistent: false })`, apoi `initialise()`, `start()`, `createDatabase('terafolio_test')`, `bootstrapRoles`, `runMigrations`. Expune `TEST_DATABASE_URL` (rolul `terafolio_app`) și `TEST_ADMIN_URL`. `teardown` face `stop()`.
   - Helper `truncateAll(adminUrl)`: `TRUNCATE ... RESTART IDENTITY CASCADE` pe toate tabelele.
 
 - [ ] **Step 1: Scrie testele care pică**
@@ -388,14 +388,14 @@ it('insert with foreign user_id is rejected by WITH CHECK', async () => {
   await expect(withUser(db, a, tx => tx.insert(records).values({ userId: b, /*...*/ }))).rejects.toThrow(/row-level security/);
 });
 it('without app.user_id no rows are visible', async () => { /* db.select().from(records) outside withUser → [] */ });
-it('dc_app cannot bypass RLS', async () => { /* select rolbypassrls from pg_roles where rolname='dc_app' → false */ });
+it('terafolio_app cannot bypass RLS', async () => { /* select rolbypassrls from pg_roles where rolname='terafolio_app' → false */ });
 ```
 
-- [ ] **Step 2:** `pnpm -F @dc/api test db.rls` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/api test db.rls` → FAIL.
 - [ ] **Step 3:** Implementează schema.
-  - `pnpm -F @dc/api drizzle-kit generate`, apoi `drizzle-kit generate --custom --name=rls` și completează SQL-ul RLS.
+  - `pnpm -F @terafolio/api drizzle-kit generate`, apoi `drizzle-kit generate --custom --name=rls` și completează SQL-ul RLS.
   - Implementează `client.ts`, `bootstrap.ts` și harness-ul.
-- [ ] **Step 4:** `pnpm -F @dc/api test db.rls` → PASS. La prima rulare se descarcă binarul Postgres.
+- [ ] **Step 4:** `pnpm -F @terafolio/api test db.rls` → PASS. La prima rulare se descarcă binarul Postgres.
 - [ ] **Step 5: Commit** — `git commit -m "feat(api): schema Postgres, migrații, RLS și harness embedded-postgres"`.
 
 ---
@@ -478,7 +478,7 @@ it('FileMailer writes one JSON per message', async () => { /* readdir length 1; 
 it('ipTrunc', () => { expect(ipTrunc('203.0.113.77')).toBe('203.0.113.0'); expect(ipTrunc('2001:db8:abcd:12::1')).toBe('2001:db8:abcd::'); });
 ```
 
-- [ ] **Step 2:** `pnpm -F @dc/api test skeleton mail log` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/api test skeleton mail log` → FAIL.
 - [ ] **Step 3:** Implementează modulele listate.
 - [ ] **Step 4:** Rulează din nou → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(api): config, antete de securitate, loguri cu redactare, rate limit, mailer"`.
@@ -497,7 +497,7 @@ it('ipTrunc', () => { expect(ipTrunc('203.0.113.77')).toBe('203.0.113.0'); expec
 - Consumes: Task 3 (scheme), Task 5 (DB), Task 6 (`createApp`, `rateLimit`, `Mailer`, `server-crypto`, `Clock`).
 - Produces:
   - **Sesiuni:**
-    - `SESSION_COOKIE = '__Host-dc_session'`.
+    - `SESSION_COOKIE = '__Host-terafolio_session'`.
     - `createSession(db, userId, stage: 'onboarding'|'full', meta: {ip, ua}, now): Promise<string>` întoarce token-ul.
     - `requireSession(stage: 'onboarding'|'full'|'any'): MiddlewareHandler`:
       - setează `c.var.session = { id, userId, stage }` și actualizează `last_seen_at`;
@@ -561,7 +561,7 @@ it('session idle expiry after 30 days', async () => { /* advance 30d+1 → me 40
 it('logs never contain the verify code', async () => { /* capture stdout during register; expect not toContain(code) */ });
 ```
 
-- [ ] **Step 2:** `pnpm -F @dc/api test auth.register` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/api test auth.register` → FAIL.
 - [ ] **Step 3:** Implementează.
 - [ ] **Step 4:** Rulează din nou → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(api): înregistrare, verificare email cu cod, sesiuni, prelogin, me"`.
@@ -578,7 +578,7 @@ it('logs never contain the verify code', async () => { /* capture stdout during 
 **Interfaces:**
 - Consumes: Task 7 (sesiuni, coduri, audit, fixtures).
 - Produces:
-  - `totpFor(secretB32: string, email: string): OTPAuth.TOTP`, cu `issuer: 'Dosare clienți'`, `label: email`, SHA1, 6 cifre, 30 s.
+  - `totpFor(secretB32: string, email: string): OTPAuth.TOTP`, cu `issuer: 'Terafolio'`, `label: email`, SHA1, 6 cifre, 30 s.
   - `verifyTotp(db, userId, token, now): Promise<boolean>`: `validate({ token, timestamp: now.getTime(), window: 1, afterCounter: users.totp_last_counter })`; la succes salvează `counter + delta`.
   - `generateBackupCodes(): { display: string[]; hashes: Buffer[] }` și `useBackupCode(db, userId, code, now): Promise<boolean>`.
   - **Rute:**
@@ -779,7 +779,7 @@ it('onboarding session gets 403 on sync routes', async () => { /* ... */ });
 
 - [ ] **Step 2:** → FAIL.
 - [ ] **Step 3:** Implementează.
-- [ ] **Step 4:** `pnpm -F @dc/api test` (toată suita) → PASS.
+- [ ] **Step 4:** `pnpm -F @terafolio/api test` (toată suita) → PASS.
 - [ ] **Step 5: Commit** — `git commit -m "feat(api): sincronizare push/pull cu conflicte și notificări SSE"`.
 
 ---
@@ -808,7 +808,7 @@ it('onboarding session gets 403 on sync routes', async () => { /* ... */ });
     - `Banner({tone, action})`.
     - Toate sunt construite pe React Aria Components, cu `I18nProvider locale="ro-RO"`.
   - **Shell:**
-    - `AppShell`: bară de navigare jos sub 1024px, cu safe-area (`env(safe-area-inset-bottom)`); sidebar colapsabil la ≥1024px (starea în `localStorage['dc.sidebar']`, doar boolean); zonă master-detail.
+    - `AppShell`: bară de navigare jos sub 1024px, cu safe-area (`env(safe-area-inset-bottom)`); sidebar colapsabil la ≥1024px (starea în `localStorage['terafolio.sidebar']`, doar boolean); zonă master-detail.
     - `nav.ts` exportă `NAV_ITEMS: {id, label, icon, to}[]`. **În etapa 1 conține doar `setari`.** Etapele următoare adaugă `biblioteca`, `calendar` și `rapoarte`, fără elemente „în curând”.
 
 - [ ] **Step 1: Scrie testele care pică**
@@ -822,10 +822,10 @@ it('AppShell renders bottom bar under 1024px and sidebar at >=1024px', () => { /
 it('ro.ts has no cedilla diacritics', () => expect(JSON.stringify(t)).not.toMatch(/[şţŞŢ]/));
 ```
 
-- [ ] **Step 2:** `pnpm -F @dc/web test src/ui src/shell` → FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web test src/ui src/shell` → FAIL.
 - [ ] **Step 3:** Implementează după direcția aprobată și craft-floor-ul impeccable. Folosește fonturile din Task 2 (`@font-face` cu `font-display: swap`, servite local).
 - [ ] **Step 4:** Rulează → PASS.
-  - `pnpm -F @dc/web build` → succes.
+  - `pnpm -F @terafolio/web build` → succes.
   - Verifică `dist/index.html`: nu conține `<script>` inline și nici `style=` inline.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): schelet, tokeni de design, primitive accesibile, shell responsive"`.
 
@@ -840,7 +840,7 @@ it('ro.ts has no cedilla diacritics', () => expect(JSON.stringify(t)).not.toMatc
 **Interfaces:**
 - Consumes: Task 4 (`seal`, `open`, `importDek`, `dekProof`), Task 3 (`RecordPayload`, `aadRecord`, `PROFILE_*`).
 - Produces:
-  - **`db.ts`:** `localDb` (Dexie `dosare-clienti`, v1), cu stocurile:
+  - **`db.ts`:** `localDb` (Dexie `terafolio`, v1), cu stocurile:
     - `records: 'id, dirty'`. Rând `RecordRow {id, seq: number, env: Envelope|null, deleted: boolean, dirty: 0|1, baseEnv: Envelope|null, baseSeq: number, baseDeleted: boolean}`;
     - `meta: 'key'` (`userId`, `email`, `deviceId`, `lastSeq`, `autoLockMin`);
     - `device: 'key'` (pachetul PIN, Task 16).
@@ -933,7 +933,7 @@ it('IndexedDB write failure keeps payload queued, reports error, retries and rec
   - **`SyncEngine`:** `new SyncEngine({ api, localDb, vault, entities, hlc })`.
     - `start()`: abonare SSE, interval de 60 s, `online`, `focus`, `setSyncKick(() => this.syncSoon())`.
     - `stop()`.
-    - `syncNow(): Promise<void>`, rulat sub `navigator.locks.request('dc-sync', { ifAvailable: true })`; dacă alt tab ține lock-ul, iese imediat.
+    - `syncNow(): Promise<void>`, rulat sub `navigator.locks.request('terafolio-sync', { ifAvailable: true })`; dacă alt tab ține lock-ul, iese imediat.
     - `syncSoon()`: debounce 1 s.
   - **Algoritmul `syncNow`:**
     1. **Pull** de la `meta.lastSeq`. Pentru fiecare înregistrare remote:
@@ -996,11 +996,11 @@ it('only one tab syncs at a time (navigator.locks ifAvailable)', async () => {
   - **PDF-ul kitului:** `buildRecoveryKitPdf({ email, display, createdAt }): Promise<Blob>`.
     - Importă leneș `@react-pdf/renderer` (`pdf(<Doc/>).toBlob()`) și înregistrează fontul TTF din Task 2.
     - `fonts.ts` exportă `registerPdfFonts(src: { regular: string; bold: string }): void` (`Font.register`, idempotent). În browser, sursele vin din `import x from './fonts/….ttf?url'`; în testul Vitest (mediu `node`) se dau căi absolute de fișier.
-    - Conținut: titlul „Kit de recuperare — Dosare clienți”, emailul, data (`dd.mm.yyyy`), codul în 8 grupuri mari, instrucțiunile de folosire și avertismentul „Fără parolă, fără acest cod și fără un dispozitiv autentificat, datele nu pot fi recuperate.”
+    - Conținut: titlul „Kit de recuperare — Terafolio”, emailul, data (`dd.mm.yyyy`), codul în 8 grupuri mari, instrucțiunile de folosire și avertismentul „Fără parolă, fără acest cod și fără un dispozitiv autentificat, datele nu pot fi recuperate.”
   - **`download.ts`:** `downloadBlob(blob, filename)` (URL `blob:` + `<a download>`, revocat după folosire).
   - **Nume de fișiere:**
-    - `Kit-recuperare-Dosare-clienti-{yyyy-mm-dd}.pdf`;
-    - `Coduri-rezerva-2FA-Dosare-clienti.txt` (codurile, câte unul pe linie, plus antet explicativ).
+    - `Kit-recuperare-Terafolio-{yyyy-mm-dd}.pdf`;
+    - `Coduri-rezerva-2FA-Terafolio.txt` (codurile, câte unul pe linie, plus antet explicativ).
   - **Fluxul:**
     1. **Înregistrare:** email, parolă (minimum 12 caractere, cu indicator de lungime, fără reguli de compoziție) și confirmarea parolei. Se apelează `createAccountKeys` (indicator „Se generează cheile…”), apoi `POST register`, apoi `vault.unlock`.
     2. **Verificare:** `CodeInput` de 8 cifre și „Retrimite codul” (cooldown de 60 s în UI).
@@ -1031,7 +1031,7 @@ it('backup codes step cannot continue before checkbox', async () => { /* ... */ 
 
 - [ ] **Step 2:** → FAIL.
 - [ ] **Step 3:** Implementează după machetele aprobate, cu textele din `ro.ts`.
-- [ ] **Step 4:** → PASS. Rulează `pnpm -F @dc/web build` și verifică că `@react-pdf/renderer` e într-un chunk separat, încărcat leneș.
+- [ ] **Step 4:** → PASS. Rulează `pnpm -F @terafolio/web build` și verifică că `@react-pdf/renderer` e într-un chunk separat, încărcat leneș.
 - [ ] **Step 5: Commit** — `git commit -m "feat(web): flux de înregistrare cu 2FA obligatoriu, coduri de rezervă, kit PDF și PIN"`.
 
 ---
@@ -1063,7 +1063,7 @@ it('backup codes step cannot continue before checkbox', async () => { /* ... */ 
     - mod parolă: `POST /auth/unlock` → unwrap. Dacă nu există PIN, urmează `/inregistrare/pin`.
     - Linkul „Am uitat parola” duce la `/recuperare`.
   - **`idle.ts`:** `startIdleLock({ minutes: () => number, onIdle: () => void, now?: () => number }): () => void`. Ascultă `pointerdown`, `keydown`, `touchstart`, `wheel`, `scroll`; verifică la fiecare 5 s; când `inactiv ≥ minutes * 60000`, apelează `onIdle`.
-  - **`broadcast.ts`:** `broadcastLock()` și `onRemoteLock(cb): () => void` (`BroadcastChannel('dc-lock')`).
+  - **`broadcast.ts`:** `broadcastLock()` și `onRemoteLock(cb): () => void` (`BroadcastChannel('terafolio-lock')`).
   - **La blocare** (`vault.onLock`): `SyncEngine.stop()`, navigare la `/deblocare`, remontarea arborelui React prin `key={vault.epoch}`, închiderea tuturor dialogurilor și `broadcastLock()`.
   - **Acțiunea „Blochează acum”** e în shell (meniul de cont).
   - **Persistență:** la prima deblocare se apelează `navigator.storage.persist()`.
@@ -1193,7 +1193,7 @@ it('SyncIndicator shows pending count when offline', () => { /* set useSyncStatu
 - Produces:
   - **Configurare `VitePWA`:**
     - `registerType: 'prompt'`;
-    - `manifest`: `name: 'Dosare clienți'`, `short_name: 'Dosare'`, `lang: 'ro'`, `display: 'standalone'`, `start_url: '/'`, culorile din tokeni, iconițele din Task 2 (inclusiv maskable);
+    - `manifest`: `name: 'Terafolio'`, `short_name: 'Terafolio'`, `lang: 'ro'`, `display: 'standalone'`, `start_url: '/'`, culorile din tokeni, iconițele din Task 2 (inclusiv maskable);
     - `workbox`: `globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf,wasm}']`, `navigateFallback: '/index.html'`, `navigateFallbackDenylist: [/^\/api\//]`;
     - fără `runtimeCaching` pentru `/api`: răspunsurile API nu se pun niciodată în cache.
   - **`UpdatePrompt`:** toast „Versiune nouă disponibilă” cu butonul „Actualizează” (`updateServiceWorker(true)`), afișat doar când nu există salvări în așteptare. Înainte de actualizare: `saveQueue.flush()`.
@@ -1233,7 +1233,7 @@ it('api 404 stays JSON, not index.html', async () => { /* GET /api/nope → 404 
 **Files:**
 - Create: `apps/api/Dockerfile` (multi-stage; build cu `node:26-slim` și pnpm; runtime `node:26-slim`, utilizator neprivilegiat, care copiază `apps/api/dist`, `apps/api/drizzle` și `apps/web/dist`)
 - Create: `docker-compose.yml`:
-  - `postgres:17-alpine`, cu volum și `docker/postgres-init/01-roles.sh` (creează `dc_app` cu parola `DC_APP_PASSWORD`);
+  - `postgres:17-alpine`, cu volum și `docker/postgres-init/01-roles.sh` (creează `terafolio_app` cu parola `TERAFOLIO_APP_PASSWORD`);
   - `axllent/mailpit` (porturile 8025 și 1025);
   - `api` (build, port 8787, `MAIL_TRANSPORT=smtp`, `SMTP_URL=smtp://mailpit:1025`, `PUBLIC_ORIGIN=http://localhost:8787`, `depends_on` cu healthcheck).
 - Create: `.dockerignore`, `README.md` (în română: cerințe, `pnpm dev`, `docker compose up --build`, teste, structura proiectului, link la design și plan)
@@ -1254,7 +1254,7 @@ it('api 404 stays JSON, not index.html', async () => { /* GET /api/nope → 404 
 ### Task 21: Suita E2E (Playwright, pe build-ul de producție)
 
 **Files:**
-- Create: `apps/e2e/package.json` (`@dc/e2e`), `apps/e2e/playwright.config.ts`, `apps/e2e/server.mjs`
+- Create: `apps/e2e/package.json` (`@terafolio/e2e`), `apps/e2e/playwright.config.ts`, `apps/e2e/server.mjs`
 - Create în `apps/e2e/fixtures/`: `mail.ts`, `totp.ts`, `csp.ts`
 - Create în `apps/e2e/tests/`: `onboarding.spec.ts`, `login.spec.ts`, `recovery.spec.ts`, `lock.spec.ts`, `offline.spec.ts`, `two-devices.spec.ts`
 
@@ -1292,8 +1292,8 @@ it('api 404 stays JSON, not index.html', async () => { /* GET /api/nope → 404 
     - A offline schimbă `practiceName`, B online schimbă `therapistName`. A revine online → ambele valori pe ambele dispozitive.
     - Ambele schimbă `therapistName`, B ultimul → valoarea lui B pe ambele.
 - [ ] **Step 2: Rulează**
-  - `pnpm build && pnpm -F @dc/e2e test` → toate PASS pe ambele proiecte, fără încălcări CSP.
-  - Prima rulare instalează Chromium: `pnpm -F @dc/e2e exec playwright install chromium`.
+  - `pnpm build && pnpm -F @terafolio/e2e test` → toate PASS pe ambele proiecte, fără încălcări CSP.
+  - Prima rulare instalează Chromium: `pnpm -F @terafolio/e2e exec playwright install chromium`.
 - [ ] **Step 3:** Repară cauzele (nu testele) pentru orice eșec, apoi rulează din nou până la verde.
 - [ ] **Step 4: Commit** — `git commit -m "test(e2e): onboarding, login, recuperare, blocare, offline, două dispozitive, CSP"`.
 
@@ -1312,7 +1312,7 @@ it('api 404 stays JSON, not index.html', async () => { /* GET /api/nope → 404 
   - Verifică vizual cu `impeccable shot` la 390×844 și 1440×900, în light și dark.
 - [ ] **Step 2:** Rulează `impeccable audit` (a11y, performanță, responsive) pe aceleași suprafețe și repară toate constatările materiale.
 - [ ] **Step 3:** Documentarea impeccable scrie `DESIGN.md` din lumea construită.
-- [ ] **Step 4: Verifică** — `pnpm verify` + `pnpm -F @dc/e2e test` → verde, fără regresii.
+- [ ] **Step 4: Verifică** — `pnpm verify` + `pnpm -F @terafolio/e2e test` → verde, fără regresii.
 - [ ] **Step 5: Commit** — `git commit -m "design: revizie de finisare impeccable, audit și DESIGN.md"`.
 
 ---

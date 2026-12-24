@@ -5,7 +5,7 @@ import {
   PortalOwnerResult,
   PortalReplies,
   PortalView,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { and, desc, eq, gt, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import type { Context, Hono } from 'hono';
 import type { AppDeps } from '../app.js';
@@ -19,6 +19,7 @@ import {
 import { withUser } from '../db/client.js';
 import { portals, records, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { appHeader } from '../legacy-names.js';
 import { ENUMERATION_FLOOR_MS, realLatency, withLatencyFloor } from '../security/latency.js';
 import { rateLimit } from '../security/rate-limit.js';
 import { hmac, ipTrunc } from '../security/server-crypto.js';
@@ -217,7 +218,7 @@ async function notify(deps: AppDeps, userId: string) {
 export function registerPortal(app: Hono<AppEnv>, deps: AppDeps) {
   app.post('/api/portal/owner', requireSession(deps, 'full', { passive: true }), async (c) => {
     const { userId } = getSession(c);
-    if (c.req.header('X-DC-User') !== userId) throw new HttpError(403, 'forbidden');
+    if (appHeader(c, 'User') !== userId) throw new HttpError(403, 'forbidden');
     jsonOnly(c);
     await limit(deps, 'owner', userId, 60, 60);
     const command = await parseJsonBody(c, PortalOwnerCommand, 72 * 1024);
@@ -225,7 +226,7 @@ export function registerPortal(app: Hono<AppEnv>, deps: AppDeps) {
   });
   app.get('/api/portal/replies', requireSession(deps, 'full', { passive: true }), async (c) => {
     const { userId } = getSession(c);
-    if (c.req.header('X-DC-User') !== userId) throw new HttpError(403, 'forbidden');
+    if (appHeader(c, 'User') !== userId) throw new HttpError(403, 'forbidden');
     if (c.req.url.includes('?')) throw new HttpError(400, 'invalid_input');
     await limit(deps, 'replies', userId, 60, 60);
     return c.json(await replies(deps, userId));

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { localDb } from './db';
 import { vault } from './vault';
-import type { ConflictEntry, Envelope } from '@dc/shared';
+import type { ConflictEntry, Envelope } from '@terafolio/shared';
 import { canDiscardDraft } from './session-draft';
 import { useEntities } from './entities';
 import type { Payload, SessionRecord } from './entities';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientData, ExpandedOccurrence, SessionData } from '@dc/shared';
+import type { ClientData, ExpandedOccurrence, SessionData } from '@terafolio/shared';
 import type { ClientRecord, SessionRecord } from '../local/entities';
 import { buildCalendarIcs, defaultIcsRange, foldIcsLine, icsFilename } from './ics-export';
 import {
@@ -255,7 +255,7 @@ describe('ics-export', () => {
     expect(eventCount).toBe(3);
 
     // Winter event
-    expect(ics).toContain('UID:dc-appt-winter-2026-01-15@dosare-clienti.local\r\n');
+    expect(ics).toContain('UID:terafolio-appt-winter-2026-01-15@terafolio.local\r\n');
     expect(ics).toContain('DTSTAMP:20261214T083045Z\r\n');
     expect(ics).toContain('DTSTART;TZID=Europe/Bucharest:20260115T093000\r\n');
     expect(ics).toContain('DTEND;TZID=Europe/Bucharest:20260115T102000\r\n');
@@ -263,7 +263,7 @@ describe('ics-export', () => {
     expect(ics).toContain('STATUS:CONFIRMED\r\n');
 
     // Summer event (rescheduled effectiveDate vs originalDate in UID)
-    expect(ics).toContain('UID:dc-appt-summer-2026-07-20@dosare-clienti.local\r\n');
+    expect(ics).toContain('UID:terafolio-appt-summer-2026-07-20@terafolio.local\r\n');
     expect(ics).toContain('DTSTART;TZID=Europe/Bucharest:20260721T180000\r\n');
     expect(ics).toContain('DTEND;TZID=Europe/Bucharest:20260721T185000\r\n');
     expect(ics).toContain('SUMMARY:Ședință #042\r\n');

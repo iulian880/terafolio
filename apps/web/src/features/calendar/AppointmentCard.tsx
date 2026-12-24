@@ -1,4 +1,4 @@
-import type { ExpandedOccurrence } from '@dc/shared';
+import type { ExpandedOccurrence } from '@terafolio/shared';
 import type { ClientRecord } from '../../local/entities';
 import { t } from '../../text/ro';
 import { Icon } from '../../ui';
@@ -8,7 +8,7 @@ import { SwipeAppointment } from './SwipeAppointment';
 export function AppointmentClient({ client }: { client: ClientRecord | undefined }) {
   const name = client?.data.displayName?.trim();
   return (
-    <span className="dc-appt-client">
+    <span className="tf-appt-client">
       {name && <strong title={name}>{name}</strong>}
       <span>{formatClientDisplay(client)}</span>
     </span>
@@ -19,7 +19,7 @@ export function AppointmentClient({ client }: { client: ClientRecord | undefined
 export function AppointmentStatus({ status }: { status: ExpandedOccurrence['status'] }) {
   if (status === 'programata') return null;
   return (
-    <span className="dc-appt-status" data-appt-status={status}>
+    <span className="tf-appt-status" data-appt-status={status}>
       {t.calendar.status[status]}
     </span>
   );
@@ -39,37 +39,37 @@ export function AppointmentCard({
   onOpenProtocol,
 }: Props) {
   return (
-    <li className="dc-agenda-item">
+    <li className="tf-agenda-item">
       <SwipeAppointment occurrence={occ}>
-        <button type="button" className="dc-appt-card" onClick={() => onSelectOccurrence(occ)}>
-          <span className="dc-appt-time">
+        <button type="button" className="tf-appt-card" onClick={() => onSelectOccurrence(occ)}>
+          <span className="tf-appt-time">
             {occ.startTime}–{occ.endTime}
           </span>
-          <span className="dc-appt-main">
-            <span className="dc-appt-client-row">
+          <span className="tf-appt-main">
+            <span className="tf-appt-client-row">
               <AppointmentClient client={client} />
               {occ.isRecurring && (
                 <span
-                  className="dc-appt-repeat"
+                  className="tf-appt-repeat"
                   aria-label={t.calendar.recurringBadge}
                   title={t.calendar.recurringBadge}
                 >
-                  <Icon name="repeat" className="dc-icon-sm" />
+                  <Icon name="repeat" className="tf-icon-sm" />
                 </span>
               )}
             </span>
-            {occ.note.trim() && <span className="dc-appt-note">{occ.note.trim()}</span>}
+            {occ.note.trim() && <span className="tf-appt-note">{occ.note.trim()}</span>}
           </span>
           <AppointmentStatus status={occ.status} />
         </button>
         {occ.status === 'efectuata' && (
-          <div className="dc-appt-quick-protocol">
+          <div className="tf-appt-quick-protocol">
             <button
               type="button"
-              className="dc-appt-protocol-btn"
+              className="tf-appt-protocol-btn"
               onClick={() => onOpenProtocol(occ)}
             >
-              <Icon name="fileText" className="dc-icon-sm" />
+              <Icon name="fileText" className="tf-icon-sm" />
               <span>{t.calendar.actions.openProtocol}</span>
             </button>
           </div>

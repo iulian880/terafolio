@@ -1,4 +1,4 @@
-import type { MeResponse } from '@dc/shared';
+import type { MeResponse } from '@terafolio/shared';
 export function nextOnboardingStep(
   me: Pick<MeResponse, 'emailVerified' | 'totpEnabled' | 'recoverySet'> &
     Partial<Pick<MeResponse, 'stage'>>,

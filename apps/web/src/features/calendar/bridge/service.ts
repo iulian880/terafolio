@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { z } from 'zod';
-import { CalendarCommand, CalendarReply, type CalendarAction } from '@dc/shared';
+import { CalendarCommand, CalendarReply, type CalendarAction } from '@terafolio/shared';
 import { api, ApiError } from '../../../api/client';
 import { vault } from '../../../local/vault';
 import { localDb } from '../../../local/db';
@@ -83,7 +83,7 @@ async function send(cmd: CalendarCommand) {
       '/calendar/sync',
       parsed.data,
       response,
-      { 'X-DC-User': vault.userId },
+      { 'X-Terafolio-User': vault.userId },
       controller.signal,
     );
     if (controller.signal.aborted) throw Error('expired');

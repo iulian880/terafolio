@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { CLIENT_DEFAULTS, uuid7 } from '@terafolio/shared';
 import { api, ApiError, NetworkError } from '../../api/client';
 import { wipeLocal } from '../../local/db';
 import { selectClient, useEntities } from '../../local/entities';
@@ -106,7 +106,7 @@ describe('răspunsurile pacienților, pe dispozitivul terapeutului', () => {
       .mockImplementation(async (id) => portal(id, id === maria ? 'm' : 'n'));
     await checkInbox();
     expect(get.mock.calls[0]?.[0]).toBe('/portal/replies');
-    expect(get.mock.calls[0]?.[2]).toEqual({ 'X-DC-User': 'inbox-test' });
+    expect(get.mock.calls[0]?.[2]).toEqual({ 'X-Terafolio-User': 'inbox-test' });
     expect(shown()).toEqual([
       [maria, iv('m')],
       [andrei, iv('n')],

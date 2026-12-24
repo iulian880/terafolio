@@ -1,4 +1,4 @@
-import { NOTE_HISTORY_LIMIT, type NoteSnapshot, uuid7 } from '@dc/shared';
+import { NOTE_HISTORY_LIMIT, type NoteSnapshot, uuid7 } from '@terafolio/shared';
 
 const prose = 'Ședință de probă. Scopuri, întrebări și observații. '.repeat(400);
 

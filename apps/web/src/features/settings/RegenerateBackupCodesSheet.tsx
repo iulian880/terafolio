@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { TotpConfirmResponse } from '@dc/shared';
+import { TotpConfirmResponse } from '@terafolio/shared';
 import { api } from '../../api/client';
 import { t } from '../../text/ro';
 import { CodeInput } from '../../ui';

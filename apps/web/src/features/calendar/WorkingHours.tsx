@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarPreferencesSchema, LocalTimeSchema, PROFILE_ID } from '@dc/shared';
+import { CalendarPreferencesSchema, LocalTimeSchema, PROFILE_ID } from '@terafolio/shared';
 import { selectProfile, useEntities } from '../../local/entities';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
@@ -56,11 +56,11 @@ export function WorkingHours({ close }: { close: () => void }) {
         </>
       }
     >
-      <div className="dc-schedule">
+      <div className="tf-schedule">
         <p className="muted">
           Orele libere țin cont de programul tău, în ora României. Poți programa și în afara lui.
         </p>
-        <div className="dc-work-week">
+        <div className="tf-work-week">
           {days.map(({ enabled, start, end }, i) => {
             const label = t.calendar.weekdays[i];
             const invalid =
@@ -69,7 +69,7 @@ export function WorkingHours({ close }: { close: () => void }) {
                 !LocalTimeSchema.safeParse(end).success ||
                 start >= end);
             return (
-              <div key={label} className="dc-work-day">
+              <div key={label} className="tf-work-day">
                 <label>
                   <input
                     type="checkbox"
@@ -82,7 +82,7 @@ export function WorkingHours({ close }: { close: () => void }) {
                   <>
                     <input
                       type="time"
-                      className="dc-input"
+                      className="tf-input"
                       aria-label={label + ' · Început'}
                       aria-invalid={invalid}
                       value={start}
@@ -90,7 +90,7 @@ export function WorkingHours({ close }: { close: () => void }) {
                     />
                     <input
                       type="time"
-                      className="dc-input"
+                      className="tf-input"
                       aria-label={label + ' · Sfârșit'}
                       aria-invalid={invalid}
                       value={end}

@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@dc/shared';
+import type { ErrorCode } from '@terafolio/shared';
 
 export class HttpError extends Error {
   constructor(

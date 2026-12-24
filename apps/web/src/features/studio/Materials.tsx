@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PROFILE_ID, uuid7 } from '@dc/shared';
+import { PROFILE_ID, uuid7 } from '@terafolio/shared';
 import { Button, TextField, AutoGrowTextarea, toast } from '../../ui';
 import { selectProfile, useEntities } from '../../local/entities';
 import { vault } from '../../local/vault';

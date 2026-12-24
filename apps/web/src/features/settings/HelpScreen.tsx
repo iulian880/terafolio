@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { PUBLIC_PAGES } from '@dc/shared';
+import { PUBLIC_PAGES } from '@terafolio/shared';
 import { t } from '../../text/ro';
 import { Icon } from '../../ui';
 import { QuickFeedback } from '../analytics/QuickFeedback';

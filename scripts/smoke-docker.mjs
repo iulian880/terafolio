@@ -61,7 +61,7 @@ if (!html.includes('<div id="root">')) fail('GET / nu conține <div id="root">')
 const origin = new URL(base).origin;
 const prelogin = await fetch(`${base}/api/auth/prelogin`, {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json', Origin: origin, 'X-DC-CSRF': '1' },
+  headers: { 'Content-Type': 'application/json', Origin: origin, 'X-Terafolio-CSRF': '1' },
   body: JSON.stringify({ email: `smoke-${Date.now()}@example.invalid` }),
 });
 if (prelogin.status !== 200) fail(`POST /api/auth/prelogin = ${prelogin.status}`);

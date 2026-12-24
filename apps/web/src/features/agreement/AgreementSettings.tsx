@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Link } from 'react-router';
-import { PROFILE_ID, type ProfileData } from '@dc/shared';
+import { PROFILE_ID, type ProfileData } from '@terafolio/shared';
 import { selectProfile, useEntities } from '../../local/entities';
 import { AutoGrowTextarea, Button, Icon, TextField } from '../../ui';
 import {
@@ -107,7 +107,7 @@ export function AgreementSettings() {
           consultanță juridică: citește-l, adaptează-l și arată-l unui jurist.
         </p>
         <Button isDisabled={busy} onPress={() => void download({ signer: 'client', name: '' })}>
-          <Icon name="download" className="dc-icon-sm" />
+          <Icon name="download" className="tf-icon-sm" />
           {busy ? 'Se pregătește…' : 'Descarcă un exemplar necompletat'}
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { CLIENT_DEFAULTS, uuid7 } from '@terafolio/shared';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router';

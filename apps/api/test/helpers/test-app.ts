@@ -170,7 +170,7 @@ export async function createTestApp(overrides: TestAppOverrides = {}): Promise<T
     minKdfMemory: overrides.minKdfMemory ?? 65536,
     mail: {
       transport: 'memory',
-      from: 'Dosare clienți <no-reply@dosare-clienti.local>',
+      from: 'Terafolio <no-reply@terafolio.local>',
     },
     webDist: '',
   };

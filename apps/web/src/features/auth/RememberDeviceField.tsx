@@ -1,4 +1,4 @@
-import type { RememberDevice } from '@dc/shared';
+import type { RememberDevice } from '@terafolio/shared';
 
 type Props = {
   value?: RememberDevice;
@@ -21,7 +21,7 @@ export function RememberDeviceField({ value, onChange }: Props) {
           <label>
             Durată
             <select
-              className="dc-input"
+              className="tf-input"
               value={value}
               onChange={(event) => onChange(event.target.value as RememberDevice)}
             >

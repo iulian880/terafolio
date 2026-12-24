@@ -34,7 +34,7 @@ export function PasswordField({
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
   const invalid = isInvalid ?? (errorMessage ? true : undefined);
-  const classes = className ? `dc-field ${className}` : 'dc-field';
+  const classes = className ? `tf-field ${className}` : 'tf-field';
 
   return (
     <AriaTextField
@@ -44,25 +44,25 @@ export function PasswordField({
       isInvalid={invalid}
       className={classes}
     >
-      <Label className="dc-label">{label}</Label>
-      <div className="dc-input-wrap">
-        <Input className="dc-input dc-input-with-action" placeholder={placeholder} />
+      <Label className="tf-label">{label}</Label>
+      <div className="tf-input-wrap">
+        <Input className="tf-input tf-input-with-action" placeholder={placeholder} />
         <AriaButton
           type="button"
-          className="dc-password-toggle"
+          className="tf-password-toggle"
           aria-pressed={visible}
           aria-label={visible ? t.auth.hidePassword : t.auth.showPassword}
           onPress={() => setVisible((prev) => !prev)}
         >
-          <Icon name={visible ? 'eyeOff' : 'eye'} className="dc-icon-sm" />
+          <Icon name={visible ? 'eyeOff' : 'eye'} className="tf-icon-sm" />
         </AriaButton>
       </div>
       {description ? (
-        <Text slot="description" className="dc-field-description">
+        <Text slot="description" className="tf-field-description">
           {description}
         </Text>
       ) : null}
-      <FieldError className="dc-field-error">{errorMessage}</FieldError>
+      <FieldError className="tf-field-error">{errorMessage}</FieldError>
     </AriaTextField>
   );
 }

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, MAX_DOCUMENT_BYTES, MAX_LOGO_BYTES, uuid7 } from '@dc/shared';
+import { CLIENT_DEFAULTS, MAX_DOCUMENT_BYTES, MAX_LOGO_BYTES, uuid7 } from '@terafolio/shared';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';

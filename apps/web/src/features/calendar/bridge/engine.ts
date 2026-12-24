@@ -7,7 +7,7 @@ import {
   type CalendarAction,
   type CalendarEvent,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { updateAppointmentOccurrence } from '../../../local/appointments';
 import { localDb } from '../../../local/db';
 import {

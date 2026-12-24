@@ -38,7 +38,7 @@
   border-radius: inherit;
   transform-origin: 0 0;
 }
-.settings-row > .dc-icon {
+.settings-row > .tf-icon {
   color: var(--color-ink-muted);
 }
 .settings-row span {
@@ -56,7 +56,7 @@
 .settings-row[aria-current='page']::before {
   background: var(--color-primary-soft);
 }
-.settings-row[aria-current='page'] :is(.dc-icon, strong) {
+.settings-row[aria-current='page'] :is(.tf-icon, strong) {
   color: var(--color-primary);
 }
 .settings-detail {
@@ -120,7 +120,7 @@
 :is(.disclosure, .rows) + .help-legal {
   margin-top: -1.1rem;
 }
-.preferences .dc-logo-field > p {
+.preferences .tf-logo-field > p {
   margin-bottom: 0.7rem;
 }
 .preferences > .protocol-template:last-child > div,
@@ -155,6 +155,6 @@
 .ledger-row:hover:not(:disabled) strong {
   color: var(--color-primary);
 }
-.ledger-row > .dc-icon {
+.ledger-row > .tf-icon {
   color: var(--color-ink-muted);
 }

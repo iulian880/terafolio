@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import type { ClientData } from '@dc/shared';
+import type { ClientData } from '@terafolio/shared';
 import {
   type ClientRecord,
   type SessionRecord,
@@ -51,7 +51,7 @@ export function CaseStudio({ client, sessions, save }: Props) {
               width="20"
               height="20"
               aria-hidden="true"
-              className="dc-icon"
+              className="tf-icon"
             >
               <path d={paths[i]} />
             </svg>

@@ -42,11 +42,11 @@ describe('AutoGrowTextarea', () => {
     expect(textarea).toHaveAttribute('spellcheck', 'false');
     expect(textarea.value).toBe('Prima linie');
 
-    const mirror = container.querySelector('.dc-autogrow-mirror');
+    const mirror = container.querySelector('.tf-autogrow-mirror');
     expect(mirror).not.toBeNull();
     expect(mirror).toHaveAttribute('aria-hidden', 'true');
     expect(mirror?.textContent).toBe('Prima linie\n');
-    expect(container.querySelector('.dc-autogrow-ruled')).toBeNull();
+    expect(container.querySelector('.tf-autogrow-ruled')).toBeNull();
 
     await user.type(textarea, '\nA doua linie');
     expect(textarea.value).toBe('Prima linie\nA doua linie');
@@ -56,12 +56,12 @@ describe('AutoGrowTextarea', () => {
     expect(document.querySelector('style, [style]')).toBeNull();
   });
 
-  it('applies .dc-autogrow-ruled when ruled={true} and exposes error state', () => {
+  it('applies .tf-autogrow-ruled when ruled={true} and exposes error state', () => {
     const { container } = render(
       <AutoGrowHarness initial="Text" ruled errorMessage="Câmp obligatoriu." />,
     );
 
-    expect(container.querySelector('.dc-autogrow-ruled')).not.toBeNull();
+    expect(container.querySelector('.tf-autogrow-ruled')).not.toBeNull();
     const textarea = screen.getByLabelText('Observații clinice');
     expect(textarea).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent('Câmp obligatoriu.');
@@ -302,7 +302,7 @@ describe('Stage 2 navigation & focusMode', () => {
     for (const svg of svgs) {
       expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
       expect(svg).toHaveAttribute('aria-hidden', 'true');
-      expect(svg).toHaveClass('dc-icon');
+      expect(svg).toHaveClass('tf-icon');
     }
     expect(container.querySelector('[style]')).toBeNull();
   });
@@ -353,10 +353,10 @@ describe('Stage 2 navigation & focusMode', () => {
       </MemoryRouter>,
     );
 
-    expect(container.querySelector('.dc-shell-focus')).not.toBeNull();
+    expect(container.querySelector('.tf-shell-focus')).not.toBeNull();
     expect(screen.queryByTestId('desktop-sidebar')).toBeNull();
     expect(screen.queryByTestId('mobile-bottom-nav')).toBeNull();
-    expect(container.querySelector('.dc-mobile-header')).toBeNull();
+    expect(container.querySelector('.tf-mobile-header')).toBeNull();
     expect(screen.getByRole('main')).toHaveTextContent('Protocol activ');
   });
 
@@ -383,9 +383,9 @@ describe('Stage 2 navigation & focusMode', () => {
       </MemoryRouter>,
     );
 
-    expect(container.querySelector('.dc-shell-focus')).not.toBeNull();
+    expect(container.querySelector('.tf-shell-focus')).not.toBeNull();
     expect(screen.queryByTestId('desktop-sidebar')).toBeNull();
-    expect(container.querySelector('.dc-desktop-topbar')).toBeNull();
+    expect(container.querySelector('.tf-desktop-topbar')).toBeNull();
     expect(screen.queryByText('Desktop topbar extra')).toBeNull();
     expect(screen.queryByTestId('mobile-bottom-nav')).toBeNull();
     expect(screen.getByRole('main')).toHaveTextContent('Protocol desktop');

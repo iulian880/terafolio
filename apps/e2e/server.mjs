@@ -9,10 +9,10 @@ import { mkdtemp } from 'node:fs/promises';
 const secret = () => randomBytes(32).toString('base64url');
 // WebKit requires TLS for the real __Host- session cookie, even on localhost.
 // Keep the ephemeral test key in memory and leave production cookie rules intact.
-const tls = process.env.DC_WEBKIT === '1';
+const tls = process.env.TERAFOLIO_WEBKIT === '1';
 function testListener() {
   const pem = execFileSync(
-    process.env.DC_OPENSSL ??
+    process.env.TERAFOLIO_OPENSSL ??
       (process.platform === 'win32' ? 'C:/Program Files/Git/usr/bin/openssl.exe' : 'openssl'),
     [
       'req',
@@ -44,10 +44,10 @@ function testListener() {
 }
 const listener = tls ? testListener() : undefined;
 const db = await localPostgres({
-  databaseDir: await mkdtemp(join(tmpdir(), 'dc-e2e-')),
+  databaseDir: await mkdtemp(join(tmpdir(), 'terafolio-e2e-')),
   port: tls ? 54339 : 54330,
   persistent: false,
-  adminPassword: process.env.DC_E2E_ADMIN ?? secret(),
+  adminPassword: process.env.TERAFOLIO_E2E_ADMIN ?? secret(),
   appPassword: secret(),
 });
 const child = fork(resolve('../api/dist/main.js'), [], {

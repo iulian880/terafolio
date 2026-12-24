@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ExpandedOccurrence } from '@dc/shared';
+import type { ExpandedOccurrence } from '@terafolio/shared';
 import { selectClient, useEntities } from '../../local/entities';
 import { useNamesHidden, visibleClient } from '../../shell/discretion';
 import { fmtDate, t } from '../../text/ro';
@@ -58,7 +58,7 @@ export function SwipeAppointment({ occurrence, children }: Props) {
     <>
       <div
         ref={row}
-        className="dc-appt-swipe"
+        className="tf-appt-swipe"
         data-revealed={revealed || undefined}
         onScroll={(event) => {
           const open = isOpen(event.currentTarget);
@@ -69,7 +69,7 @@ export function SwipeAppointment({ occurrence, children }: Props) {
         }}
       >
         <div
-          className="dc-appt-face"
+          className="tf-appt-face"
           onClickCapture={(event) => {
             if (!revealed || event.detail === 0 || !row.current) return;
             // The row can be back in place without a last scroll event to say so.
@@ -82,7 +82,7 @@ export function SwipeAppointment({ occurrence, children }: Props) {
         </div>
         <button
           type="button"
-          className="dc-appt-delete"
+          className="tf-appt-delete"
           inert={!revealed}
           aria-label={t.calendar.actions.delete}
           onClick={() => setPending(occurrence)}
@@ -106,7 +106,7 @@ export function SwipeAppointment({ occurrence, children }: Props) {
             </>
           }
         >
-          <p className="dc-appt-delete-details">
+          <p className="tf-appt-delete-details">
             {client && <strong>{formatAppointmentClient(visibleClient(client, hidden))}</strong>}
             <span>
               {fmtDate(pending.effectiveDate)} · {pending.startTime}–{pending.endTime}

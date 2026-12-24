@@ -12,7 +12,7 @@ import {
   uuid7,
   type AppointmentData,
   type ClientData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { api } from '../../api/client';
 import * as downloadMod from '../../lib/download';
 import { icsFilename } from '../../lib/ics-export';

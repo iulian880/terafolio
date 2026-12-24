@@ -14,4 +14,4 @@ apps/web/.impeccable/mocks/
 apps/web/.impeccable/review/
 
 # Serverul de pe calculatorul personal: secrete (.env) și backup-uri. Nu intră niciodată în git.
-dosare-clienti-server/
+terafolio-server/

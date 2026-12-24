@@ -1,4 +1,4 @@
-import { AcceptTermsBody, LEGAL_VERSION } from '@dc/shared';
+import { AcceptTermsBody, LEGAL_VERSION } from '@terafolio/shared';
 import { eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

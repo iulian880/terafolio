@@ -1,4 +1,4 @@
-import { b64u } from '@dc/shared';
+import { b64u } from '@terafolio/shared';
 
 export type MailTransport = 'smtp' | 'file' | 'memory';
 

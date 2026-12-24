@@ -1,4 +1,4 @@
-import { validFlow, type ScreenCode } from '@dc/shared';
+import { validFlow, type ScreenCode } from '@terafolio/shared';
 import { features, type Metrics, type Row } from './metrics';
 
 const DAY = 86400000;

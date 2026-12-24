@@ -19,11 +19,11 @@ export function AppointmentTimes({ result, busy, onChoose }: Props) {
   const warning = Boolean(neighbor || outside);
   const heading = (date: string) => formatRomanianDayHeading(date, todayIsoDate());
   return (
-    <div className="dc-appt-availability" data-warning={warning ? 'true' : undefined}>
+    <div className="tf-appt-availability" data-warning={warning ? 'true' : undefined}>
       <div role="status" aria-atomic="true">
         {warning && (
-          <p className="dc-appt-warning">
-            <Icon name="alertTriangle" className="dc-icon-sm" />
+          <p className="tf-appt-warning">
+            <Icon name="alertTriangle" className="tf-icon-sm" />
             <span>
               {neighbor ? (
                 <>
@@ -44,9 +44,9 @@ export function AppointmentTimes({ result, busy, onChoose }: Props) {
         )}
       </div>
       {!warning && (
-        <div className="dc-appt-end">
+        <div className="tf-appt-end">
           <span>
-            <Icon name="clock" className="dc-icon-sm" /> Până la {endTime}
+            <Icon name="clock" className="tf-icon-sm" /> Până la {endTime}
           </span>
           <button
             type="button"
@@ -54,13 +54,13 @@ export function AppointmentTimes({ result, busy, onChoose }: Props) {
             disabled={busy}
             onClick={() => setExpanded(!expanded)}
           >
-            Ore libere <Icon name="chevronRight" className="dc-icon-sm" />
+            Ore libere <Icon name="chevronRight" className="tf-icon-sm" />
           </button>
         </div>
       )}
       {(warning || expanded) &&
         (alternatives.length ? (
-          <div className="dc-appt-choices" role="group" aria-label="Ore libere">
+          <div className="tf-appt-choices" role="group" aria-label="Ore libere">
             {alternatives.map((time) => (
               <button
                 type="button"

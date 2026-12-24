@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PRIVACY_NOTICE_VERSION } from '@dc/shared';
+import { PRIVACY_NOTICE_VERSION } from '@terafolio/shared';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { t } from '../../text/ro';
 import { Icon } from '../../ui';

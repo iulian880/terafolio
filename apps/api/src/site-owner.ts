@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { AdminFactor, type AdminAccess } from '@dc/shared';
+import { AdminFactor, type AdminAccess } from '@terafolio/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import type { AppDeps } from './app.js';

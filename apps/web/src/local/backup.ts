@@ -2,7 +2,6 @@ import {
   ALLOWED_DOCUMENT_MIMES,
   ALLOWED_LOGO_MIMES,
   AppointmentDataSchema,
-  BACKUP_AAD,
   BACKUP_FORMAT,
   BACKUP_STALE_DAYS,
   BACKUP_VERSION,
@@ -20,6 +19,7 @@ import {
   ScaleResultDataSchema,
   SessionDataSchema,
   b64u,
+  backupAad,
   utf8,
   type AnyRecordPayload,
   type BackupBlob,
@@ -32,7 +32,7 @@ import {
   CounterEnsureResponse,
   type CounterName,
   receiptLabel,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import type { z } from 'zod';
 import { api, ApiError } from '../api/client';
 import { DecryptError, open, seal } from '../crypto/aead';
@@ -222,7 +222,7 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
   const key = await backupKey(password, salt, KDF_DEFAULT);
   assertSameVault(epoch);
   const plain = utf8(JSON.stringify(payload));
-  const envelope = await seal(key, plain, BACKUP_AAD).finally(() => plain.fill(0));
+  const envelope = await seal(key, plain, backupAad(FILE_METADATA)).finally(() => plain.fill(0));
   assertSameVault(epoch);
 
   const file: BackupFile = {
@@ -262,7 +262,7 @@ export async function readBackup(file: Blob, password: string): Promise<BackupPa
   let plain: Uint8Array;
   try {
     const key = await backupKey(password, b64u.decode(parsed.salt), parsed.kdf);
-    plain = await open(key, { v: KEY_VERSION, iv: parsed.iv, ct: parsed.ct }, BACKUP_AAD);
+    plain = await open(key, { v: KEY_VERSION, iv: parsed.iv, ct: parsed.ct }, backupAad(parsed));
   } catch (err) {
     if (err instanceof DecryptError) throw Error('backup_wrong_password', { cause: err });
     throw Error('backup_invalid', { cause: err });
@@ -443,7 +443,7 @@ async function raiseCounters(records: AnyRecordPayload[]): Promise<void> {
       protocol = Math.max(protocol, record.data.protocolNo);
     if (record.kind === 'receipt') receipt = Math.max(receipt, record.data.number);
   }
-  const headers = vault.userId ? { 'X-DC-User': vault.userId } : undefined;
+  const headers = vault.userId ? { 'X-Terafolio-User': vault.userId } : undefined;
   const ensure = (name: CounterName, atLeast: number) =>
     api.post(`/counters/${name}/ensure`, { atLeast }, CounterEnsureResponse, headers);
   if (client > 0) await ensure('client', client);

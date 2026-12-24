@@ -8,7 +8,7 @@ import {
   siteActions,
   validFlow,
   type SiteReport,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { sql } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { registerPresence } from './presence.js';

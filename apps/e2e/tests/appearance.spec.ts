@@ -40,8 +40,8 @@ function contrastIssues() {
 
 /** Contrast of the current page's link in the sidebar, over every translucent layer behind it. */
 function currentLinkContrast() {
-  const link = document.querySelector('.dc-rail-link[aria-current="page"]');
-  const rail = document.querySelector('.dc-rail');
+  const link = document.querySelector('.tf-rail-link[aria-current="page"]');
+  const rail = document.querySelector('.tf-rail');
   const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   if (!link || !rail || !ctx) throw Error('Missing sidebar');
   const paint = (color: string) => {

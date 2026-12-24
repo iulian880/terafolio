@@ -135,13 +135,13 @@ export function UnlockScreen() {
   }
   if (!showPassword && !mode)
     return (
-      <main className="dc-auth-page">
+      <main className="tf-auth-page">
         <Spinner label={t.app.loading} />
       </main>
     );
   if (!showPassword && mode === 'device') {
     return (
-      <main className="dc-auth-page dc-open-vault">
+      <main className="tf-auth-page tf-open-vault">
         <section>
           <img src="/icons/icon.svg" width="56" height="56" alt={t.app.name} />
           <h1>{t.lock.title}</h1>

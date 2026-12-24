@@ -3,7 +3,7 @@ import {
   AUDIT_LIST_LIMIT,
   type AuditEventType,
   type AuditListResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { desc, eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

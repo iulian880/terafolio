@@ -1,7 +1,7 @@
-# Dosare clienți v2 — document de design
+# Terafolio v2 — document de design
 
 **Data:** 2026-12-13 · **Stare:** în validare la utilizator (după verificarea reviewer-ului și răspunsurile utilizatorului)
-**Sursa cerințelor:** cererea utilizatorului din 2026-12-13, copiată fidel în [`2026-12-13-dosare-clienti-v2-requirements.md`](2026-12-13-dosare-clienti-v2-requirements.md) (secțiunile 1–5), plus deciziile din conversație consemnate aici. Unde acest document și spec-ul diferă, **acest document câștigă** (deciziile au fost luate după spec). Deciziile luate de asistent (nu de utilizator) sunt marcate „*(decizia asistentului)*” și adunate în §17.
+**Sursa cerințelor:** cererea utilizatorului din 2026-12-13, copiată fidel în [`2026-12-13-terafolio-v2-requirements.md`](2026-12-13-terafolio-v2-requirements.md) (secțiunile 1–5), plus deciziile din conversație consemnate aici. Unde acest document și spec-ul diferă, **acest document câștigă** (deciziile au fost luate după spec). Deciziile luate de asistent (nu de utilizator) sunt marcate „*(decizia asistentului)*” și adunate în §17.
 
 ---
 
@@ -414,7 +414,7 @@ Migrațiile se fac cu drizzle-kit.
   - sesiuni active, cu revocare;
   - jurnal de audit (ultimele 50 de evenimente).
 - **Backup:**
-  - Export: fișier `.json` cu toate entitățile și documentele, criptat cu o **parolă de backup** cerută la export (Argon2id + AES-GCM). Formatul e versionat: `{format:"dosare-clienti-backup", v:1, kdf, salt, iv, ct}`.
+  - Export: fișier `.json` cu toate entitățile și documentele, criptat cu o **parolă de backup** cerută la export (Argon2id + AES-GCM). Formatul e versionat: `{format:"terafolio-backup", v:1, kdf, salt, iv, ct}`.
   - Import cu două moduri: „Înlocuiește tot” și „Adaugă doar ce lipsește”. Un fișier invalid sau o parolă greșită nu ating datele curente.
   - Banner când ultimul backup e mai vechi de 30 de zile.
 - **Ștergerea contului:**

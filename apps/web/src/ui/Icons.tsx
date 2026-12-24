@@ -61,7 +61,7 @@ export interface IconProps {
 }
 
 export function Icon({ name, className }: IconProps) {
-  const cls = className ? `dc-icon ${className}` : 'dc-icon';
+  const cls = className ? `tf-icon ${className}` : 'tf-icon';
 
   switch (name) {
     case 'phone':

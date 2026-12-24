@@ -7,7 +7,7 @@ import {
   LoginResponse,
   RecoveryStartResponse,
   type RecoveryCompleteBody,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { ApiError, api, NetworkError } from '../../api/client';
 import { newRecoveryBundle } from '../../crypto/account';
 import { DecryptError } from '../../crypto/aead';

@@ -1,4 +1,4 @@
-import { addDaysIso, DEFAULT_APPOINTMENT_TZ, zonedDateTimeToUtc } from '@dc/shared';
+import { addDaysIso, DEFAULT_APPOINTMENT_TZ, zonedDateTimeToUtc } from '@terafolio/shared';
 import { ProviderError } from './provider.js';
 
 export type Interval = { start: string; end: string };

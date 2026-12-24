@@ -1,4 +1,4 @@
-import { LEGAL_VERSION, MeResponse, type RegisterBody } from '@dc/shared';
+import { LEGAL_VERSION, MeResponse, type RegisterBody } from '@terafolio/shared';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { users } from '../src/db/schema.js';

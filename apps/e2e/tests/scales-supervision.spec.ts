@@ -24,12 +24,12 @@ async function applyScale(page: Page, scale: 'PHQ-9' | 'GAD-7' | 'Stres 1–10',
     .click();
   if (scale === 'Stres 1–10') {
     await sheet
-      .locator('.dc-scale-stress-btn', { hasText: new RegExp('^' + answers[0] + '$') })
+      .locator('.tf-scale-stress-btn', { hasText: new RegExp('^' + answers[0] + '$') })
       .click();
   } else {
-    const items = sheet.locator('.dc-scale-item');
+    const items = sheet.locator('.tf-scale-item');
     for (const [index, value] of answers.entries())
-      await items.nth(index).locator('.dc-scale-option-btn').nth(value).click();
+      await items.nth(index).locator('.tf-scale-option-btn').nth(value).click();
   }
   await button(page, 'Salvează evaluarea').click();
   await expect(sheet).toHaveCount(0);
@@ -69,20 +69,20 @@ test('clinical scales with item 9 signal, supervision marks, library filter and 
   // PHQ-9 with item 9 > 0 lights the clinical signal on the result and the dossier header.
   await more(page, /Scale & Evoluție/);
   await applyScale(page, 'PHQ-9', [1, 1, 1, 1, 1, 1, 1, 1, 2]);
-  await expect(page.locator('.dc-dossier-header')).toContainText(
+  await expect(page.locator('.tf-dossier-header')).toContainText(
     'Alertă clinică — PHQ-9 item 9 pozitiv',
   );
-  await expect(page.locator('.dc-scale-risk-badge').first()).toBeVisible();
+  await expect(page.locator('.tf-scale-risk-badge').first()).toBeVisible();
   await applyScale(page, 'GAD-7', [1, 1, 1, 1, 1, 1, 1]);
   await applyScale(page, 'Stres 1–10', [7]);
-  await expect(page.locator('svg.dc-chart-svg')).toBeVisible();
+  await expect(page.locator('svg.tf-chart-svg')).toBeVisible();
   await more(page);
   await expect(button(page, 'Scale & Evoluție (3)')).toBeVisible();
 
   // Dossier supervision mark + library filter.
   await more(page, 'Marchează dosarul pentru supervizare');
   await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
-  const library = page.locator('.dc-library-master');
+  const library = page.locator('.tf-library-master');
   await expect(library.getByText('XX', { exact: true })).toBeVisible();
   await library.getByRole('button', { name: 'În supervizare' }).click();
   await expect(library.getByText('XX', { exact: true })).toHaveCount(0);

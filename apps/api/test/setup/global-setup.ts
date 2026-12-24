@@ -6,15 +6,15 @@ import { bootstrapRoles, runMigrations } from '../../src/db/bootstrap.js';
 
 const ADMIN_USER = 'postgres';
 const ADMIN_PASSWORD = 'password';
-const DB_NAME = 'dc_test';
-const APP_PASSWORD = 'dc_app_test_password';
+const DB_NAME = 'terafolio_test';
+const APP_PASSWORD = 'terafolio_app_test_password';
 
 export async function setup(): Promise<() => Promise<void>> {
   return setupTestDatabase(54329);
 }
 
 export async function setupTestDatabase(port: 54329 | 54617): Promise<() => Promise<void>> {
-  const databaseDir = path.join(os.tmpdir(), `dc-pg-test-${process.pid}-${Date.now()}`);
+  const databaseDir = path.join(os.tmpdir(), `terafolio-pg-test-${process.pid}-${Date.now()}`);
   const pg = new EmbeddedPostgres({
     databaseDir,
     port,
@@ -32,7 +32,7 @@ export async function setupTestDatabase(port: 54329 | 54617): Promise<() => Prom
     await pg.createDatabase(DB_NAME);
 
     const adminUrl = `postgres://${ADMIN_USER}:${ADMIN_PASSWORD}@127.0.0.1:${port}/${DB_NAME}`;
-    const appUrl = `postgres://dc_app:${APP_PASSWORD}@127.0.0.1:${port}/${DB_NAME}`;
+    const appUrl = `postgres://terafolio_app:${APP_PASSWORD}@127.0.0.1:${port}/${DB_NAME}`;
 
     await bootstrapRoles(adminUrl, APP_PASSWORD);
     await runMigrations(adminUrl);

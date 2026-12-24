@@ -1,4 +1,4 @@
-import { CLIENT_DEFAULTS, ClientDataSchema, type ClientData } from '@dc/shared';
+import { CLIENT_DEFAULTS, ClientDataSchema, type ClientData } from '@terafolio/shared';
 
 export const IMPORT_LIMIT = 250;
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;

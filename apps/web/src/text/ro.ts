@@ -1,4 +1,4 @@
-import type { AuditEventType, ErrorCode } from '@dc/shared';
+import type { AuditEventType, ErrorCode } from '@terafolio/shared';
 
 /** Account, email, recovery kit, PIN. Two-factor setup is an optional part of the email step. */
 export const ONBOARDING_STEPS = 4;
@@ -242,7 +242,7 @@ export const t = {
     dirty:
       'Pe acest dispozitiv există modificări nesincronizate. Conectează-te la contul inițial și sincronizează-le înainte de deconectare sau de schimbarea contului.',
     storage:
-      'Stocarea locală nu este disponibilă. Verifică permisiunile browserului și spațiul liber.',
+      'Stocarea locală nu este disponibilă. Închide celelalte file cu Terafolio, apoi verifică permisiunile browserului și spațiul liber.',
     offlinePassword: 'Ai nevoie de internet pentru deblocarea cu parola.',
     pinMode: 'Folosește PIN-ul',
     ready: 'Modificările au fost salvate.',

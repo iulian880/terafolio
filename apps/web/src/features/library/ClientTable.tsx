@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { formatDossierNumber } from '@dc/shared';
+import { formatDossierNumber } from '@terafolio/shared';
 import type { ClientRecord } from '../../local/entities';
 import { fmtCount, t } from '../../text/ro';
 import { Icon } from '../../ui';
@@ -24,8 +24,8 @@ export const ClientTable = memo(function ClientTable({
   onTogglePin,
 }: ClientTableProps) {
   return (
-    <div className="dc-client-table-wrap" data-testid="client-table">
-      <table className="dc-client-table">
+    <div className="tf-client-table-wrap" data-testid="client-table">
+      <table className="tf-client-table">
         <thead>
           <tr>
             <th scope="col">{t.library.columns.number}</th>
@@ -33,10 +33,10 @@ export const ClientTable = memo(function ClientTable({
             <th scope="col">{t.library.columns.status}</th>
             <th scope="col">{t.library.columns.sessions}</th>
             <th scope="col">Programare</th>
-            <th scope="col" className="dc-table-num">
+            <th scope="col" className="tf-table-num">
               {t.library.columns.fee}
             </th>
-            <th scope="col" className="dc-table-pin-col">
+            <th scope="col" className="tf-table-pin-col">
               <span className="sr-only">{t.library.columns.pin}</span>
             </th>
           </tr>
@@ -74,7 +74,7 @@ const ClientRow = memo(function ClientRow({
   const navigate = useNavigate();
   const isClosed = client.data.status === 'incheiat';
   const statusLabel = t.library.status[client.data.status];
-  const rowClass = isClosed ? 'dc-client-row dc-client-row-closed' : 'dc-client-row';
+  const rowClass = isClosed ? 'tf-client-row tf-client-row-closed' : 'tf-client-row';
   const pinAriaLabel = `${client.data.pinned ? t.library.unpinAction : t.library.pinAction} ${client.data.code}`;
 
   return (
@@ -89,54 +89,54 @@ const ClientRow = memo(function ClientRow({
         void navigate(`/biblioteca/${client.id}`);
       }}
     >
-      <td className="dc-table-cell-number">
+      <td className="tf-table-cell-number">
         {client.data.numberProvisional ? (
-          <span className="dc-badge-provisional" title={t.library.provisionalHint}>
+          <span className="tf-badge-provisional" title={t.library.provisionalHint}>
             {t.library.provisional}
           </span>
         ) : (
-          <span className="dc-table-mono">{formatDossierNumber(client.data.number)}</span>
+          <span className="tf-table-mono">{formatDossierNumber(client.data.number)}</span>
         )}
       </td>
-      <td className="dc-table-cell-code">
+      <td className="tf-table-cell-code">
         <Link
           to={`/biblioteca/${client.id}`}
-          className="dc-table-code-link"
+          className="tf-table-code-link"
           aria-current={isSelected ? 'page' : undefined}
         >
-          <span className="dc-table-code">{client.data.code}</span>
+          <span className="tf-table-code">{client.data.code}</span>
 
           {client.data.displayName?.trim() && (
-            <span className="dc-table-name" title={client.data.displayName}>
+            <span className="tf-table-name" title={client.data.displayName}>
               {client.data.displayName}
             </span>
           )}
         </Link>
       </td>
-      <td className="dc-table-cell-status">
-        <span className="dc-status-pill" data-status={client.data.status}>
-          <span className="dc-status-dot" aria-hidden="true" />
+      <td className="tf-table-cell-status">
+        <span className="tf-status-pill" data-status={client.data.status}>
+          <span className="tf-status-dot" aria-hidden="true" />
           <span>{statusLabel}</span>
         </span>
         {client.data.supervision ? (
-          <span className="dc-supervision-badge">{t.supervision.dossierBadge}</span>
+          <span className="tf-supervision-badge">{t.supervision.dossierBadge}</span>
         ) : null}
       </td>
-      <td className="dc-table-cell-sessions">
+      <td className="tf-table-cell-sessions">
         <span className="tabular-nums">{fmtCount(count, 'ședință', 'ședințe')}</span>
       </td>
-      <td className="dc-table-cell-frequency">{when || '—'}</td>
-      <td className="dc-table-cell-fee dc-table-num">
+      <td className="tf-table-cell-frequency">{when || '—'}</td>
+      <td className="tf-table-cell-fee tf-table-num">
         {client.data.fee > 0 ? (
-          <span className="dc-table-mono">{`${client.data.fee} ${t.library.currency}`}</span>
+          <span className="tf-table-mono">{`${client.data.fee} ${t.library.currency}`}</span>
         ) : (
           <span className="muted">{t.financial.feeUnset}</span>
         )}
       </td>
-      <td className="dc-table-cell-pin">
+      <td className="tf-table-cell-pin">
         <button
           type="button"
-          className="dc-pin-btn"
+          className="tf-pin-btn"
           data-pinned={String(client.data.pinned)}
           aria-pressed={client.data.pinned}
           aria-label={pinAriaLabel}
@@ -146,7 +146,7 @@ const ClientRow = memo(function ClientRow({
             onTogglePin(client);
           }}
         >
-          <Icon name={client.data.pinned ? 'pinFilled' : 'pin'} className="dc-icon-sm" />
+          <Icon name={client.data.pinned ? 'pinFilled' : 'pin'} className="tf-icon-sm" />
         </button>
       </td>
     </tr>

@@ -1,4 +1,4 @@
-import { VerifyEmailBody } from '@dc/shared';
+import { VerifyEmailBody } from '@terafolio/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { CLIENT_DEFAULTS, uuid7 } from '@terafolio/shared';
 import { localDb, wipeLocal } from '../../local/db';
 import { selectScalesForClient, useEntities } from '../../local/entities';
 import { saveQueue } from '../../local/save-queue';

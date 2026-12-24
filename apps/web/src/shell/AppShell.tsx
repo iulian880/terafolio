@@ -3,13 +3,15 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { NavLink, useLocation } from 'react-router';
 import { hasRisk, useWaitingReplies } from '../features/portal/inbox';
+import { adoptKey } from '../local/legacy-keys';
 import { fmtCount, t } from '../text/ro';
 import { Icon } from '../ui/Icons';
 import { pulse } from '../ui/haptics';
 import { HOME_PATH, NAV_ITEMS } from './nav';
 import { useMediaQuery } from './useMediaQuery';
 
-const SIDEBAR_STORAGE_KEY = 'dc.sidebar';
+const SIDEBAR_STORAGE_KEY = 'terafolio.sidebar';
+adoptKey('localStorage', 'dc.sidebar', SIDEBAR_STORAGE_KEY);
 
 function readSidebarCollapsed(): boolean {
   try {
@@ -65,14 +67,14 @@ function WaitingDot({ id }: { id: string }) {
   const { pathname } = useLocation();
   if (!waiting.length || pathname === HOME_PATH) return null;
   return (
-    <span className="dc-nav-dot" data-risk={waiting.some(hasRisk) || undefined}>
+    <span className="tf-nav-dot" data-risk={waiting.some(hasRisk) || undefined}>
       <span id={id} hidden>
         {fmtCount(waiting.length, 'răspuns de la pacienți', 'răspunsuri de la pacienți')}
       </span>
     </span>
   );
 }
-const DOT_ID = 'dc-nav-waiting';
+const DOT_ID = 'tf-nav-waiting';
 
 function MobileNavigation() {
   const typing = useSyncExternalStore(subscribeKeyboard, keyboardCoversPage, () => false);
@@ -81,14 +83,14 @@ function MobileNavigation() {
     <nav
       data-testid="mobile-bottom-nav"
       aria-label={t.nav.mobileNavLabel}
-      className="dc-bottom-nav"
+      className="tf-bottom-nav"
       data-glide="dock"
     >
       {NAV_ITEMS.map((item) => (
         <NavLink
           key={item.id}
           to={item.to}
-          className="dc-bottom-link"
+          className="tf-bottom-link"
           aria-describedby={item.to === HOME_PATH ? DOT_ID : undefined}
           onClick={() => pulse()}
         >
@@ -126,7 +128,7 @@ export function AppShell({
   const namesButton = (
     <button
       type="button"
-      className={isDesktop ? 'dc-rail-lock dc-names' : 'dc-rail-icon-btn dc-names'}
+      className={isDesktop ? 'tf-rail-lock tf-names' : 'tf-rail-icon-btn tf-names'}
       data-hidden={hidden}
       aria-label={namesText}
       title={namesText}
@@ -135,7 +137,7 @@ export function AppShell({
         pulse();
       }}
     >
-      <Icon name={hidden ? 'eyeOff' : 'eye'} className="dc-icon-sm" />
+      <Icon name={hidden ? 'eyeOff' : 'eye'} className="tf-icon-sm" />
       {isDesktop && !collapsed && <span>{hidden ? 'Arată numele' : 'Ascunde numele'}</span>}
     </button>
   );
@@ -149,61 +151,61 @@ export function AppShell({
 
   const shellClass = focusMode
     ? isDesktop
-      ? 'dc-shell dc-shell-focus'
-      : 'dc-shell dc-shell-mobile dc-shell-focus'
+      ? 'tf-shell tf-shell-focus'
+      : 'tf-shell tf-shell-mobile tf-shell-focus'
     : isDesktop
-      ? 'dc-shell'
-      : 'dc-shell dc-shell-mobile';
+      ? 'tf-shell'
+      : 'tf-shell tf-shell-mobile';
 
   const mainClass = focusMode
-    ? 'dc-main dc-main-focus'
+    ? 'tf-main tf-main-focus'
     : isDesktop
-      ? 'dc-main'
-      : 'dc-main dc-main-mobile';
+      ? 'tf-main'
+      : 'tf-main tf-main-mobile';
 
   return (
     <div className={shellClass}>
-      <a href="#main-content" className="dc-skip-link">
+      <a href="#main-content" className="tf-skip-link">
         {t.app.skipToContent}
       </a>
 
       {!focusMode && isDesktop ? (
-        <aside data-testid="desktop-sidebar" data-collapsed={String(collapsed)} className="dc-rail">
-          <div className="dc-rail-top">
-            <div className="dc-rail-brand">
-              <div className="dc-brand-id">
+        <aside data-testid="desktop-sidebar" data-collapsed={String(collapsed)} className="tf-rail">
+          <div className="tf-rail-top">
+            <div className="tf-rail-brand">
+              <div className="tf-brand-id">
                 <img
-                  className="dc-brand-mark"
+                  className="tf-brand-mark"
                   src="/icons/icon.svg"
                   width="32"
                   height="32"
                   alt=""
                 />
                 {!collapsed ? (
-                  <div className="dc-brand-text">
-                    <span className="dc-brand-name">{t.app.name}</span>
-                    <span className="dc-brand-sub">{t.app.subtitle}</span>
+                  <div className="tf-brand-text">
+                    <span className="tf-brand-name">{t.app.name}</span>
+                    <span className="tf-brand-sub">{t.app.subtitle}</span>
                   </div>
                 ) : null}
               </div>
 
               <AriaButton
                 type="button"
-                className="dc-rail-icon-btn"
+                className="tf-rail-icon-btn"
                 aria-expanded={!collapsed}
                 aria-label={collapsed ? t.nav.expandSidebar : t.nav.collapseSidebar}
                 onPress={toggleSidebar}
               >
-                <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} className="dc-icon-sm" />
+                <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} className="tf-icon-sm" />
               </AriaButton>
             </div>
 
-            <nav aria-label={t.nav.mainNavLabel} className="dc-rail-nav" data-glide="rail">
+            <nav aria-label={t.nav.mainNavLabel} className="tf-rail-nav" data-glide="rail">
               {NAV_ITEMS.map((item) => (
                 <NavLink
                   key={item.id}
                   to={item.to}
-                  className="dc-rail-link"
+                  className="tf-rail-link"
                   title={collapsed ? item.label : undefined}
                   aria-label={collapsed ? item.label : undefined}
                   aria-describedby={item.to === HOME_PATH ? DOT_ID : undefined}
@@ -219,15 +221,15 @@ export function AppShell({
           </div>
 
           {onLockNow ? (
-            <div className="dc-rail-footer">
+            <div className="tf-rail-footer">
               {namesButton}
               <AriaButton
                 type="button"
-                className="dc-rail-lock"
+                className="tf-rail-lock"
                 aria-label={collapsed ? t.nav.lockNow : undefined}
                 onPress={onLockNow}
               >
-                <Icon name="lock" className="dc-icon-sm" />
+                <Icon name="lock" className="tf-icon-sm" />
                 {!collapsed ? <span>{t.nav.lockNow}</span> : null}
               </AriaButton>
             </div>
@@ -235,36 +237,36 @@ export function AppShell({
         </aside>
       ) : null}
 
-      <div className="dc-shell-content">
+      <div className="tf-shell-content">
         {!focusMode ? (
           isDesktop ? (
             headerExtra ? (
-              <header className="dc-desktop-topbar">{headerExtra}</header>
+              <header className="tf-desktop-topbar">{headerExtra}</header>
             ) : null
           ) : (
-            <header className="dc-mobile-header">
-              <div className="dc-brand-id">
+            <header className="tf-mobile-header">
+              <div className="tf-brand-id">
                 <img
-                  className="dc-brand-mark"
+                  className="tf-brand-mark"
                   src="/icons/icon.svg"
                   width="32"
                   height="32"
                   alt=""
                 />
-                <span className="dc-brand-name">{t.app.name}</span>
+                <span className="tf-brand-name">{t.app.name}</span>
               </div>
 
-              <div className="dc-mobile-header-actions">
+              <div className="tf-mobile-header-actions">
                 {headerExtra}
                 {onLockNow && namesButton}
                 {onLockNow ? (
                   <AriaButton
                     type="button"
-                    className="dc-rail-icon-btn"
+                    className="tf-rail-icon-btn"
                     aria-label={t.nav.lockNow}
                     onPress={onLockNow}
                   >
-                    <Icon name="lock" className="dc-icon-sm" />
+                    <Icon name="lock" className="tf-icon-sm" />
                   </AriaButton>
                 ) : null}
               </div>
@@ -272,7 +274,7 @@ export function AppShell({
           )
         ) : null}
 
-        {banner ? <div className="dc-shell-banner">{banner}</div> : null}
+        {banner ? <div className="tf-shell-banner">{banner}</div> : null}
         <main id="main-content" className={mainClass}>
           {children}
         </main>

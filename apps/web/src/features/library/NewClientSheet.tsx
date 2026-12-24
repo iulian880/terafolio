@@ -7,7 +7,7 @@ import {
   IsoDateSchema,
   type ClientFrequency,
   type ClientStatus,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { isClientCodeTaken, selectProfile, useEntities } from '../../local/entities';
 import { createClientRecord, DuplicateClientCodeError, todayIsoDate } from '../../local/numbering';
 import { t } from '../../text/ro';
@@ -208,7 +208,7 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
         </>
       }
     >
-      <form className="dc-new-client-form" onSubmit={handleSubmit} noValidate>
+      <form className="tf-new-client-form" onSubmit={handleSubmit} noValidate>
         {submitError ? <Banner tone="danger">{submitError}</Banner> : null}
         {!hidden && (
           <TextField
@@ -225,7 +225,7 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
         <div className="field-pair">
           <TextField
             label={t.dossier.fields.code}
-            className="dc-field-mono"
+            className="tf-field-mono"
             value={code}
             onChange={(value) => {
               setCode(value.toUpperCase());
@@ -250,7 +250,7 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
         <div className="field-pair">
           <TextField
             label={t.dossier.fields.age}
-            className="dc-field-mono"
+            className="tf-field-mono"
             inputMode="numeric"
             value={age}
             onChange={(value) => {
@@ -263,7 +263,7 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
           />
           <TextField
             label={t.dossier.fields.startDate}
-            className="dc-field-mono"
+            className="tf-field-mono"
             type="date"
             value={startDate}
             onChange={(value) => {
@@ -278,7 +278,7 @@ function NewClientSheetContent({ isOpen, onOpenChange, onCreated }: NewClientShe
         <div className="field-pair">
           <TextField
             label={t.dossier.fields.fee}
-            className="dc-field-mono"
+            className="tf-field-mono"
             inputMode="numeric"
             value={fee}
             onChange={(value) => {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { PortalOwnerResult, PortalReplies, PortalView } from '@dc/shared';
+import { PortalOwnerResult, PortalReplies, PortalView } from '@terafolio/shared';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSession, SESSION_COOKIE } from '../src/auth/session.js';
@@ -26,7 +26,7 @@ async function credentials(t: TestApp, userId: string, stage: 'full' | 'onboardi
     t.clock.now(),
     '90',
   );
-  return { Cookie: SESSION_COOKIE + '=' + token, 'X-DC-User': userId };
+  return { Cookie: SESSION_COOKIE + '=' + token, 'X-Terafolio-User': userId };
 }
 
 async function sync(t: TestApp, userId: string, id: string, baseSeq: number, deleted = false) {
@@ -116,9 +116,9 @@ describe('encrypted patient portal', () => {
     const { userId, create, headers, owner } = await scenario(t);
     expect((await t.post(OWNER, create)).status).toBe(401);
     expect((await t.post(OWNER, create, { Cookie: headers.Cookie })).status).toBe(403);
-    expect((await t.post(OWNER, create, { ...headers, 'X-DC-User': randomUUID() })).status).toBe(
-      401,
-    );
+    expect(
+      (await t.post(OWNER, create, { ...headers, 'X-Terafolio-User': randomUUID() })).status,
+    ).toBe(401);
     expect((await t.post(OWNER, create, await credentials(t, userId, 'onboarding'))).status).toBe(
       403,
     );
@@ -295,7 +295,9 @@ describe('encrypted patient portal', () => {
     const { userId, headers } = await scenario(t);
     expect((await t.get(REPLIES)).status).toBe(401);
     expect((await t.get(REPLIES, { Cookie: headers.Cookie })).status).toBe(403);
-    expect((await t.get(REPLIES, { ...headers, 'X-DC-User': randomUUID() })).status).toBe(401);
+    expect((await t.get(REPLIES, { ...headers, 'X-Terafolio-User': randomUUID() })).status).toBe(
+      401,
+    );
     expect((await t.get(REPLIES, await credentials(t, userId, 'onboarding'))).status).toBe(403);
     expect((await t.get(REPLIES + '?x=1', headers)).status).toBe(400);
     for (let i = 0; i < 59; i++) await t.get(REPLIES, headers);

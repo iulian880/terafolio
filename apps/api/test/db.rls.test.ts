@@ -99,9 +99,9 @@ describe('Postgres schema, RLS & case-insensitive email uniqueness', () => {
     expect(rows).toEqual([]);
   });
 
-  it('dc_app cannot bypass RLS and RLS is enabled + forced on records and audit_events', async () => {
+  it('terafolio_app cannot bypass RLS and RLS is enabled + forced on records and audit_events', async () => {
     const roleRes = await appConn.pool.query<{ rolbypassrls: boolean; rolsuper: boolean }>(
-      "select rolbypassrls, rolsuper from pg_roles where rolname = 'dc_app'",
+      "select rolbypassrls, rolsuper from pg_roles where rolname = 'terafolio_app'",
     );
     expect(roleRes.rows).toHaveLength(1);
     expect(roleRes.rows[0]?.rolbypassrls).toBe(false);
@@ -199,7 +199,7 @@ describe('Postgres schema, RLS & case-insensitive email uniqueness', () => {
   });
 
   it('bootstrapRoles is idempotent and rejects empty or NUL passwords', async () => {
-    await expect(bootstrapRoles(adminUrl, 'dc_app_test_password')).resolves.toBeUndefined();
+    await expect(bootstrapRoles(adminUrl, 'terafolio_app_test_password')).resolves.toBeUndefined();
     await expect(bootstrapRoles(adminUrl, '')).rejects.toThrow(/nevidă/);
     await expect(bootstrapRoles(adminUrl, 'bad\0pass')).rejects.toThrow(/NUL/);
   });

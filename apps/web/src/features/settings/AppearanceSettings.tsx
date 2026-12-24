@@ -8,7 +8,7 @@ import {
   type Design,
   type Palette,
   type ProfileData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { useState, type ChangeEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { selectProfile, useEntities } from '../../local/entities';
@@ -40,11 +40,11 @@ const hour: Partial<Record<Palette, DayPart>> = {
 // Use the same cover and tab as the library, without mounting any patient data or gestures.
 function DesignSample({ design }: { design: Design }) {
   return (
-    <span className="dc-shelf dc-style-sample" data-preview={design} aria-hidden="true">
-      <span className="dc-binder" data-cloth="1">
-        <span className="dc-binder-tab" />
-        <span className="dc-binder-code">AM</span>
-        <span className="dc-sample-line" />
+    <span className="tf-shelf tf-style-sample" data-preview={design} aria-hidden="true">
+      <span className="tf-binder" data-cloth="1">
+        <span className="tf-binder-tab" />
+        <span className="tf-binder-code">AM</span>
+        <span className="tf-sample-line" />
       </span>
     </span>
   );
@@ -71,7 +71,7 @@ export function AppearanceSettings() {
   const { palette = DEFAULT_PALETTE, design = DEFAULT_DESIGN } = profile;
   const initial = palette === DEFAULT_PALETTE && design === DEFAULT_DESIGN;
   return (
-    <div className="dc-appearance">
+    <div className="tf-appearance">
       <fieldset>
         <legend className="sr-only">{s.themeLabel}</legend>
         <div className="segments" data-glide="mode">
@@ -113,7 +113,7 @@ export function AppearanceSettings() {
       </fieldset>
       <fieldset>
         <legend>{s.designLabel}</legend>
-        <div className="dc-design-options">
+        <div className="tf-design-options">
           {DESIGNS.map((value) => (
             <label key={value}>
               <input
@@ -124,7 +124,7 @@ export function AppearanceSettings() {
                 onChange={choose({ design: value })}
               />
               <DesignSample design={value} />
-              <span className="dc-design-name">{s.designs[value]}</span>
+              <span className="tf-design-name">{s.designs[value]}</span>
             </label>
           ))}
         </div>
@@ -154,14 +154,14 @@ export function AppearanceSettings() {
       {!initial && (
         <button
           type="button"
-          className="dc-look-reset"
+          className="tf-look-reset"
           onClick={(event) =>
             ripple(event.currentTarget, () =>
               save({ palette: DEFAULT_PALETTE, design: DEFAULT_DESIGN }),
             )
           }
         >
-          <Icon name="refresh" className="dc-icon-sm" />
+          <Icon name="refresh" className="tf-icon-sm" />
           {s.resetLook}
         </button>
       )}

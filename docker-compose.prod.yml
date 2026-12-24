@@ -6,7 +6,7 @@
 # Toate containerele au sistemul de fișiere doar citibil, fără capabilități Linux și fără
 # escaladare de privilegii.
 # Digest-urile imaginilor se reîmprospătează conform docs/SECURITY-CHECKLIST.md.
-name: dosare-clienti-prod
+name: terafolio-prod
 
 x-hardening: &hardening
   read_only: true
@@ -30,7 +30,7 @@ services:
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Completează POSTGRES_PASSWORD în .env}
-      DC_APP_PASSWORD: ${DC_APP_PASSWORD:?Completează DC_APP_PASSWORD în .env}
+      TERAFOLIO_APP_PASSWORD: ${TERAFOLIO_APP_PASSWORD:?Completează TERAFOLIO_APP_PASSWORD în .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
@@ -50,7 +50,7 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    image: dosare-clienti-api:prod
+    image: terafolio-api:prod
     command: ['node', 'dist/migrate.js']
     restart: 'no'
     networks: [backend]
@@ -68,23 +68,23 @@ services:
 
   api:
     <<: *hardening
-    image: dosare-clienti-api:prod
+    image: terafolio-api:prod
     restart: unless-stopped
     init: true
     # backend: Postgres; edge: Caddy și ieșirea spre SMTP.
     networks: [backend, edge]
     volumes:
-      - ./dosare-clienti-server/integrations:/run/terafolio/calendar:ro
+      - ./terafolio-server/integrations:/run/terafolio/calendar:ro
     tmpfs:
       - /tmp
     environment:
       NODE_ENV: production
       PORT: '8787'
-      PUBLIC_ORIGIN: https://${DC_DOMAIN:?Completează DC_DOMAIN în .env}
+      PUBLIC_ORIGIN: https://${TERAFOLIO_DOMAIN:?Completează TERAFOLIO_DOMAIN în .env}
       GOOGLE_CALENDAR_CONFIG: /run/terafolio/calendar/google-calendar.json
       # Corect doar pentru că API-ul e accesibil exclusiv prin Caddy, care suprascrie antetele.
       TRUST_PROXY: 'true'
-      DATABASE_URL: postgresql://dc_app:${DC_APP_PASSWORD}@postgres:5432/postgres
+      DATABASE_URL: postgresql://terafolio_app:${TERAFOLIO_APP_PASSWORD}@postgres:5432/postgres
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?Completează APP_ENCRYPTION_KEY în .env}
       SERVER_HMAC_SECRET: ${SERVER_HMAC_SECRET:?Completează SERVER_HMAC_SECRET în .env}
       ANALYTICS_OWNER: ${ANALYTICS_OWNER:-}
@@ -99,8 +99,8 @@ services:
 
   monitor:
     <<: *hardening
-    image: dosare-clienti-api:prod
-    command: ['node', 'monitor-availability.mjs', 'https://${DC_DOMAIN:?Completează DC_DOMAIN în .env}', '--watch']
+    image: terafolio-api:prod
+    command: ['node', 'monitor-availability.mjs', 'https://${TERAFOLIO_DOMAIN:?Completează TERAFOLIO_DOMAIN în .env}', '--watch']
     restart: unless-stopped
     init: true
     networks: [edge]
@@ -121,7 +121,7 @@ services:
       - '443:443'
       - '443:443/udp'
     environment:
-      DC_DOMAIN: ${DC_DOMAIN:?Completează DC_DOMAIN în .env}
+      TERAFOLIO_DOMAIN: ${TERAFOLIO_DOMAIN:?Completează TERAFOLIO_DOMAIN în .env}
       ACME_EMAIL: ${ACME_EMAIL:?Completează ACME_EMAIL în .env}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro

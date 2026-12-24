@@ -1,4 +1,4 @@
-import { b64u } from '@dc/shared';
+import { b64u } from '@terafolio/shared';
 import { localDb } from '../../../local/db';
 import { vault } from '../../../local/vault';
 import type { ManagedLink } from './engine';

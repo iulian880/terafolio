@@ -1,6 +1,6 @@
 /* Cabinet — adapt to the selected palette and the actual width of each pane. */
 @media screen {
-  .dc-shell {
+  .tf-shell {
     background:
       radial-gradient(
         ellipse at 82% 0%,
@@ -9,10 +9,10 @@
       ),
       var(--color-bg);
   }
-  .dc-shell .dc-main:not(.dc-main-focus) {
+  .tf-shell .tf-main:not(.tf-main-focus) {
     margin-inline: auto;
   }
-  .dc-shell .dc-rail {
+  .tf-shell .tf-rail {
     background: linear-gradient(
       165deg,
       color-mix(in srgb, var(--color-rail-hover) 68%, var(--color-rail)),
@@ -21,78 +21,78 @@
     border-right: 0;
     box-shadow: 2px 0 16px #2413090a;
   }
-  .dc-rail .dc-rail-nav {
+  .tf-rail .tf-rail-nav {
     gap: 0.42rem;
   }
-  .dc-rail .dc-rail-link {
+  .tf-rail .tf-rail-link {
     font-size: var(--text-body);
     min-height: 48px;
     gap: 0.8rem;
     border-radius: var(--radius-md);
   }
-  .dc-rail .dc-rail-link .dc-icon {
+  .tf-rail .tf-rail-link .tf-icon {
     width: 1.25rem;
     height: 1.25rem;
   }
-  .dc-rail .dc-rail-footer {
+  .tf-rail .tf-rail-footer {
     gap: 4px;
     padding-top: 0.45rem;
   }
-  .dc-rail .dc-names,
-  .dc-mobile-header .dc-names {
+  .tf-rail .tf-names,
+  .tf-mobile-header .tf-names {
     background: transparent;
     border-color: transparent;
   }
-  .dc-shell .dc-names[data-hidden='true'] {
+  .tf-shell .tf-names[data-hidden='true'] {
     background: var(--color-rail-hover);
     border-color: var(--color-rail-accent);
     color: var(--color-rail-accent);
   }
-  .dc-mobile-header .dc-rail-icon-btn {
+  .tf-mobile-header .tf-rail-icon-btn {
     background: transparent;
     border-color: transparent;
   }
-  .dc-shell .dc-mobile-header {
+  .tf-shell .tf-mobile-header {
     border: 0;
     box-shadow: 0 2px 8px #1618080b;
     gap: 0.25rem;
   }
-  .dc-shell .dc-mobile-header-actions {
+  .tf-shell .tf-mobile-header-actions {
     gap: 0.25rem;
   }
-  .dc-shell .dc-bottom-nav {
+  .tf-shell .tf-bottom-nav {
     border-color: var(--color-border);
     box-shadow: 0 -4px 20px #1f19100a;
   }
-  .dc-shell .dc-shell-banner:not(:empty) {
+  .tf-shell .tf-shell-banner:not(:empty) {
     padding: 0.6rem clamp(1rem, 2vw, 1.5rem) 0;
   }
-  .dc-shell .dc-page-card {
+  .tf-shell .tf-page-card {
     box-shadow: 0 6px 24px #21150006;
     border-color: color-mix(in srgb, var(--color-border) 84%, transparent);
   }
-  .dc-shell
-    :is(.dc-page-card, .dc-library-master)
-    :is(.dc-btn-secondary, .dc-tune):not(
+  .tf-shell
+    :is(.tf-page-card, .tf-library-master)
+    :is(.tf-btn-secondary, .tf-tune):not(
       :focus-within,
       [aria-invalid='true'],
       [data-active='true']
     ) {
     border-color: var(--color-border-strong);
   }
-  .dc-shell .dc-library-heading h1,
-  .dc-shell .dc-reports-header h1,
-  .dc-shell .settings h1 {
+  .tf-shell .tf-library-heading h1,
+  .tf-shell .tf-reports-header h1,
+  .tf-shell .settings h1 {
     font: 600 clamp(1.45rem, 2.1vw, 1.95rem)/1.22 var(--font-serif);
     letter-spacing: -0.03em;
   }
-  .dc-library-master .dc-library-header .dc-create-client,
-  .dc-shell .dc-btn-primary {
+  .tf-library-master .tf-library-header .tf-create-client,
+  .tf-shell .tf-btn-primary {
     box-shadow:
       inset 0 1px 0 #ffffff17,
       0 3px 8px color-mix(in srgb, var(--color-primary) 14%, transparent);
   }
-  .dc-shell .dc-library-stats {
+  .tf-shell .tf-library-stats {
     margin: 0.16rem 0 0;
   }
   .start-here > *:hover {
@@ -123,64 +123,64 @@
     margin-left: auto;
     width: 1rem;
   }
-  .dc-shell .dc-dossier-header {
+  .tf-shell .tf-dossier-header {
     gap: 0.52rem;
   }
-  .dc-shell .dc-dossier-row {
+  .tf-shell .tf-dossier-row {
     font-size: var(--text-body);
   }
-  .dc-shell .dc-dossier-fields {
+  .tf-shell .tf-dossier-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: 1rem;
   }
   @container (min-width:42rem) {
-    .dc-shell .dc-dossier-fields {
+    .tf-shell .tf-dossier-fields {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  .dc-shell .dc-dossier-fields > * {
+  .tf-shell .tf-dossier-fields > * {
     min-width: 0;
   }
-  .dc-shell .dc-dossier-fields label {
+  .tf-shell .tf-dossier-fields label {
     line-height: 1.2;
   }
   @media (max-width: 370px) {
-    .dc-shell .dc-mobile-header {
+    .tf-shell .tf-mobile-header {
       padding-inline: 0.5rem;
     }
-    .dc-shell .dc-mobile-header-actions {
+    .tf-shell .tf-mobile-header-actions {
       gap: 0;
     }
-    .dc-shell .dc-brand-id {
+    .tf-shell .tf-brand-id {
       gap: 0.32rem;
     }
-    .dc-shell .dc-brand-mark {
+    .tf-shell .tf-brand-mark {
       width: 26px;
       height: 26px;
     }
-    .dc-shell .dc-dossier-fields {
+    .tf-shell .tf-dossier-fields {
       grid-template-columns: minmax(0, 1fr);
     }
-    .dc-shell .dc-shell-banner:not(:empty) {
+    .tf-shell .tf-shell-banner:not(:empty) {
       padding-inline: 0.6rem;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .dc-shell .dc-rail-link,
-    .dc-shell .dc-bottom-link,
-    .dc-shell .dc-btn,
-    .dc-shell .dc-input {
+    .tf-shell .tf-rail-link,
+    .tf-shell .tf-bottom-link,
+    .tf-shell .tf-btn,
+    .tf-shell .tf-input {
       transition:
         background-color 0.16s ease,
         color 0.16s ease,
         box-shadow 0.16s ease,
         border-color 0.16s ease;
     }
-    .dc-dossier [role='tabpanel']:not([hidden]) {
-      animation: dc-reveal 0.23s ease-out;
+    .tf-dossier [role='tabpanel']:not([hidden]) {
+      animation: tf-reveal 0.23s ease-out;
     }
-    @keyframes dc-reveal {
+    @keyframes tf-reveal {
       from {
         opacity: 0.35;
         transform: translateY(4px);

@@ -1,4 +1,4 @@
-import { ALLOWED_LOGO_MIMES, MAX_LOGO_BYTES, PROFILE_ID, type LogoMime } from '@dc/shared';
+import { ALLOWED_LOGO_MIMES, MAX_LOGO_BYTES, PROFILE_ID, type LogoMime } from '@terafolio/shared';
 import { deleteEncryptedBlob, downloadEncryptedBlob, uploadEncryptedBlob } from './blob-store';
 import { selectProfile, useEntities } from './entities';
 import { saveQueue } from './save-queue';

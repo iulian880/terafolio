@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { OnlineAccounts } from '@dc/shared';
+import type { OnlineAccounts } from '@terafolio/shared';
 import { Icon } from '../../ui';
 import './online-accounts.css';
 
@@ -25,10 +25,10 @@ export function AccountRows({ accounts, viewer }: OnlineAccounts & { viewer: str
     <>
       {(accounts.length > 7 || query) && (
         <label className="connected-search">
-          <Icon name="search" className="dc-icon-sm" />
+          <Icon name="search" className="tf-icon-sm" />
           <input
             type="search"
-            className="dc-input"
+            className="tf-input"
             aria-label="Caută după email"
             placeholder="Caută după email"
             autoComplete="off"

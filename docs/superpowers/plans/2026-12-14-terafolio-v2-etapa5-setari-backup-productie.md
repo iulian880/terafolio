@@ -1,4 +1,4 @@
-# Dosare clienți v2 — Etapa 5 (Setări complete, Backup criptat, Ștergere cont, Întărire producție) Implementation Plan
+# Terafolio v2 — Etapa 5 (Setări complete, Backup criptat, Ștergere cont, Întărire producție) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -13,14 +13,14 @@
 - o **verificare Docker reală**, pe stack-ul pornit.
 
 **Architecture:**
-- **`@dc/shared`:**
+- **`@terafolio/shared`:**
   - `api/account.ts`: contractele pentru sesiuni, audit și ștergerea contului.
   - `domain/backup.ts`: formatul versionat al backup-ului și normalizarea cuvântului `ȘTERG`.
-- **`@dc/api`:**
+- **`@terafolio/api`:**
   - `apps/api/src/account/`: rute noi `GET /api/auth/sessions`, `POST /api/auth/sessions/:id/revoke`, `GET /api/audit` și `DELETE /api/account`.
   - Fiecare rută primește `userId` din sesiune; RLS rămâne singura plasă de siguranță.
   - Ștergerea se bazează pe `ON DELETE CASCADE`, care există deja pe toate tabelele.
-- **`@dc/web`:**
+- **`@terafolio/web`:**
   - `local/backup.ts`: export/import pur pe client. Argon2id (hash-wasm, `KDF_DEFAULT`) + AES-GCM, cu AAD fix.
   - Documentele intră decriptate în textul cifrat al backup-ului și sunt recriptate cu DEK-ul contului țintă la import.
   - Ecrane noi `/setari/backup`, `/setari/cont` (ștergere) și `/setari/server` („Ce vede serverul”), plus secțiunile Sesiuni și Jurnal în `SecurityScreen`.
@@ -31,7 +31,7 @@
 
 **Tech Stack:** Hono, Drizzle/Postgres 17, Zod, React 19 + React Aria, Dexie, hash-wasm (Argon2id), WebCrypto, Playwright, Docker Compose, Caddy 2.
 
-**Spec:** `docs/superpowers/specs/2026-12-13-dosare-clienti-v2-design.md`. Secțiunile relevante:
+**Spec:** `docs/superpowers/specs/2026-12-13-terafolio-v2-design.md`. Secțiunile relevante:
 - §5.4 Regenerare cod (deja livrat);
 - §5.6 Ce vede serverul;
 - §8 `audit_events` și `sessions`;
@@ -69,19 +69,19 @@ Constatările amânate sunt în `docs/SECURITY-NOTES.md` §3.1, §3.2 și §6 (�
   - focus vizibil și navigare completă din tastatură.
 - Toate rutele noi:
   - stau sub `/api`;
-  - au validare Zod pe intrare și ieșire, cu schemele în `@dc/shared`;
+  - au validare Zod pe intrare și ieșire, cu schemele în `@terafolio/shared`;
   - cer `requireSession(deps, 'full')`;
   - verifică `Origin` și CSRF pe metodele care modifică date (prin middleware-ul existent);
   - au `Cache-Control: no-store`.
-- Formatul backup-ului: `{format:"dosare-clienti-backup", v:1, kdf, salt, iv, ct}` (§10.9), Argon2id + AES-GCM.
+- Formatul backup-ului: `{format:"terafolio-backup", v:1, kdf, salt, iv, ct}` (§10.9), Argon2id + AES-GCM.
   - Un fișier invalid sau o parolă greșită **nu ating** datele curente.
 - Ștergerea contului cere parola și tastarea exactă a lui `ȘTERG`.
   - Se acceptă și `STERG`, fără diacritice și fără să conteze majusculele.
   - Șterge imediat toate rândurile contului (cascade), datele locale și cookie-ul.
 - Jurnalul de audit arată ultimele **50** de evenimente. Retenția rămâne de 90 de zile.
 - Comenzi:
-  - `pnpm verify`, `pnpm build`, `pnpm -F @dc/e2e test`;
-  - captura și auditul: din `apps/e2e`, `DC_AUDIT=1 pnpm exec playwright test --config capture.config.ts`.
+  - `pnpm verify`, `pnpm build`, `pnpm -F @terafolio/e2e test`;
+  - captura și auditul: din `apps/e2e`, `TERAFOLIO_AUDIT=1 pnpm exec playwright test --config capture.config.ts`.
   - Folosește `pnpm exec`, nu `npx`. Rulează `prettier --write` doar pe fișierele task-ului.
 
 ## Review Focus
@@ -112,7 +112,7 @@ Constatările amânate sunt în `docs/SECURITY-NOTES.md` §3.1, §3.2 și §6 (�
   - `AuditListResponseSchema = z.object({ events: z.array(AuditEventSchema).max(50) })`. Constanta este `AUDIT_LIST_LIMIT = 50`.
   - `DeleteAccountRequestSchema = z.object({ authKey: <aceeași schemă ca la password/change>, confirmation: z.string().refine(isDeleteConfirmation) })`.
 - Produces (în `domain/backup.ts`):
-  - `BACKUP_FORMAT = 'dosare-clienti-backup'`, `BACKUP_VERSION = 1`, `BACKUP_AAD = 'dosare-clienti-backup/v1'`.
+  - `BACKUP_FORMAT = 'terafolio-backup'`, `BACKUP_VERSION = 1`, `BACKUP_AAD = 'terafolio-backup/v1'`.
   - `BackupFileSchema = z.object({ format: z.literal(BACKUP_FORMAT), v: z.literal(1), kdf: KdfParamsSchema, salt: base64url (16 octeți), iv: base64url (12 octeți), ct: base64url (nevid) })`.
   - `BackupPayloadSchema = z.object({ exportedAt: z.string().datetime(), records: z.array(<RecordPayload generic: {kind: EntityKindSchema, id: uuid, data: unknown, ...}>), blobs: z.array(z.object({ id: z.string().uuid(), mime: DocumentMimeSchema, data: base64url })) })`.
   - `isDeleteConfirmation(input: string): boolean` aplică `trim`, `NFC`, `ș→s`, `ş→s`, `Ș→S`, `Ş→S`, apoi `toUpperCase() === 'STERG'`.
@@ -125,9 +125,9 @@ Constatările amânate sunt în `docs/SECURITY-NOTES.md` §3.1, §3.2 și §6 (�
     - respinge `v: 2`, `format: 'altceva'`, un IV de 11 octeți și câmpuri lipsă.
   - `AuditListResponseSchema` respinge 51 de evenimente.
   - `SessionInfoSchema` respinge un `id` de 42 de caractere.
-- [ ] **Step 2:** `pnpm -F @dc/shared test`. Așteptat: FAIL (modulele lipsesc).
-- [ ] **Step 3:** Implementează schemele de mai sus. `apps/api/src/audit.ts` importă `AuditType` din `@dc/shared` (`type AuditType = (typeof AUDIT_EVENT_TYPES)[number]`).
-- [ ] **Step 4:** `pnpm -F @dc/shared test && pnpm -r typecheck`. Așteptat: PASS.
+- [ ] **Step 2:** `pnpm -F @terafolio/shared test`. Așteptat: FAIL (modulele lipsesc).
+- [ ] **Step 3:** Implementează schemele de mai sus. `apps/api/src/audit.ts` importă `AuditType` din `@terafolio/shared` (`type AuditType = (typeof AUDIT_EVENT_TYPES)[number]`).
+- [ ] **Step 4:** `pnpm -F @terafolio/shared test && pnpm -r typecheck`. Așteptat: PASS.
 - [ ] **Step 5:** Commit `feat(shared): contracte sesiuni, audit, ștergere cont și format backup v1`.
 
 ---
@@ -160,11 +160,11 @@ Constatările amânate sunt în `docs/SECURITY-NOTES.md` §3.1, §3.2 și §6 (�
   - `'revoke-others keeps only the current session'`.
   - `'audit list returns the latest 50 events newest first and none of another account'`: inserează 60 de evenimente.
   - `'audit and session routes require a full session and send no-store'`.
-- [ ] **Step 2:** `pnpm -F @dc/api test -- account`. Așteptat: FAIL (404 pe rute).
+- [ ] **Step 2:** `pnpm -F @terafolio/api test -- account`. Așteptat: FAIL (404 pe rute).
 - [ ] **Step 3:** Implementează rutele.
   - Id-ul se decodează cu `Buffer.from(id, 'base64url')` și se compară exact cu `sessions.id`, adăugând filtrul pe `userId`.
   - Pentru `user_agent` în răspuns aplică `.slice(0, 256)`.
-- [ ] **Step 4:** `pnpm -F @dc/api test`. Așteptat: PASS.
+- [ ] **Step 4:** `pnpm -F @terafolio/api test`. Așteptat: PASS.
 - [ ] **Step 5:** Commit `feat(api): sesiuni active cu revocare și jurnal de audit`.
 
 ---
@@ -191,10 +191,10 @@ Constatările amânate sunt în `docs/SECURITY-NOTES.md` §3.1, §3.2 și §6 (�
   - `'old cookie gets 401 account_deleted afterwards'`.
   - `'is rate limited after 5 wrong passwords'`.
   - `'never logs authKey or confirmation'`: spionează `log`; niciun câmp nu conține valorile.
-- [ ] **Step 2:** `pnpm -F @dc/api test -- delete-account`. Așteptat: FAIL.
-- [ ] **Step 3:** Implementează. Rolul `dc_app` are deja drept de `DELETE` pe `users`? Verifică `docker/postgres-init` și migrațiile.
-  - Dacă nu are, adaugă migrația `0008_account_delete.sql` cu `GRANT DELETE ON users TO dc_app` și o politică RLS pe `users`, dacă `users` are RLS. Altfel, filtrul pe `id` din sesiune ajunge.
-- [ ] **Step 4:** `pnpm -F @dc/api test`. Așteptat: PASS.
+- [ ] **Step 2:** `pnpm -F @terafolio/api test -- delete-account`. Așteptat: FAIL.
+- [ ] **Step 3:** Implementează. Rolul `terafolio_app` are deja drept de `DELETE` pe `users`? Verifică `docker/postgres-init` și migrațiile.
+  - Dacă nu are, adaugă migrația `0008_account_delete.sql` cu `GRANT DELETE ON users TO terafolio_app` și o politică RLS pe `users`, dacă `users` are RLS. Altfel, filtrul pe `id` din sesiune ajunge.
+- [ ] **Step 4:** `pnpm -F @terafolio/api test`. Așteptat: PASS.
 - [ ] **Step 5:** Commit `feat(api): ștergerea contului cu parolă și confirmare ȘTERG`.
 
 ---
@@ -221,7 +221,7 @@ Constatările amânate sunt în `docs/SECURITY-NOTES.md` §3.1, §3.2 și §6 (�
     - redă 50 de rânduri cu eticheta română a tipului (de exemplu `login_esuat` devine „Autentificare eșuată”);
     - starea goală: „Niciun eveniment încă.”;
     - eroarea de rețea apare ca `Banner` cu „Reîncearcă”.
-- [ ] **Step 2:** `pnpm -F @dc/web exec vitest run src/features/settings`. Așteptat: FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web exec vitest run src/features/settings`. Așteptat: FAIL.
 - [ ] **Step 3:** Implementează.
   - Lista de jurnal e un `<ol>` cu `<time dateTime>`.
   - Încărcarea se face la montare; se reîncarcă după revocare.
@@ -247,7 +247,7 @@ Constatările amânate sunt în `docs/SECURITY-NOTES.md` §3.1, §3.2 și §6 (�
   - `BackupFileSchema`, `BackupPayloadSchema`.
 - Produces:
   - `exportBackup(password: string, onProgress?: (done: number, total: number) => void): Promise<Blob>`.
-    - Returnează un JSON `application/json` cu numele `Backup-dosare-clienti-YYYY-MM-DD.json` (vezi helperul de mai jos). Scrie `lastBackupAt` la succes.
+    - Returnează un JSON `application/json` cu numele `Backup-terafolio-YYYY-MM-DD.json` (vezi helperul de mai jos). Scrie `lastBackupAt` la succes.
     - Aruncă `Error('locked')` dacă seiful e blocat și `Error('backup_document_unavailable')` dacă un document nu se poate citi; atunci nu returnează nimic parțial.
   - `readBackup(file: Blob, password: string): Promise<BackupPayload>`. Aruncă `Error('backup_invalid')` (JSON sau schemă invalidă) și `Error('backup_wrong_password')` (`DecryptError`). **Nu scrie nimic.**
   - `importBackup(payload: BackupPayload, mode: 'replace' | 'merge', onProgress?): Promise<{ records: number; documents: number }>`.
@@ -271,7 +271,7 @@ Constatările amânate sunt în `docs/SECURITY-NOTES.md` §3.1, §3.2 și §6 (�
   - `'replace removes current records and documents first'`.
   - `'export aborts with backup_document_unavailable and returns no blob when a document download fails midway'`.
   - `'isBackupStale is true at 31 days and false at 30'`.
-- [ ] **Step 2:** `pnpm -F @dc/web exec vitest run src/local/backup.test.ts`. Așteptat: FAIL.
+- [ ] **Step 2:** `pnpm -F @terafolio/web exec vitest run src/local/backup.test.ts`. Așteptat: FAIL.
 - [ ] **Step 3:** Implementează.
   - Pentru `kdf` folosește `KDF_DEFAULT`, iar `salt` are 16 octeți aleatori.
   - Totul e în memorie: un singur `JSON.stringify`.
@@ -307,7 +307,7 @@ Constatările amânate sunt în `docs/SECURITY-NOTES.md` §3.1, §3.2 și §6 (�
     - Alegere radio: „Adaugă doar ce lipsește” (implicit) / „Înlocuiește tot”.
     - Pentru „Înlocuiește tot” apare un `Dialog` de confirmare.
     - O parolă greșită afișează „Parolă de backup greșită sau fișier deteriorat.” și nu schimbă nimic.
-    - Un fișier invalid afișează „Fișierul nu este un backup Dosare clienți.”
+    - Un fișier invalid afișează „Fișierul nu este un backup Terafolio.”
   - **Banner:**
     - Apare când `isBackupStale` este adevărat: „Ultimul backup e mai vechi de 30 de zile.”, cu link spre `/setari/backup`.
     - Butonul „Amână” îl ascunde pentru 7 zile. Amânarea se ține în `meta`, nu în `localStorage`.
@@ -384,7 +384,7 @@ Backend:
    - Test cu ceas fals: un cont existent și unul inexistent au aceeași latență minimă.
 8. Bloburi:
    - limită de rată dedicată pentru `PUT /api/blobs/:id`: 30 pe minut per cont;
-   - antet `X-DC-Blob-Kind: logo|document`, cu plafon de 1 MiB (+ overhead GCM) la `logo`.
+   - antet `X-Terafolio-Blob-Kind: logo|document`, cu plafon de 1 MiB (+ overhead GCM) la `logo`.
    - Test pentru ambele.
 
 Frontend:
@@ -419,13 +419,13 @@ Frontend:
   - Servicii:
     - `postgres` (fără porturi publicate);
     - `migrate` (rol proprietar, rulează și iese);
-    - `api` (rol `dc_app`, fără porturi publicate, `TRUST_PROXY=true`, `PUBLIC_ORIGIN=https://${DC_DOMAIN}`);
+    - `api` (rol `terafolio_app`, fără porturi publicate, `TRUST_PROXY=true`, `PUBLIC_ORIGIN=https://${TERAFOLIO_DOMAIN}`);
     - `caddy` (porturile 80 și 443, volume `caddy_data`/`caddy_config`).
   - Imaginile `postgres:17-alpine` și `caddy:2-alpine` sunt fixate prin `@sha256:` (digest citit cu `docker buildx imagetools inspect` la implementare).
   - Toate serviciile au `read_only: true`, `cap_drop: [ALL]` (Caddy primește înapoi doar `NET_BIND_SERVICE`) și `security_opt: [no-new-privileges:true]`, plus `tmpfs` unde e nevoie.
   - Secretele vin din `.env`, cu `?` obligatoriu, ca în compose-ul de dev.
 - `deploy/Caddyfile`:
-  - `{$DC_DOMAIN}` cu `reverse_proxy api:8787`, `encode zstd gzip`;
+  - `{$TERAFOLIO_DOMAIN}` cu `reverse_proxy api:8787`, `encode zstd gzip`;
   - `header` pentru `Strict-Transport-Security "max-age=63072000; includeSubDomains"`, fără `preload` până la validare (§13);
   - `-Server`;
   - loguri fără query string și fără antetul `Cookie`.
@@ -440,11 +440,11 @@ Frontend:
 - [ ] **Step 1:** Rulează `docker info`. Așteptat: serverul răspunde. Dacă nu, oprește-te (vezi precondiția).
 - [ ] **Step 2:** Pornește stack-ul de dev: `cp .env.example .env`, completează cele 4 secrete cu `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`, apoi `docker compose up --build -d`.
   - Rulează `node scripts/smoke-docker.mjs http://localhost:8787`. Așteptat: `OK`.
-- [ ] **Step 3:** Rulează E2E pe containerul de dev: `DC_E2E_BASE_URL=http://localhost:8787 pnpm -F @dc/e2e test --grep "onboarding|offline"`.
+- [ ] **Step 3:** Rulează E2E pe containerul de dev: `TERAFOLIO_E2E_BASE_URL=http://localhost:8787 pnpm -F @terafolio/e2e test --grep "onboarding|offline"`.
   - Așteptat: PASS. Emailurile se citesc din Mailpit, prin helperul existent.
   - Dacă helperul nu suportă un URL extern, adaugă variabila în `apps/e2e/playwright.config.ts`, cu `webServer` dezactivat când e setată.
 - [ ] **Step 4:** Scrie `docker-compose.prod.yml`, `deploy/Caddyfile` și `.env.prod.example`. Validează cu `docker compose -f docker-compose.prod.yml config`. Așteptat: fără erori, cu `read_only` și `cap_drop` vizibile.
-- [ ] **Step 5:** Pornește prod-ul local cu `DC_DOMAIN=localhost` (Caddy emite un certificat intern). Rulează `node scripts/smoke-docker.mjs https://localhost`, cu `NODE_TLS_REJECT_UNAUTHORIZED=0` doar pentru acest smoke local.
+- [ ] **Step 5:** Pornește prod-ul local cu `TERAFOLIO_DOMAIN=localhost` (Caddy emite un certificat intern). Rulează `node scripts/smoke-docker.mjs https://localhost`, cu `NODE_TLS_REJECT_UNAUTHORIZED=0` doar pentru acest smoke local.
   - Așteptat: `OK`, plus HSTS prezent.
   - Containerele sunt citibile doar: `docker compose exec api touch /app/x` trebuie să eșueze.
 - [ ] **Step 6:** Scrie `docs/SECURITY-CHECKLIST.md`, cu bife concrete și comanda de verificare pentru fiecare:
@@ -484,16 +484,16 @@ Frontend:
 - [ ] **Step 2:** Scrie `account-delete.spec.ts`:
   - două contexte de browser cu același cont;
   - în primul, Securitate → Sesiuni → revocă al doilea, iar al doilea ajunge la `/autentificare`;
-  - ștergerea contului cu `sterg` duce la `/autentificare`, cu IndexedDB `dosare-clienti` gol;
+  - ștergerea contului cu `sterg` duce la `/autentificare`, cu IndexedDB `terafolio` gol;
   - login-ul cu vechile date eșuează.
-- [ ] **Step 3:** `pnpm build && pnpm -F @dc/e2e test`. Așteptat: toate testele trec, pe mobil și desktop.
+- [ ] **Step 3:** `pnpm build && pnpm -F @terafolio/e2e test`. Așteptat: toate testele trec, pe mobil și desktop.
 - [ ] **Step 4:** Captura Phase 5 cuprinde stările:
   - `security-sessions`, `security-audit`;
   - `backup-screen`, `backup-banner`;
   - `delete-account`;
   - `server-view`.
 
-  Rulează `DC_AUDIT=1 pnpm exec playwright test --config capture.config.ts --grep "Phase 5"`. Așteptat: 4/4 proiecte, 0 axe, fără ținte mici, fără overflow.
+  Rulează `TERAFOLIO_AUDIT=1 pnpm exec playwright test --config capture.config.ts --grep "Phase 5"`. Așteptat: 4/4 proiecte, 0 axe, fără ținte mici, fără overflow.
 - [ ] **Step 5:** Audit de securitate independent pe tot diff-ul Etapei 5 (subagent `security-reviewer`, doar citire). Puncte de verificat:
   - izolarea sesiunilor și a auditului între conturi;
   - completitudinea cascadei la ștergere;
@@ -503,5 +503,5 @@ Frontend:
 
   Remediază critice și importante, cu teste.
 - [ ] **Step 6:** Actualizează `DESIGN.md` (componentele Sesiuni, Jurnal, Backup, Banner backup, Ștergere cont, Ce vede serverul), `design.json` și `SECURITY-NOTES.md` §8.
-- [ ] **Step 7:** `pnpm verify && pnpm build && pnpm -F @dc/e2e test`. Așteptat: PASS.
+- [ ] **Step 7:** `pnpm verify && pnpm build && pnpm -F @terafolio/e2e test`. Așteptat: PASS.
 - [ ] **Step 8:** Commit `chore(etapa5): E2E setări și cont, revizie vizuală, audit final și documentație`.

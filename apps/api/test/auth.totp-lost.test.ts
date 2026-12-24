@@ -10,7 +10,7 @@ import {
   TotpConfirmResponse,
   TotpLostConfirmResponse,
   TotpSetupResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type AppDeps, noopSyncEvents } from '../src/app.js';

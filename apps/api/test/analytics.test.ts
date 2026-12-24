@@ -9,7 +9,7 @@ import {
   REGISTERED_PAGE_SIZE,
   DEFAULT_EXPERIMENTS,
   RELEASE,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { createTestApp, type TestApp } from './helpers/test-app.js';
 import { insertUser } from './helpers/db.js';
 import { createSession, SESSION_COOKIE } from '../src/auth/session.js';
@@ -56,9 +56,9 @@ it('only the configured, verified full account gets the flag and report', async 
     'canViewAnalytics',
     true,
   );
-  expect((await app.get('/api/analytics', { ...cookies, 'X-DC-User': randomUUID() })).status).toBe(
-    401,
-  );
+  expect(
+    (await app.get('/api/analytics', { ...cookies, 'X-Terafolio-User': randomUUID() })).status,
+  ).toBe(401);
   const res = await app.get('/api/analytics', cookies);
   expect(res.status).toBe(200);
   expect(res.headers.get('Cache-Control')).toBe('no-store');
@@ -174,7 +174,7 @@ it('lists verified connected accounts only for the owner, independent of navigat
   expect((await app.get(path)).status).toBe(401);
   expect((await app.get(path, a)).status).toBe(403);
   expect((await app.get(path, await login(id, 'onboarding'))).status).toBe(403);
-  expect((await app.get(path, { ...viewer, 'X-DC-User': peerId })).status).toBe(401);
+  expect((await app.get(path, { ...viewer, 'X-Terafolio-User': peerId })).status).toBe(401);
   async function read() {
     const res = await app.get(path, viewer);
     expect(res.status).toBe(200);
@@ -236,9 +236,9 @@ it('restricts account metadata to the verified owner without refreshing sessions
   expect((await app.post(directory, firstPage, viewer)).status).toBe(403);
   await app.db.update(users).set({ emailVerifiedAt: createdAt }).where(eq(users.id, id));
   expect((await app.post(directory, firstPage, await login(id, 'onboarding'))).status).toBe(403);
-  expect((await app.post(directory, firstPage, { ...viewer, 'X-DC-User': otherId })).status).toBe(
-    401,
-  );
+  expect(
+    (await app.post(directory, firstPage, { ...viewer, 'X-Terafolio-User': otherId })).status,
+  ).toBe(401);
   expect(
     (await app.post(directory, firstPage, { ...viewer, Origin: 'https://example.test' })).status,
   ).toBe(403);

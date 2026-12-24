@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Completează POSTGRES_PASSWORD în .env}
-      DC_APP_PASSWORD: ${DC_APP_PASSWORD:?Completează DC_APP_PASSWORD în .env}
+      TERAFOLIO_APP_PASSWORD: ${TERAFOLIO_APP_PASSWORD:?Completează TERAFOLIO_APP_PASSWORD în .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
@@ -53,13 +53,13 @@ services:
       PUBLIC_ORIGIN: http://localhost:8787
       TRUST_PROXY: ${TRUST_PROXY:-false}
       # Parolele sunt base64url, deci pot sta direct în URL.
-      DATABASE_URL: postgresql://dc_app:${DC_APP_PASSWORD}@postgres:5432/postgres
+      DATABASE_URL: postgresql://terafolio_app:${TERAFOLIO_APP_PASSWORD}@postgres:5432/postgres
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?Completează APP_ENCRYPTION_KEY în .env}
       SERVER_HMAC_SECRET: ${SERVER_HMAC_SECRET:?Completează SERVER_HMAC_SECRET în .env}
       MIN_KDF_MEMORY: '65536'
       MAIL_TRANSPORT: smtp
       SMTP_URL: smtp://mailpit:1025
-      MAIL_FROM: 'Dosare clienți <no-reply@dosare-clienti.local>'
+      MAIL_FROM: 'Terafolio <no-reply@terafolio.local>'
     ports:
       - '127.0.0.1:8787:8787'
     depends_on:

@@ -24,16 +24,16 @@ Acest document rezumă revizia de securitate efectuată la finalul Etapei 1 (fun
 
 ### Val B — Frontend, criptografie client și PWA
 
-1. **Ștergere completă a IndexedDB la `logout()`:** după `POST /api/auth/logout` (tolerând erorile de rețea sau `401` când nu există modificări nesincronizate) și `lock()` (care notifică toate tab-urile și eliberează blocarea partajată), se achiziționează blocarea exclusivă Web Lock `'dc-replica'` și se apelează `wipeLocal()`, garantând zero înregistrări criptate, zero metadate și zero date PIN pe disc după deconectare.
+1. **Ștergere completă a IndexedDB la `logout()`:** după `POST /api/auth/logout` (tolerând erorile de rețea sau `401` când nu există modificări nesincronizate) și `lock()` (care notifică toate tab-urile și eliberează blocarea partajată), se achiziționează blocarea exclusivă Web Lock `'terafolio-replica'` și se apelează `wipeLocal()`, garantând zero înregistrări criptate, zero metadate și zero date PIN pe disc după deconectare.
 2. **Eliminarea blocajului în onboarding când seiful se blochează sau pagina se reîncarcă:** `decideRoute()`, `advance()`, `AuthGate`, `KitStep` și `SetPinScreen` nu permit niciodată rutarea către `/inregistrare/kit-recuperare` sau `/inregistrare/pin` cât timp `!vault.isUnlocked()`, direcționând mai întâi către `/deblocare?mod=parola` și reluând pasul de onboarding după deblocare. `ForgotPasswordScreen` acceptă `stage: 'onboarding'` din `/api/auth/recovery/complete` (după resetarea 2FA de 7 zile) și direcționează curat spre `/inregistrare/2fa`.
 3. **Eliminarea adresei de email în clar din `localDb.meta`:** s-a eliminat scrierea cheii `email` din `openVault()`, astfel încât adresa de email a psihoterapeutului (PII) nu este niciodată persistată în IndexedDB.
 4. **Întărirea punctelor de control obligatorii (`BackupCodesScreen` / `RecoveryKitScreen`) și a foilor de securitate:**
    - `boot()`, `decideRoute()` și `enter()` verifică `backup-pending-<userId>` și `kit-pending-<userId>` pentru a împiedica sărirea peste salvarea codurilor de rezervă sau a kitului de recuperare prin reîncărcarea paginii.
    - `KitStep` și `ConfirmTotp` fac rollback pe flag-ul `pending` dacă cererea către server eșuează înainte de confirmare.
    - `SecurityScreen` dezactivează închiderea foii (`isDismissable={false}` — fără Escape, fără clic în afară, fără buton X) cât timp sunt afișate noile coduri de rezervă sau noul cod de recuperare `R`, până la descărcarea și confirmarea explicită a utilizatorului.
-5. **Atomicitatea `vault.unlock()` și izolarea buffer-ului DEK:** `vault.unlock()` clonează `dekRaw` (`new Uint8Array(dekRaw)`) pentru ca zeroizarea din blocul `finally` al apelantului să nu poată corupe buffer-ul activ al seifului; în caz de eșec în `saveQueue.resume(userId)` (sau pe orice pas intermediar), copia este zeroizată, starea internă este resetată (`raw = null`, `key = null`, `userId = null`, `epoch++`), iar blocarea partajată `'dc-replica'` este eliberată.
+5. **Atomicitatea `vault.unlock()` și izolarea buffer-ului DEK:** `vault.unlock()` clonează `dekRaw` (`new Uint8Array(dekRaw)`) pentru ca zeroizarea din blocul `finally` al apelantului să nu poată corupe buffer-ul activ al seifului; în caz de eșec în `saveQueue.resume(userId)` (sau pe orice pas intermediar), copia este zeroizată, starea internă este resetată (`raw = null`, `key = null`, `userId = null`, `epoch++`), iar blocarea partajată `'terafolio-replica'` este eliberată.
 6. **Verificare imediată la revenirea în tab (`visibilitychange`):** `startIdleLock()` ascultă `visibilitychange` pe `document` și verifică imediat pragul de inactivitate la revenirea în starea `'visible'`, evitând fereastra de până la 5 secunde dintre tick-urile `setInterval`.
-7. **Reîmprospătarea sesiunii `/api/auth/me` la reconectare după deblocare offline cu PIN:** atât `enter()` (când aplicația este online și `me === null`), cât și listener-ul `online` din `AuthGate` declanșează `refreshMeIfOnline()`, permițând afișarea imediată a `PendingTotpResetBanner` la revenirea conexiunii (și tratarea expirării `401` prin evenimentul `dc-unauthorized`).
+7. **Reîmprospătarea sesiunii `/api/auth/me` la reconectare după deblocare offline cu PIN:** atât `enter()` (când aplicația este online și `me === null`), cât și listener-ul `online` din `AuthGate` declanșează `refreshMeIfOnline()`, permițând afișarea imediată a `PendingTotpResetBanner` la revenirea conexiunii (și tratarea expirării `401` prin evenimentul `tf-unauthorized`).
 8. **Izolarea `hasPin(userId?)` per cont:** `hasPin(userId?)` verifică potrivirea proprietarului (`userId ?? vault.userId`), împiedicând tratarea unui PIN aparținând altui cont drept valid pentru utilizatorul curent.
 9. **Afișarea corectă a erorilor React Aria `validate` în `PasswordField` și `TextField`:** s-a eliminat suprascrierea `isInvalid={false}` atunci când `errorMessage` lipsește (`const invalid = isInvalid ?? (errorMessage ? true : undefined)`) și s-a păstrat randarea `<FieldError>` pentru mesajele de validare nativă/React Aria (ex. neconcordanță parolă/PIN în `NewPassword` și `NewPin`).
 
@@ -155,7 +155,7 @@ Constatările minore amânate din §3 și §6 sunt închise. Fiecare are un test
 | `KdfParamsSchema` fără plafoane | `t` între 1 și 10, `p` între 1 și 4, `m` cel mult 1 048 576 KiB. | `packages/shared/test/contracts.test.ts`: „bounds t…” |
 | Cereri „2FA pierdut” rămase active; eșecuri neauditate | Reconfigurarea voluntară a 2FA anulează cererile active și înregistrează `2fa_pierdut_anulat`. Se auditează `deblocare_esuata` (parolă greșită pe `/auth/unlock`) și `2fa_verificare_esuata` (al doilea factor greșit la reconfigurarea 2FA sau la regenerarea codurilor). | `apps/api/test/account.test.ts`: trei teste noi |
 | Diferențe de timp pe `recovery/request` și `2fa/lost/request` | Răspunsul pleacă după cel puțin 400 ms (`withLatencyFloor`). Emailul se trimite în afara căii de răspuns (`sendMailInBackground`), iar o eroare de trimitere apare în jurnal doar prin numele erorii. | `apps/api/test/security.remediations.test.ts`: „answers after the same 400 ms floor…”, „a failing mailer…” |
-| Logo plafonat doar pe client; scrieri repetate de bloburi | `PUT /api/blobs/:id` are limita lui de 30 de cereri pe minut per cont. Antetul `X-DC-Blob-Kind: logo` plafonează textul cifrat la 1 MiB + 16 octeți. Antetul lipsă înseamnă `document`, pentru clienții vechi. | `apps/api/test/blobs.test.ts`: „PUT has its own 30/min…”, „X-DC-Blob-Kind: logo caps…” |
+| Logo plafonat doar pe client; scrieri repetate de bloburi | `PUT /api/blobs/:id` are limita lui de 30 de cereri pe minut per cont. Antetul `X-Terafolio-Blob-Kind: logo` plafonează textul cifrat la 1 MiB + 16 octeți. Antetul lipsă înseamnă `document`, pentru clienții vechi. | `apps/api/test/blobs.test.ts`: „PUT has its own 30/min…”, „X-Terafolio-Blob-Kind: logo caps…” |
 
 ### Frontend
 
@@ -192,8 +192,8 @@ Nu au ieșit constatări critice.
 
 | Constatare | Remediere | Test |
 |---|---|---|
-| Un dispozitiv cu sesiunea revocată rămânea în spațiul de lucru deblocat, cu „Nu am putut încărca sesiunile”, până la următoarea sincronizare. | Apelurile din `account-api` (sesiuni, jurnal, revocare) emit `dc-unauthorized` la `401 unauthorized`, la fel ca motorul de sincronizare. Aplicația se blochează și cere autentificare. | `apps/web/src/features/settings/account-api.test.ts`; `apps/e2e/tests/account-delete.spec.ts` |
-| Linkul „Ce vede serverul” din Securitate avea sub 44 px pe mobil. Linkurile din conținut nu se deosebeau vizual de text. | Clasa `.dc-server-link`. Linkurile sunt subliniate brass, cu greutate 600 și înălțime de 44 px. | Captura Phase 5 cu `DC_AUDIT=1`: 4/4 proiecte, 0 încălcări axe, fără ținte mici și fără overflow |
+| Un dispozitiv cu sesiunea revocată rămânea în spațiul de lucru deblocat, cu „Nu am putut încărca sesiunile”, până la următoarea sincronizare. | Apelurile din `account-api` (sesiuni, jurnal, revocare) emit `tf-unauthorized` la `401 unauthorized`, la fel ca motorul de sincronizare. Aplicația se blochează și cere autentificare. | `apps/web/src/features/settings/account-api.test.ts`; `apps/e2e/tests/account-delete.spec.ts` |
+| Linkul „Ce vede serverul” din Securitate avea sub 44 px pe mobil. Linkurile din conținut nu se deosebeau vizual de text. | Clasa `.tf-server-link`. Linkurile sunt subliniate brass, cu greutate 600 și înălțime de 44 px. | Captura Phase 5 cu `TERAFOLIO_AUDIT=1`: 4/4 proiecte, 0 încălcări axe, fără ținte mici și fără overflow |
 
 ### Constatări minore, amânate
 
@@ -218,7 +218,7 @@ Minorele rămase, amânate (vezi ledger-ul):
 - data ultimului backup este per dispozitiv;
 - fluxul cu al doilea dispozitiv activ la ștergerea contului nu are acoperire E2E;
 - progresul nu se mișcă în timpul criptării finale;
-- noile rute de cont nu trimit `X-DC-User`;
+- noile rute de cont nu trimit `X-Terafolio-User`;
 - evenimentul de cont șters poate fi tratat de două ori.
 
 
@@ -236,7 +236,7 @@ Etapa a închis constatările minore amânate din §8. Fiecare reparație are un
 | M-5. Id-urile din backup nu erau verificate ca UUID. | `BackupPayloadSchema` cere `id` UUID pentru fiecare înregistrare. | `account-backup.test.ts`, `backup.test.ts`: „refuses a correctly encrypted file whose record ids are not UUIDs” |
 | M-6. Parola de backup fără indicator. | Descrierea câmpului spune, în cuvinte, „Parolă slabă / acceptabilă / bună” și sfătuiește o frază lungă, diferită de parola contului. Minimul rămâne 10. | `backup-password.test.ts`, `backup-screen.test.tsx` |
 | Data ultimului backup era per dispozitiv. | `lastBackupAt` e câmp sincronizat al profilului (§8 din specificație). Un import mai vechi nu coboară data. Valoarea locală veche contează în continuare, dacă e mai nouă. | `backup.test.ts`, `backup-screen.test.tsx`, `contracts.test.ts` |
-| Rutele de sesiuni, jurnal și cont nu trimiteau `X-DC-User`. | Clientul le adaugă; serverul răspunde 401 dacă tabul aparține altui cont. | `client.test.ts` |
+| Rutele de sesiuni, jurnal și cont nu trimiteau `X-Terafolio-User`. | Clientul le adaugă; serverul răspunde 401 dacă tabul aparține altui cont. | `client.test.ts` |
 | Evenimentul „cont șters” putea porni ștergerea locală de două ori. | `accountDeleted()` rulează o singură dată; doar primul apel arată toast-ul. | `account.test.tsx` |
 | Al doilea dispozitiv deschis nu afla de ștergerea contului decât la sincronizarea periodică (până la 60 s), iar testul E2E lipsea. | Când fluxul SSE cade (serverul îl închide la revocare și la ștergere), motorul sincronizează imediat și primește `account_deleted`. | `engine.test.ts`; E2E `account-delete.spec.ts`: „deleting the account wipes a second device…” |
 | Progresul stătea pe loc în timpul criptării finale; testul de eșec la export avea un singur document. | Faza „Se criptează backup-ul…” (și „Se verifică parola și fișierul…” la import); test cu trei documente, al doilea lipsă. | `backup.test.ts`, `backup-screen.test.tsx` |

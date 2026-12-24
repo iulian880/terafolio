@@ -1,6 +1,6 @@
 # Mod „calculator personal” (Windows + Docker Desktop + Tailscale Funnel), peste docker-compose.prod.yml:
 #   docker compose -f docker-compose.prod.yml -f docker-compose.funnel.yml \
-#     --env-file dosare-clienti-server/.env -p terafolio up -d --build
+#     --env-file terafolio-server/.env -p terafolio up -d --build
 #   tailscale funnel --bg --proxy-protocol=2 --tls-terminated-tcp=443 tcp://127.0.0.1:8080
 # Diferențe față de producția pe VPS:
 # - Caddy nu emite certificate și nu publică 80/443: TLS-ul îl termină Tailscale, iar Caddy ascultă
@@ -17,7 +17,7 @@ services:
       dockerfile_inline: |
         FROM postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
         COPY --chmod=755 . /docker-entrypoint-initdb.d/
-    image: dosare-clienti-postgres:funnel
+    image: terafolio-postgres:funnel
     volumes: !override
       - pgdata:/var/lib/postgresql/data
 
@@ -35,7 +35,7 @@ services:
       dockerfile_inline: |
         FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
         COPY Caddyfile /etc/caddy/Caddyfile
-    image: dosare-clienti-caddy:funnel
+    image: terafolio-caddy:funnel
     cap_add: !reset []
     ports: !override
       - '127.0.0.1:8080:8080'
@@ -52,13 +52,13 @@ services:
 volumes:
   pgdata:
     external: true
-    name: dosare-clienti_pgdata
+    name: terafolio_pgdata
   caddy_data:
     external: true
-    name: dosare-clienti_caddy_data
+    name: terafolio_caddy_data
   caddy_config:
     external: true
-    name: dosare-clienti_caddy_config
+    name: terafolio_caddy_config
   calendar_config:
     external: true
-    name: dosare-clienti_calendar_config
+    name: terafolio_calendar_config

@@ -29,7 +29,7 @@ test('Ctrl+K finds dossiers, protocols and appointments and clears clinical cont
   await field(page, 'Ora de început').fill(appointmentTime);
   await field(page, 'Notițe programare').fill(appointmentNote);
   await button(page, 'Salvează').click();
-  await expect(page.locator('.dc-dossier-appt-card')).toHaveCount(1);
+  await expect(page.locator('.tf-dossier-appt-card')).toHaveCount(1);
 
   // Create protocol with distinct clinical observation
   await button(page, '+ Ședință nouă').click();
@@ -62,7 +62,7 @@ test('Ctrl+K finds dossiers, protocols and appointments and clears clinical cont
   await command('calendar', /Calendar/);
   await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible();
   await command('tren albastrui', /A visat un tren albăstrui/);
-  const found = page.locator('.dc-autogrow-mirror mark');
+  const found = page.locator('.tf-autogrow-mirror mark');
   await expect(found).toHaveText('tren albăstrui');
   await expect(found).toBeInViewport({ ratio: 1 });
   await expect(conclusion).not.toBeFocused();
@@ -79,7 +79,7 @@ test('Ctrl+K finds dossiers, protocols and appointments and clears clinical cont
 
   const checks = await page.evaluate(async (markers) => {
     const clean = (text: string) => markers.every((marker) => !text.includes(marker));
-    const open = indexedDB.open('dosare-clienti');
+    const open = indexedDB.open('terafolio');
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       open.onsuccess = () => resolve(open.result);
       open.onerror = () => reject(open.error);

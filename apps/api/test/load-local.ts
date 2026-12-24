@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { OnlineReport, PullResponse, PushResponse, SiteReport } from '@dc/shared';
+import { OnlineReport, PullResponse, PushResponse, SiteReport } from '@terafolio/shared';
 import { createSession, SESSION_COOKIE } from '../src/auth/session.js';
 import { insertUser, makeTestEnvelope } from './helpers/db.js';
 import { createTestApp, type TestApp } from './helpers/test-app.js';

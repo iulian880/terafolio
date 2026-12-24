@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { CalendarAction } from '@dc/shared';
+import type { CalendarAction } from '@terafolio/shared';
 import { googleCalendar } from '../src/calendar/google.js';
 import { type GoogleCommand, ProviderError } from '../src/calendar/provider.js';
 

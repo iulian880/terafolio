@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { addDaysIso, expandAppointmentOccurrences, type ExpandedOccurrence } from '@dc/shared';
+import {
+  addDaysIso,
+  expandAppointmentOccurrences,
+  type ExpandedOccurrence,
+} from '@terafolio/shared';
 import {
   type ClientRecord,
   type SessionRecord,
@@ -281,7 +285,7 @@ export function DayPlan({ today, at, clients, sessions, next, hidden }: Props) {
                     <strong>{who(o.clientId)}</strong>
                     {o.isRecurring && (
                       <span className="day-recurring" title={t.calendar.recurringBadge}>
-                        <Icon name="repeat" className="dc-icon-sm" />
+                        <Icon name="repeat" className="tf-icon-sm" />
                         <span className="sr-only">{t.calendar.recurringBadge}</span>
                       </span>
                     )}

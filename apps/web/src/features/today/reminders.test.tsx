@@ -9,7 +9,7 @@ import {
   uuid7,
   type AppointmentData,
   type AppointmentStatus,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { updateAppointmentOccurrence } from '../../local/appointments';
 import { localDb, wipeLocal } from '../../local/db';
 import { selectAppointment, selectClients, useEntities } from '../../local/entities';

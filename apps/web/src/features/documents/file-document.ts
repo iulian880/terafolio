@@ -1,4 +1,4 @@
-import { MAX_DOCUMENT_BYTES } from '@dc/shared';
+import { MAX_DOCUMENT_BYTES } from '@terafolio/shared';
 import { ApiError } from '../../api/client';
 import { createDocumentRecord } from '../../local/blob-store';
 import { t } from '../../text/ro';

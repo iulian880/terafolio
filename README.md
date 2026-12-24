@@ -10,7 +10,7 @@ One device loses its connection. A second device saves a different edit to the s
 
 ![Two browser sessions start with the same note, edit it separately, resolve the conflict and display the same merged text](docs/offline-conflict.gif)
 
-These five frames come from a local Playwright run using synthetic records. [Read the specification](docs/superpowers/plans/2026-12-13-dosare-clienti-v2-etapa2-biblioteca-dosar-protocol.md) or [check the latest synchronization tests](https://github.com/iulian880/terafolio/actions/workflows/verify.yml).
+These five frames come from a local Playwright run using synthetic records. [Read the specification](docs/superpowers/plans/2026-12-13-terafolio-v2-etapa2-biblioteca-dosar-protocol.md) or [check the latest synchronization tests](https://github.com/iulian880/terafolio/actions/workflows/verify.yml).
 
 ## Workflows
 
@@ -54,13 +54,13 @@ Stop the development server before running the end-to-end suite. The test API al
 ```sh
 pnpm verify
 pnpm build
-pnpm -F @dc/e2e exec playwright install chromium
-pnpm -F @dc/e2e test
+pnpm -F @terafolio/e2e exec playwright install chromium
+pnpm -F @terafolio/e2e test
 ```
 
 ## Deployment
 
-The [Romanian guide](README.ro.md) covers local Docker Compose, production with Caddy and hosting with Tailscale Funnel. Review the [production checklist](docs/SECURITY-CHECKLIST.md) before using real records. Configure database backups separately and test a restore.
+The [Romanian guide](README.ro.md) covers local Docker Compose, production with Caddy and hosting with Tailscale Funnel. Review the [production checklist](docs/SECURITY-CHECKLIST.md) before using real records. Configure database backups separately and test a restore. An installation from before 2026-12-24 needs [a few extra steps](docs/redenumire-terafolio.md) (in Romanian) when it is updated.
 
 ## License
 

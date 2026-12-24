@@ -1,4 +1,4 @@
-import type { CounterName, Envelope, KdfParams, RememberDevice } from '@dc/shared';
+import type { CounterName, Envelope, KdfParams, RememberDevice } from '@terafolio/shared';
 import { sql } from 'drizzle-orm';
 import {
   bigint,

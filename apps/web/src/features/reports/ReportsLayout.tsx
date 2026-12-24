@@ -6,8 +6,8 @@ import './reports.css';
 export function ReportsLayout() {
   return (
     <WorkspaceShell>
-      <section className="dc-reports">
-        <header className="dc-reports-header">
+      <section className="tf-reports">
+        <header className="tf-reports-header">
           <h1>{t.reports.title}</h1>
           <nav aria-label={t.reports.title} className="segments" data-glide="reports">
             <NavLink to="/rapoarte" end>

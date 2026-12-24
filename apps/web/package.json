@@ -1,5 +1,5 @@
 {
-  "name": "@dc/web",
+  "name": "@terafolio/web",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dc/shared": "workspace:*",
+    "@terafolio/shared": "workspace:*",
     "@pdf-lib/fontkit": "1.1.1",
     "@react-pdf/renderer": "^4.9.2",
     "dexie": "^4.4.7",

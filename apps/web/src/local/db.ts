@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
-import type { Envelope } from '@dc/shared';
+import type { Envelope } from '@terafolio/shared';
+import { adoptLegacyDb } from './legacy-db';
 export interface RecordRow {
   id: string;
   seq: number;
@@ -37,7 +38,7 @@ export class LocalDb extends Dexie {
     string
   >;
   declare blobs: Table<BlobRow, string>;
-  constructor(name = 'dosare-clienti') {
+  constructor(name = 'terafolio') {
     super(name);
     this.version(1).stores({ records: 'id, dirty', meta: 'key', device: 'key' });
     this.version(2).stores({
@@ -50,6 +51,7 @@ export class LocalDb extends Dexie {
   }
 }
 export const localDb = new LocalDb();
+localDb.on('ready', adoptLegacyDb, true);
 export async function wipeLocal() {
   await localDb.transaction('rw', localDb.tables, async () => {
     for (const table of localDb.tables) await table.clear();

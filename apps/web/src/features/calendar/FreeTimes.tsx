@@ -94,7 +94,7 @@ export function FreeTimes({
         )
       }
     >
-      <div className="dc-schedule">
+      <div className="tf-schedule">
         {client && <AppointmentClient client={client} />}
         {unchecked && (
           <p role="alert">
@@ -103,7 +103,7 @@ export function FreeTimes({
           </p>
         )}
         {stale && <p role="alert">Lista de așteptare s-a schimbat. Redeschide lista.</p>}
-        <div className="dc-planner-fields">
+        <div className="tf-planner-fields">
           <TextField
             type="date"
             label="Începând cu"
@@ -126,7 +126,7 @@ export function FreeTimes({
             errorMessage={validDuration ? undefined : 'Între 10 și 240 de minute.'}
           />
         </div>
-        <div className="dc-free-options">
+        <div className="tf-free-options">
           <Button
             size="sm"
             onPress={() => {
@@ -135,7 +135,7 @@ export function FreeTimes({
             }}
             aria-pressed={proposing}
           >
-            <Icon name="share" className="dc-icon-sm" /> Creează link
+            <Icon name="share" className="tf-icon-sm" /> Creează link
           </Button>
           <input
             hidden
@@ -153,7 +153,7 @@ export function FreeTimes({
             isDisabled={loading}
             onPress={() => (external ? setExternal(undefined) : input.current?.click())}
           >
-            <Icon name={external ? 'x' : 'upload'} className="dc-icon-sm" />{' '}
+            <Icon name={external ? 'x' : 'upload'} className="tf-icon-sm" />{' '}
             {external ? 'Elimină .ics' : 'Verifică .ics'}
           </Button>
         </div>
@@ -168,7 +168,7 @@ export function FreeTimes({
         )}
         {fileError && <p role="alert">Alege un calendar .ics valid de cel mult 2 MB.</p>}
         {proposing && (
-          <p className="dc-invite-help">
+          <p className="tf-invite-help">
             Alege cel mult 6 intervale. Linkul include doar datele, orele și durata. Nu rezervă
             locuri. Confirmă apoi programarea în calendar.
           </p>

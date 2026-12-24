@@ -44,16 +44,16 @@ test('recurring calendar, library today counter, view persistence, single overri
   await button(page, 'Salvează').click();
 
   // 3a. Agenda shows the Azi marker and #001 · CL31
-  const todaySection = page.locator('.dc-agenda-day[data-today="true"]');
+  const todaySection = page.locator('.tf-agenda-day[data-today="true"]');
   await expect(todaySection).toContainText('Azi');
   await expect(todaySection).toContainText('#001 · CL31');
   await expect(todaySection).toContainText('10:00');
-  await expect(page.locator('.dc-agenda-day')).toHaveCount(5);
+  await expect(page.locator('.tf-agenda-day')).toHaveCount(5);
 
   // 3b. Library header shows "1 dosar • 1 cu programare azi"
   await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
   await expect(page).toHaveURL(/biblioteca$/);
-  await expect(page.locator('.dc-library-stats')).toHaveText('1 dosar • 1 cu programare azi');
+  await expect(page.locator('.tf-library-stats')).toHaveText('1 dosar • 1 cu programare azi');
 
   // 3c. Calendar view switching Agendă ↔ Săptămână ↔ Lună persists across reload
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
@@ -61,11 +61,13 @@ test('recurring calendar, library today counter, view persistence, single overri
 
   await button(page, 'Săptămână').click();
   await expect(button(page, 'Săptămână')).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.evaluate(() => localStorage.getItem('dc.calendar.view'))).toBe('saptamana');
+  expect(await page.evaluate(() => localStorage.getItem('terafolio.calendar.view'))).toBe(
+    'saptamana',
+  );
 
   await button(page, 'Lună').click();
   await expect(button(page, 'Lună')).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.evaluate(() => localStorage.getItem('dc.calendar.view'))).toBe('luna');
+  expect(await page.evaluate(() => localStorage.getItem('terafolio.calendar.view'))).toBe('luna');
 
   await synced(page);
   await page.reload();
@@ -76,10 +78,10 @@ test('recurring calendar, library today counter, view persistence, single overri
 
   await button(page, 'Agendă').click();
   await expect(button(page, 'Agendă')).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.evaluate(() => localStorage.getItem('dc.calendar.view'))).toBe('agenda');
+  expect(await page.evaluate(() => localStorage.getItem('terafolio.calendar.view'))).toBe('agenda');
 
   // 3d. Edit ONLY the current occurrence to 11:30 — next week remains 10:00
-  await todaySection.locator('.dc-appt-card').first().click();
+  await todaySection.locator('.tf-appt-card').first().click();
   await expect(page.getByRole('radio', { name: 'Doar această ocurență' })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -87,17 +89,17 @@ test('recurring calendar, library today counter, view persistence, single overri
   await field(page, 'Ora de început').fill('11:30');
   await button(page, 'Salvează').click();
 
-  await expect(todaySection.locator('.dc-appt-card')).toContainText('11:30');
-  const nextWeekSection = page.locator('.dc-agenda-day').nth(1);
-  await expect(nextWeekSection.locator('.dc-appt-card')).toContainText('10:00');
-  await expect(nextWeekSection.locator('.dc-appt-card')).not.toContainText('11:30');
+  await expect(todaySection.locator('.tf-appt-card')).toContainText('11:30');
+  const nextWeekSection = page.locator('.tf-agenda-day').nth(1);
+  await expect(nextWeekSection.locator('.tf-appt-card')).toContainText('10:00');
+  await expect(nextWeekSection.locator('.tf-appt-card')).not.toContainText('11:30');
 
   // 3e. Mark completed & open protocol -> creates 0001 with appointment date, reopening does not create 0002
-  await todaySection.locator('.dc-appt-card').first().click();
+  await todaySection.locator('.tf-appt-card').first().click();
   await button(page, 'Marchează efectuată și deschide protocolul').click();
   await expect(protocolNumber(page)).toHaveValue('0001');
   const firstProtocolUrl = page.url();
-  await expect(page.locator('.dc-accpi-meta input[type="date"]')).toHaveValue(bucharestTodayIso());
+  await expect(page.locator('.tf-accpi-meta input[type="date"]')).toHaveValue(bucharestTodayIso());
 
   await page.getByRole('link', { name: 'Calendar', exact: true }).click();
   await expect(todaySection).toContainText('Efectuată');

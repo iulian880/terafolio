@@ -6,7 +6,7 @@ import {
   type SessionData,
   type PaymentStatus,
   type PaymentMethod,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import {
   type ClientRecord,
   selectSession,
@@ -403,12 +403,12 @@ function Checkout({ id, client, data, close }: Props & { close: () => void }) {
               </div>
             )}
             {status !== 'pro_bono' && (
-              <label className="dc-field">
-                <span className="dc-label">Sumă (RON)</span>
+              <label className="tf-field">
+                <span className="tf-label">Sumă (RON)</span>
                 <input
                   type="text"
                   inputMode="numeric"
-                  className="dc-input"
+                  className="tf-input"
                   value={amount}
                   aria-invalid={invalid}
                   onChange={(e) => setAmount(e.target.value)}

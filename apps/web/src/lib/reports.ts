@@ -1,4 +1,4 @@
-import { addDaysIso, expandAppointmentOccurrences, type ClientStatus } from '@dc/shared';
+import { addDaysIso, expandAppointmentOccurrences, type ClientStatus } from '@terafolio/shared';
 import type { AppointmentRecord, ClientRecord, SessionRecord } from '../local/entities';
 import { currentYearMonth, shiftYearMonth } from './financial';
 

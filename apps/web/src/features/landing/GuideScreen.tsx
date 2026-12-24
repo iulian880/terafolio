@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { PUBLIC_PAGES, type ResourceId } from '@dc/shared';
+import { PUBLIC_PAGES, type ResourceId } from '@terafolio/shared';
 import { Icon } from '../../ui';
 import { DemoLink, PublicFooter, PublicHeader } from './PublicChrome';
 import { Demo } from './Demo';
@@ -169,7 +169,7 @@ export function GuideScreen({ id }: { id: ResourceId }) {
           {id !== 'status' && (
             <Link
               to="/inregistrare"
-              className="dc-btn dc-btn-primary dc-btn-lg lp-cta"
+              className="tf-btn tf-btn-primary tf-btn-lg lp-cta"
               onClick={() => siteAction('start_guide')}
             >
               Creează cont gratuit

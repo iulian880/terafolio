@@ -16,7 +16,7 @@ export function LegalLinks({
   label?: string;
 }) {
   return (
-    <nav className="dc-legal-links" aria-label={label}>
+    <nav className="tf-legal-links" aria-label={label}>
       {LEGAL_IDS.filter((id) => id !== exclude).map((id) => (
         <Link
           key={id}

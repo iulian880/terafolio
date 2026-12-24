@@ -6,7 +6,7 @@ import {
   SCALE_KINDS,
   scaleSeverity,
   type ScaleKind,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import {
   selectScalesForClient,
   selectSessionsForClient,
@@ -72,9 +72,9 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
   const defaultScaleForForm: ScaleKind = filter === 'all' ? 'phq9' : filter;
 
   return (
-    <div className="dc-scales-tab">
+    <div className="tf-scales-tab">
       {scales.length === 0 ? (
-        <div className="dc-dossier-empty">
+        <div className="tf-dossier-empty">
           <h3>{t.scales.emptyTitle}</h3>
           <p className="muted">
             Alege scala potrivită cazului (PHQ-9, GAD-7, WHO-5, CORE-10, YP-CORE sau Stres 1–10) și
@@ -86,11 +86,11 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
         </div>
       ) : (
         <>
-          <div className="dc-scales-toolbar">
-            <div className="dc-scales-filter-group" role="group" aria-label="Filtrează după scală">
+          <div className="tf-scales-toolbar">
+            <div className="tf-scales-filter-group" role="group" aria-label="Filtrează după scală">
               <button
                 type="button"
-                className="dc-scale-chip"
+                className="tf-scale-chip"
                 aria-pressed={filter === 'all'}
                 onClick={() => setFilter('all')}
               >
@@ -100,7 +100,7 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
                 <button
                   key={kind}
                   type="button"
-                  className="dc-scale-chip"
+                  className="tf-scale-chip"
                   aria-pressed={filter === kind}
                   onClick={() => setFilter(kind)}
                 >
@@ -117,14 +117,14 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
           {chartScale ? <ScaleTrendChart scale={chartScale} results={scales} /> : null}
 
           {filtered.length === 0 ? (
-            <div className="dc-dossier-empty">
+            <div className="tf-dossier-empty">
               <p className="muted">
                 Nu există încă evaluări înregistrate pentru{' '}
                 {filter === 'all' ? 'această scală' : SCALE_SHORT_LABELS[filter]}.
               </p>
             </div>
           ) : (
-            <ul className="dc-scale-list">
+            <ul className="tf-scale-list">
               {filtered.map((record) => {
                 const { scale, score, date, sessionId, difficulty, source } = record.data;
                 const sev = scaleSeverity(scale, score);
@@ -134,24 +134,24 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
                 const maxScore = SCALE_MAX_SCORE[scale];
 
                 return (
-                  <li key={record.id} className="dc-scale-card">
-                    <div className="dc-scale-card-top">
-                      <div className="dc-scale-card-meta">
-                        <span className="dc-scale-name">{SCALE_SHORT_LABELS[scale]}</span>
-                        <time className="dc-scale-date" dateTime={date}>
+                  <li key={record.id} className="tf-scale-card">
+                    <div className="tf-scale-card-top">
+                      <div className="tf-scale-card-meta">
+                        <span className="tf-scale-name">{SCALE_SHORT_LABELS[scale]}</span>
+                        <time className="tf-scale-date" dateTime={date}>
                           {dateFormatted}
                         </time>
-                        <span className="dc-scale-score">
+                        <span className="tf-scale-score">
                           {score} / {maxScore}
                         </span>
                         {sev ? (
-                          <span className="dc-scale-severity" data-severity={sev}>
+                          <span className="tf-scale-severity" data-severity={sev}>
                             {formatSeverityLabel(sev)}
                           </span>
                         ) : null}
                         {risk ? (
-                          <span className="dc-scale-risk-badge">
-                            <Icon name="alertCircle" className="dc-icon-sm" />
+                          <span className="tf-scale-risk-badge">
+                            <Icon name="alertCircle" className="tf-icon-sm" />
                             <span>
                               Item {risk.no} pozitiv ({risk.points}/{risk.max}) — Semnal clinic
                             </span>
@@ -161,16 +161,16 @@ export function ScalesTab({ clientId }: ScalesTabProps) {
 
                       <button
                         type="button"
-                        className="dc-scale-delete-btn"
+                        className="tf-scale-delete-btn"
                         aria-label={`${t.scales.deleteAction} ${SCALE_SHORT_LABELS[scale]} din ${dateFormatted}`}
                         onClick={() => setPendingDelete(record)}
                       >
-                        <Icon name="trash" className="dc-icon-sm" />
+                        <Icon name="trash" className="tf-icon-sm" />
                       </button>
                     </div>
 
                     {source || linkedSession || (scale === 'phq9' && difficulty !== null) ? (
-                      <div className="dc-scale-card-details">
+                      <div className="tf-scale-card-details">
                         {source ? <span>Completat în portal</span> : null}
                         {linkedSession ? (
                           <span>

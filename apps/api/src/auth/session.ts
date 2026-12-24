@@ -1,5 +1,5 @@
 import { getConnInfo } from '@hono/node-server/conninfo';
-import type { RememberDevice } from '@dc/shared';
+import type { RememberDevice } from '@terafolio/shared';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
@@ -8,10 +8,11 @@ import type { Clock } from '../clock.js';
 import type { Db, Tx } from '../db/client.js';
 import { deletedSessions, sessions, users } from '../db/schema.js';
 import { HttpError } from '../errors.js';
+import { appHeader, LEGACY_SESSION_COOKIE } from '../legacy-names.js';
 import { MAX_AUTH_BODY_BYTES, readLimitedText } from '../security/body-limit.js';
 import { ipTrunc, randomToken, sha256 } from '../security/server-crypto.js';
 
-export const SESSION_COOKIE = '__Host-dc_session';
+export const SESSION_COOKIE = '__Host-terafolio_session';
 
 export const SESSION_IDLE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const SESSION_ABSOLUTE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
@@ -151,6 +152,21 @@ export async function createSession(
   return token;
 }
 
+/** The session token of this request, also from a browser that signed in before the rename. */
+export function sessionToken(c: Context): string | undefined {
+  return getCookie(c, SESSION_COOKIE) || getCookie(c, LEGACY_SESSION_COOKIE);
+}
+
+function expireCookie(c: Context, name: string): void {
+  c.header('Set-Cookie', `${name}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`, {
+    append: true,
+  });
+}
+
+function dropLegacyCookie(c: Context): void {
+  if (getCookie(c, LEGACY_SESSION_COOKIE) !== undefined) expireCookie(c, LEGACY_SESSION_COOKIE);
+}
+
 export function setSessionCookie(c: Context, token: string, remember?: RememberDevice): void {
   const expiry = remember ? `; Max-Age=${rememberedDays[remember] * 86400}` : '';
   c.header(
@@ -160,14 +176,12 @@ export function setSessionCookie(c: Context, token: string, remember?: RememberD
       append: true,
     },
   );
+  dropLegacyCookie(c);
 }
 
 export function clearSessionCookie(c: Context): void {
-  c.header(
-    'Set-Cookie',
-    `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`,
-    { append: true },
-  );
+  expireCookie(c, SESSION_COOKIE);
+  dropLegacyCookie(c);
 }
 
 export function requireSession(
@@ -176,7 +190,7 @@ export function requireSession(
   options: { passive?: boolean } = {},
 ): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
-    const token = getCookie(c, SESSION_COOKIE);
+    const token = sessionToken(c);
     if (!token) {
       throw new HttpError(401, 'unauthorized');
     }
@@ -220,7 +234,7 @@ export function requireSession(
       throw new HttpError(401, 'unauthorized');
     }
 
-    const expectedUser = c.req.header('X-DC-User');
+    const expectedUser = appHeader(c, 'User');
     if (expectedUser !== undefined && expectedUser !== row.userId) {
       throw new HttpError(401, 'unauthorized');
     }
@@ -293,7 +307,7 @@ export async function upgradeSession(
 }
 
 export function rememberAfterSetup(c: Context<AppEnv>, session: SessionInfo): void {
-  const token = getCookie(c, SESSION_COOKIE);
+  const token = sessionToken(c);
   if (session.stage === 'onboarding' && session.rememberDevice && token)
     setSessionCookie(c, token, session.rememberDevice);
 }

@@ -1,4 +1,4 @@
-import { KDF_DEFAULT, aadWrap, type Envelope, type KdfParams } from '@dc/shared';
+import { KDF_DEFAULT, aadWrap, type Envelope, type KdfParams } from '@terafolio/shared';
 import { dekProof, generateDek, wrapDek } from './dek.js';
 import { passwordKeys } from './kdf.js';
 import { generateRecoveryCode, recoveryKek } from './recovery.js';

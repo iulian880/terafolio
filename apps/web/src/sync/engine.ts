@@ -9,7 +9,7 @@ import {
   type PullRecord,
   type RecordPayload,
   type ScaleResultData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import type { StoreApi } from 'zustand';
 import { api, ApiError, NetworkError } from '../api/client';
 import { localDb, type RecordRow } from '../local/db';
@@ -252,7 +252,7 @@ export class SyncEngine {
     try {
       const locks = globalThis.navigator?.locks;
       if (locks)
-        await locks.request('dc-sync', { ifAvailable: true }, async (lock) => {
+        await locks.request('terafolio-sync', { ifAvailable: true }, async (lock) => {
           if (lock) await this.run(trigger);
         });
       else await this.run(trigger);
@@ -269,11 +269,11 @@ export class SyncEngine {
       useSyncStatus.setState({ state: 'offline', error: undefined });
     else useSyncStatus.setState({ state: 'error', error: t.sync.error });
     if (error instanceof ApiError && error.code === 'unauthorized') {
-      globalThis.window?.dispatchEvent(new Event('dc-unauthorized'));
+      globalThis.window?.dispatchEvent(new Event('tf-unauthorized'));
       return;
     }
     if (error instanceof ApiError && error.code === 'account_deleted') {
-      globalThis.window?.dispatchEvent(new Event('dc-account-deleted'));
+      globalThis.window?.dispatchEvent(new Event('tf-account-deleted'));
       return;
     }
     this.retryLater();
@@ -374,7 +374,7 @@ export class SyncEngine {
 
   private async run(trigger: 'manual' | 'background') {
     const { localDb: db, api } = this.deps;
-    const headers = { 'X-DC-User': this.owner };
+    const headers = { 'X-Terafolio-User': this.owner };
     let since = await this.owned('r', async () =>
       Number((await db.meta.get('lastSeq'))?.value ?? 0),
     );
@@ -601,7 +601,7 @@ export class SyncEngine {
         if (!this.active()) return oversized;
         const changes = group.map(({ change }) => change);
         const { results } = await api.post('/sync/push', { changes }, PushResponse, {
-          'X-DC-User': this.owner,
+          'X-Terafolio-User': this.owner,
         });
         // Compare the local IV even if compression used a fresh IV on the wire.
         const sent = new Map(group.map(({ source }) => [source.id, source]));

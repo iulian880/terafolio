@@ -1,4 +1,4 @@
-import { LoginBody, type LoginResponse } from '@dc/shared';
+import { LoginBody, type LoginResponse } from '@terafolio/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { AppDeps } from '../app.js';

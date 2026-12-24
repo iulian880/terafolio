@@ -30,6 +30,6 @@ Verificarea citește o singură dată `/api/healthz` și `/bun-venit`, fără s�
 
 ## Test local de încărcare
 
-Din rădăcina proiectului, cu dependențele instalate și portul local 54617 liber, rulează `pnpm -F @dc/api exec tsx test/load-local.ts`. Testul folosește PostgreSQL temporar și 300 de conturi fictive cu sesiuni deja create. Verifică 1.502 răspunsuri pentru identificare, prezență, sincronizare cu înregistrări mici și două rapoarte administrative. Ultima linie `LOAD` prezintă timpii mediani și percentilele 95 și 99 în milisecunde. Nu furniza o adresă de producție. Testul apelează direct aplicația în proces și exclude rețeaua, TLS, costul verificării parolelor și documentele mari.
+Din rădăcina proiectului, cu dependențele instalate și portul local 54617 liber, rulează `pnpm -F @terafolio/api exec tsx test/load-local.ts`. Testul folosește PostgreSQL temporar și 300 de conturi fictive cu sesiuni deja create. Verifică 1.502 răspunsuri pentru identificare, prezență, sincronizare cu înregistrări mici și două rapoarte administrative. Ultima linie `LOAD` prezintă timpii mediani și percentilele 95 și 99 în milisecunde. Nu furniza o adresă de producție. Testul apelează direct aplicația în proces și exclude rețeaua, TLS, costul verificării parolelor și documentele mari.
 
 Testele pentru verificarea disponibilității rulează separat prin `node --test scripts/monitor-availability.test.mjs`.

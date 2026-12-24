@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { DEFAULT_PALETTE, type Palette } from '@dc/shared';
+import { DEFAULT_PALETTE, type Palette } from '@terafolio/shared';
 import { CYPRESSES, LAND, PINES, SNOW } from './landforms';
 import './scene.css';
 

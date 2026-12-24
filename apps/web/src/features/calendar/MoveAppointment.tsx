@@ -4,7 +4,7 @@ import {
   IsoDateSchema,
   LocalTimeSchema,
   type ExpandedOccurrence,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { updateAppointmentOccurrence } from '../../local/appointments';
 import {
   selectAppointment,
@@ -110,7 +110,7 @@ export function MoveAppointment({
         </>
       }
     >
-      <div className="dc-schedule">
+      <div className="tf-schedule">
         {client && <AppointmentClient client={client} />}
         <p className="muted">
           Programarea inițială · {fmtDate(occ.effectiveDate)}, {occ.startTime}–{occ.endTime}.
@@ -120,7 +120,7 @@ export function MoveAppointment({
           <p role="alert">{t.calendar.toasts.changed}</p>
         ) : (
           <>
-            <div className="dc-planner-fields">
+            <div className="tf-planner-fields">
               <TextField
                 type="date"
                 label="Noua dată"

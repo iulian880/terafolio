@@ -8,7 +8,7 @@ import {
   uuid7,
   type ClientData,
   type SessionData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { ApiError, NetworkError, type api } from '../api/client';
 import { FakeServer } from '../../test/fake-server';
 import { LocalDb, localDb, wipeLocal } from './db';
@@ -205,7 +205,7 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
 
   it('reconcileProvisionals reconciles clients and protocols in createdAt ASC order and updates matching session clientLabels', async () => {
     // Advance server counters as if another device already claimed client #1..2 and protocol #1..4
-    const headers = { 'X-DC-User': 'alice' };
+    const headers = { 'X-Terafolio-User': 'alice' };
     await server.post('/counters/client/next', {}, CounterNextResponse, headers);
     await server.post('/counters/client/next', {}, CounterNextResponse, headers);
     for (let i = 0; i < 4; i++) {
@@ -296,7 +296,7 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
     };
 
     server.offline = false;
-    const changed = await reconcileProvisionals(flakyApi, { 'X-DC-User': 'alice' });
+    const changed = await reconcileProvisionals(flakyApi, { 'X-Terafolio-User': 'alice' });
     expect(changed).toBe(true);
 
     // c1 received official number 1 and was flushed to IndexedDB
@@ -317,7 +317,7 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
 
   it('SyncEngine.syncNow() automatically reconciles offline client and protocol before push', async () => {
     // Seed server with client #1 (as if created earlier on another device)
-    const headers = { 'X-DC-User': 'alice' };
+    const headers = { 'X-Terafolio-User': 'alice' };
     await server.post('/counters/client/next', {}, CounterNextResponse, headers);
     await server.post('/counters/protocol/next', {}, CounterNextResponse, headers);
 
@@ -518,7 +518,7 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
       '/counters/protocol/release',
       { value: 1, allocationId: expect.any(String) },
       expect.anything(),
-      { 'X-DC-User': 'alice' },
+      { 'X-Terafolio-User': 'alice' },
     );
     expect((await localDb.records.get(s1Id))?.deleted).toBe(true);
 
@@ -630,7 +630,7 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
       }),
     );
 
-    const changed = await reconcileProvisionals(server, { 'X-DC-User': 'alice' });
+    const changed = await reconcileProvisionals(server, { 'X-Terafolio-User': 'alice' });
     expect(changed).toBe(true);
 
     // Finalized keeps #2 even though its createdAt was later than collidingDraftId
@@ -942,7 +942,9 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
         return server.post(path, body, schema, headers);
       },
     };
-    const pendingReconcile = reconcileProvisionals(delayedReconcileApi, { 'X-DC-User': 'alice' });
+    const pendingReconcile = reconcileProvisionals(delayedReconcileApi, {
+      'X-Terafolio-User': 'alice',
+    });
     await vault.lock();
     await wipeLocal();
     await vault.unlock({ userId: 'bob', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
@@ -953,7 +955,7 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
   });
 
   it('reconcileProvisionals updates session clientLabel prefix even if client code was edited while provisional', async () => {
-    const headers = { 'X-DC-User': 'alice' };
+    const headers = { 'X-Terafolio-User': 'alice' };
     for (let i = 0; i < 4; i++) {
       await server.post('/counters/client/next', {}, CounterNextResponse, headers);
     }

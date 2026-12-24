@@ -22,7 +22,7 @@ async function owner() {
     { ip: '127.0.0.1', ua: 'test' },
     app.clock.now(),
   );
-  return { Cookie: SESSION_COOKIE + '=' + session, 'X-DC-User': id };
+  return { Cookie: SESSION_COOKIE + '=' + session, 'X-Terafolio-User': id };
 }
 const fake = {
   provider: 'apple',
@@ -49,7 +49,9 @@ it('requires full owner and origin before supplier access and fails closed if Go
   expect(await (await app.get(config, headers)).json()).toEqual({ clientId: null });
   expect((await app.post(path, fake)).status).toBe(401);
   expect((await app.post(path, fake, { Cookie: headers.Cookie })).status).toBe(403);
-  expect((await app.post(path, fake, { ...headers, 'X-DC-User': 'different' })).status).toBe(401);
+  expect((await app.post(path, fake, { ...headers, 'X-Terafolio-User': 'different' })).status).toBe(
+    401,
+  );
   expect(
     (await app.post(path, fake, { ...headers, Origin: 'https://elsewhere.test' })).status,
   ).toBe(403);

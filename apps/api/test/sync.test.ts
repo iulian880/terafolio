@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { ApiErrorSchema, b64u, type Envelope, PullResponse, PushResponse } from '@dc/shared';
+import { ApiErrorSchema, b64u, type Envelope, PullResponse, PushResponse } from '@terafolio/shared';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { rateLimits, users } from '../src/db/schema.js';
@@ -82,7 +82,7 @@ describe('Sync API (push, pull, SSE & SyncEvents)', () => {
   it('rejects a stale tab after an account switch', async () => {
     const app = await makeApp();
     await onboardFull(app, 'tab@exemplu.ro');
-    const headers = { 'X-DC-User': randomUUID() };
+    const headers = { 'X-Terafolio-User': randomUUID() };
     expect((await app.get('/api/sync/pull?since=0', headers)).status).toBe(401);
     expect((await app.post('/api/sync/push', { changes: [] }, headers)).status).toBe(401);
   });

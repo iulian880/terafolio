@@ -1,13 +1,13 @@
 /* Documente criptate în dosar */
 
-.dc-documents-tab {
+.tf-documents-tab {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   min-width: 0;
 }
 
-.dc-documents-toolbar {
+.tf-documents-toolbar {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -15,42 +15,42 @@
   gap: 0.75rem 1.25rem;
 }
 
-.dc-documents-quota {
+.tf-documents-quota {
   display: grid;
   gap: 0.3rem;
   min-width: min(100%, 16rem);
   font-size: var(--text-small);
 }
 
-.dc-documents-quota-title {
+.tf-documents-quota-title {
   font-weight: 600;
   color: var(--color-ink);
 }
 
-.dc-documents-quota meter {
+.tf-documents-quota meter {
   width: 100%;
   height: 0.5rem;
   accent-color: var(--color-brass);
 }
 
-.dc-documents-upload {
+.tf-documents-upload {
   display: grid;
   justify-items: end;
   gap: 0.3rem;
 }
 
-.dc-documents-hint {
+.tf-documents-hint {
   font-size: var(--text-note);
 }
 
-.dc-document-list {
+.tf-document-list {
   list-style: none;
   margin: 0;
   padding: 0;
   border-block: 1px solid var(--color-border);
 }
 
-.dc-document-row {
+.tf-document-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -58,11 +58,11 @@
   min-width: 0;
 }
 
-.dc-document-row + .dc-document-row {
+.tf-document-row + .tf-document-row {
   border-top: 1px solid var(--color-border);
 }
 
-.dc-document-icon {
+.tf-document-icon {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -74,7 +74,7 @@
   color: var(--color-ink-muted);
 }
 
-.dc-document-meta {
+.tf-document-meta {
   display: grid;
   flex: 1;
   gap: 0.15rem;
@@ -82,7 +82,7 @@
   font-size: var(--text-small);
 }
 
-.dc-document-name {
+.tf-document-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -90,18 +90,18 @@
   color: var(--color-ink);
 }
 
-.dc-document-badge {
+.tf-document-badge {
   color: var(--color-primary);
   font-weight: 600;
 }
 
-.dc-document-actions {
+.tf-document-actions {
   display: flex;
   flex: none;
   gap: 0.25rem;
 }
 
-.dc-document-btn {
+.tf-document-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -114,42 +114,42 @@
   cursor: pointer;
 }
 
-.dc-document-btn:hover:not(:disabled) {
+.tf-document-btn:hover:not(:disabled) {
   background: var(--color-surface-alt);
   color: var(--color-ink);
 }
 
-.dc-document-btn:focus-visible {
+.tf-document-btn:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.dc-document-btn[aria-pressed='true'] {
+.tf-document-btn[aria-pressed='true'] {
   border-color: var(--color-brass);
   background: var(--color-brass-soft);
   color: var(--color-ink);
 }
 
-.dc-document-btn-danger:hover:not(:disabled) {
+.tf-document-btn-danger:hover:not(:disabled) {
   color: var(--color-danger);
 }
 
-.dc-document-btn:disabled {
+.tf-document-btn:disabled {
   opacity: 0.55;
   cursor: progress;
 }
 
 @media (max-width: 559px) {
-  .dc-document-row {
+  .tf-document-row {
     flex-wrap: wrap;
   }
 
-  .dc-document-actions {
+  .tf-document-actions {
     width: 100%;
     justify-content: flex-end;
   }
 
-  .dc-documents-upload {
+  .tf-documents-upload {
     justify-items: start;
   }
 }

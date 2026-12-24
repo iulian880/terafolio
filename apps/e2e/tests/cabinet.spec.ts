@@ -31,7 +31,7 @@ test('daily overview, discreet display, notes and non-destructive protocol templ
   await expect(field(page, 'Observații generale')).toHaveValue('Reper sintetic');
   await button(page, 'Ascunde numele pacienților').click();
   await expect(field(page, 'Nume pacient')).toHaveCount(0);
-  await expect(page.locator('.dc-dossier-header')).not.toContainText(name);
+  await expect(page.locator('.tf-dossier-header')).not.toContainText(name);
   await library.click();
   await button(page, 'Raft').click();
   const binder = page.getByTestId('binder-shelf').getByRole('link').first();

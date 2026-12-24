@@ -5,7 +5,7 @@ import {
   type AppointmentData,
   type ClientData,
   type SessionData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';

@@ -6,9 +6,9 @@ export const test = base.extend<{ csp: (page: Page) => Promise<void> }>({
   csp: [
     async ({ page }, use) => {
       // Pe o instanță externă (Docker) baza nu e publicată; limitele se golesc doar prin
-      // `docker exec`, dacă DC_E2E_PG_CONTAINER numește containerul PostgreSQL.
-      const pgContainer = process.env.DC_E2E_PG_CONTAINER;
-      if (process.env.DC_E2E_BASE_URL && pgContainer) {
+      // `docker exec`, dacă TERAFOLIO_E2E_PG_CONTAINER numește containerul PostgreSQL.
+      const pgContainer = process.env.TERAFOLIO_E2E_PG_CONTAINER;
+      if (process.env.TERAFOLIO_E2E_BASE_URL && pgContainer) {
         execFileSync('docker', [
           'exec',
           pgContainer,
@@ -20,13 +20,13 @@ export const test = base.extend<{ csp: (page: Page) => Promise<void> }>({
           '-qc',
           'TRUNCATE rate_limits',
         ]);
-      } else if (!process.env.DC_E2E_BASE_URL) {
+      } else if (!process.env.TERAFOLIO_E2E_BASE_URL) {
         const db = new pg.Client({
           host: '127.0.0.1',
-          port: process.env.DC_WEBKIT === '1' ? 54339 : 54330,
+          port: process.env.TERAFOLIO_WEBKIT === '1' ? 54339 : 54330,
           user: 'postgres',
           database: 'postgres',
-          password: process.env.DC_E2E_ADMIN,
+          password: process.env.TERAFOLIO_E2E_ADMIN,
         });
         await db.connect();
         try {

@@ -101,11 +101,11 @@ function ConfirmCodeDialogContent({
         </>
       }
     >
-      <form className="dc-confirm-code-body" onSubmit={handleSubmit}>
-        <div id={descId} className="dc-confirm-code-desc">
+      <form className="tf-confirm-code-body" onSubmit={handleSubmit}>
+        <div id={descId} className="tf-confirm-code-desc">
           {description}
         </div>
-        {extraAction ? <div className="dc-confirm-code-extra">{extraAction}</div> : null}
+        {extraAction ? <div className="tf-confirm-code-extra">{extraAction}</div> : null}
         <TextField
           label={inputLabel ?? t.dossier.deleteCodeLabel(normalizedExpected)}
           value={typed}
@@ -114,7 +114,7 @@ function ConfirmCodeDialogContent({
           autoComplete="off"
           isDisabled={busy}
           aria-describedby={descId}
-          className="dc-field-mono"
+          className="tf-field-mono"
         />
       </form>
     </Dialog>

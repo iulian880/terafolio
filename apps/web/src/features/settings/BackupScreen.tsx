@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { PROFILE_ID } from '@dc/shared';
+import { PROFILE_ID } from '@terafolio/shared';
 import { useEntities } from '../../local/entities';
 import { downloadBlob } from '../../lib/download';
 import {
@@ -123,7 +123,7 @@ export function BackupScreen() {
   }
 
   return (
-    <div className="stack dc-backup">
+    <div className="stack tf-backup">
       <section className="stack" aria-labelledby={exportTitle}>
         <h2 id={exportTitle}>{b.exportTitle}</h2>
         <p className="muted">{b.exportDescription}</p>
@@ -157,7 +157,7 @@ export function BackupScreen() {
             loading={exporting}
             onPress={() => void runExport()}
           >
-            <Icon name="download" className="dc-icon-sm" />
+            <Icon name="download" className="tf-icon-sm" />
             {b.exportAction}
           </Button>
         </div>
@@ -166,7 +166,7 @@ export function BackupScreen() {
       <section className="stack" aria-labelledby={importTitle}>
         <h2 id={importTitle}>{b.importTitle}</h2>
         <p className="muted">{b.importDescription}</p>
-        <div className="dc-backup-file">
+        <div className="tf-backup-file">
           <input
             ref={fileInput}
             type="file"
@@ -180,7 +180,7 @@ export function BackupScreen() {
             }}
           />
           <Button variant="secondary" onPress={() => fileInput.current?.click()}>
-            <Icon name="fileText" className="dc-icon-sm" />
+            <Icon name="fileText" className="tf-icon-sm" />
             {b.chooseFile}
           </Button>
           <span className="muted">{file ? file.name : b.noFile}</span>

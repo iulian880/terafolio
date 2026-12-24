@@ -1,4 +1,4 @@
-import { DEFAULT_EXPERIMENTS, Experiments, FeedbackVote } from '@dc/shared';
+import { DEFAULT_EXPERIMENTS, Experiments, FeedbackVote } from '@terafolio/shared';
 import { eq, sql } from 'drizzle-orm';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import type { AppDeps } from './app.js';

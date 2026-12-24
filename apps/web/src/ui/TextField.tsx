@@ -25,18 +25,18 @@ export function TextField({
   ...rest
 }: TextFieldProps) {
   const invalid = isInvalid ?? (errorMessage ? true : undefined);
-  const classes = className ? `dc-field ${className}` : 'dc-field';
+  const classes = className ? `tf-field ${className}` : 'tf-field';
 
   return (
     <AriaTextField {...rest} isInvalid={invalid} className={classes}>
-      <Label className="dc-label">{label}</Label>
-      <Input className="dc-input" placeholder={placeholder} />
+      <Label className="tf-label">{label}</Label>
+      <Input className="tf-input" placeholder={placeholder} />
       {description ? (
-        <Text slot="description" className="dc-field-description">
+        <Text slot="description" className="tf-field-description">
           {description}
         </Text>
       ) : null}
-      <FieldError className="dc-field-error">{errorMessage}</FieldError>
+      <FieldError className="tf-field-error">{errorMessage}</FieldError>
     </AriaTextField>
   );
 }

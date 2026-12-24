@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import type { ExpandedOccurrence } from '@dc/shared';
+import type { ExpandedOccurrence } from '@terafolio/shared';
 import { Button, Icon } from '../../ui';
 import { calendarNow } from '../calendar/availability';
 import { stamp, visitLabel } from './labels';
@@ -74,7 +74,7 @@ export function ReplyView({
           </p>
           {booked ? (
             <p className="portal-added">
-              <Icon name="checkCircle" className="dc-icon-sm" />
+              <Icon name="checkCircle" className="tf-icon-sm" />
               <span>În calendar</span>
             </p>
           ) : outdated ? null : !isAhead(request) ? (

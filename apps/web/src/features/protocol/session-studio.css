@@ -79,7 +79,7 @@
   .studio-clock[data-end='true'] strong {
     color: var(--color-rail-accent);
   }
-  .studio-actions [data-filled] .dc-icon {
+  .studio-actions [data-filled] .tf-icon {
     color: var(--color-rail-accent);
   }
   .studio-bar .studio-complete {
@@ -91,7 +91,7 @@
   .studio-bar .studio-complete:hover {
     background: color-mix(in srgb, var(--color-rail-text), var(--color-rail-accent) 32%);
   }
-  .studio-bar .dc-icon {
+  .studio-bar .tf-icon {
     width: 1.15rem;
     height: 1.15rem;
   }
@@ -125,7 +125,7 @@
     border-radius: var(--radius-lg);
     background: var(--color-surface);
   }
-  .studio-notes > .dc-btn {
+  .studio-notes > .tf-btn {
     justify-self: start;
   }
   @media (max-width: 42rem) {

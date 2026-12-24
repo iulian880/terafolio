@@ -1,5 +1,5 @@
 /* Each row shares one continuous shelf, including the unoccupied slots. */
-.dc-shelf {
+.tf-shelf {
   --columns: 5;
   --frame: clamp(3px, 0.65cqi, 9px);
   --margin: 8%;
@@ -23,7 +23,7 @@
   color: var(--ink);
   color-scheme: light;
 }
-.dc-shelf-grid {
+.tf-shelf-grid {
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   grid-auto-rows: var(--row);
@@ -32,7 +32,7 @@
   margin: 0;
   list-style: none;
 }
-.dc-shelf-slot {
+.tf-shelf-slot {
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -40,15 +40,15 @@
   padding-bottom: calc(0.092 * var(--row));
   container-type: inline-size;
 }
-.dc-shelf::before,
-.dc-shelf::after {
+.tf-shelf::before,
+.tf-shelf::after {
   content: '';
   position: absolute;
   pointer-events: none;
   background: left top / 100% 100% no-repeat;
   filter: drop-shadow(3px 4px 3px #311b0c69);
 }
-.dc-shelf::before {
+.tf-shelf::before {
   top: calc(-1 * var(--frame));
   left: calc(-1 * var(--frame));
   height: min(100%, calc(var(--row) * 2.25));
@@ -56,7 +56,7 @@
   background-image: url('./ivy.svg');
   background-size: 100% calc((var(--frame) + var(--row) * 0.91) * 2.29);
 }
-.dc-shelf::after {
+.tf-shelf::after {
   right: 0;
   top: calc(var(--row) * 0.17);
   width: 7%;
@@ -64,7 +64,7 @@
   background: right bottom / contain no-repeat url('./books.svg');
 }
 /* A cloth-bound cover: rounded spine on the left, page edges on the right, a pasted label. */
-.dc-binder {
+.tf-binder {
   --cloth: #4e7a63;
   --spine: 9cqi;
   position: relative;
@@ -125,16 +125,16 @@
   --cloth: #b98468;
 }
 /* Only the paper-cut style draws the space above the cover. */
-.dc-binder-tab,
-.dc-binder::before {
+.tf-binder-tab,
+.tf-binder::before {
   position: absolute;
   pointer-events: none;
   z-index: -1;
 }
-.dc-binder-tab {
+.tf-binder-tab {
   display: none;
 }
-.dc-binder-plate {
+.tf-binder-plate {
   display: grid;
   width: 100%;
   grid-template-columns: minmax(0, 1fr);
@@ -148,11 +148,11 @@
     inset 0 0 0 3px #b08a4c,
     0 1px 3px #0000004d;
 }
-.dc-binder-code {
+.tf-binder-code {
   font: 600 clamp(1.05rem, 15cqi, 1.5rem)/1.15 var(--font-serif);
   letter-spacing: -0.01em;
 }
-.dc-binder-name {
+.tf-binder-name {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -162,41 +162,41 @@
   text-wrap: balance;
   font: 600 clamp(0.8125rem, 9.5cqi, 1rem)/1.15 var(--font-sans);
 }
-.dc-binder-plate:has(.dc-badge-provisional) .dc-binder-name {
+.tf-binder-plate:has(.tf-badge-provisional) .tf-binder-name {
   -webkit-line-clamp: 1;
 }
-.dc-binder-meta {
+.tf-binder-meta {
   font: 600 clamp(0.75rem, 8cqi, 0.875rem)/1.2 var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
-.dc-binder .dc-status-pill {
+.tf-binder .tf-status-pill {
   gap: 0.42em;
   padding: 0.18rem 0.5rem;
   border-radius: 999px;
   background: var(--label);
 }
 @container (max-width: 7.25rem) {
-  .dc-binder .dc-status-pill {
+  .tf-binder .tf-status-pill {
     gap: 0.25rem;
     padding-inline: 0.35rem;
     white-space: nowrap;
   }
-  .dc-binder {
+  .tf-binder {
     padding-inline: calc(var(--spine) + 0.25rem) 0.3rem;
   }
 }
-.dc-binder .dc-status-pill[data-note='next'] {
+.tf-binder .tf-status-pill[data-note='next'] {
   background: #ffdf9e;
 }
-.dc-binder .dc-status-pill[data-note='draft'] {
+.tf-binder .tf-status-pill[data-note='draft'] {
   background: #ffd9c2;
 }
-.dc-binder .dc-status-dot {
+.tf-binder .tf-status-dot {
   width: 0.72em;
   height: 0.72em;
   box-shadow: inset 0 -1px 2px #1c1c1152;
 }
-.dc-binder .dc-badge-provisional {
+.tf-binder .tf-badge-provisional {
   color: var(--ink);
   background: #fff3cfa3;
   font-weight: 600;
@@ -204,19 +204,19 @@
   font-size: 0.75rem;
   padding: 0.025rem 0.3rem;
 }
-.dc-binder:has(.dc-badge-provisional) {
+.tf-binder:has(.tf-badge-provisional) {
   gap: 0.15rem;
 }
-.dc-binder:has(.dc-badge-provisional) .dc-binder-code {
+.tf-binder:has(.tf-badge-provisional) .tf-binder-code {
   font-size: clamp(1.05rem, 17cqi, 1.25rem);
 }
-.dc-binder:has(.dc-badge-provisional) .dc-binder-plate {
+.tf-binder:has(.tf-badge-provisional) .tf-binder-plate {
   gap: 0.1rem;
 }
-.dc-binder:has(.dc-badge-provisional) .dc-binder-name {
+.tf-binder:has(.tf-badge-provisional) .tf-binder-name {
   font-size: 0.835rem;
 }
-.dc-binder-ribbon {
+.tf-binder-ribbon {
   position: absolute;
   right: 8%;
   top: -4px;
@@ -225,7 +225,7 @@
   background: var(--color-dossier-pin);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
 }
-.dc-binder-flag {
+.tf-binder-flag {
   position: absolute;
   top: -5px;
   left: calc(var(--spine) + 5%);
@@ -233,15 +233,15 @@
   border-radius: 3px;
   background: var(--label);
 }
-.dc-binder-flag svg {
+.tf-binder-flag svg {
   width: clamp(10px, 9cqi, 14px);
   height: auto;
   display: block;
 }
-.dc-binder-closed {
+.tf-binder-closed {
   --cloth: #a9a49a;
 }
-.dc-binder:is(
+.tf-binder:is(
     [aria-current='page'],
     [data-over='true'],
     [data-held='true'],
@@ -257,28 +257,28 @@
     0 3px 8px #30594844;
   pointer-events: none;
 }
-.dc-shelf-slot:has([data-held='true']) {
+.tf-shelf-slot:has([data-held='true']) {
   z-index: 2;
 }
-.dc-binder[data-moving] {
+.tf-binder[data-moving] {
   pointer-events: none;
 }
-.dc-shelf:has([data-moving]) .dc-move-hint {
+.tf-shelf:has([data-moving]) .tf-move-hint {
   pointer-events: none;
 }
 /* The open dossier leans out of the row. */
-.dc-binder[aria-current='page'] {
+.tf-binder[aria-current='page'] {
   transform: translateY(-6px) rotate(-1.5deg);
 }
-.dc-binder[data-held='true'] {
+.tf-binder[data-held='true'] {
   transform: translateY(-5px) rotate(-2deg);
   cursor: grabbing;
   box-shadow: 0 7px 12px #68391340;
 }
-.dc-binder[data-over='true'] {
+.tf-binder[data-over='true'] {
   --cloth: #86b38c;
 }
-.dc-move-hint {
+.tf-move-hint {
   position: fixed;
   left: 50%;
   bottom: calc(5rem + env(safe-area-inset-bottom));
@@ -294,76 +294,76 @@
   box-shadow: var(--shadow-md);
   white-space: nowrap;
 }
-.dc-library-master .dc-move-hint button:not(.dc-btn) {
+.tf-library-master .tf-move-hint button:not(.tf-btn) {
   color: var(--color-rail-text);
   background: var(--color-rail-hover);
 }
-.dc-binder:focus-visible {
+.tf-binder:focus-visible {
   outline: 3px solid #174b6d;
   outline-offset: 0;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  a.dc-binder[data-held='false']:hover {
+  a.tf-binder[data-held='false']:hover {
     transform: translateY(-4px);
   }
 }
-.dc-shelf-intro {
+.tf-shelf-intro {
   height: calc(var(--row) + var(--frame));
   display: grid;
   align-items: end;
   justify-items: center;
 }
-.dc-sample-folder {
+.tf-sample-folder {
   margin-bottom: calc(0.092 * var(--row));
   width: calc(0.87 * var(--row));
   height: 60%;
   color: #f8f2e3;
 }
-.dc-sample-folder .dc-icon-lg {
+.tf-sample-folder .tf-icon-lg {
   width: 38%;
   height: 50%;
 }
 @container (min-width:64rem) {
-  .dc-shelf {
+  .tf-shelf {
     --columns: 6;
     --row: clamp(160px, 14cqi, 194px);
     --margin: 6%;
     --gap: 2.5%;
   }
-  .dc-shelf::before {
+  .tf-shelf::before {
     width: 8%;
   }
-  .dc-shelf::after {
+  .tf-shelf::after {
     width: 5%;
   }
 }
 @container (max-width: 47rem) {
-  .dc-shelf {
+  .tf-shelf {
     --row: clamp(146px, 22cqi, 168px);
     --columns: 4;
     --margin: 5%;
     --gap: 3.5%;
   }
-  .dc-shelf::before {
+  .tf-shelf::before {
     width: 7%;
   }
-  .dc-shelf::after {
+  .tf-shelf::after {
     display: none;
   }
 }
 @container (max-width: 34rem) {
-  .dc-shelf {
+  .tf-shelf {
     --columns: 3;
     --row: clamp(140px, 37cqi, 172px);
     --margin: 3%;
     --gap: 3%;
   }
-  .dc-shelf::before {
+  .tf-shelf::before {
     display: none;
   }
 }
 @container (max-width: 20rem) {
-  .dc-shelf {
+  .tf-shelf {
     --columns: 2;
     --margin: 5%;
     --gap: 6%;
@@ -371,30 +371,30 @@
   }
 }
 @container (max-width: 17rem) {
-  .dc-shelf {
+  .tf-shelf {
     --columns: 1;
     --margin: 14%;
   }
 }
 @media (forced-colors: active) {
-  .dc-binder {
+  .tf-binder {
     border: 1px solid LinkText;
   }
-  .dc-binder[aria-current='page'] {
+  .tf-binder[aria-current='page'] {
     outline: 3px solid Highlight;
   }
-  .dc-binder-ribbon {
+  .tf-binder-ribbon {
     background: Highlight;
     forced-color-adjust: none;
   }
 }
-[data-theme='dark'] .dc-shelf {
+[data-theme='dark'] .tf-shelf {
   background-image: linear-gradient(#271b10a6, #271b10a6), url('./oak.svg');
   border-color: #78583c;
   --label: #e9dfca;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .dc-shelf {
+  :root:not([data-theme='light']) .tf-shelf {
     background-image: linear-gradient(#271b10a6, #271b10a6), url('./oak.svg');
     border-color: #78583c;
     --label: #e9dfca;
@@ -402,14 +402,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dc-binder:is([data-held='true'], [aria-current='page']) {
+  .tf-binder:is([data-held='true'], [aria-current='page']) {
     transform: none;
   }
 }
 
 /* Atelier keeps the oak shelf. Its cloth is dyed in the chosen palette. */
 [data-palette]:not([data-palette='forest']) {
-  & .dc-shelf {
+  & .tf-shelf {
     --ink: var(--palette-night);
   }
   & [data-cloth] {
@@ -430,14 +430,14 @@
   & [data-cloth='5'] {
     --cloth: color-mix(in oklab, var(--palette-mid), #d9c7ae 60%);
   }
-  & .dc-binder-closed {
+  & .tf-binder-closed {
     --cloth: #b3adaa;
   }
 }
 
 /* Both alternative libraries use the same accessible, reorderable grid. */
-:is([data-design='petals'], [data-design='studio']) .dc-shelf:not([data-preview]),
-.dc-shelf:is([data-preview='petals'], [data-preview='studio']) {
+:is([data-design='petals'], [data-design='studio']) .tf-shelf:not([data-preview]),
+.tf-shelf:is([data-preview='petals'], [data-preview='studio']) {
   color-scheme: inherit;
   --frame: 0px;
   --margin: 0%;
@@ -452,11 +452,11 @@
   &::after {
     display: none;
   }
-  & .dc-shelf-slot {
+  & .tf-shelf-slot {
     align-items: center;
     padding: 0;
   }
-  & .dc-binder {
+  & .tf-binder {
     --paper: var(--color-primary-soft);
     height: calc(100% - var(--gap));
     min-height: min(100%, 5rem);
@@ -466,39 +466,39 @@
     box-shadow: none;
     color: var(--ink);
   }
-  & .dc-binder[aria-current='page'] {
+  & .tf-binder[aria-current='page'] {
     transform: none;
   }
-  & .dc-binder::before {
+  & .tf-binder::before {
     content: '';
   }
-  & .dc-binder-plate {
+  & .tf-binder-plate {
     width: 94%;
     gap: 0.15rem;
     padding: 0;
     background: none;
     box-shadow: none;
   }
-  & .dc-binder .dc-status-pill {
+  & .tf-binder .tf-status-pill {
     padding: 0;
     border-radius: 0;
     background: none;
   }
-  & .dc-binder-ribbon {
+  & .tf-binder-ribbon {
     top: -1px;
     right: 9%;
     width: clamp(10px, 12%, 17px);
     height: clamp(17px, 22%, 26px);
     background: var(--color-dossier-pin);
   }
-  & .dc-binder-flag {
+  & .tf-binder-flag {
     left: 6%;
     top: 6%;
     padding: 0;
     background: none;
   }
   &
-    .dc-binder:is(
+    .tf-binder:is(
       [aria-current='page'],
       [data-held='true'],
       [data-over='true'],
@@ -509,16 +509,16 @@
     border: 2px solid var(--color-focus);
     box-shadow: none;
   }
-  & .dc-binder:focus-visible {
+  & .tf-binder:focus-visible {
     outline: none;
   }
-  & .dc-binder .dc-badge-provisional {
+  & .tf-binder .tf-badge-provisional {
     background: var(--color-surface);
     color: var(--color-ink);
     font-size: 0.75rem;
     padding: 0 0.25rem;
   }
-  & .dc-sample-folder {
+  & .tf-sample-folder {
     height: 74%;
     align-self: center;
     margin: 0;
@@ -526,8 +526,8 @@
 }
 
 /* Petale — soft pressed-paper covers with a sprig in the corner. */
-:is([data-design='petals'] .dc-shelf:not([data-preview]), .dc-shelf[data-preview='petals']) {
-  & .dc-binder {
+:is([data-design='petals'] .tf-shelf:not([data-preview]), .tf-shelf[data-preview='petals']) {
+  & .tf-binder {
     border: 1px solid color-mix(in srgb, var(--palette-mid) 60%, var(--color-surface));
     border-radius: 12px clamp(24px, 28cqi, 42px) 12px 12px;
     background: linear-gradient(155deg, var(--color-surface), var(--paper) 88%);
@@ -535,13 +535,13 @@
       inset 0 0 0 3px color-mix(in srgb, var(--color-surface) 60%, transparent),
       0 3px 6px -4px color-mix(in srgb, var(--palette-rail) 38%, transparent);
   }
-  & .dc-shelf-slot:nth-child(3n + 2) .dc-binder {
+  & .tf-shelf-slot:nth-child(3n + 2) .tf-binder {
     --paper: color-mix(in srgb, var(--palette-mid) 28%, var(--color-surface));
   }
-  & .dc-shelf-slot:nth-child(3n) .dc-binder {
+  & .tf-shelf-slot:nth-child(3n) .tf-binder {
     --paper: var(--color-surface-alt);
   }
-  & .dc-binder::before {
+  & .tf-binder::before {
     inset: auto 0 0 auto;
     width: 36%;
     height: 70%;
@@ -551,19 +551,19 @@
     mask: url('./sprig.svg') right bottom / contain no-repeat;
     background: var(--color-primary);
   }
-  & .dc-binder-tab {
+  & .tf-binder-tab {
     display: none;
   }
-  & .dc-binder-code {
+  & .tf-binder-code {
     font: 600 clamp(1.05rem, 18cqi, 1.65rem)/1.16 var(--font-editorial);
     color: var(--color-primary);
     letter-spacing: -0.025em;
   }
-  & .dc-binder-ribbon {
+  & .tf-binder-ribbon {
     right: auto;
     left: 11%;
   }
-  & .dc-binder:has(.dc-binder-ribbon) .dc-binder-flag {
+  & .tf-binder:has(.tf-binder-ribbon) .tf-binder-flag {
     left: auto;
     right: 10%;
     top: 12%;
@@ -571,9 +571,9 @@
 }
 
 /* Studio — index cards with a folded corner and a ruled footer. */
-:is([data-design='studio'] .dc-shelf:not([data-preview]), .dc-shelf[data-preview='studio']) {
+:is([data-design='studio'] .tf-shelf:not([data-preview]), .tf-shelf[data-preview='studio']) {
   --row: clamp(119px, 18cqi, 136px);
-  & .dc-binder {
+  & .tf-binder {
     align-items: stretch;
     justify-content: space-between;
     padding: 0.5rem 0.55rem;
@@ -583,7 +583,7 @@
     background: var(--color-surface);
     text-align: left;
   }
-  & .dc-binder::before {
+  & .tf-binder::before {
     inset: 0 0 auto auto;
     width: 1.1rem;
     height: 1.1rem;
@@ -597,71 +597,71 @@
       var(--color-bg) 54%
     );
   }
-  & .dc-binder-tab {
+  & .tf-binder-tab {
     display: none;
   }
-  & .dc-binder-plate {
+  & .tf-binder-plate {
     width: 100%;
     justify-items: start;
     gap: 0.3rem;
   }
-  & .dc-binder-name {
+  & .tf-binder-name {
     text-wrap: pretty;
   }
-  & .dc-binder-code {
+  & .tf-binder-code {
     color: var(--color-primary);
     font: 600 clamp(1rem, 17cqi, 1.3rem)/1.1 var(--font-sans);
     letter-spacing: -0.03em;
   }
-  & .dc-binder-meta {
+  & .tf-binder-meta {
     border-top: 1px solid var(--color-border);
     padding-top: 0.3rem;
   }
-  & .dc-binder-flag {
+  & .tf-binder-flag {
     left: auto;
     right: 9%;
     top: 6%;
   }
-  & .dc-binder:has(.dc-binder-flag) .dc-binder-ribbon {
+  & .tf-binder:has(.tf-binder-flag) .tf-binder-ribbon {
     right: 25%;
   }
-  & .dc-binder:is(:has(.dc-binder-ribbon), :has(.dc-binder-flag))::before {
+  & .tf-binder:is(:has(.tf-binder-ribbon), :has(.tf-binder-flag))::before {
     display: none;
   }
-  & .dc-sample-folder {
+  & .tf-sample-folder {
     align-items: center;
     justify-content: center;
   }
 }
 
-:is([data-design='petals'], [data-design='studio']) .dc-shelf:not([data-preview]) {
-  & .dc-binder-closed {
+:is([data-design='petals'], [data-design='studio']) .tf-shelf:not([data-preview]) {
+  & .tf-binder-closed {
     background: var(--color-surface-alt);
     border-color: var(--color-border-strong);
   }
-  & .dc-binder-closed .dc-binder-code {
+  & .tf-binder-closed .tf-binder-code {
     color: var(--color-ink-muted);
   }
-  & .dc-binder[data-over='true'] {
+  & .tf-binder[data-over='true'] {
     background: var(--color-primary-soft);
   }
 }
 @container (max-width: 24rem) {
-  :is([data-design='studio'], [data-design='petals']) .dc-shelf {
+  :is([data-design='studio'], [data-design='petals']) .tf-shelf {
     --gap: 0.45rem;
   }
-  [data-design='studio'] .dc-shelf .dc-binder {
+  [data-design='studio'] .tf-shelf .tf-binder {
     padding-inline: 0.4rem;
   }
 }
 @media (forced-colors: active) {
-  .dc-shelf .dc-binder:focus-visible {
+  .tf-shelf .tf-binder:focus-visible {
     outline: 2px solid Highlight !important;
   }
 }
 
 /* Scaled covers in Settings follow the active palette and the sample's design. */
-.dc-appearance .dc-shelf.dc-style-sample {
+.tf-appearance .tf-shelf.tf-style-sample {
   --row: 76px;
   height: var(--row);
   display: grid;
@@ -672,15 +672,15 @@
   container-type: inline-size;
   background-size: auto var(--row);
 }
-.dc-appearance .dc-style-sample::before,
-.dc-appearance .dc-style-sample::after {
+.tf-appearance .tf-style-sample::before,
+.tf-appearance .tf-style-sample::after {
   display: none;
 }
-.dc-appearance .dc-shelf.dc-style-sample:not([data-preview='atelier']) {
+.tf-appearance .tf-shelf.tf-style-sample:not([data-preview='atelier']) {
   --ink: var(--color-ink);
   background: var(--color-bg);
 }
-.dc-appearance .dc-shelf.dc-style-sample[data-preview] .dc-binder {
+.tf-appearance .tf-shelf.tf-style-sample[data-preview] .tf-binder {
   height: 69%;
   min-height: 0;
   width: min(67%, 4.2rem);
@@ -689,21 +689,21 @@
   justify-content: center;
   border-radius: 4px;
 }
-.dc-appearance .dc-shelf.dc-style-sample[data-preview] .dc-binder-code {
+.tf-appearance .tf-shelf.tf-style-sample[data-preview] .tf-binder-code {
   font-size: 0.95rem;
 }
-.dc-appearance .dc-style-sample[data-preview='atelier'] {
+.tf-appearance .tf-style-sample[data-preview='atelier'] {
   --ink: #fff;
 }
-.dc-appearance .dc-style-sample[data-preview='atelier'] .dc-binder {
+.tf-appearance .tf-style-sample[data-preview='atelier'] .tf-binder {
   align-self: end;
   margin-bottom: 7px;
 }
-.dc-appearance .dc-shelf.dc-style-sample[data-preview='petals'] .dc-binder {
+.tf-appearance .tf-shelf.tf-style-sample[data-preview='petals'] .tf-binder {
   border-radius: 7px 20px 7px 7px;
 }
 
-.dc-sample-line {
+.tf-sample-line {
   height: 2px;
   width: 53%;
   color: var(--ink);
@@ -711,7 +711,7 @@
   border-radius: 1px;
   background: currentColor;
 }
-.dc-style-sample[data-preview='studio'] .dc-sample-line {
+.tf-style-sample[data-preview='studio'] .tf-sample-line {
   width: 87%;
   box-shadow: 0 5px currentColor;
 }
@@ -721,8 +721,8 @@
   --cloth: color-mix(in oklab, var(--folder-edge), var(--folder-sheet) 22%);
 }
 :is([data-design='petals'], [data-design='studio'])
-  .dc-shelf:not([data-preview])
-  .dc-binder[data-folder]:not([data-folder='auto'], [data-over='true']) {
+  .tf-shelf:not([data-preview])
+  .tf-binder[data-folder]:not([data-folder='auto'], [data-over='true']) {
   --ink: var(--color-ink);
   border-color: var(--folder-edge);
   background: linear-gradient(
@@ -732,12 +732,12 @@
   );
   box-shadow: inset 0 -4px var(--folder-edge);
 }
-.dc-client-row[data-folder]:not([data-folder='auto']) .dc-table-code {
+.tf-client-row[data-folder]:not([data-folder='auto']) .tf-table-code {
   display: inline-flex;
   gap: 0.35rem;
   align-items: center;
 }
-.dc-client-row[data-folder]:not([data-folder='auto']) .dc-table-code::before {
+.tf-client-row[data-folder]:not([data-folder='auto']) .tf-table-code::before {
   content: '';
   width: 0.45rem;
   height: 1.45rem;
@@ -745,28 +745,28 @@
   background: var(--folder-edge);
 }
 /* Compact shelves gain a column only when there is room for the name and code. */
-[data-density='compact'] .dc-shelf:not([data-preview], .dc-shelf-intro) {
+[data-density='compact'] .tf-shelf:not([data-preview], .tf-shelf-intro) {
   --row: clamp(124px, 14cqi, 152px);
   --gap: 2%;
-  &:has(.dc-badge-provisional) {
+  &:has(.tf-badge-provisional) {
     --row: clamp(134px, 14cqi, 152px);
   }
-  & .dc-binder {
+  & .tf-binder {
     gap: 0.25rem;
   }
-  & .dc-binder-name {
+  & .tf-binder-name {
     -webkit-line-clamp: 1;
     font-size: 0.86rem;
   }
-  & .dc-binder-code {
+  & .tf-binder-code {
     font-size: clamp(1rem, 19cqi, 1.42rem);
   }
-  & .dc-binder:has(.dc-badge-provisional) {
+  & .tf-binder:has(.tf-badge-provisional) {
     gap: 0.1rem;
-    & .dc-binder-code {
+    & .tf-binder-code {
       font-size: 1.12rem;
     }
-    & .dc-binder-meta {
+    & .tf-binder-meta {
       display: flex;
       font-size: 0.75rem;
       line-height: 1.15;
@@ -774,27 +774,27 @@
   }
 }
 @container (min-width: 30rem) {
-  [data-density='compact'] .dc-shelf:not([data-preview]) {
+  [data-density='compact'] .tf-shelf:not([data-preview]) {
     --columns: 4;
   }
 }
 @container (min-width: 39rem) {
-  [data-density='compact'] .dc-shelf:not([data-preview]) {
+  [data-density='compact'] .tf-shelf:not([data-preview]) {
     --columns: 5;
   }
 }
 @container (min-width: 50rem) {
-  [data-density='compact'] .dc-shelf:not([data-preview]) {
+  [data-density='compact'] .tf-shelf:not([data-preview]) {
     --columns: 6;
   }
 }
 @container (min-width: 64rem) {
-  [data-density='compact'] .dc-shelf:not([data-preview]) {
+  [data-density='compact'] .tf-shelf:not([data-preview]) {
     --columns: 7;
   }
 }
-[data-density='compact'] .dc-client-row,
-[data-density='compact'] .dc-client-table .dc-client-row td {
+[data-density='compact'] .tf-client-row,
+[data-density='compact'] .tf-client-table .tf-client-row td {
   padding-block: 0;
 }
 
@@ -802,11 +802,11 @@
  * Beside the shelf, the chosen cover swings open over the dossier. On a phone the folder itself
  * grows into the page (motion.css). Without motion the page simply appears.
  */
-.dc-dossier[data-cloth] {
+.tf-dossier[data-cloth] {
   position: relative;
 }
 @media screen and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .dc-dossier[data-cloth]::after {
+  .tf-dossier[data-cloth]::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -820,9 +820,9 @@
       var(--cloth) 1.6rem
     );
     transform-origin: left top;
-    animation: dc-cover-open 0.42s cubic-bezier(0.5, 0.05, 0.25, 1) both;
+    animation: tf-cover-open 0.42s cubic-bezier(0.5, 0.05, 0.25, 1) both;
   }
-  @keyframes dc-cover-open {
+  @keyframes tf-cover-open {
     to {
       transform: skewY(-6deg) scaleX(0);
       filter: brightness(0.7);

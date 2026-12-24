@@ -5,7 +5,7 @@ import {
   IsoDateSchema,
   zonedDateTimeToUtc,
   type CalendarAction,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { z } from 'zod';
 import {
   ProviderError,

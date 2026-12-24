@@ -308,7 +308,7 @@ describe('Toast', () => {
     expect(screen.getByText('Din foaie')).toBeInTheDocument();
     // No rule may hide it behind the dialog.
     expect(readFileSync('src/styles/app.css', 'utf8')).not.toMatch(
-      /:has\(\.dc-modal-overlay\)[^{]*\.dc-toast/,
+      /:has\(\.tf-modal-overlay\)[^{]*\.tf-toast/,
     );
   });
 

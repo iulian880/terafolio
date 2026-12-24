@@ -1,4 +1,4 @@
-import type { DossierSection } from '@dc/shared';
+import type { DossierSection } from '@terafolio/shared';
 import { t } from '../../text/ro';
 import { Icon, type IconName } from '../../ui';
 import { CaseStudio, type ClientProps } from '../studio/CaseStudio';

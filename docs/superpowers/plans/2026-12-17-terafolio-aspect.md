@@ -26,7 +26,7 @@
 
 ## 1. Profil și alegerea aspectului
 
-- [ ] În `apps/web/src/features/settings/profile.test.tsx` verifică primele două cazuri, revenirea la implicit și salvarea criptată. Rulează `pnpm -F @dc/web exec vitest run src/features/settings/profile.test.tsx` înainte și după implementare.
+- [ ] În `apps/web/src/features/settings/profile.test.tsx` verifică primele două cazuri, revenirea la implicit și salvarea criptată. Rulează `pnpm -F @terafolio/web exec vitest run src/features/settings/profile.test.tsx` înainte și după implementare.
 - [ ] Adaugă `palette` și `design` în `packages/shared/src/domain/profile.ts`, extinde `applyTheme(theme, palette, design)` din `apps/web/src/theme/apply-theme.ts` și conectează `ProfileScreen.tsx`.
 - [ ] În același director cu profilul creează `AppearanceSettings.tsx` cu grupuri radio și exemple sintetice. Adaugă textele în `apps/web/src/text/ro.ts`.
 

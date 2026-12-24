@@ -7,7 +7,7 @@ import {
   LoginResponse,
   RecoveryStartResponse,
   TotpSetupResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';

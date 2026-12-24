@@ -1,7 +1,7 @@
 import { ProtocolScreen } from './features/protocol/ProtocolScreen';
 import { useEffect } from 'react';
 import { reportRenderError } from './features/analytics/monitoring';
-import { PUBLIC_PAGES, resourceIds } from '@dc/shared';
+import { PUBLIC_PAGES, resourceIds } from '@terafolio/shared';
 import {
   NavLink,
   Navigate,
@@ -158,7 +158,7 @@ function SettingsLayout() {
         <h2 className={desktop || 'hidden' in section ? undefined : 'sr-only'}>{section.title}</h2>
         <SaveBadge quiet />
       </header>
-      <div className="dc-page-card">
+      <div className="tf-page-card">
         <Outlet />
       </div>
     </div>

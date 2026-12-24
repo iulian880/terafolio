@@ -5,7 +5,7 @@ CREATE TABLE "site_totals" (
   PRIMARY KEY ("day", "metric")
 );
 --> statement-breakpoint
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "site_totals" TO dc_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "site_totals" TO terafolio_app;
 --> statement-breakpoint
 -- Historical accounts are counted once. No user fields or audit logs are copied.
 INSERT INTO site_totals(day,metric,total)
@@ -22,4 +22,4 @@ CREATE TABLE site_flow_history (
   total bigint NOT NULL CHECK (total >= 0)
 );
 --> statement-breakpoint
-GRANT SELECT, INSERT, UPDATE ON TABLE site_flow_history TO dc_app;
+GRANT SELECT, INSERT, UPDATE ON TABLE site_flow_history TO terafolio_app;

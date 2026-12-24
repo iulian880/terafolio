@@ -11,7 +11,7 @@ import {
   MAX_DOCUMENT_BYTES,
   uuid7,
   type DocumentMime,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { ApiError, NetworkError } from '../api/client';
 import { localDb } from './db';
 import {
@@ -72,7 +72,7 @@ export interface UploadEncryptedBlobOptions {
   allowedMimes?: readonly DocumentMime[];
   pinOffline?: boolean;
   blobId?: string;
-  /** Sent as X-DC-Blob-Kind; the server caps `logo` uploads lower. */
+  /** Sent as X-Terafolio-Blob-Kind; the server caps `logo` uploads lower. */
   kind?: 'logo' | 'document';
 }
 
@@ -114,10 +114,10 @@ export async function uploadEncryptedBlob(
       signal: AbortSignal.timeout(BLOB_FETCH_TIMEOUT_MS),
       headers: {
         'Content-Type': 'application/octet-stream',
-        'X-DC-Blob-IV': b64u.encode(iv),
-        'X-DC-Blob-Kind': opts.kind ?? 'document',
-        'X-DC-CSRF': '1',
-        'X-DC-User': userId,
+        'X-Terafolio-Blob-IV': b64u.encode(iv),
+        'X-Terafolio-Blob-Kind': opts.kind ?? 'document',
+        'X-Terafolio-CSRF': '1',
+        'X-Terafolio-User': userId,
       },
       body: toBufferSource(ciphertext),
     });
@@ -194,7 +194,7 @@ export async function downloadEncryptedBlob(
       cache: 'no-store',
       signal: AbortSignal.timeout(BLOB_FETCH_TIMEOUT_MS),
       headers: {
-        'X-DC-User': userId,
+        'X-Terafolio-User': userId,
       },
     });
   } catch {
@@ -206,7 +206,7 @@ export async function downloadEncryptedBlob(
     throw await parseErrorResponse(response);
   }
 
-  const ivHeader = response.headers.get('X-DC-Blob-IV');
+  const ivHeader = response.headers.get('X-Terafolio-Blob-IV');
   if (!ivHeader) {
     throw new ApiError(500, 'invalid_iv');
   }
@@ -316,8 +316,8 @@ export async function deleteEncryptedBlob(blobId: string): Promise<void> {
       cache: 'no-store',
       signal: AbortSignal.timeout(BLOB_FETCH_TIMEOUT_MS),
       headers: {
-        'X-DC-CSRF': '1',
-        'X-DC-User': userId,
+        'X-Terafolio-CSRF': '1',
+        'X-Terafolio-User': userId,
       },
     });
     if (!response.ok && response.status !== 404) {
@@ -346,7 +346,7 @@ export async function reconcileOrphanBlobs(now: number = Date.now()): Promise<nu
       credentials: 'include',
       cache: 'no-store',
       signal: AbortSignal.timeout(BLOB_FETCH_TIMEOUT_MS),
-      headers: { 'X-DC-User': userId },
+      headers: { 'X-Terafolio-User': userId },
     });
     if (!response.ok) return 0;
     list = BlobListResponse.parse(await response.json());
@@ -385,7 +385,7 @@ export async function getBlobQuota(): Promise<BlobQuotaResponse> {
       cache: 'no-store',
       signal: AbortSignal.timeout(BLOB_FETCH_TIMEOUT_MS),
       headers: {
-        'X-DC-User': userId,
+        'X-Terafolio-User': userId,
       },
     });
     raw = await response.text();

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, PROFILE_ID, uuid7, type BackupPayload } from '@dc/shared';
+import { CLIENT_DEFAULTS, PROFILE_ID, uuid7, type BackupPayload } from '@terafolio/shared';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -47,7 +47,7 @@ function renderScreen() {
 
 function chooseFile() {
   fireEvent.change(screen.getByLabelText(b.chooseFile), {
-    target: { files: [new File(['{}'], 'Backup-dosare-clienti-2026-12-01.json')] },
+    target: { files: [new File(['{}'], 'Backup-terafolio-2026-12-01.json')] },
   });
 }
 

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { publicPage } from '@dc/shared';
+import { publicPage } from '@terafolio/shared';
 
 // The installed PWA serves the same offline shell on navigation. Never leave a public
 // canonical URL, index directive or schema on an account or workspace screen.

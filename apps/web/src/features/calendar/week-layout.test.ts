@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ExpandedOccurrence } from '@dc/shared';
+import type { ExpandedOccurrence } from '@terafolio/shared';
 import { placeDay, slotAt, toPoint, weekHours } from './week-layout';
 
 const occ = (startTime: string, endTime: string, endDate = '2027-01-05') =>

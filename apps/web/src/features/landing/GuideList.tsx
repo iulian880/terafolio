@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { PUBLIC_PAGES } from '@dc/shared';
+import { PUBLIC_PAGES } from '@terafolio/shared';
 import { Icon, type IconName } from '../../ui';
 import { guideIds, guides, questions, type GuideId } from './guides';
 import { siteAction } from './site-events';

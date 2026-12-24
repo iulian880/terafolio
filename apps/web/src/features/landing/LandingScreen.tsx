@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { PUBLIC_PAGES } from '@dc/shared';
+import { PUBLIC_PAGES } from '@terafolio/shared';
 import { GuideList } from './GuideList';
 import { siteAction, useSiteView } from './site-events';
 import { Icon } from '../../ui';
@@ -43,7 +43,7 @@ export function LandingScreen() {
             <div className="lp-actions">
               <Link
                 to="/inregistrare"
-                className="dc-btn dc-btn-primary dc-btn-lg lp-cta"
+                className="tf-btn tf-btn-primary tf-btn-lg lp-cta"
                 onClick={() => siteAction('start_top')}
               >
                 {LANDING.cta}
@@ -142,7 +142,7 @@ export function LandingScreen() {
           <div className="lp-actions">
             <Link
               to="/inregistrare"
-              className="dc-btn dc-btn-primary dc-btn-lg lp-cta"
+              className="tf-btn tf-btn-primary tf-btn-lg lp-cta"
               onClick={() => siteAction('start_bottom')}
             >
               {LANDING.cta}

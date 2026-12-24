@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ShelfSort } from '@dc/shared';
+import type { ShelfSort } from '@terafolio/shared';
 import { Button, Sheet } from '../../ui';
 import { clearFilters, scheduleLabels, sortLabels, type Filters } from './library-utils';
 
@@ -36,11 +36,11 @@ export function LibraryPreferences({ sort, filters, onClose, apply }: Props) {
         </>
       }
     >
-      <div className="dc-arrange">
+      <div className="tf-arrange">
         <label>
           Ordonează după
           <select
-            className="dc-input"
+            className="tf-input"
             value={order}
             onChange={(e) => setOrder(e.target.value as ShelfSort)}
           >
@@ -58,7 +58,7 @@ export function LibraryPreferences({ sort, filters, onClose, apply }: Props) {
         <label>
           Programări
           <select
-            className="dc-input"
+            className="tf-input"
             value={options.schedule}
             onChange={(e) =>
               setOptions({ ...options, schedule: e.target.value as Filters['schedule'] })

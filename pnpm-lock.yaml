@@ -221,7 +221,7 @@ importers:
 
   apps/api:
     dependencies:
-      '@dc/shared':
+      '@terafolio/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@hono/node-server':
@@ -300,7 +300,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@dc/shared':
+      '@terafolio/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@pdf-lib/fontkit':

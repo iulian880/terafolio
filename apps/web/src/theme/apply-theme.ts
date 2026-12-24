@@ -1,4 +1,10 @@
-import { DEFAULT_DESIGN, DEFAULT_PALETTE, type Design, type Palette, type Theme } from '@dc/shared';
+import {
+  DEFAULT_DESIGN,
+  DEFAULT_PALETTE,
+  type Design,
+  type Palette,
+  type Theme,
+} from '@terafolio/shared';
 
 export function applyTheme(
   theme: Theme,

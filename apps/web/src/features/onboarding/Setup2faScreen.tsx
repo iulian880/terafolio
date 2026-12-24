@@ -1,5 +1,5 @@
 import { useCallback, useState, useEffect, useRef } from 'react';
-import { TotpSetupResponse, TotpConfirmResponse } from '@dc/shared';
+import { TotpSetupResponse, TotpConfirmResponse } from '@terafolio/shared';
 import { api } from '../../api/client';
 import { t } from '../../text/ro';
 import { CodeInput, Button, Banner, Spinner } from '../../ui';

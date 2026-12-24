@@ -1,5 +1,12 @@
 import 'fake-indexeddb/auto';
-import { ACCOUNT_BLOB_QUOTA_BYTES, CLIENT_DEFAULTS, PROFILE_ID, b64u, uuid7 } from '@dc/shared';
+import { readFileSync } from 'node:fs';
+import {
+  ACCOUNT_BLOB_QUOTA_BYTES,
+  CLIENT_DEFAULTS,
+  PROFILE_ID,
+  b64u,
+  uuid7,
+} from '@terafolio/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeServer } from '../../test/fake-server';
 import { fullHistory, fullMaterials } from '../../test/large-records';
@@ -279,6 +286,29 @@ describe('backup criptat', () => {
     await exportBackup(PASSWORD, (...args) => calls.push(args));
     expect(calls.at(-2)).toEqual([1, 2, 'encrypting']);
     expect(calls.at(-1)).toEqual([2, 2]);
+  });
+
+  it('imports a file saved before the rename, exactly as the older version wrote it', async () => {
+    const saved = readFileSync(new URL('../../test/backup-2026-12-23.json', import.meta.url));
+    expect(JSON.parse(saved.toString()).format).toBe('dosare-clienti-backup');
+    await expect(readBackup(new Blob([saved]), 'alta-parola-gresita')).rejects.toThrow(
+      'backup_wrong_password',
+    );
+    const payload = await readBackup(new Blob([saved]), PASSWORD);
+    expect(await importBackup(payload, 'merge')).toMatchObject({ documents: 1 });
+    const client = [...useEntities.getState().records.values()].find((r) => r.kind === 'client');
+    expect(client?.kind === 'client' && client.data).toMatchObject({
+      number: 7,
+      displayName: 'Ștefania Test',
+    });
+  });
+
+  it('ties the ciphertext to the name in its header', async () => {
+    await seed();
+    const file = JSON.parse(await fileText(await exportBackup(PASSWORD)));
+    expect(file.format).toBe('terafolio-backup');
+    const relabelled = new Blob([JSON.stringify({ ...file, format: 'dosare-clienti-backup' })]);
+    await expect(readBackup(relabelled, PASSWORD)).rejects.toThrow('backup_wrong_password');
   });
 
   it('refuses a correctly encrypted file whose record ids are not UUIDs', async () => {

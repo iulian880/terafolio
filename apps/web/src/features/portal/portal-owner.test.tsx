@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDaysIso, CLIENT_DEFAULTS, uuid7 } from '@dc/shared';
+import { addDaysIso, CLIENT_DEFAULTS, uuid7 } from '@terafolio/shared';
 import { selectScalesForClient } from '../../local/entities';
 import { api, ApiError } from '../../api/client';
 import { wipeLocal } from '../../local/db';
@@ -143,7 +143,7 @@ describe('gestionarea portalului pacientului', () => {
 
   it('semnalează revocarea sesiunii doar dacă răspunsul aparține seifului activ', async () => {
     const expire = vi.fn();
-    window.addEventListener('dc-unauthorized', expire);
+    window.addEventListener('tf-unauthorized', expire);
     try {
       const post = vi.spyOn(api, 'post').mockRejectedValue(new ApiError(401, 'unauthorized'));
       let active = true;
@@ -153,9 +153,9 @@ describe('gestionarea portalului pacientului', () => {
       expect(expire).not.toHaveBeenCalled();
       await expect(owner.getPortal(id, () => true)).rejects.toMatchObject({ status: 401 });
       expect(expire).toHaveBeenCalledOnce();
-      expect(post.mock.calls[1]?.[3]).toEqual({ 'X-DC-User': 'portal-test' });
+      expect(post.mock.calls[1]?.[3]).toEqual({ 'X-Terafolio-User': 'portal-test' });
     } finally {
-      window.removeEventListener('dc-unauthorized', expire);
+      window.removeEventListener('tf-unauthorized', expire);
     }
   });
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { addDaysIso } from '@dc/shared';
+import { addDaysIso } from '@terafolio/shared';
 import { hasReminder, markReminder } from '../../local/appointments';
 import {
   selectAppointment,
@@ -103,7 +103,7 @@ export function Reminders({
                   <Icon name="copy" />
                 </button>
                 <a
-                  className="dc-btn dc-btn-secondary dc-btn-sm"
+                  className="tf-btn tf-btn-secondary tf-btn-sm"
                   target="_blank"
                   rel="noopener noreferrer"
                   referrerPolicy="no-referrer"

@@ -270,7 +270,7 @@ The system refuses sterile clinical-blue SaaS dashboards and pastel wellness tem
 
 Phase 2 adds the library, client dossier, ACCPI session protocol and command palette to the account, lock, recovery and settings screens. Phase 3 adds the recurring calendar (Agendă, Săptămână, Lună), appointment sheet, anonymized `.ics` export, dossier `Programări` tab, protocol payment bar and monthly financial summary with accounting `.csv` export.
 
-The product is named Terafolio (formerly „Dosare clienți”). Internal ids keep the old name on purpose: the IndexedDB database `dosare-clienti` and the `dc-` class and storage prefixes. The presentation page at `/bun-venit` („Raftul cu dosare”) takes the same atelier outward: a bookcloth panel holds a shelf of binder spines, choosing one pulls its paper page out, and the protection band sets what the therapist sees beside what the server sees.
+The product is named Terafolio. Internal ids follow it: the IndexedDB database `terafolio`, the `tf-` class prefix and the `terafolio.` storage keys. The presentation page at `/bun-venit` („Raftul cu dosare”) takes the same atelier outward: a bookcloth panel holds a shelf of binder spines, choosing one pulls its paper page out, and the protection band sets what the therapist sees beside what the server sees.
 
 **Key Characteristics:**
 
@@ -325,14 +325,14 @@ A warm, low-chroma library palette: forest cloth, linen paper and brass hardware
 
 **Display Font:** Literata (fallback Georgia, Cambria, serif). A bookish serif for page titles, section titles and dialog titles, set slightly tight (-0.01em to -0.035em) like a stamped dossier label.
 **Body Font:** Source Sans 3 (fallback system-ui, Segoe UI, sans-serif) for all UI text, at 400, 600 and 700.
-**Label/Mono Font:** Source Code Pro at 400 and 600, always with tabular figures, for codes, PINs, backup codes, the TOTP secret and numeric fields (`.dc-field-mono`).
+**Label/Mono Font:** Source Code Pro at 400 and 600, always with tabular figures, for codes, PINs, backup codes, the TOTP secret and numeric fields (`.tf-field-mono`).
 
 All three families are self-hosted woff2 files under the OFL with full Romanian glyph coverage (ș ț Ș Ț ă â î). The PDF uses TTF copies from `src/pdf/fonts`.
 
 ### Hierarchy
 
 - **Display** (Literata 600, clamp(1.7rem, 3vw, 2.1rem), line-height 1.22, -0.035em, `text-wrap: balance`): the h1 on entry, lock and settings screens.
-- **Headline** (Literata 700, 1.5rem): `.dc-page-title` on standalone page cards.
+- **Headline** (Literata 700, 1.5rem): `.tf-page-title` on standalone page cards.
 - **Title** (Literata 600, 1.35rem, line-height 1.4): settings section headings (h2).
 - **Title Small** (Literata 700, 1.125rem): dialog and sheet titles. The security status card heading uses Literata 600 at 1.05rem.
 - **Intro** (Source Sans 3 400, 1.06rem, line-height 1.48, muted): the lead sentence under a display heading.
@@ -406,7 +406,7 @@ Quiet bookbinder's hardware: solid where it acts, paper where it waits.
 ### Inputs
 
 - **Text field:** paper, control-border edge, 6px radius, 2.625rem tall (2.95rem in entry stacks), 0.5rem 0.75rem padding. Hover gives a brass border. Focus gives a brass border plus a 2px brass outline. Invalid gives a danger border with a 600-weight danger-hover message below. Disabled is paper-alt with muted text. A password toggle sits inside the right edge.
-- **Mono numeric field** (`.dc-field-mono`): the same input in Source Code Pro with tabular figures, for numbers such as fee and session length.
+- **Mono numeric field** (`.tf-field-mono`): the same input in Source Code Pro with tabular figures, for numbers such as fee and session length.
 - **Code input:** one cell per digit, 2.75 × 3.125rem, Source Code Pro 600 at 1.25rem. Cells flex to fill the row inside forms. Paste is supported.
 - **Choice chips:** radio labels as 6px chips with a control-border edge. When checked they take a pine-soft fill and a pine border.
 
@@ -506,7 +506,7 @@ Profile → `Logo cabinet` previews the decrypted logo from a revocable `blob:` 
 
 ### Supervision marker and case summary
 
-A brass-soft `În supervizare` pill (`.dc-supervision-badge`) marks dossiers on binders, in the table, in the dossier header and on marked sessions. The Library has an `În supervizare` filter chip. The `Rezumat de caz PDF` dialog has radio counts (3/5/10/all), plan and scales checkboxes, a live preview line and a mandatory anonymity confirmation checkbox. A warning Banner explains every block (provisional numbers, no finalized sessions).
+A brass-soft `În supervizare` pill (`.tf-supervision-badge`) marks dossiers on binders, in the table, in the dossier header and on marked sessions. The Library has an `În supervizare` filter chip. The `Rezumat de caz PDF` dialog has radio counts (3/5/10/all), plan and scales checkboxes, a live preview line and a mandatory anonymity confirmation checkbox. A warning Banner explains every block (provisional numbers, no finalized sessions).
 
 ### Reports dashboard
 
@@ -514,7 +514,7 @@ A brass-soft `În supervizare` pill (`.dc-supervision-badge`) marks dossiers on 
 
 ### Sessions panel
 
-Securitate → `Sesiuni active` is a hairline ledger (`.dc-account-list`). Each row shows the device name (derived from the browser string, e.g. `Chrome pe Windows`), with last activity and the truncated IP below it in small muted text. The current device shows an `Acest dispozitiv` state label instead of a button. Every other row has a secondary `Revocă` button whose accessible name includes the device. Revoking, or `Deconectează celelalte dispozitive` (shown when there are 2+ sessions), always confirms in the custom Dialog with a danger action. A revoked device is signed out on its next request.
+Securitate → `Sesiuni active` is a hairline ledger (`.tf-account-list`). Each row shows the device name (derived from the browser string, e.g. `Chrome pe Windows`), with last activity and the truncated IP below it in small muted text. The current device shows an `Acest dispozitiv` state label instead of a button. Every other row has a secondary `Revocă` button whose accessible name includes the device. Revoking, or `Deconectează celelalte dispozitive` (shown when there are 2+ sessions), always confirms in the custom Dialog with a danger action. A revoked device is signed out on its next request.
 
 ### Security journal
 
@@ -539,7 +539,7 @@ Setări → `Ștergerea contului` puts a danger Banner first (`Ștergerea este d
 
 ### „Ce vede serverul”
 
-A plain reading page (`.dc-server-view`), reached from Securitate and from account deletion, not from the settings navigation. It has a short intro, a bulleted list of the technical metadata the server keeps, a `Ce nu vede niciodată` subheading with the zero-knowledge statement, and a muted note on operator backups. In-content links are underlined, brass, 600 weight, with a 44px hit height.
+A plain reading page (`.tf-server-view`), reached from Securitate and from account deletion, not from the settings navigation. It has a short intro, a bulleted list of the technical metadata the server keeps, a `Ce nu vede niciodată` subheading with the zero-knowledge statement, and a muted note on operator backups. In-content links are underlined, brass, 600 weight, with a 44px hit height.
 
 ### Presentation page (`/bun-venit`)
 

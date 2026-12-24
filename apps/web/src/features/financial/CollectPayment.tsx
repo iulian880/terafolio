@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PaymentMethod } from '@dc/shared';
+import type { PaymentMethod } from '@terafolio/shared';
 import { selectSession, useEntities, type SessionRecord } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
 import { vault } from '../../local/vault';

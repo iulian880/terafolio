@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react';
-import { expandAppointmentOccurrences, IsoDateSchema, type ExpandedOccurrence } from '@dc/shared';
+import {
+  expandAppointmentOccurrences,
+  IsoDateSchema,
+  type ExpandedOccurrence,
+} from '@terafolio/shared';
 import { downloadBlob } from '../../lib/download';
 import { buildCalendarIcs, defaultIcsRange, icsFilename } from '../../lib/ics-export';
 import {
@@ -98,13 +102,13 @@ function IcsExportDialogContent({
         </>
       }
     >
-      <div className="dc-ics-dialog">
+      <div className="tf-ics-dialog">
         <Banner tone="warning">{t.calendar.exportIcsPrivacyWarning}</Banner>
 
         <div className="field-pair">
           <TextField
             label={t.financial.dateFrom}
-            className="dc-field-mono"
+            className="tf-field-mono"
             type="date"
             value={from}
             onChange={setFrom}
@@ -112,7 +116,7 @@ function IcsExportDialogContent({
           />
           <TextField
             label={t.financial.dateTo}
-            className="dc-field-mono"
+            className="tf-field-mono"
             type="date"
             value={to}
             onChange={setTo}
@@ -121,14 +125,14 @@ function IcsExportDialogContent({
         </div>
 
         {fromValid && toValid && from > to ? (
-          <p className="dc-ics-error" role="alert">
+          <p className="tf-ics-error" role="alert">
             {t.calendar.exportIcsRangeError}
           </p>
         ) : null}
 
-        <div className="dc-ics-summary">
-          <span className="dc-ics-summary-label">{t.calendar.exportIcsCountLabel}</span>
-          <span className="dc-ics-summary-count">
+        <div className="tf-ics-summary">
+          <span className="tf-ics-summary-label">{t.calendar.exportIcsCountLabel}</span>
+          <span className="tf-ics-summary-count">
             {fmtCount(count, 'programare', 'programări')}
           </span>
         </div>

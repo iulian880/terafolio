@@ -1,4 +1,4 @@
-import type { Change, PullResponse, PushResponse, PushResult } from '@dc/shared';
+import type { Change, PullResponse, PushResponse, PushResult } from '@terafolio/shared';
 import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import type { SyncEventsLike } from '../app.js';
 import { type Db, withUser } from '../db/client.js';

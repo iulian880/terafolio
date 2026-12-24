@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { b64u } from '@dc/shared';
+import { b64u } from '@terafolio/shared';
 import { submit } from '../../api/client';
 import { passwordKeys } from '../../crypto/kdf';
 import { vault } from '../../local/vault';

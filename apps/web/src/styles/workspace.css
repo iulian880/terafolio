@@ -27,7 +27,7 @@
   flex: none;
   accent-color: var(--color-primary);
 }
-.remember-device select.dc-input {
+.remember-device select.tf-input {
   width: auto;
   flex: 1;
 }
@@ -76,17 +76,17 @@
   flex-direction: column;
   gap: 1.05rem;
 }
-.stack .dc-btn,
-.settings .dc-btn,
-.dc-dialog-body .dc-btn,
-.entry-links .dc-btn {
+.stack .tf-btn,
+.settings .tf-btn,
+.tf-dialog-body .tf-btn,
+.entry-links .tf-btn {
   white-space: normal;
   min-height: 2.8rem;
 }
-.stack .dc-btn-primary {
+.stack .tf-btn-primary {
   margin-top: 0.3rem;
 }
-.stack .dc-input {
+.stack .tf-input {
   min-height: 2.95rem;
   font-size: var(--text-body);
 }
@@ -113,7 +113,7 @@
   min-height: 44px;
 }
 .entry a,
-.dc-dialog-body a {
+.tf-dialog-body a {
   font-weight: 600;
   color: var(--color-ink);
   text-underline-offset: 0.28em;
@@ -150,28 +150,28 @@
 .progress progress::-webkit-progress-value {
   background: var(--color-brass);
 }
-.stack .dc-code-grid {
+.stack .tf-code-grid {
   flex-wrap: nowrap;
   gap: clamp(0.24rem, 1vw, 0.5rem);
 }
-.stack .dc-code-cell {
+.stack .tf-code-cell {
   min-width: 0;
   width: 0;
   flex: 1;
 }
 @media (max-width: 428px) {
-  .stack .dc-code-grid:has(:nth-child(8)) {
+  .stack .tf-code-grid:has(:nth-child(8)) {
     display: grid;
     grid-template-columns: repeat(4, minmax(44px, 3.5rem));
     justify-content: center;
     gap: 0.5rem;
   }
-  .stack .dc-code-grid:has(:nth-child(8)) .dc-code-cell {
+  .stack .tf-code-grid:has(:nth-child(8)) .tf-code-cell {
     width: 100%;
   }
 }
 @media (max-width: 330px) {
-  .stack .dc-code-grid:not(:has(:nth-child(8))) {
+  .stack .tf-code-grid:not(:has(:nth-child(8))) {
     gap: 2px;
   }
 }
@@ -326,13 +326,13 @@
   font: 600 var(--text-title)/1.4 var(--font-serif);
   margin: 0 0 0.45rem;
 }
-.settings .dc-page-card {
+.settings .tf-page-card {
   padding: clamp(1rem, 3vw, 2rem);
 }
 .preferences {
   gap: 1.15rem;
 }
-.preferences .dc-session-defaults {
+.preferences .tf-session-defaults {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   gap: 0.75rem;
 }
@@ -381,10 +381,10 @@
 .sync-state[data-state='error'] > span:first-child {
   background: #ff968d;
 }
-.dc-rail[data-collapsed='true'] .sync-text {
+.tf-rail[data-collapsed='true'] .sync-text {
   display: none;
 }
-.dc-toast-region .dc-toast {
+.tf-toast-region .tf-toast {
   pointer-events: auto;
 }
 @media (min-width: 680px) {
@@ -401,7 +401,7 @@
   .entry-pages {
     padding-inline: 1.1rem;
   }
-  .dc-btn {
+  .tf-btn {
     white-space: normal;
   }
 }
@@ -507,22 +507,22 @@
 }
 
 /* Alternate-mode controls read as the links beside them */
-.entry-links .dc-btn-ghost,
-.dc-dialog-body .dc-btn-ghost {
+.entry-links .tf-btn-ghost,
+.tf-dialog-body .tf-btn-ghost {
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: var(--color-brass);
   text-underline-offset: 0.28em;
   min-height: 2.75rem;
 }
-.entry-links .dc-btn-ghost:hover:not(:disabled):not([data-disabled]),
-.dc-dialog-body .dc-btn-ghost:hover:not(:disabled):not([data-disabled]) {
+.entry-links .tf-btn-ghost:hover:not(:disabled):not([data-disabled]),
+.tf-dialog-body .tf-btn-ghost:hover:not(:disabled):not([data-disabled]) {
   background: transparent;
   color: var(--color-primary);
 }
 
 /* Sheets: drag handle on mobile */
-.dc-sheet-handle {
+.tf-sheet-handle {
   width: 2.6rem;
   height: 0.3rem;
   border-radius: 999px;
@@ -531,7 +531,7 @@
 }
 
 /* Leave room for the native picker and a four-digit year in narrow columns. */
-.dc-field-mono .dc-input {
+.tf-field-mono .tf-input {
   font-variant-numeric: tabular-nums;
 }
 
@@ -614,37 +614,37 @@
 }
 
 /* ConfirmCodeDialog */
-.dc-confirm-code-body {
+.tf-confirm-code-body {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.dc-confirm-code-desc {
+.tf-confirm-code-desc {
   color: var(--color-ink);
   font-size: var(--text-body);
   line-height: 1.5;
 }
 
-.dc-confirm-code-desc p {
+.tf-confirm-code-desc p {
   margin: 0;
 }
 
-.dc-confirm-code-extra {
+.tf-confirm-code-extra {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 /* Logo cabinet (Profil) și antetul protocolului */
-.dc-logo-field .dc-logo-row {
+.tf-logo-field .tf-logo-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
 }
 
-.dc-logo-preview {
+.tf-logo-preview {
   display: grid;
   place-items: center;
   width: 6rem;
@@ -655,25 +655,25 @@
   overflow: hidden;
 }
 
-.dc-logo-preview[data-empty='false'] {
+.tf-logo-preview[data-empty='false'] {
   border-style: solid;
   background: var(--color-surface);
 }
 
-.dc-logo-preview img,
-.dc-accpi-logo {
+.tf-logo-preview img,
+.tf-accpi-logo {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
 }
 
-.dc-accpi-logo {
+.tf-accpi-logo {
   width: 64px;
   height: 56px;
 }
 
 /* Supervizare: insignă discretă pe dosare și ședințe */
-.dc-supervision-badge {
+.tf-supervision-badge {
   display: inline-flex;
   align-items: center;
   padding: 0.1rem 0.5rem;
@@ -687,14 +687,14 @@
 }
 
 /* Security: active sessions and audit log */
-.dc-account-panel {
+.tf-account-panel {
   margin-top: 1.5rem;
 }
-.dc-account-panel h2 {
+.tf-account-panel h2 {
   font-size: var(--text-lead);
   margin: 0;
 }
-.dc-account-item {
+.tf-account-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.75rem;
@@ -702,44 +702,44 @@
   min-height: 3.5rem;
   padding: 0.6rem 0.5rem;
 }
-.dc-account-item .ledger-text strong {
+.tf-account-item .ledger-text strong {
   overflow-wrap: anywhere;
 }
 
 /* Settings: encrypted backup */
-.dc-backup h2 {
+.tf-backup h2 {
   font-size: var(--text-lead);
   margin: 0;
 }
-.dc-backup-file {
+.tf-backup-file {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 }
-.dc-backup-file .muted {
+.tf-backup-file .muted {
   overflow-wrap: anywhere;
 }
 
 /* Settings: account deletion and „Ce vede serverul” */
-.dc-delete-account h2,
-.dc-server-view h2 {
+.tf-delete-account h2,
+.tf-server-view h2 {
   font-size: var(--text-lead);
   margin: 0;
 }
-.dc-server-view h3 {
+.tf-server-view h3 {
   font-size: var(--text-body);
   margin: 0.5rem 0 0;
 }
-.dc-server-view-list {
+.tf-server-view-list {
   margin: 0;
   padding-left: 1.25rem;
   display: grid;
   gap: 0.5rem;
 }
-.dc-delete-account a,
-.dc-server-view a,
-.dc-server-link a {
+.tf-delete-account a,
+.tf-server-view a,
+.tf-server-link a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -749,9 +749,9 @@
   text-decoration-color: var(--color-brass);
   text-underline-offset: 0.28em;
 }
-.dc-delete-account a:hover,
-.dc-server-view a:hover,
-.dc-server-link a:hover {
+.tf-delete-account a:hover,
+.tf-server-view a:hover,
+.tf-server-link a:hover {
   color: var(--color-primary);
 }
 .entry-help {
@@ -764,15 +764,15 @@
   color: var(--color-ink-muted);
 }
 /* Entry screens: the legal links sit under the help line, quieter than the form's own links. */
-.entry-form > .dc-legal-links {
+.entry-form > .tf-legal-links {
   margin-top: 0.25rem;
   font-size: var(--text-small);
 }
-.entry .dc-legal-links a {
+.entry .tf-legal-links a {
   font-weight: 400;
   color: var(--color-ink-muted);
 }
-.entry .dc-legal-links a:hover {
+.entry .tf-legal-links a:hover {
   color: var(--color-primary);
 }
 /* Sign-up and new documents: what to read, then the two separate acceptance boxes. */
@@ -788,15 +788,15 @@
   font-size: var(--text-small);
   color: var(--color-ink-muted);
 }
-.legal-consent .dc-legal-links {
+.legal-consent .tf-legal-links {
   column-gap: 1rem;
   margin-bottom: 0.35rem;
 }
-.entry .legal-consent .dc-legal-links a {
+.entry .legal-consent .tf-legal-links a {
   font-weight: 600;
   color: var(--color-ink);
 }
-.entry .legal-consent .dc-legal-links a:hover {
+.entry .legal-consent .tf-legal-links a:hover {
   color: var(--color-primary);
 }
 .check.consent {

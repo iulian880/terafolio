@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type Experiments, FEEDBACK_TOPICS } from '@dc/shared';
+import { type Experiments, FEEDBACK_TOPICS } from '@terafolio/shared';
 import { ApiError } from '../../api/client';
 import { Button } from '../../ui';
 import { Form, FormError, useAction } from '../forms';

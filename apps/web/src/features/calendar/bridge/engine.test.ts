@@ -7,7 +7,7 @@ import {
   type CalendarAction,
   type CalendarEvent,
   type CalendarReply,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import {
   createAppointmentRecord,
   deleteAppointmentOccurrence,

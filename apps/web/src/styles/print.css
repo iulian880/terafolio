@@ -1,4 +1,4 @@
-.dc-print-only {
+.tf-print-only {
   display: none;
 }
 @page {
@@ -7,18 +7,18 @@
 }
 @media print {
   /* Print only the sheet and its ancestors, even with an overlay open. */
-  body:has(.dc-accpi-sheet) :not(.dc-accpi-sheet, .dc-accpi-sheet *, :has(.dc-accpi-sheet)),
-  body:has(.dc-accpi-sheet[data-print-blocked='true']),
-  .dc-accpi-sheet :is(input, textarea, .dc-accpi-edited, .dc-accpi-toggle) {
+  body:has(.tf-accpi-sheet) :not(.tf-accpi-sheet, .tf-accpi-sheet *, :has(.tf-accpi-sheet)),
+  body:has(.tf-accpi-sheet[data-print-blocked='true']),
+  .tf-accpi-sheet :is(input, textarea, .tf-accpi-edited, .tf-accpi-toggle) {
     display: none !important;
   }
-  body:has(.dc-accpi-sheet) {
+  body:has(.tf-accpi-sheet) {
     background: white;
   }
-  body .dc-shell:has(.dc-accpi-sheet),
-  body .dc-shell-content:has(.dc-accpi-sheet),
-  body .dc-main:has(.dc-accpi-sheet),
-  body .dc-accpi-sheet {
+  body .tf-shell:has(.tf-accpi-sheet),
+  body .tf-shell-content:has(.tf-accpi-sheet),
+  body .tf-main:has(.tf-accpi-sheet),
+  body .tf-accpi-sheet {
     display: block;
     padding: 0;
     margin: 0;
@@ -28,49 +28,49 @@
     box-shadow: none;
     background: white;
   }
-  body .dc-accpi-sheet {
+  body .tf-accpi-sheet {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  .dc-accpi-sheet .dc-print-only {
+  .tf-accpi-sheet .tf-print-only {
     display: block;
     overflow-wrap: anywhere;
   }
-  .dc-print-only::after {
+  .tf-print-only::after {
     content: attr(data-value);
   }
-  .dc-accpi-sheet .dc-accpi-header {
+  .tf-accpi-sheet .tf-accpi-header {
     break-inside: avoid;
   }
-  .dc-accpi-sheet .dc-accpi-meta {
+  .tf-accpi-sheet .tf-accpi-meta {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     break-inside: avoid;
   }
-  .dc-accpi-sheet .dc-accpi-meta label,
-  .dc-accpi-sheet .dc-accpi-number {
+  .tf-accpi-sheet .tf-accpi-meta label,
+  .tf-accpi-sheet .tf-accpi-number {
     font-size: 10pt;
   }
-  .dc-accpi-sheet .dc-accpi-banner {
+  .tf-accpi-sheet .tf-accpi-banner {
     max-width: 150mm;
   }
-  .dc-accpi-sheet .dc-accpi-box {
+  .tf-accpi-sheet .tf-accpi-box {
     margin-top: 8pt;
     padding: 7pt;
   }
-  .dc-accpi-sheet .dc-accpi-box .dc-field-description {
+  .tf-accpi-sheet .tf-accpi-box .tf-field-description {
     font-size: 9pt;
     break-after: avoid;
   }
-  .dc-accpi-sheet .dc-accpi-box,
-  .dc-accpi-sheet .dc-autogrow,
-  .dc-accpi-sheet .dc-autogrow-mirror {
+  .tf-accpi-sheet .tf-accpi-box,
+  .tf-accpi-sheet .tf-autogrow,
+  .tf-accpi-sheet .tf-autogrow-mirror {
     display: block;
   }
-  .dc-accpi-sheet .dc-label {
+  .tf-accpi-sheet .tf-label {
     display: block;
     break-after: avoid;
   }
-  .dc-accpi-sheet .dc-autogrow-mirror {
+  .tf-accpi-sheet .tf-autogrow-mirror {
     visibility: visible;
     padding: 0;
     border: 0;
@@ -79,7 +79,7 @@
     line-height: 1.4;
     min-height: 2em;
   }
-  .dc-accpi-sheet footer {
+  .tf-accpi-sheet footer {
     text-align: center;
     color: var(--accpi-nr);
     margin-top: 1rem;

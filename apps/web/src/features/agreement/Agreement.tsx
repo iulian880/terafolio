@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { IsoDateSchema, type AgreementSigner, type ProfileData } from '@dc/shared';
+import { IsoDateSchema, type AgreementSigner, type ProfileData } from '@terafolio/shared';
 import {
   selectClient,
   selectDocumentsForClient,
@@ -140,14 +140,14 @@ export function Agreement({ client, save }: ClientProps) {
       )}
       <div>
         <Button variant="primary" isDisabled={busy} onPress={() => void prepare()}>
-          <Icon name="download" className="dc-icon-sm" />
+          <Icon name="download" className="tf-icon-sm" />
           {busy ? 'Se pregătește…' : 'Descarcă acordul PDF'}
         </Button>
         <p className="muted">Tipărește două exemplare: unul pentru client, unul pentru tine.</p>
       </div>
       <section className="agreement-signed" aria-label="Semnarea">
         <TextField
-          className="dc-field-mono"
+          className="tf-field-mono"
           label="Semnat la"
           type="date"
           value={signedOn}
@@ -180,7 +180,7 @@ export function Agreement({ client, save }: ClientProps) {
               }}
             />
             <Button isDisabled={filing === 'busy'} onPress={() => input.current?.click()}>
-              <Icon name="upload" className="dc-icon-sm" />
+              <Icon name="upload" className="tf-icon-sm" />
               {filing === 'busy' ? t.documents.uploading : 'Adaugă copia semnată'}
             </Button>
           </>

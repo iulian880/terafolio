@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { leiInWords, PROFILE_ID, receiptLabel } from '@dc/shared';
+import { leiInWords, PROFILE_ID, receiptLabel } from '@terafolio/shared';
 import { NetworkError } from '../../api/client';
 import { downloadBlob } from '../../lib/download';
 import { buildReceiptsCsv } from '../../lib/financial';
@@ -195,7 +195,7 @@ function ShowReceipt({ record }: { record: ReceiptRecord }) {
       )}
       <div>
         <Button variant="primary" isDisabled={busy} onPress={() => void download()}>
-          <Icon name="download" className="dc-icon-sm" />
+          <Icon name="download" className="tf-icon-sm" />
           {busy ? 'Se pregătește…' : 'Descarcă PDF'}
         </Button>
         <p className="muted">

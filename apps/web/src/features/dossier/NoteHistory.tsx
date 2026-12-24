@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NOTE_HISTORY_LIMIT, type ClientData, type NoteSnapshot } from '@dc/shared';
+import { NOTE_HISTORY_LIMIT, type ClientData, type NoteSnapshot } from '@terafolio/shared';
 import { snapshot } from '../../local/note-history';
 import { Button, Icon, Sheet, toast } from '../../ui';
 
@@ -71,7 +71,7 @@ export function NoteHistory({
             <label>
               Versiunea din
               <select
-                className="dc-input"
+                className="tf-input"
                 value={selected.id}
                 onChange={(e) => select(e.target.value)}
               >

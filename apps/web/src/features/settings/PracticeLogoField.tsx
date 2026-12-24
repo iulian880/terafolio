@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { MAX_LOGO_BYTES } from '@dc/shared';
+import { MAX_LOGO_BYTES } from '@terafolio/shared';
 import { createPreviewUrl, revokePreviewUrl } from '../../lib/download-urls';
 import { selectProfile, useEntities } from '../../local/entities';
 import { loadPracticeLogo, removePracticeLogo, uploadPracticeLogo } from '../../local/logo';
@@ -75,13 +75,13 @@ export function PracticeLogoField() {
   }
 
   return (
-    <fieldset className="dc-logo-field" aria-describedby={id + 'hint'}>
+    <fieldset className="tf-logo-field" aria-describedby={id + 'hint'}>
       <legend>{p.logoTitle}</legend>
       <p id={id + 'hint'} className="muted">
         {p.logoHint}
       </p>
-      <div className="dc-logo-row">
-        <div className="dc-logo-preview" data-empty={!url}>
+      <div className="tf-logo-row">
+        <div className="tf-logo-preview" data-empty={!url}>
           {url ? <img src={url} alt={p.logoPreviewAlt} /> : null}
         </div>
         <div className="actions">
@@ -108,7 +108,7 @@ export function PracticeLogoField() {
         </div>
       </div>
       {error && (
-        <p className="dc-field-error" role="alert">
+        <p className="tf-field-error" role="alert">
           {error}
         </p>
       )}

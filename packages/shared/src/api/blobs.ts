@@ -14,8 +14,8 @@ export const BlobPutResponse = z.object({
 });
 export type BlobPutResponse = z.infer<typeof BlobPutResponse>;
 
-/** Values of the `X-DC-Blob-Kind` upload header; `logo` gets the smaller size cap. */
-export const BLOB_KIND_HEADER = 'X-DC-Blob-Kind';
+/** Values of the `X-Terafolio-Blob-Kind` upload header; `logo` gets the smaller size cap. */
+export const BLOB_KIND_HEADER = 'X-Terafolio-Blob-Kind';
 export const BlobKindSchema = z.enum(['logo', 'document']);
 export type BlobKind = z.infer<typeof BlobKindSchema>;
 

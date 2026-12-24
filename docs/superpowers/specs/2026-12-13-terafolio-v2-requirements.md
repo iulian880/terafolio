@@ -1,7 +1,8 @@
-# Dosare clienți v2 — cerința originală a utilizatorului (2026-12-13)
+# Terafolio v2 — cerința originală a utilizatorului (2026-12-13)
 
 > Copiată fidel din cererea utilizatorului. Deciziile luate ulterior în conversație sunt în
-> `2026-12-13-dosare-clienti-v2-design.md`, care **are prioritate** acolo unde diferă.
+> `2026-12-13-terafolio-v2-design.md`, care **are prioritate** acolo unde diferă. „Dosare clienți” din
+> text este numele de atunci al aplicației.
 
 Ești un Senior Full-Stack Architect & Product Designer. Construiește o aplicație web completă, modernă și production-ready, în limba română (cu diacritice corecte), numită **„Dosare clienți”**, dedicată psihoterapeuților (cu suport nativ pentru standardul de documentare ACCPI).
 

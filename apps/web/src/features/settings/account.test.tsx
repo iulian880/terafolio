@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { CLIENT_DEFAULTS, LEGAL_VERSION, b64u, uuid7 } from '@dc/shared';
+import { CLIENT_DEFAULTS, LEGAL_VERSION, b64u, uuid7 } from '@terafolio/shared';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -15,7 +15,7 @@ import { accountDeleted, useSession } from '../auth/auth-state';
 import { DeleteAccountScreen } from './DeleteAccountScreen';
 import { HelpScreen } from './HelpScreen';
 import { ServerViewScreen } from './ServerViewScreen';
-import { MeResponse } from '@dc/shared';
+import { MeResponse } from '@terafolio/shared';
 
 const a = t.account;
 const USER_ID = '0193b0c0-0000-7000-8000-00000000abcd';
@@ -135,14 +135,14 @@ describe('DeleteAccountScreen', () => {
 });
 
 describe('account deleted elsewhere', () => {
-  it('a 401 account_deleted from any API call raises dc-account-deleted', async () => {
+  it('a 401 account_deleted from any API call raises tf-account-deleted', async () => {
     vi.stubGlobal('fetch', async () => json({ error: 'account_deleted' }, 401));
     const seen = vi.fn();
-    window.addEventListener('dc-account-deleted', seen);
+    window.addEventListener('tf-account-deleted', seen);
     await expect(api.get('/auth/me', MeResponse)).rejects.toMatchObject({
       code: 'account_deleted',
     });
-    window.removeEventListener('dc-account-deleted', seen);
+    window.removeEventListener('tf-account-deleted', seen);
     expect(seen).toHaveBeenCalledTimes(1);
   });
 

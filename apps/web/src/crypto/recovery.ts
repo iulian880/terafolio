@@ -1,4 +1,4 @@
-import { HKDF_INFO, InvalidCodeError, crockford } from '@dc/shared';
+import { HKDF_INFO, InvalidCodeError, crockford } from '@terafolio/shared';
 import { hkdf } from './kdf.js';
 
 const RECOVERY_BYTES = 20;

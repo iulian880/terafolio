@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router';
-import type { Experiments, SiteReport } from '@dc/shared';
+import type { Experiments, SiteReport } from '@terafolio/shared';
 import { WorkspaceShell } from '../../shell/WorkspaceShell';
 import { Banner, Button, Icon, Spinner } from '../../ui';
 import { downloadBlob } from '../../lib/download';

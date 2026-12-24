@@ -1,4 +1,4 @@
-import { KEY_VERSION, b64u, utf8, type Envelope } from '@dc/shared';
+import { KEY_VERSION, b64u, utf8, type Envelope } from '@terafolio/shared';
 
 function toBufferSource(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   if (bytes.buffer instanceof ArrayBuffer) {

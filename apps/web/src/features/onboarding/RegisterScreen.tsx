@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
-import { b64u, LEGAL_VERSION, type RememberDevice } from '@dc/shared';
+import { b64u, LEGAL_VERSION, type RememberDevice } from '@terafolio/shared';
 import { RememberDeviceField } from '../auth/RememberDeviceField';
 import { api } from '../../api/client';
 import { createAccountKeys } from '../../crypto/account';

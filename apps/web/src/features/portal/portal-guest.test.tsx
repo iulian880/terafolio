@@ -10,7 +10,7 @@ import {
   PHQ9_ITEMS,
   PHQ9_TITLE,
   SCALE_FORMS,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { openPatient, readInvite, type Access } from './access';
 import { PatientReply, type FilledScale, type PatientSession, type PublishedPage } from './model';
 import { PortalPage } from './PortalPage';

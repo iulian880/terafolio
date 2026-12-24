@@ -56,12 +56,12 @@ test('timer, private scratch pad, payment and optional next visit in a single wo
   await expect(button(page, 'Programări (1)')).toBeVisible();
   await synced(page);
   await openProtocol(page, '0001');
-  await expect(page.locator('.dc-protocol-payment')).toHaveAttribute(
+  await expect(page.locator('.tf-protocol-payment')).toHaveAttribute(
     'data-payment-status',
     'platita',
   );
-  await expect(page.locator('.dc-protocol-payment input[type=number]')).toHaveValue('275');
-  await expect(page.locator('.dc-protocol-payment select')).toHaveValue('card');
+  await expect(page.locator('.tf-protocol-payment input[type=number]')).toHaveValue('275');
+  await expect(page.locator('.tf-protocol-payment select')).toHaveValue('card');
   await expect(button(page, 'Încheie')).toHaveCount(0);
   await q1(page).fill('Al doilea răspuns');
   await protocolTool(page, 'Versiuni anterioare (1)');
@@ -71,7 +71,7 @@ test('timer, private scratch pad, payment and optional next visit in a single wo
   const menu = await protocolTool(page);
   await expect(menu.getByRole('button', { name: 'Versiuni anterioare (2)' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.dc-protocol-payment input[type=number]')).toHaveValue('275');
+  await expect(page.locator('.tf-protocol-payment input[type=number]')).toHaveValue('275');
 });
 
 test('family members, reusable worksheets, PDF export and a payment collected from Astăzi', async ({
@@ -120,7 +120,7 @@ test('family members, reusable worksheets, PDF export and a payment collected fr
   await expect(owed).toContainText('260 RON');
   await collect('Card');
   await page.getByRole('link', { name: 'Bibliotecă', exact: true }).click();
-  await page.locator('a.dc-binder').click();
+  await page.locator('a.tf-binder').click();
   await openProtocol(page, '0001');
   await expect(field(page, 'Metodă plată')).toHaveValue('card');
 });

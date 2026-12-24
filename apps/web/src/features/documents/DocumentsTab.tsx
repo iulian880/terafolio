@@ -5,7 +5,7 @@ import {
   ALLOWED_DOCUMENT_MIMES,
   detectSafeFileMime,
   type BlobQuotaResponse,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { createDownloadUrl } from '../../lib/download-urls';
 import { downloadBlob } from '../../lib/download';
 import {
@@ -146,10 +146,10 @@ export function DocumentsTab({ clientId }: { clientId: string }) {
   const ratio = quota ? quota.usedBytes / quota.quotaBytes : 0;
 
   return (
-    <div className="dc-documents-tab">
-      <div className="dc-documents-toolbar">
-        <div className="dc-documents-quota">
-          <span className="dc-documents-quota-title">{d.quotaTitle}</span>
+    <div className="tf-documents-tab">
+      <div className="tf-documents-toolbar">
+        <div className="tf-documents-quota">
+          <span className="tf-documents-quota-title">{d.quotaTitle}</span>
           {quota ? (
             <>
               <meter
@@ -166,7 +166,7 @@ export function DocumentsTab({ clientId }: { clientId: string }) {
             <span className="muted">{t.settings.unknown}</span>
           )}
         </div>
-        <div className="dc-documents-upload">
+        <div className="tf-documents-upload">
           <input
             ref={input}
             type="file"
@@ -177,10 +177,10 @@ export function DocumentsTab({ clientId }: { clientId: string }) {
             onChange={(event) => void onFile(event.target.files?.[0])}
           />
           <Button variant="primary" isDisabled={uploading} onPress={() => input.current?.click()}>
-            <Icon name="upload" className="dc-icon-sm" />
+            <Icon name="upload" className="tf-icon-sm" />
             {uploading ? d.uploading : d.uploadAction}
           </Button>
-          <span id={hintId} className="muted dc-documents-hint">
+          <span id={hintId} className="muted tf-documents-hint">
             {d.allowedTypesHint}
           </span>
         </div>
@@ -193,64 +193,64 @@ export function DocumentsTab({ clientId }: { clientId: string }) {
       {error && <Banner tone="danger">{error}</Banner>}
 
       {documents.length === 0 ? (
-        <div className="dc-dossier-empty">
+        <div className="tf-dossier-empty">
           <h3>{d.emptyTitle}</h3>
           <p className="muted">{d.emptyDescription}</p>
         </div>
       ) : (
-        <ul className="dc-document-list" aria-label={d.listLabel}>
+        <ul className="tf-document-list" aria-label={d.listLabel}>
           {documents.map((doc) => {
             const pinned = !!cached.get(doc.data.blobId)?.pinned;
             const busy = busyId === doc.id;
             return (
-              <li key={doc.id} className="dc-document-row">
-                <span className="dc-document-icon" aria-hidden="true">
-                  <Icon name="paperclip" className="dc-icon-sm" />
+              <li key={doc.id} className="tf-document-row">
+                <span className="tf-document-icon" aria-hidden="true">
+                  <Icon name="paperclip" className="tf-icon-sm" />
                 </span>
-                <div className="dc-document-meta">
-                  <strong className="dc-document-name">{doc.data.name}</strong>
+                <div className="tf-document-meta">
+                  <strong className="tf-document-name">{doc.data.name}</strong>
                   <span className="muted">
                     {formatBytes(doc.data.size)} · {fmtDate(doc.createdAt)}
-                    {pinned ? <span className="dc-document-badge"> · {d.pinnedBadge}</span> : null}
+                    {pinned ? <span className="tf-document-badge"> · {d.pinnedBadge}</span> : null}
                   </span>
                 </div>
-                <div className="dc-document-actions">
+                <div className="tf-document-actions">
                   <button
                     type="button"
-                    className="dc-document-btn"
+                    className="tf-document-btn"
                     aria-label={d.openLabel(doc.data.name)}
                     disabled={busy}
                     onClick={() => void act(doc, 'open')}
                   >
-                    <Icon name="externalLink" className="dc-icon-sm" />
+                    <Icon name="externalLink" className="tf-icon-sm" />
                   </button>
                   <button
                     type="button"
-                    className="dc-document-btn"
+                    className="tf-document-btn"
                     aria-label={d.downloadLabel(doc.data.name)}
                     disabled={busy}
                     onClick={() => void act(doc, 'download')}
                   >
-                    <Icon name="download" className="dc-icon-sm" />
+                    <Icon name="download" className="tf-icon-sm" />
                   </button>
                   <button
                     type="button"
-                    className="dc-document-btn"
+                    className="tf-document-btn"
                     aria-label={d.pinOffline + ': ' + doc.data.name}
                     aria-pressed={pinned}
                     disabled={busy}
                     onClick={() => void act(doc, 'pin')}
                   >
-                    <Icon name={pinned ? 'pinFilled' : 'pin'} className="dc-icon-sm" />
+                    <Icon name={pinned ? 'pinFilled' : 'pin'} className="tf-icon-sm" />
                   </button>
                   <button
                     type="button"
-                    className="dc-document-btn dc-document-btn-danger"
+                    className="tf-document-btn tf-document-btn-danger"
                     aria-label={d.deleteLabel(doc.data.name)}
                     disabled={busy}
                     onClick={() => setPendingDelete(doc)}
                   >
-                    <Icon name="trash" className="dc-icon-sm" />
+                    <Icon name="trash" className="tf-icon-sm" />
                   </button>
                 </div>
               </li>

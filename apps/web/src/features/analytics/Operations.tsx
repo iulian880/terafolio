@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { SiteReport } from '@dc/shared';
+import type { SiteReport } from '@terafolio/shared';
 import { deviceLabels, estimateMonthlyCost, incidents, releases } from './business';
 import type { Row } from './metrics';
 import { percent } from './Usage';
@@ -45,7 +45,7 @@ export function Storage({ data }: { data: NonNullable<SiteReport['storage']> }) 
       <label>
         Tarif de stocare în RON / GiB / lună
         <input
-          className="dc-input"
+          className="tf-input"
           type="text"
           inputMode="decimal"
           autoComplete="off"
@@ -81,7 +81,7 @@ export function ReleasePanel({ rows, version }: { rows: Row[]; version: string |
           <h2>Versiuni observate</h2>
           {item && (
             <select
-              className="dc-input"
+              className="tf-input"
               aria-label="Versiune analizată"
               value={item.version}
               onChange={(event) => setSelected(event.target.value)}

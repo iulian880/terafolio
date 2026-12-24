@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { SessionData } from '@dc/shared';
+import type { SessionData } from '@terafolio/shared';
 import { vault } from '../../local/vault';
 import { fmtDate, fmtDateTime, t } from '../../text/ro';
 import { Sheet, Button } from '../../ui';
@@ -41,7 +41,7 @@ export function RevisionsSheet({
       }}
     >
       {current ? (
-        <div className="dc-diff">
+        <div className="tf-diff">
           <label>
             {t.revisions.previousVersion}
             <select
@@ -86,7 +86,7 @@ export function RevisionsSheet({
             return (
               <section key={key}>
                 <h3>{labels[key]}</h3>
-                <p className="dc-diff-text">
+                <p className="tf-diff-text">
                   {diffText(format(current[key] ?? ''), format(live[key])).map(
                     ({ kind, text }, i) =>
                       kind === 'same' ? (

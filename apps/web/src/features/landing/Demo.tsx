@@ -135,7 +135,7 @@ export function Demo() {
                 <strong>{name}</strong>
                 <button
                   type="button"
-                  className="dc-btn"
+                  className="tf-btn"
                   aria-pressed={!!confirmed[code]}
                   aria-label={'Confirmă programarea pentru ' + name}
                   onClick={() => setConfirmed({ ...confirmed, [code]: !confirmed[code] })}

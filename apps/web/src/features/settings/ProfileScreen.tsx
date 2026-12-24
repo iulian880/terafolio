@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { PROFILE_ID, type ProfileData } from '@dc/shared';
+import { PROFILE_ID, type ProfileData } from '@terafolio/shared';
 import { useEntities, selectProfile } from '../../local/entities';
 import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
@@ -35,7 +35,7 @@ function NumberField({
   return (
     <TextField
       label={label}
-      className="dc-field-mono"
+      className="tf-field-mono"
       inputMode="numeric"
       value={draft ?? String(value)}
       onChange={(v) => {
@@ -95,7 +95,7 @@ export function ProfileScreen() {
           onChange={(practiceName) => update({ practiceName })}
         />
       </div>
-      <div className="field-pair dc-session-defaults">
+      <div className="field-pair tf-session-defaults">
         <NumberField
           label={s.defaultDurationLabel}
           value={p.defaultDurationMin}

@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { CLIENT_DEFAULTS, uuid7, type ClientData, type SessionData } from '@dc/shared';
+import { CLIENT_DEFAULTS, uuid7, type ClientData, type SessionData } from '@terafolio/shared';
 import { describe, expect, it } from 'vitest';
 import { pickSupervisionSessions, supervisionPdfFilename } from '../lib/supervision';
 import type { SessionRecord } from '../local/entities';

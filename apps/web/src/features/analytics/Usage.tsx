@@ -1,4 +1,4 @@
-import type { SiteReport } from '@dc/shared';
+import type { SiteReport } from '@terafolio/shared';
 import { usageSummary } from './metrics';
 
 const number = new Intl.NumberFormat('ro-RO').format;

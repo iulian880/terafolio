@@ -13,7 +13,7 @@ import {
   STRES10_QUESTION,
   STRES10_TITLE,
   type ScaleKind,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { selectSessionsForClient, useEntities } from '../../local/entities';
 import { todayIsoDate } from '../../local/numbering';
 import { createScaleResult } from '../../local/scales';
@@ -163,13 +163,13 @@ function ScaleFormBody({
   };
 
   return (
-    <form id={formId} className="dc-scale-form" onSubmit={handleSubmit} noValidate>
-      <div className="dc-scales-filter-group" role="group" aria-label="Selectează scala">
+    <form id={formId} className="tf-scale-form" onSubmit={handleSubmit} noValidate>
+      <div className="tf-scales-filter-group" role="group" aria-label="Selectează scala">
         {SCALE_KINDS.map((kind) => (
           <button
             key={kind}
             type="button"
-            className="dc-scale-chip"
+            className="tf-scale-chip"
             aria-pressed={scale === kind}
             onClick={() => handleScaleChange(kind)}
           >
@@ -178,7 +178,7 @@ function ScaleFormBody({
         ))}
       </div>
 
-      <div className="dc-scale-form-meta">
+      <div className="tf-scale-form-meta">
         <TextField
           label={t.scales.form.date}
           type="date"
@@ -197,34 +197,34 @@ function ScaleFormBody({
       </div>
 
       {form ? (
-        <div className="dc-scale-form-heading">
-          <h3 className="dc-scale-form-title">{form.title}</h3>
-          <p className="dc-scale-form-instruction">{form.instruction}</p>
-          {form.lead && <p className="dc-scale-form-instruction">{form.lead}</p>}
+        <div className="tf-scale-form-heading">
+          <h3 className="tf-scale-form-title">{form.title}</h3>
+          <p className="tf-scale-form-instruction">{form.instruction}</p>
+          {form.lead && <p className="tf-scale-form-instruction">{form.lead}</p>}
         </div>
       ) : (
-        <div className="dc-scale-form-heading">
-          <h3 className="dc-scale-form-title">{STRES10_TITLE}</h3>
+        <div className="tf-scale-form-heading">
+          <h3 className="tf-scale-form-title">{STRES10_TITLE}</h3>
         </div>
       )}
 
       {form ? (
-        <div className="dc-scale-items">
+        <div className="tf-scale-items">
           {form.items.map((itemText, index) => (
-            <fieldset key={itemText} className="dc-scale-item">
-              <legend className="dc-scale-item-legend">
+            <fieldset key={itemText} className="tf-scale-item">
+              <legend className="tf-scale-item-legend">
                 {index + 1}. {itemText}
               </legend>
-              <div className="dc-scale-options-4">
+              <div className="tf-scale-options-4">
                 {scaleOptions(form.scale, index).map(({ label, points }) => (
                   <button
                     key={label}
                     type="button"
-                    className="dc-scale-option-btn"
+                    className="tf-scale-option-btn"
                     aria-pressed={answers[index] === points}
                     onClick={() => setAnswer(index, points)}
                   >
-                    <span className="dc-scale-option-num">{points}</span>
+                    <span className="tf-scale-option-num">{points}</span>
                     <span>{label}</span>
                   </button>
                 ))}
@@ -238,18 +238,18 @@ function ScaleFormBody({
           ))}
 
           {scale === 'phq9' ? (
-            <fieldset className="dc-scale-item">
-              <legend className="dc-scale-item-legend">
+            <fieldset className="tf-scale-item">
+              <legend className="tf-scale-item-legend">
                 {PHQ9_DIFFICULTY_QUESTION} ({t.common.optional} — nu intră în scor)
               </legend>
-              <div className="dc-scale-options-4">
+              <div className="tf-scale-options-4">
                 {PHQ9_DIFFICULTY_OPTIONS.map((optLabel, optIndex) => {
                   const val = optIndex as 0 | 1 | 2 | 3;
                   return (
                     <button
                       key={val}
                       type="button"
-                      className="dc-scale-option-btn"
+                      className="tf-scale-option-btn"
                       aria-pressed={difficulty === val}
                       onClick={() => setDifficulty((prev) => (prev === val ? null : val))}
                     >
@@ -262,14 +262,14 @@ function ScaleFormBody({
           ) : null}
         </div>
       ) : (
-        <fieldset className="dc-scale-item">
-          <legend className="dc-scale-item-legend">{STRES10_QUESTION}</legend>
-          <div className="dc-scale-stress-grid">
+        <fieldset className="tf-scale-item">
+          <legend className="tf-scale-item-legend">{STRES10_QUESTION}</legend>
+          <div className="tf-scale-stress-grid">
             {STRESS_VALUES.map((val) => (
               <button
                 key={val}
                 type="button"
-                className="dc-scale-stress-btn"
+                className="tf-scale-stress-btn"
                 aria-pressed={answers[0] === val}
                 onClick={() => setAnswer(0, val)}
               >
@@ -280,30 +280,30 @@ function ScaleFormBody({
         </fieldset>
       )}
 
-      <div className="dc-scale-live-summary" aria-live="polite">
-        <span className="dc-scale-live-label">
+      <div className="tf-scale-live-summary" aria-live="polite">
+        <span className="tf-scale-live-label">
           {t.scales.form.score} ({answeredCount}/{totalItems})
         </span>
-        <div className="dc-scale-live-values">
-          <span className="dc-scale-score">
+        <div className="tf-scale-live-values">
+          <span className="tf-scale-score">
             {scale === 'stres10' && answers[0] === null
               ? '— / 10'
               : `${liveScore} / ${SCALE_MAX_SCORE[scale]}`}
           </span>
           {liveSeverity ? (
-            <span className="dc-scale-severity" data-severity={liveSeverity}>
+            <span className="tf-scale-severity" data-severity={liveSeverity}>
               {formatSeverityLabel(liveSeverity)}
             </span>
           ) : null}
         </div>
       </div>
 
-      {t.scales.reading[scale] && <p className="dc-scale-note">{t.scales.reading[scale]}</p>}
-      {form ? <p className="dc-scale-note">{t.scales.form.notDiagnosis}</p> : null}
+      {t.scales.reading[scale] && <p className="tf-scale-note">{t.scales.reading[scale]}</p>}
+      {form ? <p className="tf-scale-note">{t.scales.form.notDiagnosis}</p> : null}
 
       {error ? <Banner tone="danger">{error}</Banner> : null}
 
-      {form ? <p className="dc-scale-license">{form.license}</p> : null}
+      {form ? <p className="tf-scale-license">{form.license}</p> : null}
     </form>
   );
 }

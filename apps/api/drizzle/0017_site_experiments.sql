@@ -8,4 +8,4 @@ CREATE TABLE "site_experiments" (
 	CONSTRAINT "site_experiments_percent" CHECK ("site_experiments"."feedback_percent" between 0 and 100)
 );
 --> statement-breakpoint
-GRANT SELECT, INSERT, UPDATE ON TABLE site_experiments TO dc_app;
+GRANT SELECT, INSERT, UPDATE ON TABLE site_experiments TO terafolio_app;

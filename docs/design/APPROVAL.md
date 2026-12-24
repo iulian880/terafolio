@@ -1,4 +1,4 @@
-# Aprobare direcție vizuală și machete — Dosare clienți v2
+# Aprobare direcție vizuală și machete — Terafolio v2
 
 - **Data aprobării:** 2026-12-13
 - **Direcție vizuală blocată:** _Atelier Pânză de Carte & Alamă_ (Opțiunea 2 — `IMPECCABLE’S PICK`, modul _Operate_, referință rulaj `seed:002a36fe23dcf2e7`)

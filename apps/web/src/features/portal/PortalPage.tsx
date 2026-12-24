@@ -12,7 +12,7 @@ import {
   DEFAULT_APPOINTMENT_TZ,
   SCALE_FORMS,
   zonedDateTimeToUtc,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { t } from '../../text/ro';
 import { LEGAL_PATHS } from '../legal/legal-meta';
 import { AutoGrowTextarea, Banner, Button, Icon } from '../../ui';
@@ -85,7 +85,7 @@ function draftFrom({ page, reply }: PatientSession): Draft {
 
 function Brand({ exit }: { exit?: () => void }) {
   return (
-    <header className="dc-guest-brand">
+    <header className="tf-guest-brand">
       <img src="/icons/icon.svg" width="32" height="32" alt="" />
       {t.app.name}
       <svg aria-hidden="true" viewBox="0 0 174 84" fill="none">
@@ -110,7 +110,7 @@ function Brand({ exit }: { exit?: () => void }) {
       </svg>
       {exit && (
         <Button variant="ghost" size="sm" onPress={exit}>
-          <Icon name="lock" className="dc-icon-sm" />
+          <Icon name="lock" className="tf-icon-sm" />
           Închide portalul
         </Button>
       )}
@@ -158,9 +158,9 @@ function AccessForm({ gate, enter }: { gate: Gate; enter: (code: string) => Prom
   }
   const login = gate === 'ready' || gate === 'idle';
   return (
-    <section className="dc-guest-panel">
+    <section className="tf-guest-panel">
       <Brand />
-      <div className="dc-guest-body">
+      <div className="tf-guest-body">
         <h1>
           {
             {
@@ -179,15 +179,15 @@ function AccessForm({ gate, enter }: { gate: Gate; enter: (code: string) => Prom
                 ? 'După 5 minute de inactivitate, introdu din nou codul pentru a continua.'
                 : 'Introdu codul de 8 cifre primit separat de la terapeut.'}
             </p>
-            <form className="dc-guest-login" onSubmit={submit} autoComplete="off">
-              <label htmlFor="guest-code" className="dc-label">
+            <form className="tf-guest-login" onSubmit={submit} autoComplete="off">
+              <label htmlFor="guest-code" className="tf-label">
                 Cod de acces
               </label>
-              <div className="dc-input-wrap">
+              <div className="tf-input-wrap">
                 <input
                   id="guest-code"
                   ref={input}
-                  className="dc-input dc-input-with-action"
+                  className="tf-input tf-input-with-action"
                   type={shown ? 'text' : 'password'}
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -205,7 +205,7 @@ function AccessForm({ gate, enter }: { gate: Gate; enter: (code: string) => Prom
                 />
                 <button
                   type="button"
-                  className="dc-password-toggle"
+                  className="tf-password-toggle"
                   disabled={loading}
                   aria-label={shown ? 'Ascunde codul' : 'Arată codul'}
                   onClick={() => setShown(!shown)}
@@ -214,7 +214,7 @@ function AccessForm({ gate, enter }: { gate: Gate; enter: (code: string) => Prom
                 </button>
               </div>
               {error && (
-                <p id="guest-error" role="alert" className="dc-field-error">
+                <p id="guest-error" role="alert" className="tf-field-error">
                   {error}
                 </p>
               )}
@@ -228,11 +228,11 @@ function AccessForm({ gate, enter }: { gate: Gate; enter: (code: string) => Prom
                 Deschide portalul <Icon name="chevronRight" />
               </Button>
             </form>
-            <p className="dc-guest-hint">
+            <p className="tf-guest-hint">
               <Icon name="shield" />
               Păstrează linkul și codul doar pentru tine.
             </p>
-            <p className="dc-guest-hint">
+            <p className="tf-guest-hint">
               <Icon name="lock" />
               <span>
                 Răspunsurile tale se criptează pe acest dispozitiv. Le pot citi terapeutul tău și
@@ -275,7 +275,7 @@ function VisitChoices({
 }) {
   const [all, setAll] = useState(false);
   return (
-    <section className="dc-guest-visits">
+    <section className="tf-guest-visits">
       <h2>
         <Icon name="calendar" /> Programări
       </h2>
@@ -289,7 +289,7 @@ function VisitChoices({
             <legend className="sr-only">
               {date}, ora {v.time}
             </legend>
-            <div className="dc-guest-date">
+            <div className="tf-guest-date">
               <div>
                 {date}
                 <strong>
@@ -299,12 +299,12 @@ function VisitChoices({
               </div>
               {v.confirmed && (
                 <span>
-                  <Icon name="checkCircle" className="dc-icon-sm" />
+                  <Icon name="checkCircle" className="tf-icon-sm" />
                   Confirmată
                 </span>
               )}
             </div>
-            <div className="dc-guest-options">
+            <div className="tf-guest-options">
               {choiceKeys.map((status) => (
                 <button
                   key={status}
@@ -346,7 +346,7 @@ function TimeChoices({
 }) {
   const days = [...new Set(slots.map((slot) => slot.date))];
   return (
-    <section className="dc-guest-visits dc-guest-times">
+    <section className="tf-guest-visits tf-guest-times">
       <h2>
         <Icon name="calendar" /> Cere o programare
       </h2>
@@ -359,7 +359,7 @@ function TimeChoices({
         return (
           <fieldset key={date} disabled={disabled}>
             <legend>{label}</legend>
-            <div className="dc-guest-options">
+            <div className="tf-guest-options">
               {slots
                 .filter((slot) => slot.date === date)
                 .map((slot) => {
@@ -400,7 +400,7 @@ function EarlierText({
   if (!text.work && !text.note && !text.answers?.length && !text.scales && !text.request)
     return null;
   return (
-    <details className="dc-guest-before">
+    <details className="tf-guest-before">
       <summary>{title}</summary>
       {text.answers?.map((answer, index) => {
         const visit = visits?.find((v) => v.key === answer.key);
@@ -707,9 +707,9 @@ function GuestSession({
   );
   if (privacy === 'check' || privacy === 'retry' || withdrawn) {
     return (
-      <section key="checking" className="dc-guest-panel">
+      <section key="checking" className="tf-guest-panel">
         <Brand exit={() => finish('logout')} />
-        <div className="dc-guest-body">
+        <div className="tf-guest-body">
           <h1>Portalul tău</h1>
           {privacy === 'check' ? (
             <p role="status">Se verifică accesul…</p>
@@ -739,18 +739,18 @@ function GuestSession({
       ref={mask}
       hidden={privacy === 'hidden'}
       className={
-        'dc-guest-panel dc-guest-open' +
-        ((visits.length || times.length) && page.worksheet ? ' dc-guest-wide' : '')
+        'tf-guest-panel tf-guest-open' +
+        ((visits.length || times.length) && page.worksheet ? ' tf-guest-wide' : '')
       }
     >
       <Brand exit={() => finish('logout')} />
-      <div className="dc-guest-body">
+      <div className="tf-guest-body">
         <h1 ref={heading} tabIndex={-1}>
           Portalul tău
         </h1>
         <ReadLater />
         {page.message && (
-          <section className="dc-guest-letter">
+          <section className="tf-guest-letter">
             <h2>De la terapeut</h2>
             <p>{page.message}</p>
           </section>
@@ -766,14 +766,14 @@ function GuestSession({
         {stale && review}
         <form
           ref={form}
-          className="dc-guest-reply"
+          className="tf-guest-reply"
           autoComplete="off"
           onSubmit={(e) => {
             e.preventDefault();
             send();
           }}
         >
-          <div className="dc-guest-columns">
+          <div className="tf-guest-columns">
             {visits.length > 0 && (
               <VisitChoices
                 visits={visits}
@@ -792,7 +792,7 @@ function GuestSession({
               />
             )}
             {page.worksheet && (
-              <section className="dc-guest-sheet">
+              <section className="tf-guest-sheet">
                 <h2>
                   <Icon name="fileText" />
                   {page.worksheet.title}
@@ -816,7 +816,7 @@ function GuestSession({
               !asked.length && <p>Nu ai programări viitoare în portal.</p>}
           </div>
           {asked.length > 0 && (
-            <div className="dc-guest-scales">
+            <div className="tf-guest-scales">
               {asked.map((scale) => (
                 <Questionnaire
                   key={scale}
@@ -862,7 +862,7 @@ function GuestSession({
             </Banner>
           )}
           {attempts > 0 && unfinished.length > 0 && (
-            <div role="alert" className="dc-guest-unfinished">
+            <div role="alert" className="tf-guest-unfinished">
               {unfinished.map((scale) => {
                 const left = unanswered(draft.scales[scale]);
                 return (
@@ -876,7 +876,7 @@ function GuestSession({
               <p>Răspunde la toate sau golește chestionarul, iar restul se trimite fără el.</p>
             </div>
           )}
-          <div className="dc-guest-submit">
+          <div className="tf-guest-submit">
             <p role="status">
               {stale ? (
                 'Verifică noua versiune de la începutul paginii.'
@@ -902,7 +902,7 @@ function GuestSession({
             </Button>
           </div>
         </form>
-        <p className="dc-guest-hint">
+        <p className="tf-guest-hint">
           <Icon name="lock" />
           După 5 minute de inactivitate, portalul se blochează și șterge ce nu ai trimis.
         </p>
@@ -948,7 +948,7 @@ export function PortalPage() {
     setAccess(result);
   }
   return (
-    <main className="dc-guest">
+    <main className="tf-guest">
       <title>{'Portal · ' + t.app.name}</title>
       {access ? (
         <GuestSession

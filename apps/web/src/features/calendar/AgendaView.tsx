@@ -1,4 +1,4 @@
-import type { ExpandedOccurrence } from '@dc/shared';
+import type { ExpandedOccurrence } from '@terafolio/shared';
 import { AppointmentCard } from './AppointmentCard';
 import type { ClientRecord } from '../../local/entities';
 import { t } from '../../text/ro';
@@ -29,9 +29,9 @@ export function AgendaView({
 }: AgendaViewProps) {
   if (occurrences.length === 0) {
     return (
-      <section className="dc-cal-empty" aria-label={t.calendar.emptyTitle}>
-        <div className="dc-cal-empty-icon" aria-hidden="true">
-          <Icon name="calendar" className="dc-icon-lg" />
+      <section className="tf-cal-empty" aria-label={t.calendar.emptyTitle}>
+        <div className="tf-cal-empty-icon" aria-hidden="true">
+          <Icon name="calendar" className="tf-icon-lg" />
         </div>
         <h2>{t.calendar.emptyTitle}</h2>
         <p className="muted">{t.calendar.emptyDescription}</p>
@@ -45,41 +45,41 @@ export function AgendaView({
   const grouped = groupOccurrencesByDate(occurrences);
 
   return (
-    <div className="dc-agenda-list">
+    <div className="tf-agenda-list">
       {Array.from(grouped.entries()).map(([date, dayOccurrences]) => {
         const isToday = date === todayIso;
         const [year, month, day] = parseIsoDateParts(date);
         const heading = formatRomanianDayHeading(date, todayIso);
         return (
-          <section key={date} className="dc-agenda-day" data-today={isToday ? 'true' : undefined}>
-            <header className="dc-agenda-day-header">
+          <section key={date} className="tf-agenda-day" data-today={isToday ? 'true' : undefined}>
+            <header className="tf-agenda-day-header">
               <h2
-                className="dc-agenda-day-title"
+                className="tf-agenda-day-title"
                 aria-label={isToday ? heading + ' ' + t.calendar.todayBadge : heading}
               >
-                <time dateTime={date} className="dc-agenda-stamp">
+                <time dateTime={date} className="tf-agenda-stamp">
                   {day}
                 </time>
-                <span className="dc-agenda-date">
+                <span className="tf-agenda-date">
                   {t.calendar.weekdays[isoWeekdayIndex(date)]}
                   <span>
                     {t.calendar.months[month - 1]?.toLowerCase()}
                     {date.slice(0, 4) !== todayIso.slice(0, 4) ? ' ' + year : ''}
                   </span>
                 </span>
-                {isToday ? <span className="dc-today-badge">{t.calendar.todayBadge}</span> : null}
+                {isToday ? <span className="tf-today-badge">{t.calendar.todayBadge}</span> : null}
               </h2>
               <button
                 type="button"
-                className="dc-cal-day-add"
+                className="tf-cal-day-add"
                 aria-label={`${t.calendar.newAppointment} — ${heading}`}
                 onClick={() => onNewAppointment(date)}
               >
-                <Icon name="plus" className="dc-icon-sm" />
+                <Icon name="plus" className="tf-icon-sm" />
               </button>
             </header>
 
-            <ul className="dc-agenda-items">
+            <ul className="tf-agenda-items">
               {dayOccurrences.map((occ) => (
                 <AppointmentCard
                   key={occ.appointmentId + ':' + occ.originalDate}

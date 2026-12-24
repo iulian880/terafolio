@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { KDF_DEFAULT, type Envelope } from '@dc/shared';
+import { KDF_DEFAULT, type Envelope } from '@terafolio/shared';
 import pg from 'pg';
 import type { Db } from '../../src/db/client.js';
 import { users } from '../../src/db/schema.js';

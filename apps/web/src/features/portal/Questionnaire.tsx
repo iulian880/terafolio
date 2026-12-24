@@ -6,7 +6,7 @@ import {
   SCALE_FORMS,
   scaleOptions,
   type ScaleOption,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { fmtCount } from '../../text/ro';
 import { Button, Icon } from '../../ui';
 import type { FilledScale, PortalScale } from './model';
@@ -63,7 +63,7 @@ export function filledFrom(
 /** Shown to every patient, before anything that can be written or chosen. */
 export function ReadLater() {
   return (
-    <p className="dc-guest-hint">
+    <p className="tf-guest-hint">
       <Icon name="info" />
       <span>
         Terapeutul citește răspunsurile când deschide aplicația, nu imediat. Dacă ești în pericol,
@@ -78,7 +78,7 @@ const difficulties = PHQ9_DIFFICULTY_OPTIONS.map((label, points) => ({ label, po
 function HelpNow({ scale }: { scale: PortalScale }) {
   const title = useId();
   return (
-    <div className="dc-guest-help" role="group" aria-labelledby={title}>
+    <div className="tf-guest-help" role="group" aria-labelledby={title}>
       <strong id={title}>Dacă te gândești să îți faci rău, vorbește cu cineva acum</strong>
       <p>Terapeutul nu primește o alertă și poate citi răspunsul mai târziu.</p>
       <ul>
@@ -126,11 +126,11 @@ function Question({
     >
       <legend>{text}</legend>
       {missing && (
-        <p id={id} className="dc-field-error">
+        <p id={id} className="tf-field-error">
           Alege un răspuns
         </p>
       )}
-      <div className="dc-guest-answers">
+      <div className="tf-guest-answers">
         {options.map(({ label, points }) => (
           <label key={label}>
             <input
@@ -185,7 +185,7 @@ export function Questionnaire({
     </div>
   );
   return (
-    <section className="dc-guest-scale" aria-labelledby={id} data-open={open || undefined}>
+    <section className="tf-guest-scale" aria-labelledby={id} data-open={open || undefined}>
       <header>
         <h2 id={id}>
           <Icon name={complete ? 'checkCircle' : 'list'} />
@@ -209,9 +209,9 @@ export function Questionnaire({
       </header>
       {open && (
         <div>
-          {title !== name && <p className="dc-guest-scale-title">{title}</p>}
-          <p className="dc-guest-scale-title">{instruction}</p>
-          {lead && <p className="dc-guest-scale-title">{lead}</p>}
+          {title !== name && <p className="tf-guest-scale-title">{title}</p>}
+          <p className="tf-guest-scale-title">{instruction}</p>
+          {lead && <p className="tf-guest-scale-title">{lead}</p>}
           {items.map((text, index) => (
             <Fragment key={text}>
               <Question

@@ -7,7 +7,7 @@ import {
   PROFILE_DEFAULTS,
   PROFILE_ID as id,
   type ProfileData,
-} from '@dc/shared';
+} from '@terafolio/shared';
 import { ApiError, api } from '../api/client';
 import { LocalDb, localDb, wipeLocal } from '../local/db';
 import { selectProfile, useEntities, type Payload } from '../local/entities';
@@ -175,13 +175,13 @@ it('propagates the owner to both HTTP requests', async () => {
   expect(fetch).toHaveBeenNthCalledWith(
     1,
     '/api/sync/pull?since=0&limit=500',
-    expect.objectContaining({ headers: { 'X-DC-User': 'alice' } }),
+    expect.objectContaining({ headers: { 'X-Terafolio-User': 'alice' } }),
   );
   expect(fetch).toHaveBeenNthCalledWith(
     2,
     '/api/sync/push',
     expect.objectContaining({
-      headers: { 'X-DC-User': 'alice', 'Content-Type': 'application/json' },
+      headers: { 'X-Terafolio-User': 'alice', 'Content-Type': 'application/json' },
     }),
   );
 });
@@ -313,7 +313,11 @@ it('uses a non-blocking lock and refreshes the other tab from IndexedDB', async 
   await vi.waitFor(() => expect(busy).toBe(false));
   await a.edit({ practiceName: 'A' });
   await Promise.all([a.sync(), b.sync()]);
-  expect(request).toHaveBeenCalledWith('dc-sync', { ifAvailable: true }, expect.any(Function));
+  expect(request).toHaveBeenCalledWith(
+    'terafolio-sync',
+    { ifAvailable: true },
+    expect.any(Function),
+  );
   expect(server.pushes).toEqual([1]);
   expect(server.pulls).toHaveLength(2);
   await vi.waitFor(() => expect(b.profile()?.practiceName).toBe('A'));
@@ -413,9 +417,11 @@ it('preserves edits pending in the real save queue and sends the expected accoun
   expect(selectProfile(useEntities.getState()).therapistName).toBe('local');
   await saveQueue.flush();
   await engine.syncNow();
-  expect(get).toHaveBeenCalledWith(expect.any(String), expect.anything(), { 'X-DC-User': 'alice' });
+  expect(get).toHaveBeenCalledWith(expect.any(String), expect.anything(), {
+    'X-Terafolio-User': 'alice',
+  });
   expect(post).toHaveBeenCalledWith('/sync/push', expect.anything(), expect.anything(), {
-    'X-DC-User': 'alice',
+    'X-Terafolio-User': 'alice',
   });
   await a.sync();
   expect(a.profile()).toMatchObject({ practiceName: 'remote', therapistName: 'local' });
@@ -425,7 +431,7 @@ it('reports unauthorized once and ignores a stale event callback after stop', as
   const win = new EventTarget();
   vi.stubGlobal('window', win);
   const handler = vi.fn();
-  win.addEventListener('dc-unauthorized', handler);
+  win.addEventListener('tf-unauthorized', handler);
   const a = await device();
   const get = vi.spyOn(server, 'get').mockRejectedValue(new ApiError(401, 'unauthorized'));
   a.engine.start();
