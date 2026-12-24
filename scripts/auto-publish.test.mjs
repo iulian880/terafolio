@@ -134,15 +134,14 @@ for (const [step, broken] of [
     },
   );
 
-test('the messages name the version that runs, not a folder that was already updated', async () => {
+test('the log names only versions that this script published', async () => {
   const pc = computer({
     state: { published: 'c'.repeat(40) },
     fail: (line) => line.endsWith(' build'),
   });
   assert.equal(await autoPublish(pc.deps), 'rolled-back');
-  assert.match(pc.logs[0], /^Public b{7} în locul c{7}\.$/);
-  assert.match(pc.logs.at(-2), /Revin la c{7}\.$/);
-  assert.match(pc.logs.at(-1), /^Versiunea c{7} funcționează din nou\./);
+  assert.equal(pc.logs[0], 'Public bbbbbbb. Ultima versiune publicată de aici: ccccccc.');
+  assert.doesNotMatch(pc.logs.join('\n'), /a{7}/);
   assert.deepEqual(pc.saved(), { published: 'c'.repeat(40), failed: NEW });
 });
 

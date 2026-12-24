@@ -96,8 +96,7 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
       return 'rollback-failed';
     }
     optional(() => state.write({ ...rest, failed: target }));
-    const live = (rest.published ?? before).slice(0, 7);
-    log(`Versiunea ${live} funcționează din nou. Baza de date nu a fost restaurată.`);
+    log('Versiunea dinainte funcționează din nou. Baza de date nu a fost restaurată.');
     return 'rolled-back';
   };
 
@@ -147,14 +146,14 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     }
     return 'waiting-for-ci';
   }
-  // The folder may already be on the new commit; the site still runs the published one.
-  const live = (known.published ?? before).slice(0, 7);
+  // Not "instead of": the folder may be updated, or a version published, without this script.
+  const last = `Ultima versiune publicată de aici: ${known.published?.slice(0, 7) ?? 'niciuna'}.`;
   if (dryRun) {
-    log(`Probă: aș publica ${target.slice(0, 7)} în locul ${live}.`);
+    log(`Probă: aș publica ${target.slice(0, 7)}. ${last}`);
     return 'would-publish';
   }
 
-  log(`Public ${target.slice(0, 7)} în locul ${live}.`);
+  log(`Public ${target.slice(0, 7)}. ${last}`);
   // Nothing has changed until here, so a failed preparation needs no rollback.
   const running = Object.entries(IMAGES).map(([container, tag]) => {
     const id = must('citirea imaginii ' + container, 'docker', [
@@ -205,7 +204,7 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     await smoke(origin);
     state.write({ published: target });
   } catch (error) {
-    log(`Eroare la ${reason(error)}. Revin la ${live}.`);
+    log(`Eroare la ${reason(error)}. Revin la versiunea dinainte.`);
     return rollBack(started);
   }
   log(`Publicat: ${target.slice(0, 7)}. Smoke testul a trecut.`);
