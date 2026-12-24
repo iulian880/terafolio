@@ -40,6 +40,10 @@ async function request<T>(
   ) {
     headers = { 'X-Terafolio-User': owner, ...headers };
   }
+  // The version before 2026-12-24 knows only this name. If the server is taken back to it, this is
+  // what still refuses a tab whose account is no longer the one signed in.
+  const account = headers?.['X-Terafolio-User'];
+  if (account) headers = { ...headers, 'X-DC-User': account };
   let response: Response;
   let raw: string;
   const timeout = AbortSignal.timeout(30000);

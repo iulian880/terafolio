@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalDb, type RecordRow } from './db';
-import { adoptLegacyDb } from './legacy-db';
+import { adoptLegacyDb, leaveLegacyDb } from './legacy-db';
 
 const OLD = 'dosare-clienti';
 let db: LocalDb;
@@ -100,6 +100,27 @@ describe('a browser that still has the database under its old name', () => {
     expect(await stillThere()).toBe(false);
   });
 
+  it('leaves out a device key that the browser can no longer read, instead of never starting', async () => {
+    await fill(oldDb(), {
+      records: [row('a', 1)],
+      meta: [owner('ana')],
+      shortcut: [{ userId: 'ana', key: 'lost' }],
+    });
+    // Safari answers with null for a row whose key it cannot decrypt.
+    const table = Dexie.prototype.table;
+    vi.spyOn(Dexie.prototype, 'table').mockImplementation(function (this: Dexie, ...args) {
+      const found = table.apply(this, args as [string]);
+      if (args[0] === 'shortcut' && this.name === OLD)
+        vi.spyOn(found, 'toArray').mockReturnValue(Dexie.Promise.resolve([null]));
+      return found;
+    });
+    expect(await db.records.toArray()).toEqual([row('a', 1)]);
+    expect((await db.meta.get('userId'))?.value).toBe('ana');
+    expect(await db.shortcut.count()).toBe(0);
+    vi.restoreAllMocks();
+    expect(await stillThere()).toBe(false);
+  });
+
   it('starts normally when the browser was closed while creating the old one', async () => {
     await new Promise((resolve) => {
       indexedDB.open(OLD, 1).onsuccess = (event) => {
@@ -163,6 +184,43 @@ describe('a tab with the older version is still open', () => {
     await db.open();
     expect(await db.records.toArray()).toEqual([row('a', 1)]);
     expect(await stillThere()).toBe(false);
+  });
+
+  it.each([
+    ['signing out leaves only the edits it did not send', false, [row('edited', 1), owner('ana')]],
+    ['deleting the account leaves nothing', true, []],
+  ])('%s, even if it sleeps and keeps its lock', async (_, accountDeleted, left) => {
+    await fill(oldDb(), {
+      records: [row('sent', 0), row('edited', 1)],
+      meta: [owner('ana'), { key: 'lastSeq', value: 9 }],
+      device: [{ key: 'pin', userId: 'ana' }],
+      shortcut: [{ userId: 'ana' }],
+      blobs: [document('consent')],
+    });
+    const close = await openTab({ answers: false });
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => AbortSignal.abort(Error('busy')));
+    await leaveLegacyDb('ana', accountDeleted);
+    expect(Object.values(await contents()).flat()).toEqual(left);
+    close();
+  });
+
+  it('never fails a sign-out', async () => {
+    vi.spyOn(Dexie, 'exists').mockRejectedValue(Error('broken'));
+    await expect(leaveLegacyDb('ana')).resolves.toBeUndefined();
+  });
+
+  it('opens although the deletion of the emptied one still waits for that tab', async () => {
+    const asleep = await new Promise<IDBDatabase>((resolve) => {
+      indexedDB.open(OLD).onsuccess = (event) => resolve((event.target as IDBOpenDBRequest).result);
+    });
+    indexedDB.deleteDatabase(OLD);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const start = db.meta.count().catch(() => 'refused');
+    await vi.advanceTimersByTimeAsync(3000);
+    vi.useRealTimers();
+    const rows = await start;
+    asleep.close();
+    expect(rows).toBe(0);
   });
 });
 

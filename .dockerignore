@@ -6,6 +6,8 @@
 **/.impeccable/config.local.json
 terafolio-server
 **/*.dump
+**/*.dump.*
+**/backup.key
 **/.env
 **/.env.*
 .data

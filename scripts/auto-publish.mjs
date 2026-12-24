@@ -96,7 +96,7 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
       return 'rollback-failed';
     }
     optional(() => state.write({ ...rest, failed: target }));
-    log(`Versiunea ${before.slice(0, 7)} funcționează din nou. Baza de date nu a fost restaurată.`);
+    log('Versiunea dinainte funcționează din nou. Baza de date nu a fost restaurată.');
     return 'rolled-back';
   };
 
@@ -146,12 +146,14 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     }
     return 'waiting-for-ci';
   }
+  // Not "instead of": the folder may be updated, or a version published, without this script.
+  const last = `Ultima versiune publicată de aici: ${known.published?.slice(0, 7) ?? 'niciuna'}.`;
   if (dryRun) {
-    log(`Probă: aș publica ${target.slice(0, 7)} în locul ${before.slice(0, 7)}.`);
+    log(`Probă: aș publica ${target.slice(0, 7)}. ${last}`);
     return 'would-publish';
   }
 
-  log(`Public ${target.slice(0, 7)} în locul ${before.slice(0, 7)}.`);
+  log(`Public ${target.slice(0, 7)}. ${last}`);
   // Nothing has changed until here, so a failed preparation needs no rollback.
   const running = Object.entries(IMAGES).map(([container, tag]) => {
     const id = must('citirea imaginii ' + container, 'docker', [
@@ -202,7 +204,7 @@ export async function autoPublish(deps, { dryRun = false } = {}) {
     await smoke(origin);
     state.write({ published: target });
   } catch (error) {
-    log(`Eroare la ${reason(error)}. Revin la ${before.slice(0, 7)}.`);
+    log(`Eroare la ${reason(error)}. Revin la versiunea dinainte.`);
     return rollBack(started);
   }
   log(`Publicat: ${target.slice(0, 7)}. Smoke testul a trecut.`);
@@ -280,7 +282,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const dryRun = process.argv.includes('--dry-run');
   try {
     const outcome = await withLock(LOCK, () => autoPublish(deps, { dryRun }));
-    if (dryRun) console.log('Rezultat: ' + outcome);
+    console.log('Rezultat: ' + outcome);
     if (outcome === 'rolled-back' || outcome === 'rollback-failed') process.exitCode = 1;
   } catch (error) {
     deps.log(`Oprit înainte de publicare: ${reason(error)}. Site-ul nu a fost schimbat.`);

@@ -1,7 +1,8 @@
 import { Gunzip, gzipSync } from 'fflate';
 
 // The marker and gzip stream are both inside the authenticated ciphertext.
-// Unmarked records remain the original UTF-8 JSON.
+// Unmarked records remain the original UTF-8 JSON. Saved records start with this marker, so it keeps
+// its old letters (docs/redenumire-terafolio.md).
 const marker = new TextEncoder().encode('DCG1');
 const maxBytes = 8 * 1024 * 1024;
 
