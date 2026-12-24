@@ -59,13 +59,13 @@ Terafolio is a web app for psychotherapists in Romania. It holds client files, s
 ## 🔁 How a note travels
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph phone["On the phone"]
-    direction TB
-    A["✍️ The note is written"] --> B["🔒 Sealed with AES-256-GCM"] --> W["📥 Waits here while<br/>there is no internet"]
+    direction LR
+    A["✍️ Written"] --> B["🔒 Sealed with<br/>AES-256-GCM"] --> W["📥 Waits here<br/>if offline"]
   end
   subgraph server["On the server"]
-    C["🗄️ Kept as a sealed<br/>envelope"]
+    C["🗄️ Kept sealed"]
   end
   subgraph computer["On the computer"]
     D["🔓 Opened with<br/>the same account"]
@@ -157,11 +157,11 @@ Changes to different fields merge on their own. An [end-to-end test](apps/e2e/te
 flowchart TB
   subgraph device["On the device"]
     direction LR
-    P["Password"] --> K["Argon2id<br/>+ HKDF"] --> W["Wrapping key"] --> D["Data key<br/>random, 256 bits"] --> R["AES-256-GCM"]
+    P["Password"] --> K["Argon2id<br/>+ HKDF"] --> W["Wrapping key"] --> D["Random data<br/>key, 256 bits"] --> R["AES-256-GCM"]
   end
   subgraph server["On the server"]
     direction LR
-    A["Hash of a separate<br/>sign-in key"] ~~~ X["Data key,<br/>wrapped"] ~~~ E["One sealed envelope<br/>for each record"]
+    A["Hash of the<br/>sign-in key"] ~~~ X["Wrapped<br/>data key"] ~~~ E["One envelope<br/>for each record"]
   end
   device --> server
 ```
@@ -181,7 +181,7 @@ flowchart TB
 flowchart TB
   subgraph device["On the device"]
     direction LR
-    UI["Interface<br/>React 19"] --> V["Vault<br/>Web Crypto, Argon2id"] --> DB[("IndexedDB<br/>sealed envelopes")] <--> SY["Sync<br/>merges field by field"]
+    UI["Interface<br/>React 19"] --> V["Vault<br/>Web Crypto, Argon2id"] --> DB[("IndexedDB<br/>sealed envelopes")] <--> SY["Sync<br/>field by field"]
   end
   subgraph server["On the server"]
     direction LR
