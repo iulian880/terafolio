@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeServer } from '../../test/fake-server';
 import { fullHistory, fullMaterials } from '../../test/large-records';
 import {
+  DocumentUnavailableError,
   MAX_BACKUP_BYTES,
   backupFileBytes,
   backupFilename,
@@ -21,7 +22,7 @@ import {
   markBackupSaved,
   readBackup,
 } from './backup';
-import { createDocumentRecord } from './blob-store';
+import { createDocumentRecord, evictBlobCacheLru } from './blob-store';
 import { uploadPracticeLogo } from './logo';
 import { localDb, wipeLocal } from './db';
 import { useEntities } from './entities';
@@ -31,6 +32,12 @@ const REASON = 'Anxietate-distinctiva-la-examene-7319';
 const PATIENT_NAME = 'Ștefania Marin';
 const DOC_TEXT = 'confidential-consent-text-4421';
 const PDF = new TextEncoder().encode(`%PDF-1.7\n${DOC_TEXT}\n%%EOF`);
+const PNG = Uint8Array.from(
+  atob(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  ),
+  (c) => c.charCodeAt(0),
+);
 const PASSWORD = 'parola-de-backup-sigura';
 
 let server: FakeServer;
@@ -280,6 +287,80 @@ describe('backup criptat', () => {
     expect(fetched.some((p) => p.includes(third.data.blobId))).toBe(false);
   });
 
+  it('names the document it could not download and its dossier', async () => {
+    const { clientId } = await seed();
+    const lost = await createDocumentRecord(clientId, {
+      name: 'scan.pdf',
+      mime: 'application/pdf',
+      bytes: PDF,
+    });
+    await localDb.blobs.delete(lost.data.blobId);
+    server.blobs.delete(`backup-a:${lost.data.blobId}`);
+    await expect(exportBackup(PASSWORD)).rejects.toMatchObject({
+      message: 'backup_document_unavailable',
+      documentName: 'scan.pdf',
+      dossier: '#001 · BK',
+      gone: true,
+    });
+    server.offline = true;
+    await expect(exportBackup(PASSWORD)).rejects.toMatchObject({
+      documentName: 'scan.pdf',
+      gone: false,
+    });
+    server.offline = false;
+
+    useEntities.getState().remove('document', lost.id);
+    await uploadPracticeLogo(PNG, 'image/png');
+    await localDb.blobs.clear();
+    for (const [key, blob] of server.blobs) if (blob.kind === 'logo') server.blobs.delete(key);
+    const logoError: unknown = await exportBackup(PASSWORD).catch((err: unknown) => err);
+    expect(logoError).toBeInstanceOf(DocumentUnavailableError);
+    expect(logoError).toMatchObject({ documentName: undefined, dossier: undefined });
+  });
+
+  it('what the export downloads never pushes out a document kept on this device', async () => {
+    const { clientId, blobId: onServer } = await seed();
+    const onlyHere = await createDocumentRecord(clientId, {
+      name: 'nou.pdf',
+      mime: 'application/pdf',
+      bytes: PDF,
+    });
+    await localDb.blobs.delete(onServer);
+    server.blobs.delete(`backup-a:${onlyHere.data.blobId}`);
+    await localDb.blobs.update(onlyHere.data.blobId, { lastAccessedAt: Date.now() - 60_000 });
+    const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    expect(payload.blobs).toHaveLength(2);
+    // With room for one document only, the downloaded one goes, although it is the newer copy.
+    const copy = await localDb.blobs.get(onlyHere.data.blobId);
+    await evictBlobCacheLru(copy?.size);
+    expect((await localDb.blobs.toArray()).map((row) => row.id)).toEqual([onlyHere.data.blobId]);
+  });
+
+  it('an export that was cut short does not download the same documents again', async () => {
+    const { clientId } = await seed();
+    const second = await createDocumentRecord(clientId, {
+      name: 'al-doilea.pdf',
+      mime: 'application/pdf',
+      bytes: PDF,
+    });
+    await localDb.blobs.clear();
+    const key = `backup-a:${second.data.blobId}`;
+    const missing = server.blobs.get(key);
+    if (!missing) throw Error('missing');
+    server.blobs.delete(key);
+    await expect(exportBackup(PASSWORD)).rejects.toThrow('backup_document_unavailable');
+
+    server.blobs.set(key, missing);
+    const fetched: string[] = [];
+    const real = server.fetch.bind(server);
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      fetched.push(new URL(String(input), 'https://test.local').pathname);
+      return real(input, init);
+    });
+    await exportBackup(PASSWORD);
+    expect(fetched).toEqual([`/api/blobs/${second.data.blobId}`]);
+  });
+
   it('reports the encrypting phase before the export finishes', async () => {
     await seed();
     const calls: unknown[][] = [];
@@ -396,13 +477,7 @@ describe('backup criptat', () => {
   it('replace without a logo in the backup clears the logo instead of pointing at a deleted blob', async () => {
     await seed();
     const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
-    const png = Uint8Array.from(
-      atob(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-      ),
-      (c) => c.charCodeAt(0),
-    );
-    await uploadPracticeLogo(png, 'image/png');
+    await uploadPracticeLogo(PNG, 'image/png');
     const logoId = (() => {
       const p = useEntities.getState().records.get(PROFILE_ID);
       return p?.kind === 'profile' ? p.data.logoBlobId : undefined;

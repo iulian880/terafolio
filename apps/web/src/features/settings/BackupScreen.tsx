@@ -3,6 +3,7 @@ import { PROFILE_ID } from '@terafolio/shared';
 import { useEntities } from '../../local/entities';
 import { downloadBlob } from '../../lib/download';
 import {
+  DocumentUnavailableError,
   backupFilename,
   exportBackup,
   getLastBackupAt,
@@ -27,7 +28,8 @@ function backupError(err: unknown): string {
     if (err.message === 'backup_invalid') return b.invalidFile;
     if (err.message === 'backup_too_large')
       return 'Copia depășește limita de restaurare. Exportul s-a oprit pentru a evita salvarea unei copii inutilizabile. Datele tale au rămas intacte.';
-    if (err.message === 'backup_document_unavailable') return b.documentUnavailable;
+    if (err instanceof DocumentUnavailableError)
+      return (err.gone ? b.documentGone : b.documentUnavailable)(err.documentName, err.dossier);
   }
   return explain(err);
 }

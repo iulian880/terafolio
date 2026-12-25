@@ -221,6 +221,7 @@ describe('library-utils', () => {
 });
 
 describe('LibraryScreen & Biblioteca de clienți', () => {
+  let nextCounter: number;
   beforeEach(async () => {
     localStorage.clear();
     clearToasts();
@@ -233,7 +234,7 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
       ...PROFILE_DEFAULTS,
       defaultFee: 275,
     });
-    let nextCounter = 1;
+    nextCounter = 1;
     vi.spyOn(api, 'post').mockImplementation(async (path: string) => {
       if (path === '/counters/client/next') {
         return { value: nextCounter++ };
@@ -347,6 +348,7 @@ describe('LibraryScreen & Biblioteca de clienți', () => {
     seedClient({ number: 1, code: 'AA', status: 'activ' });
     seedClient({ number: 2, code: 'PP', status: 'pauza' });
     seedClient({ number: 3, code: 'CC', status: 'incheiat' });
+    nextCounter = 4;
 
     renderLibrary();
     await user.click(screen.getByRole('button', { name: t.library.newClient }));

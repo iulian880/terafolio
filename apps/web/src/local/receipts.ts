@@ -1,5 +1,4 @@
 import {
-  CounterNextResponse,
   PROFILE_ID,
   uuid7,
   type PaymentMethod,
@@ -16,7 +15,7 @@ import {
   type EntitiesState,
   type ReceiptRecord,
 } from './entities';
-import { todayIsoDate } from './numbering';
+import { nextNumber, todayIsoDate } from './numbering';
 import { saveQueue } from './save-queue';
 import { vault } from './vault';
 
@@ -104,10 +103,10 @@ export async function issueReceipt(
     const { clientId } = payable(state, input.sessionId, input.amount);
     const { issuer, missing } = receiptIssuer(selectProfile(state));
     if (missing.length) throw Error('stale');
-    const { value } = await apiClient.post(
-      '/counters/receipt/next',
-      {},
-      CounterNextResponse,
+    const { value } = await nextNumber(
+      'receipt',
+      () => selectReceipts(useEntities.getState()).map(({ data }) => data.number),
+      apiClient,
       vault.userId ? { 'X-Terafolio-User': vault.userId } : undefined,
     );
     if (!vault.isUnlocked() || vault.epoch !== epoch) throw Error('locked');

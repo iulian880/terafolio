@@ -126,13 +126,22 @@ describe('BackupScreen — export', () => {
     expect(screen.getByLabelText(b.passwordLabel)).toHaveValue('');
   });
 
-  it('reports an unavailable document without downloading anything', async () => {
-    vi.mocked(backup.exportBackup).mockRejectedValue(Error('backup_document_unavailable'));
+  it.each([
+    [false, /^Documentul „scan\.pdf” din dosarul #001 · AB nu a putut fi descărcat/],
+    [true, /^Documentul „scan\.pdf” din dosarul #001 · AB nu mai este pe server/],
+  ])('names the unavailable document and downloads nothing (gone: %s)', async (gone, text) => {
+    vi.mocked(backup.exportBackup).mockRejectedValue(
+      Object.assign(new backup.DocumentUnavailableError('id', [], undefined), {
+        documentName: 'scan.pdf',
+        dossier: '#001 · AB',
+        gone,
+      }),
+    );
     const user = renderScreen();
     await user.type(await screen.findByLabelText(b.passwordLabel), PASSWORD);
     await user.type(screen.getByLabelText(b.passwordRepeatLabel), PASSWORD);
     await user.click(screen.getByRole('button', { name: b.exportAction }));
-    expect(await screen.findByText(b.documentUnavailable)).toBeVisible();
+    expect(await screen.findByText(text)).toBeVisible();
     expect(downloadBlob).not.toHaveBeenCalled();
   });
 });

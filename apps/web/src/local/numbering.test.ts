@@ -186,6 +186,44 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
     },
   );
 
+  it('never repeats a number this device holds when the server was restored from an older backup', async () => {
+    const numbers = () => selectClients(useEntities.getState()).map((c) => c.data.number);
+    const protocols = () => selectAllSessions(useEntities.getState()).map((s) => s.data.protocolNo);
+    const clientId = await createClientRecord(makeClientInput({ code: 'AA' }), server);
+    await createClientRecord(makeClientInput({ code: 'BB' }), server);
+    for (let i = 0; i < 3; i++) await createSessionRecord(clientId, undefined, server);
+
+    // Written while the server was down, then the server is back with yesterday's counters.
+    server.offline = true;
+    const offlineClient = await createClientRecord(makeClientInput({ code: 'CC' }), server);
+    const offlineSession = await createSessionRecord(offlineClient, undefined, server);
+    server.offline = false;
+    server.counters.clear();
+    await reconcileProvisionals(server, { 'X-Terafolio-User': 'alice' });
+    expect(selectClient(useEntities.getState(), offlineClient)?.data).toMatchObject({
+      number: 3,
+      numberProvisional: false,
+    });
+    expect(selectSession(useEntities.getState(), offlineSession)?.data).toMatchObject({
+      protocolNo: 4,
+      protocolProvisional: false,
+      clientLabel: '#003 · CC',
+    });
+
+    // The same for what is created with the restored server already running.
+    server.counters.clear();
+    const next = await createClientRecord(makeClientInput({ code: 'DD' }), server);
+    const sessionId = await createSessionRecord(next, undefined, server);
+    expect(numbers().sort()).toEqual([1, 2, 3, 4]);
+    expect(protocols().sort()).toEqual([1, 2, 3, 4, 5]);
+
+    // The number still belongs to this draft, so an empty one gives it back.
+    attachSync();
+    await saveQueue.flush();
+    expect(await closeOrDiscardSession(sessionId, server)).toBe('discarded');
+    expect(server.counters.get('alice:protocol')).toBe(4);
+  });
+
   it('creates session online and offline inheriting profile defaults, client fee, clientLabel and incrementing sessionNo', async () => {
     useEntities.getState().put('profile', PROFILE_ID, {
       therapistName: 'Dr. Elena Ionescu',

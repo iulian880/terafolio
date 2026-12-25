@@ -92,6 +92,16 @@ export class FakeServer implements Client {
     return `${user}:${name}`;
   }
 
+  private ensure(key: string, body: unknown): { value: number } {
+    const { atLeast } = CounterEnsureBody.parse(body);
+    const current = this.counters.get(key) ?? 0;
+    if (current < atLeast) {
+      this.counters.set(key, atLeast);
+      this.grants.delete(key);
+    }
+    return { value: Math.max(current, atLeast) };
+  }
+
   private userUsedBlobBytes(user: string): number {
     const prefix = `${user}:`;
     let total = 0;
@@ -112,15 +122,8 @@ export class FakeServer implements Client {
 
     const ensureMatch = /^\/counters\/(client|protocol|receipt)\/ensure$/.exec(path);
     if (method === 'POST' && ensureMatch) {
-      const name = ensureMatch[1] as CounterName;
-      const { atLeast } = CounterEnsureBody.parse(JSON.parse(String(init?.body ?? '{}')));
-      const key = this.counterKey({ 'X-Terafolio-User': user }, name);
-      const current = this.counters.get(key) ?? 0;
-      if (current < atLeast) {
-        this.counters.set(key, atLeast);
-        this.grants.delete(key);
-      }
-      return jsonResponse({ value: Math.max(current, atLeast) }, 200);
+      const key = this.counterKey({ 'X-Terafolio-User': user }, ensureMatch[1] as CounterName);
+      return jsonResponse(this.ensure(key, JSON.parse(String(init?.body ?? '{}'))), 200);
     }
 
     if (method === 'GET' && path === '/blobs/quota') {
@@ -255,6 +258,10 @@ export class FakeServer implements Client {
       const allocationId = crypto.randomUUID();
       this.grants.set(key, allocationId);
       return schema.parse({ value, allocationId });
+    }
+    if (path === '/counters/client/ensure' || path === '/counters/protocol/ensure') {
+      const name: CounterName = path === '/counters/client/ensure' ? 'client' : 'protocol';
+      return schema.parse(this.ensure(this.counterKey(headers, name), body));
     }
     if (path === '/counters/protocol/release') {
       const { value, allocationId } = CounterReleaseBody.parse(body);
