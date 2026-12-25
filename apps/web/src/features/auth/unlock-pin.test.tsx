@@ -47,6 +47,8 @@ it.each(['1234', '124678', '123456789012'])(
     expect(dots()).toEqual({ all: pin.length, filled: 0 });
     press(pin.slice(0, -1));
     expect(dots()).toEqual({ all: pin.length, filled: pin.length - 1 });
+    // Said to screen readers too, which do not see the dots.
+    expect(screen.getByText(`${pin.length - 1} din ${pin.length} cifre introduse`)).toBeVisible();
     expect(ok()).toBeDisabled();
     // Enter on the keyboard does not send it either.
     fireEvent.submit(screen.getByLabelText(t.lock.pinLabel));
@@ -59,6 +61,17 @@ it.each(['1234', '124678', '123456789012'])(
     await waitFor(() => expect(vault.isUnlocked()).toBe(true));
   },
 );
+it('takes a pasted PIN with spaces', async () => {
+  await setPin('124678');
+  await vault.lock();
+  await lockScreen();
+  const input = screen.getByLabelText(t.lock.pinLabel);
+  // The browser cuts what is pasted at this length, spaces included.
+  expect(input).not.toHaveAttribute('maxlength');
+  fireEvent.change(input, { target: { value: '124 678' } });
+  fireEvent.click(ok());
+  await waitFor(() => expect(vault.isUnlocked()).toBe(true));
+});
 it('starts from the shortest PIN while the length is not known yet, and grows with the digits', async () => {
   await setPin('124678');
   await localDb.device.update('pin', { digits: undefined });

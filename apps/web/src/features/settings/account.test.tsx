@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { CLIENT_DEFAULTS, LEGAL_VERSION, b64u, uuid7 } from '@terafolio/shared';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hadAccountHere, markHadAccount } from '../../local/had-account';
 import { api } from '../../api/client';
@@ -11,6 +11,7 @@ import { useEntities } from '../../local/entities';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
 import { clearToasts, ToastRegion } from '../../ui';
+import { AuthGate } from '../auth/AuthGate';
 import { accountDeleted, useSession } from '../auth/auth-state';
 import { DeleteAccountScreen } from './DeleteAccountScreen';
 import { HelpScreen } from './HelpScreen';
@@ -152,6 +153,36 @@ describe('account deleted elsewhere', () => {
     expect(vault.isUnlocked()).toBe(false);
     expect(await localDb.records.count()).toBe(0);
     expect(useSession.getState().route).toBe('/bun-venit');
+  });
+
+  it('a device where the app was closed drops its data at the next start, and says so once', async () => {
+    markHadAccount();
+    await vault.lock();
+    vi.stubGlobal('fetch', async () => json({ error: 'account_deleted' }, 401));
+    const start = () => {
+      useSession.setState({ route: '', me: null });
+      return render(
+        <MemoryRouter>
+          <ToastRegion />
+          <Routes>
+            <Route element={<AuthGate />}>
+              <Route path="*" element={<p>{t.app.name}</p>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      );
+    };
+    const first = start();
+    expect(await screen.findByText(a.deletedToast)).toBeVisible();
+    expect(useSession.getState().route).toBe('/bun-venit');
+    for (const table of localDb.tables) expect(await table.count()).toBe(0);
+    first.unmount();
+    clearToasts();
+    // The server says the same until somebody signs in here again.
+    start();
+    await screen.findByText(t.app.name);
+    expect(useSession.getState().route).toBe('/bun-venit');
+    expect(screen.queryByText(a.deletedToast)).toBeNull();
   });
 });
 

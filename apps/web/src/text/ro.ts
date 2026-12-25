@@ -416,7 +416,10 @@ export const t = {
     eraseLabel: 'Șterge ultima cifră',
     ok: 'OK',
     okLabel: 'OK, deblochează',
-    digits: (n: number) => (n === 1 ? '1 cifră introdusă' : n + ' cifre introduse'),
+    digits: (n: number, of?: number) => {
+      if (of) return `${n} din ${of} cifre introduse`;
+      return n === 1 ? '1 cifră introdusă' : n + ' cifre introduse';
+    },
     pinLockedOut: 'Prea multe încercări cu PIN. Deblochează cu parola contului.',
     offlineFirstTitle: 'Ai nevoie de internet',
   },

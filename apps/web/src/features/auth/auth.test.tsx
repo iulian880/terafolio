@@ -117,10 +117,52 @@ it('deleting the account empties this browser at once, while an older tab sleeps
   await waitFor(() => expect(useSession.getState().route).toBe('/bun-venit'));
   for (const table of localDb.tables) expect(await table.count()).toBe(0);
   expect(hadAccountHere()).toBe(false);
-  expect(await left()).not.toBeNull();
+  await waitFor(async () => expect(await left()).toEqual([]));
   wake();
   await Promise.all([sleep, deleting]);
   expect(await left()).toBeNull();
+});
+it.each([
+  ['deleting the account', accountDeleted, '/bun-venit'],
+  ['signing out', logout, '/autentificare'],
+])(
+  '%s empties this browser even if another tab sleeps with the vault open',
+  async (_, leave, route) => {
+    await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+    await setPin('124678');
+    vi.spyOn(api, 'post').mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+    onTestFinished(() => void Reflect.deleteProperty(navigator, 'locks'));
+    let wake!: () => void;
+    const sleep = locks.request(
+      'terafolio-replica',
+      { mode: 'shared' },
+      () => new Promise<void>((done) => (wake = done)),
+    );
+    await leave();
+    expect(useSession.getState().route).toBe(route);
+    for (const table of localDb.tables) expect(await table.count()).toBe(0);
+    wake();
+    await sleep;
+  },
+);
+it('deleting the account leaves whoever signs in while it waits for a sleeping tab', async () => {
+  Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+  onTestFinished(() => void Reflect.deleteProperty(navigator, 'locks'));
+  await localDb.meta.put({ key: 'userId', value: 'ana' });
+  let wake!: () => void;
+  const sleep = locks.request(
+    'terafolio-replica',
+    { mode: 'shared' },
+    () => new Promise<void>((done) => (wake = done)),
+  );
+  const deleting = accountDeleted();
+  await waitFor(async () => expect((await locks.query()).pending).toHaveLength(1));
+  await localDb.meta.put({ key: 'userId', value: 'bogdan' });
+  await deleting;
+  expect(await localDb.meta.get('userId')).toEqual({ key: 'userId', value: 'bogdan' });
+  wake();
+  await sleep;
 });
 it('deleting the account leaves no trace of it while a frozen tab holds the old database', async () => {
   await localDb.meta.put({ key: 'userId', value: 'ana' });

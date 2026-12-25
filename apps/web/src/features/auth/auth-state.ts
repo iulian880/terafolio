@@ -85,6 +85,11 @@ async function withReplicaLock<T>(fn: () => Promise<T>): Promise<T> {
   }
   return fn();
 }
+/**
+ * Leaves nothing on this device. A sleeping tab keeps its lock for as long as it stays open, but it
+ * saved everything when it was hidden and writes nothing meanwhile: the wipe goes on without it.
+ */
+const wipeReplica = (wipe: () => Promise<void>) => withReplicaLock(wipe).catch(wipe);
 type Session = {
   route: string;
   me: MeResponse | null;
@@ -427,7 +432,7 @@ export async function logout() {
   set({ signingOut: true });
   try {
     await lock();
-    await withReplicaLock(() =>
+    await wipeReplica(() =>
       localDb.transaction('rw', localDb.tables, async () => {
         const [owner, device] = await localDb.meta.bulkGet(['userId', 'deviceId']);
         if (owner?.value !== userId || device?.value !== deviceId) return;
@@ -459,17 +464,30 @@ export async function accountDeleted(): Promise<boolean> {
     return false;
   }
   deletingAccount = (async () => {
-    await lock();
-    const owner = await localDb.meta.get('userId');
-    const wipe = () => withReplicaLock(() => wipeLocal());
-    // First, because the window can be closed while the older copy below waits for a sleeping tab.
-    await wipe();
-    forgetHadAccount();
-    set({ route: '/bun-venit', me: null });
-    await leaveLegacyDb(owner?.value, true);
+    const ownerNow = async () => (await localDb.meta.get('userId'))?.value;
+    let owner: unknown;
+    const wipe = () =>
+      wipeReplica(() =>
+        localDb.transaction('rw', localDb.tables, async () => {
+          // Somebody else may have signed in here while this waited.
+          if ((await ownerNow()) === owner) await wipeLocal();
+        }),
+      );
+    // The lock screen must not show meanwhile: the PIN still opens until the wipe is done.
+    set({ signingOut: true });
+    try {
+      await lock();
+      owner = await ownerNow();
+      // First, because the window can be closed while the older copy below waits for a sleeping tab.
+      await wipe();
+      forgetHadAccount();
+      set({ route: '/bun-venit', me: null });
+    } finally {
+      set({ signingOut: false });
+    }
+    await leaveLegacyDb(owner, true);
     // A tab that started in between may have moved the older copy here.
-    const moved = await localDb.meta.get('userId');
-    if (moved && moved.value === owner?.value) await wipe();
+    if (owner && (await ownerNow()) === owner) await wipe();
   })();
   try {
     await deletingAccount;

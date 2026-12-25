@@ -13,6 +13,7 @@ import {
   checkReturningSession,
 } from './auth-state';
 import { localDb } from '../../local/db';
+import { hadAccountHere } from '../../local/had-account';
 import { vault } from '../../local/vault';
 import { useEntities } from '../../local/entities';
 import { onRemoteLock } from '../../lock/broadcast';
@@ -113,6 +114,18 @@ export function AuthGate() {
       live = false;
     };
   }, [route, epoch]);
+  // Also during a start: its first request may already answer that the account was deleted elsewhere.
+  useEffect(() => {
+    const deleted = () => {
+      // The server repeats it at every start until somebody signs in again; it is news only once.
+      const news = hadAccountHere();
+      void accountDeleted().then((first) => {
+        if (first && news) toast(t.account.deletedToast, { tone: 'info' });
+      });
+    };
+    window.addEventListener('tf-account-deleted', deleted);
+    return () => window.removeEventListener('tf-account-deleted', deleted);
+  }, []);
   useEffect(() => {
     const off = onRemoteLock(() => {
       void lock(true).then(() => boot(false));
@@ -132,13 +145,7 @@ export function AuthGate() {
       if (!vault.isUnlocked()) void boot();
       else void refreshMeIfOnline();
     };
-    const deleted = () => {
-      void accountDeleted().then((first) => {
-        if (first) toast(t.account.deletedToast, { tone: 'info' });
-      });
-    };
     window.addEventListener('tf-unauthorized', expired);
-    window.addEventListener('tf-account-deleted', deleted);
     window.addEventListener('online', online);
     const idle = startIdleLock({
       minutes: () => {
@@ -161,7 +168,6 @@ export function AuthGate() {
       off();
       idle();
       window.removeEventListener('tf-unauthorized', expired);
-      window.removeEventListener('tf-account-deleted', deleted);
       window.removeEventListener('online', online);
     };
   }, [route, epoch, pathname]);

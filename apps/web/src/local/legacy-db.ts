@@ -93,7 +93,7 @@ const deleteOldDb = () => within(Dexie.delete(OLD_NAME)).catch(() => {});
  * without any key, unless the account no longer exists. Another account's copy stays as it is.
  */
 export async function leaveLegacyDb(owner: unknown, accountDeleted = false): Promise<void> {
-  const leave = async () => {
+  const leave = async (remove = true) => {
     const old = new Dexie(OLD_NAME);
     try {
       await within(old.open());
@@ -111,7 +111,7 @@ export async function leaveLegacyDb(owner: unknown, accountDeleted = false): Pro
           await keepOnly(unsynced, old, unsynced.length ? oldOwner : undefined);
           return unsynced.length > 0;
         }));
-      if (waits) return;
+      if (waits || !remove) return;
     } finally {
       old.close();
     }
@@ -121,6 +121,8 @@ export async function leaveLegacyDb(owner: unknown, accountDeleted = false): Pro
   // A frozen tab keeps its lock for as long as it stays open, but it saves nothing meanwhile: the
   // PIN and the keys go without waiting for it.
   const leaveInTime = () => within(leave());
+  // After a deletion the window may be closed at any moment: emptied at once, then again in its turn.
+  if (accountDeleted && owner) await within(leave(false)).catch(() => {});
   await withOldDb(leaveInTime)
     .catch(leaveInTime)
     .catch(() => {});

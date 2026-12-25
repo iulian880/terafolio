@@ -3,10 +3,12 @@
 {
 	admin off
 	email {$ACME_EMAIL}
-	# Aici ajung și erorile proxy-ului (502, conexiuni întrerupte), cu cererea întreagă: fără antete și
-	# parametri, IP trunchiat.
+	# Aici ajung și conexiunile întrerupte ale proxy-ului, cu cererea întreagă: fără antete și parametri,
+	# IP trunchiat.
 	log {
 		output stderr
+		# Scrie eroarea în „msg”, care nu se poate filtra. O păstrează jurnalul de acces (handle_errors).
+		exclude http.log.error
 		format filter {
 			wrap json
 			request>uri regexp "\?.*$" ""
@@ -14,7 +16,7 @@
 			request>remote_ip ip_mask 24 48
 			request>client_ip ip_mask 24 48
 			# Textul erorii poate conține adresa vizitatorului: „write tcp …->IP:port: …”.
-			error regexp "->[^ ]+: " "->client: "
+			error regexp "->[^ ]+:([0-9]+): " "->[ip]:$1: "
 		}
 	}
 }
@@ -34,6 +36,12 @@
 		header_up X-Real-IP {remote_host}
 		header_up X-Forwarded-For {remote_host}
 		header_down -Server
+	}
+
+	# Același răspuns ca fără acest bloc, dar cu textul erorii în jurnalul de acces.
+	handle_errors {
+		log_append error {err.message}
+		respond "" {err.status_code}
 	}
 
 	@metrics path /api/site-event /api/presence /api/analytics/live
@@ -57,6 +65,7 @@
 			request>headers>X-Forwarded-For delete
 			request>headers>X-Real-Ip delete
 			resp_headers>Set-Cookie delete
+			error regexp "->[^ ]+:([0-9]+): " "->[ip]:$1: "
 		}
 	}
 }

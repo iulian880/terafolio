@@ -4,7 +4,8 @@ Un backup al serverului (`.dump`) duce înapoi toate conturile odată: dosarele,
 
 | Ce s-a întâmplat                                              | Ce faci                                                                                |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Baza de date s-a pierdut sau s-a stricat, ori muți serverul   | [Restaurezi serverul](#restaurarea-serverului)                                         |
+| Baza de date s-a pierdut sau s-a stricat                      | [Restaurezi serverul](#restaurarea-serverului)                                         |
+| Muți serverul sau îl instalezi din nou                        | Pregătești [noul server](#pe-un-server-nou), apoi restaurezi                           |
 | Un dosar, o ședință sau un document a fost șters din greșeală | [Aduci înapoi doar acel lucru](#doar-ceva-șters-din-greșeală), fără să atingi serverul |
 | Ai restaurat și vrei înapoi baza dinainte                     | [Te întorci la ea](#întoarcerea-la-baza-dinainte), cât timp nu ai șters-o              |
 
@@ -30,16 +31,34 @@ F=db.dump
 
 ### Pe un server nou
 
-Dacă muți serverul sau îl instalezi din nou, pregătește-l înainte de pasul 1:
+Dacă muți serverul sau îl instalezi din nou, pregătește-l înainte de pasul 1. Instalarea este în `README.ro.md`: [pe un VPS](../README.ro.md#producție-vps-în-ue) sau [pe calculatorul personal](../README.ro.md#producție-pe-calculatorul-personal-tailscale-funnel).
 
-1. Pune în `.env` valorile de pe vechiul server. Schimbă `TERAFOLIO_DOMAIN` numai dacă adresa este alta. Cu alte valori pentru `APP_ENCRYPTION_KEY` și `SERVER_HMAC_SECRET`, conturile cu 2FA nu mai pot intra. Fișierul `.env` nu este în backup: păstrează-i o copie separat.
-2. Pe calculatorul personal, creează și volumele. Cele care există deja nu se schimbă. Restul instalării este în [`README.ro.md`](../README.ro.md#producție-pe-calculatorul-personal-tailscale-funnel).
+1. **Adresa.** Păstreaz-o dacă poți, pentru că datele de pe dispozitive țin de ea. Pe un VPS, mută înregistrarea DNS înainte de pasul 3. La Tailscale, redenumește vechiul calculator și dă-i celui nou numele lui, înainte de comanda `tailscale funnel`.
+
+   Dacă adresa se schimbă, aplicația pornește goală pe fiecare dispozitiv și ia datele de pe server. Atunci:
+
+   - fiecare utilizator exportă de la adresa veche, ca la pasul 1, după ce toate dispozitivele lui arată „Sincronizat”. Dacă vechiul server nu mai merge, exportul se poate face și fără internet, cu PIN-ul;
+   - pasul 4 se face la adresa nouă, fără punctul 3. Aplicația de la adresa veche se șterge abia după ce dosarele au fost verificate;
+   - toate invitațiile în portal se trimit din nou;
+   - adresa de redirecționare la Google se schimbă, ca în [`calendar-portal.md`](calendar-portal.md#activarea-google-pentru-administrator).
+
+2. **Vechiul server, dacă încă merge.** Oprește aplicația pe el și fă un backup nou:
+
+   ```sh
+   $C stop api
+   $C exec -T postgres pg_dump -U postgres -d postgres --format=custom > mutare.dump
+   ```
+
+   Copiază fișierul pe noul server, pune-i numele la `F` și nu mai porni aplicația pe cel vechi. Dacă adresa rămâne aceeași, nu se pierde nimic: sari peste pașii 1 și 4.
+
+3. **Fișierele care nu sunt în backup.** Copiază de pe vechiul server `.env` și, pentru Google Calendar, `terafolio-server/integrations/google-calendar.json`. Păstrează-le o copie separat. În `.env`, schimbă `TERAFOLIO_DOMAIN` numai dacă adresa este alta. Cu alte valori pentru `APP_ENCRYPTION_KEY` și `SERVER_HMAC_SECRET`, conturile cu 2FA nu mai pot intra. Pe calculatorul personal, fișierul pentru Google se activează după pasul 3, cu `node scripts/configure-google-calendar.mjs`.
+4. **Volumele**, numai pe calculatorul personal. Cele care există deja nu se schimbă:
 
    ```sh
    for v in pgdata caddy_data caddy_config calendar_config; do docker volume create terafolio_$v; done
    ```
 
-3. Pornește numai baza de date:
+5. Pornește numai baza de date:
 
    ```sh
    $C up -d --wait postgres
@@ -73,9 +92,12 @@ fi
 $C exec -T postgres pg_restore -U postgres -d restaurare --exit-on-error --single-transaction < "$F"
 ```
 
-Dacă apare o eroare, oprește-te aici. Baza de acum este neatinsă, iar `$C up -d` pornește aplicația la loc. Înainte de o nouă încercare, șterge baza începută:
+Dacă apare o eroare, oprește-te aici. Baza de acum este neatinsă, iar `$C up -d` pornește aplicația la loc. Pe un server nou sau după [Baza de date nu mai pornește](#baza-de-date-nu-mai-pornește), baza de acum este goală: nu porni aplicația, ci încearcă din nou.
+
+Înainte de o nouă încercare, șterge baza începută. Prima comandă dă rolului numele nou, dacă a rămas cu cel vechi:
 
 ```sh
+$C run --rm migrate
 $C exec -T postgres psql -U postgres -c 'DROP DATABASE IF EXISTS restaurare'
 ```
 
@@ -84,13 +106,18 @@ $C exec -T postgres psql -U postgres -c 'DROP DATABASE IF EXISTS restaurare'
 ```sh
 $C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \
   -c 'ALTER DATABASE postgres RENAME TO inainte_de_restaurare' \
-  -c 'ALTER DATABASE restaurare RENAME TO postgres'
-$C up -d
+  -c 'ALTER DATABASE restaurare RENAME TO postgres' &&
+  $C up -d
 ```
 
 Dacă backup-ul este mai vechi, `migrate` aduce tabelele la zi.
 
-O eroare la schimbarea numelor înseamnă că nu s-a schimbat nimic și că aplicația a pornit cu baza dinainte. Fie a rămas o bază `inainte_de_restaurare` de la o restaurare mai veche, fie cineva era conectat la bază, de exemplu backup-ul zilnic. După ce rezolvi cauza, rulează `$C stop api` și repetă pasul 3.
+O eroare la schimbarea numelor înseamnă că nu s-a schimbat nimic, iar aplicația a rămas oprită:
+
+- „is being accessed by other users”: cineva era conectat la bază, de exemplu backup-ul zilnic. Repetă pasul 3 după câteva minute.
+- „"inainte_de_restaurare" already exists”: baza este păstrată de la o restaurare de dinainte.
+  - Dacă acea restaurare s-a încheiat, șterge baza cu comanda de la pasul 5 și repetă pasul 3.
+  - Dacă tocmai ai restaurat un fișier greșit, **nu o șterge: este baza originală**. Șterge `restaurare` cu ultima comandă de la pasul 2, rulează comenzile de la [Întoarcerea la baza dinainte](#întoarcerea-la-baza-dinainte), șterge din nou `restaurare` și repetă pașii 2 și 3.
 
 ### 4. Fiecare utilizator își aduce contul la zi
 
@@ -107,19 +134,25 @@ Un dispozitiv folosit înainte își arată propria copie, chiar dacă serverul 
 
    Abia apoi [șterge datele aplicației](#de-știut) de pe el și autentifică-te din nou.
 
-4. Pe dispozitivul care sincroniza calendarul, conectează din nou Google sau Apple Calendar, pentru că deconectarea a șters legătura. Șterge întâi vechiul calendar „Terafolio” din contul Google sau Apple. Altfel, la Google programările apar de două ori, iar la Apple sincronizarea este refuzată.
+4. Pe dispozitivul care sincroniza calendarul, conectează din nou Google sau Apple Calendar, pentru că deconectarea a șters legătura. Înainte, mută în alt calendar evenimentele adăugate de tine direct în vechiul calendar „Terafolio”, apoi șterge-l din contul Google sau Apple. Dacă îl lași, la Google programările apar de două ori, iar la Apple sincronizarea este refuzată.
 
 Nu uita niciun dispozitiv. Unul deschis abia după mai mult de 7 zile poate șterge de pe server documente adăugate între timp, pe care nu le cunoaște. De pe acela [șterge datele aplicației](#de-știut) înainte să o deschizi.
 
 Dacă la export „un document nu a putut fi descărcat”, exportul se face de pe dispozitivul pe care a fost adăugat documentul. Invitațiile în portal trimise după backup se trimit din nou, iar răspunsurile primite după el se cer din nou.
 
-### 5. Șterge baza păstrată
+### 5. Șterge copiile rămase
 
-Numai după ce toți utilizatorii au terminat pasul 4:
+După ce toți utilizatorii au terminat pasul 4, dar în cel mult 30 de zile, cât promite aplicația că se păstrează copiile bazei de date:
 
 ```sh
 $C exec -T postgres psql -U postgres -c 'DROP DATABASE inainte_de_restaurare'
 ```
+
+Șterge și celelalte copii, dacă există:
+
+- volumul `…_stricat_…` de la [Baza de date nu mai pornește](#baza-de-date-nu-mai-pornește): îl găsești cu `docker volume ls` și îl ștergi cu `docker volume rm NUME`;
+- fișierul `db.dump` sau `mutare.dump`;
+- după o mutare, baza și backup-urile de pe vechiul server.
 
 ## Întoarcerea la baza dinainte
 
@@ -130,17 +163,17 @@ Dacă s-a intrat în aplicație pe baza restaurată, fiecare utilizator, **înai
 
 Pe un dispozitiv rămas conectat, prima sincronizare poate șterge de pe server documente din baza dinainte.
 
-Baza restaurată rămâne cu numele `restaurare`:
+Baza restaurată primește numele `restaurare`. Dacă există deja una cu acest nume, de la o încercare neterminată, șterge-o întâi cu ultima comandă de la pasul 2. Tot așa o ștergi și pe aceasta când nu mai ai nevoie de ea, în cel mult 30 de zile.
 
 ```sh
 $C stop api
 $C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \
   -c 'ALTER DATABASE postgres RENAME TO restaurare' \
-  -c 'ALTER DATABASE inainte_de_restaurare RENAME TO postgres'
-$C up -d
+  -c 'ALTER DATABASE inainte_de_restaurare RENAME TO postgres' &&
+  $C up -d
 ```
 
-După comenzi, autentifică-te din nou și importă fișierul salvat cu „Adaugă doar ce lipsește”. Aduce ce s-a creat pe baza restaurată. Modificările făcute acolo în înregistrări mai vechi se trec de mână.
+După comenzi, autentifică-te cu parola și 2FA dinaintea restaurării și importă fișierul salvat cu „Adaugă doar ce lipsește”. Aduce ce s-a creat pe baza restaurată. Modificările făcute acolo în înregistrări mai vechi se trec de mână. Conectează din nou și calendarul, ca la pasul 4.
 
 ## Doar ceva șters din greșeală
 
@@ -168,18 +201,21 @@ Nu restaura serverul pentru asta. Dispozitivele folosite înainte ar șterge din
 
 ## Baza de date nu mai pornește
 
-Uită-te întâi în `$C logs --tail 20 postgres`. Dacă discul este plin, eliberează spațiu și pornește din nou. Dacă fișierele bazei sunt stricate, pune-le deoparte și pornește o bază goală, apoi continuă cu pasul 2:
+Uită-te întâi în `$C logs --tail 20 postgres`. Dacă discul este plin, eliberează spațiu și pornește din nou. Dacă fișierele bazei sunt stricate, pune-le deoparte și pornește o bază goală:
 
 ```sh
 V=terafolio_pgdata   # pe un VPS: V=terafolio-prod_pgdata
+S=${V}_stricat_$(date +%Y%m%d_%H%M%S)
 $C down
-docker volume create ${V}_stricat
-MSYS_NO_PATHCONV=1 docker run --rm --network none -v $V:/din:ro -v ${V}_stricat:/in \
-  postgres:17-alpine cp -a /din/. /in/ && docker volume rm $V && docker volume create $V
-$C up -d --wait postgres
+docker volume create $S
+MSYS_NO_PATHCONV=1 docker run --rm --network none -v $V:/din:ro -v $S:/in \
+  postgres:17-alpine cp -a /din/. /in/ && docker volume rm $V && docker volume create $V &&
+  $C up -d --wait postgres
 ```
 
-Pe un VPS, Compose avertizează că volumul nu a fost creat de el. Este normal.
+Continuă apoi cu pasul 2. Pe un VPS, Compose avertizează că volumul nu a fost creat de el. Este normal.
+
+Dacă apare o eroare la copiere, baza veche nu a fost ștearsă. Șterge copia începută cu `docker volume rm $S`, eliberează spațiu și rulează comenzile din nou.
 
 ## De știut
 

@@ -46,7 +46,6 @@ export function PinPad({
             type="password"
             inputMode="none"
             autoComplete="off"
-            maxLength={max}
             required
             disabled={disabled}
             value={value}
@@ -59,7 +58,7 @@ export function PinPad({
           </span>
         </div>
         <p className="sr-only" aria-live="polite">
-          {t.lock.digits(value.length)}
+          {t.lock.digits(value.length, digits)}
         </p>
       </div>
       <div className="keypad" role="group" aria-label={t.lock.keypad}>
