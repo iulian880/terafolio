@@ -22,7 +22,7 @@ import {
   markBackupSaved,
   readBackup,
 } from './backup';
-import { createDocumentRecord } from './blob-store';
+import { createDocumentRecord, evictBlobCacheLru } from './blob-store';
 import { uploadPracticeLogo } from './logo';
 import { localDb, wipeLocal } from './db';
 import { useEntities } from './entities';
@@ -318,7 +318,7 @@ describe('backup criptat', () => {
     expect(logoError).toMatchObject({ documentName: undefined, dossier: undefined });
   });
 
-  it('leaves the documents kept on this device as they were', async () => {
+  it('what the export downloads never pushes out a document kept on this device', async () => {
     const { clientId, blobId: onServer } = await seed();
     const onlyHere = await createDocumentRecord(clientId, {
       name: 'nou.pdf',
@@ -327,10 +327,38 @@ describe('backup criptat', () => {
     });
     await localDb.blobs.delete(onServer);
     server.blobs.delete(`backup-a:${onlyHere.data.blobId}`);
+    await localDb.blobs.update(onlyHere.data.blobId, { lastAccessedAt: Date.now() - 60_000 });
     const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
     expect(payload.blobs).toHaveLength(2);
-    // A download kept in the cache could push out the only copy of the new document.
+    // With room for one document only, the downloaded one goes, although it is the newer copy.
+    const copy = await localDb.blobs.get(onlyHere.data.blobId);
+    await evictBlobCacheLru(copy?.size);
     expect((await localDb.blobs.toArray()).map((row) => row.id)).toEqual([onlyHere.data.blobId]);
+  });
+
+  it('an export that was cut short does not download the same documents again', async () => {
+    const { clientId } = await seed();
+    const second = await createDocumentRecord(clientId, {
+      name: 'al-doilea.pdf',
+      mime: 'application/pdf',
+      bytes: PDF,
+    });
+    await localDb.blobs.clear();
+    const key = `backup-a:${second.data.blobId}`;
+    const missing = server.blobs.get(key);
+    if (!missing) throw Error('missing');
+    server.blobs.delete(key);
+    await expect(exportBackup(PASSWORD)).rejects.toThrow('backup_document_unavailable');
+
+    server.blobs.set(key, missing);
+    const fetched: string[] = [];
+    const real = server.fetch.bind(server);
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      fetched.push(new URL(String(input), 'https://test.local').pathname);
+      return real(input, init);
+    });
+    await exportBackup(PASSWORD);
+    expect(fetched).toEqual([`/api/blobs/${second.data.blobId}`]);
   });
 
   it('reports the encrypting phase before the export finishes', async () => {

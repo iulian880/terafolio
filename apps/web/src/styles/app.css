@@ -707,7 +707,9 @@ html:has(.tf-modal-overlay) {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
+  min-width: 0;
   font-size: var(--text-body);
+  overflow-wrap: anywhere;
 }
 
 .tf-banner-title {

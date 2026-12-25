@@ -163,10 +163,13 @@ export async function uploadEncryptedBlob(
   };
 }
 
-/** `keep: false` reads a document without storing it here, so it cannot push out another one. */
+/**
+ * With `evictFirst` the downloaded copy is the first to go when space runs out: a backup that was cut short
+ * continues from it, and it never pushes out a document added or opened on this device.
+ */
 export async function downloadEncryptedBlob(
   blobId: string,
-  opts?: { cacheOnly?: boolean; keep?: boolean },
+  opts?: { cacheOnly?: boolean; evictFirst?: boolean },
 ): Promise<Uint8Array> {
   if (!vault.isUnlocked() || !vault.userId) throw Error('locked');
   const epoch = vault.epoch;
@@ -176,8 +179,10 @@ export async function downloadEncryptedBlob(
   assertEpoch(epoch);
 
   if (cached) {
-    await localDb.blobs.update(blobId, { lastAccessedAt: Date.now() });
-    assertEpoch(epoch);
+    if (!opts?.evictFirst) {
+      await localDb.blobs.update(blobId, { lastAccessedAt: Date.now() });
+      assertEpoch(epoch);
+    }
     const plaintext = await vault.decryptBlob(blobId, cached.ciphertext, cached.iv);
     assertEpoch(epoch);
     return plaintext;
@@ -234,14 +239,13 @@ export async function downloadEncryptedBlob(
 
   const plaintext = await vault.decryptBlob(blobId, ciphertext, iv);
   assertEpoch(epoch);
-  if (opts?.keep === false) return plaintext;
 
   await localDb.blobs.put({
     id: blobId,
     iv,
     ciphertext,
     size: ciphertext.byteLength,
-    lastAccessedAt: Date.now(),
+    lastAccessedAt: opts?.evictFirst ? 0 : Date.now(),
     pinned: 0,
   });
   assertEpoch(epoch);

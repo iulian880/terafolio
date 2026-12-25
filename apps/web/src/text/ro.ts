@@ -75,7 +75,7 @@ export const t = {
       backupDocument(name, dossier) +
       ' nu mai este pe server, așa că nu s-a salvat niciun fișier. ' +
       (name
-        ? 'Dacă îl ai pe alt dispozitiv, descarcă-l de acolo. Întreabă administratorul înainte să îl ștergi din dosar.'
+        ? 'Dacă îl ai pe alt dispozitiv, oprește întâi internetul acolo (modul avion), apoi deblochează aplicația, descarcă documentul și închide aplicația înainte să pornești la loc internetul. Întreabă administratorul înainte să îl ștergi din dosar.'
         : 'Încarcă-l din nou sau elimină-l la Setări → Cabinet, apoi exportă din nou.'),
     progress: (done: number, total: number) => 'Se pregătește backup-ul: ' + done + ' din ' + total,
     importTitle: 'Importă backup',

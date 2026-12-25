@@ -216,7 +216,7 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
   for (const [index, [id, info]] of wanted.entries()) {
     let bytes: Uint8Array;
     try {
-      bytes = await patiently(() => downloadEncryptedBlob(id, { keep: false }));
+      bytes = await patiently(() => downloadEncryptedBlob(id, { evictFirst: true }));
     } catch (err) {
       if (err instanceof Error && err.message === 'locked') throw err;
       throw new DocumentUnavailableError(id, records, err);

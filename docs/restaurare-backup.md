@@ -84,10 +84,10 @@ Dacă aplicația încă merge, fiecare utilizator, de pe dispozitivul folosit ul
 
 De aici până la sfârșitul pasului 4 nu mai lucrați în aplicație. Pe celelalte dispozitive țineți-o închisă până la punctul 3 al pasului 4: ce au nesincronizat ar ajunge pe server înainte de import, iar „Înlocuiește tot” l-ar șterge.
 
-Dacă aplicația nu mai merge, faceți backup-ul din aplicație imediat după pasul 3. Atunci:
+Dacă aplicația nu mai merge, faceți backup-ul din aplicație imediat după pasul 3, de pe dispozitivul folosit ultimul cât timp serverul încă mergea. Atunci:
 
 - În loc de „Sincronizat” poate rămâne „Eroare de sincronizare · Reîncearcă”. Exportați așa: modificările de pe acel dispozitiv intră în fișier. Pe telefon, starea se vede dacă atingi punctul colorat din partea de sus.
-- Dacă exportul se oprește la un document care „nu mai este pe server”, acela a fost adăugat după backup, de pe alt dispozitiv. Pe acel dispozitiv, oprește internetul (modul avion), deblochează aplicația cu PIN-ul și descarcă documentul. Fără PIN, autentifică-te cu parola și notează-ți ce s-a lucrat numai acolo, pentru că „Înlocuiește tot” poate șterge și de acolo. Apoi, pe dispozitivul folosit ultimul, șterge documentul din dosar, adaugă-l din nou și reia exportul.
+- Dacă exportul se oprește la un document care „nu mai este pe server”, caută-l întâi pe celelalte dispozitive: de obicei a fost adăugat după backup, de pe unul dintre ele. Oprește internetul acolo (modul avion), deblochează aplicația cu PIN-ul, descarcă documentul și închide aplicația înainte să pornești la loc internetul. Fără PIN, autentifică-te cu parola și notează-ți ce s-a lucrat numai acolo, pentru că „Înlocuiește tot” poate șterge și de acolo. Apoi, pe dispozitivul de pe care faci backup-ul, șterge documentul din dosar, adaugă-l din nou, dacă l-ai găsit, și reia exportul.
 - Cine și-a făcut contul după backup nu mai poate intra. Pe dispozitivul lui, oprește internetul (modul avion), deschide aplicația, deblocheaz-o cu PIN-ul și exportă de acolo. Fără PIN, scoate-i datele din baza dinainte, dacă era bună: după pasul 3, fă din ea un fișier cu comanda de mai jos și continuă cu el de la punctul 2 din [Doar ceva șters din greșeală](#doar-ceva-șters-din-greșeală). Dacă nu era bună, nu te autentifica pe acel dispozitiv, nu șterge nimic de pe el și amână pasul 5. Un specialist mai poate încerca să le recupereze.
 
   ```sh
@@ -140,7 +140,7 @@ O eroare la schimbarea numelor înseamnă că nu s-a schimbat nimic, iar aplica�
 Un dispozitiv folosit înainte își arată propria copie, chiar dacă serverul nu o mai are, și nu o trimite singur din nou. De aceea, fiecare utilizator, pentru contul lui:
 
 1. Deschide aplicația într-o fereastră privată și se autentifică cu parola și 2FA de la ora backup-ului. Dacă a reconfigurat 2FA după aceea, sunt valabile codurile din configurarea veche. Un cont făcut după backup nu mai există: se creează din nou, tot în fereastra privată.
-2. Tot acolo, la Setări → Backup, importă fișierul de la pasul 1 cu „Înlocuiește tot”, așteaptă „Sincronizat” și verifică dosarele.
+2. Tot acolo, la Setări → Backup, importă fișierul de la pasul 1 cu „Înlocuiește tot”, așteaptă „Sincronizat” și verifică dosarele. Dacă fișierul are multe documente, importul durează câteva minute. Cât timp merge, atinge ecranul, apasă o tastă sau derulează pagina de câteva ori pe minut. Altfel aplicația se blochează, iar importul trebuie luat de la început.
 3. Pe fiecare dispozitiv folosit înainte se autentifică, dacă i se cere, apoi se deconectează (Setări → Securitate → „Deconectează-te”) și se autentifică încă o dată.
 
    Dacă aplicația refuză din cauza unor modificări nesincronizate, uită-te ce dispozitiv este:
@@ -194,7 +194,7 @@ După comenzi, autentifică-te cu parola și 2FA dinaintea restaurării și impo
 
 ## Ai restaurat un fișier greșit
 
-Secțiunea este pentru aplicația care merge deja pe fișierul greșit. Dacă nu ai făcut pasul 3 sau te-ai întors la baza dinainte, baza originală este încă `postgres`: șterge baza `restaurare` cu ultima comandă de la pasul 2, pune la `F` fișierul bun și reia de la pasul 2.
+Secțiunea este pentru aplicația care merge deja pe fișierul greșit. Dacă nu ai făcut pasul 3 sau te-ai întors la baza dinainte, baza originală este încă `postgres`. Șterge baza `restaurare` cu cele două comenzi de la sfârșitul pasului 2 și pune la `F` fișierul bun. Reia apoi de la pasul 2 sau, dacă te-ai întors la baza dinainte, de la pasul 1, ca fișierul din aplicație să aibă și ce s-a lucrat între timp.
 
 **Nu șterge baza `inainte_de_restaurare` înainte de pasul 5: este cea originală.**
 
@@ -215,7 +215,7 @@ Secțiunea este pentru aplicația care merge deja pe fișierul greșit. Dacă nu
 
    „"gresita" already exists” înseamnă că baza a rămas de la alt fișier greșit. Șterge-o cu comanda de la punctul 5 și repetă punctul 3.
 
-4. Fiecare utilizator reia pasul 4. Cu „Înlocuiește tot” importă fișierul de la pasul 1. Dacă nu îl are sau îl importase deja pe baza greșită, ia în locul lui fișierul nou de pe dispozitivul folosit ultimul înainte de restaurare. Dacă nici acela nu există, îl face acum de pe acel dispozitiv, ca la pasul 1, înainte să se deconecteze. Apoi importă celelalte fișiere noi, pe rând, cu „Adaugă doar ce lipsește”. La sfârșit șterge din nou ce a reapărut și trece de mână ce și-a notat, dacă lipsește.
+4. Fiecare utilizator reia pasul 4. Cu „Înlocuiește tot” importă fișierul de la pasul 1. Dacă nu îl are sau îl importase deja pe baza greșită, ia în locul lui fișierul nou de pe dispozitivul folosit ultimul înainte de restaurare, cât timp serverul încă mergea. Dacă nici acela nu există, îl face acum de pe acel dispozitiv, ca la pasul 1, înainte să se deconecteze. Apoi importă celelalte fișiere noi, pe rând, cu „Adaugă doar ce lipsește”. La sfârșit șterge din nou ce a reapărut și trece de mână ce și-a notat, dacă lipsește.
 5. După ce au terminat toți, dar în cel mult 30 de zile, șterge baza greșită, apoi fă și pasul 5:
 
    ```sh
