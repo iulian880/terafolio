@@ -150,6 +150,42 @@ describe('numbering — online/provisional offline, sync reconciliation & domain
     expect(selectAllSessions(useEntities.getState())).toHaveLength(0);
   });
 
+  it.each([502, 500])(
+    'gives provisional numbers while the server answers %i, as without internet',
+    async (status) => {
+      const down = { post: vi.fn().mockRejectedValue(new ApiError(status, 'internal')) };
+      const clientId = await createClientRecord(makeClientInput(), down);
+      expect(selectClient(useEntities.getState(), clientId)?.data).toMatchObject({
+        number: 1,
+        numberProvisional: true,
+      });
+      const sessionId = await createSessionRecord(clientId, undefined, down);
+      expect(selectSession(useEntities.getState(), sessionId)?.data).toMatchObject({
+        protocolNo: 1,
+        protocolProvisional: true,
+      });
+      expect(down.post).toHaveBeenCalledTimes(2);
+
+      // The server is back: the next sync asks for the real numbers.
+      const engine = attachSync();
+      await saveQueue.flush();
+      await engine.syncNow();
+      expect(selectClient(useEntities.getState(), clientId)?.data.numberProvisional).toBe(false);
+      expect(selectSession(useEntities.getState(), sessionId)?.data.protocolProvisional).toBe(
+        false,
+      );
+
+      // An empty draft closes even if its number cannot be given back.
+      expect(await closeOrDiscardSession(sessionId, down)).toBe('discarded');
+      expect(down.post).toHaveBeenLastCalledWith(
+        '/counters/protocol/release',
+        expect.anything(),
+        expect.anything(),
+        expect.anything(),
+      );
+    },
+  );
+
   it('creates session online and offline inheriting profile defaults, client fee, clientLabel and incrementing sessionNo', async () => {
     useEntities.getState().put('profile', PROFILE_ID, {
       therapistName: 'Dr. Elena Ionescu',

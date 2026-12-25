@@ -8,7 +8,7 @@ import {
   type EntityDataMap,
   type SessionData,
 } from '@terafolio/shared';
-import { api, NetworkError } from '../api/client';
+import { api, isUnreachable, NetworkError } from '../api/client';
 import {
   isClientCodeTaken,
   selectAllSessions,
@@ -99,7 +99,7 @@ export async function createClientRecord(
       number = res.value;
       numberProvisional = false;
     } catch (err) {
-      if (!(err instanceof NetworkError)) throw err;
+      if (!isUnreachable(err)) throw err;
     }
   }
 
@@ -155,7 +155,7 @@ export async function createSessionRecord(
       allocationId = res.allocationId;
       protocolProvisional = false;
     } catch (err) {
-      if (!(err instanceof NetworkError)) throw err;
+      if (!isUnreachable(err)) throw err;
     }
   }
 
@@ -291,7 +291,7 @@ export async function closeOrDiscardSession(
           headers,
         );
       } catch (err) {
-        if (!(err instanceof NetworkError)) throw err;
+        if (!isUnreachable(err)) throw err;
       }
     }
     return 'discarded';

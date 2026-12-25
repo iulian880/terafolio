@@ -29,10 +29,11 @@ import { createAccountKeys } from '../../crypto/account';
 import { b64u, KDF_DEFAULT, LEGAL_VERSION, PROFILE_ID, type MeResponse } from '@terafolio/shared';
 import { LocalDb, localDb, wipeLocal } from '../../local/db';
 import { adoptLegacyDb } from '../../local/legacy-db';
-import { setPin } from '../../local/pin';
+import { setPin, unlockWithPin } from '../../local/pin';
 import { skipPin, unlockDevice } from '../../local/shortcut';
 import { useEntities } from '../../local/entities';
 import { saveQueue } from '../../local/save-queue';
+import { useSyncStatus } from '../../sync/status';
 import { forgetHadAccount, hadAccountHere, markHadAccount } from '../../local/had-account';
 import { ApiError } from '../../api/client';
 
@@ -46,6 +47,18 @@ afterEach(async () => {
   await Dexie.delete('dosare-clienti');
 });
 const full = { stage: 'full', userId: 'u1' } as const;
+const account = (userId: string): MeResponse => ({
+  userId,
+  email: 'a@example.org',
+  stage: 'full',
+  emailVerified: true,
+  totpEnabled: true,
+  recoverySet: true,
+  kdfSalt: b64u.encode(new Uint8Array(16)),
+  kdfParams: KDF_DEFAULT,
+  pendingTotpReset: null,
+  termsVersion: LEGAL_VERSION,
+});
 /** A tab of an older version signs in again after the move: the old database is back. */
 async function olderTab(userId: string, ...dirty: (0 | 1)[]) {
   const old = new Dexie('dosare-clienti');
@@ -263,12 +276,35 @@ it.each([
   ['restarts', new ApiError(502, 'internal')],
   ['fails', new ApiError(500, 'internal')],
 ])('opens with the PIN while the server %s, as without internet', async (_, answer) => {
+  const me = account('ana');
   await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
   await setPin('3412');
   await vault.lock();
-  vi.spyOn(api, 'get').mockRejectedValue(answer);
+  const get = vi.spyOn(api, 'get').mockRejectedValue(answer);
+  vi.spyOn(api, 'events').mockReturnValue(() => {});
   await boot();
   expect(useSession.getState().route).toBe('/deblocare');
+  await unlockWithPin('3412', Date.now());
+  await enter();
+  await waitFor(() => expect(useSyncStatus.getState().state).toBe('error'));
+  expect(useSession.getState()).toMatchObject({ route: '/astazi', me: null });
+
+  // Nothing announces that the server is back: the first good sync also asks for the account.
+  get.mockImplementation(((path: string) =>
+    Promise.resolve(
+      path === '/auth/me' ? me : { records: [], lastSeq: 0, hasMore: false },
+    )) as never);
+  await useSession.getState().engine?.syncNow();
+  await waitFor(() => expect(useSession.getState().me).toEqual(me));
+});
+it('asks for the account also while the recovery kit waits to be saved', async () => {
+  const me = account('ana');
+  await localDb.meta.put({ key: checkpoint('kit', 'ana'), value: 1 });
+  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  vi.spyOn(api, 'get').mockResolvedValue(me);
+  await enter();
+  expect(useSession.getState().route).toBe('/inregistrare/kit-recuperare');
+  await waitFor(() => expect(useSession.getState().me).toEqual(me));
 });
 async function remembered() {
   const userId = crypto.randomUUID();

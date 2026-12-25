@@ -744,7 +744,7 @@ describe('appointments — encrypted store, selectors, CRDT overrides merge, pro
   it('markAttendanceAndOpenProtocol leaves appointment status and sessionId untouched when createSessionRecord fails', async () => {
     const clientId = await createClientRecord(makeClientInput({ code: 'ER' }), server);
     const failingApi = {
-      post: vi.fn().mockRejectedValue(new ApiError(500, 'internal')),
+      post: vi.fn().mockRejectedValue(new ApiError(429, 'rate_limited')),
     };
 
     const singleId = createAppointmentRecord({

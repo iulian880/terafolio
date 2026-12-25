@@ -11,6 +11,12 @@ export class ApiError extends Error {
   }
 }
 export class NetworkError extends Error {}
+/**
+ * No answer, or a server that restarts or fails: what works without internet works then too, on the
+ * copy this device has.
+ */
+export const isUnreachable = (e: unknown) =>
+  e instanceof NetworkError || (e instanceof ApiError && e.status >= 500);
 
 let scope: () => string | null = () => null;
 let generation = 0;

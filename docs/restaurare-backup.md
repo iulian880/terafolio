@@ -57,9 +57,9 @@ Copiază fișierul pe noul server, pune-i numele la `F` și nu mai porni aplica�
 **D. Fișierele care nu sunt în backup.** Copiază-le de pe vechiul server și ține o copie a lor și în alt loc:
 
 - pe un VPS: `.env`, `backup.pub` și, pentru Google Calendar, `terafolio-server/integrations/google-calendar.json`. Pune la loc și comanda din cron pentru [backup-ul zilnic](SECURITY-CHECKLIST.md#5-backup-urile-bazei-de-date);
-- pe calculatorul personal: tot folderul `terafolio-server`, cu `.env`, scriptul de backup, backup-urile și fișierul pentru Google, dar fără `auto-publish.json`. Creează din nou în Windows sarcina programată „Terafolio - backup zilnic”: în fiecare zi la 03:00, `powershell.exe -NoProfile -ExecutionPolicy Bypass -File` și calea completă a lui `backup.ps1`. După pasul 3, activează Google cu `node scripts/configure-google-calendar.mjs`.
+- pe calculatorul personal: tot folderul `terafolio-server`, cu `.env`, scriptul de backup, backup-urile și fișierul pentru Google, dar fără `auto-publish.json`. Creează din nou în Windows sarcina programată „Terafolio - backup zilnic”: în fiecare zi la 03:00, cu opțiunea de a rula cât mai curând după o pornire ratată, `powershell.exe -NoProfile -ExecutionPolicy Bypass -File` și calea completă a lui `backup.ps1`. După pasul 3, activează Google cu `node scripts/configure-google-calendar.mjs`.
 
-În `.env`, schimbă `TERAFOLIO_DOMAIN` numai dacă adresa este alta. Numai dacă `.env` nu mai există nicăieri, fă altul, cu secrete noi, ca în README. Backup-ul se restaurează și așa, dar conturile cu 2FA intră abia după ce își resetează 2FA, ceea ce durează 7 zile.
+În `.env`, schimbă `TERAFOLIO_DOMAIN` numai dacă adresa este alta. Numai dacă `.env` nu mai există nicăieri, fă altul, cu secrete noi, ca în README. Backup-ul se restaurează și așa, dar conturile cu 2FA intră abia după ce își resetează 2FA, ceea ce durează 7 zile, iar toate invitațiile în portal se trimit din nou.
 
 **E. Baza de date.** Pe calculatorul personal, creează întâi volumele și deschide adresa publică. Volumele care există deja nu se schimbă, iar la adresă nu răspunde nimic până la pasul 3:
 
@@ -86,7 +86,7 @@ De aici până la sfârșitul pasului 4 nu mai lucrați în aplicație. Pe celel
 Dacă aplicația nu mai merge, faceți backup-ul din aplicație imediat după pasul 3. Atunci:
 
 - În loc de „Sincronizat” poate rămâne „Eroare de sincronizare · Reîncearcă”. Exportați așa: modificările de pe acel dispozitiv intră în fișier. Pe telefon, starea se vede dacă atingi punctul colorat din partea de sus.
-- Cine și-a făcut contul după backup nu mai poate intra. Pe dispozitivul lui, oprește internetul (modul avion), deschide aplicația, deblocheaz-o cu PIN-ul și exportă de acolo. Fără PIN, scoate-i datele din baza dinainte, dacă era bună: după pasul 3, fă din ea un fișier cu comanda de mai jos și continuă cu el de la punctul 2 din [Doar ceva șters din greșeală](#doar-ceva-șters-din-greșeală). Dacă nu era bună, nu te autentifica pe acel dispozitiv, nu șterge nimic de pe el și sari peste pasul 5. Un specialist mai poate încerca să le recupereze.
+- Cine și-a făcut contul după backup nu mai poate intra. Pe dispozitivul lui, oprește internetul (modul avion), deschide aplicația, deblocheaz-o cu PIN-ul și exportă de acolo. Fără PIN, scoate-i datele din baza dinainte, dacă era bună: după pasul 3, fă din ea un fișier cu comanda de mai jos și continuă cu el de la punctul 2 din [Doar ceva șters din greșeală](#doar-ceva-șters-din-greșeală). Dacă nu era bună, nu te autentifica pe acel dispozitiv, nu șterge nimic de pe el și amână pasul 5. Un specialist mai poate încerca să le recupereze.
 
   ```sh
   $C exec -T postgres pg_dump -U postgres -d inainte_de_restaurare --format=custom > inainte.dump
@@ -131,7 +131,7 @@ O eroare la schimbarea numelor înseamnă că nu s-a schimbat nimic, iar aplica�
 - „is being accessed by other users”: cineva era conectat la bază, de exemplu backup-ul zilnic. Repetă pasul 3 după câteva minute.
 - „"inainte_de_restaurare" already exists”: baza este păstrată de la o restaurare de dinainte.
   - Dacă acea restaurare s-a încheiat, șterge baza cu comanda de la pasul 5 și repetă pasul 3.
-  - Dacă tocmai ai restaurat un fișier greșit, **nu o șterge: este baza originală**. Dacă cineva a intrat deja în aplicație pe fișierul greșit, pornește-o la loc cu `$C up -d`, ca să facă întâi cei doi pași de la [Întoarcerea la baza dinainte](#întoarcerea-la-baza-dinainte), apoi oprește-o cu `$C stop api`. După schimb, pasul 4 se reia, iar fișierul salvat acum se importă la urmă, cu „Adaugă doar ce lipsește”.
+  - Dacă tocmai ai restaurat un fișier greșit, **nu o șterge: este baza originală**. Dacă cineva a intrat deja în aplicație pe fișierul greșit, pornește-o la loc cu `$C up -d`, ca să facă întâi cei doi pași de la [Întoarcerea la baza dinainte](#întoarcerea-la-baza-dinainte), apoi oprește-o cu `$C stop api`. După schimb, pasul 4 se reia. Cine importase deja pe baza greșită fișierul de la pasul 1 importă acum numai fișierul nou, cu „Înlocuiește tot”: îl cuprinde și pe primul. Ceilalți importă fișierul nou la urmă, cu „Adaugă doar ce lipsește”, și trec de mână ce au modificat pe baza greșită în înregistrări mai vechi.
 
     Pune fișierul bun, care este acum în `restaurare`, direct în locul celui greșit:
 
@@ -162,7 +162,9 @@ Un dispozitiv folosit înainte își arată propria copie, chiar dacă serverul 
 
 Nu uita niciun dispozitiv. Unul deschis abia după mai mult de 7 zile poate șterge de pe server documente adăugate între timp, pe care nu le cunoaște. De pe acela [șterge datele aplicației](#de-știut) înainte să o deschizi.
 
-Dacă la export „un document nu a putut fi descărcat”, exportul se face de pe dispozitivul pe care a fost adăugat documentul. Invitațiile în portal trimise după backup se trimit din nou, iar răspunsurile primite după el se cer din nou.
+Dacă la export „un document nu a putut fi descărcat”, exportul se face de pe dispozitivul pe care a fost adăugat documentul, singurul care se mai deschide înainte de import. Ce apare numai pe dispozitivul folosit ultimul se trece de mână în fereastra privată, după import și înainte de punctul 3.
+
+Invitațiile în portal trimise după backup se trimit din nou, iar răspunsurile primite după el se cer din nou.
 
 ### 5. Șterge copiile rămase
 
@@ -182,8 +184,8 @@ $C exec -T postgres psql -U postgres -c 'DROP DATABASE inainte_de_restaurare'
 
 Dacă s-a intrat în aplicație pe baza restaurată, fiecare utilizator, **înainte de comenzi**:
 
-1. își salvează munca, ca la pasul 1;
-2. se deconectează pe fiecare dispozitiv pe care a intrat (Setări → Securitate → „Deconectează-te”). Unde deconectarea nu merge, [șterge datele aplicației](#de-știut) înainte să o mai deschizi.
+1. deschide aplicația pe fiecare dispozitiv pe care a intrat și așteaptă „Sincronizat”, apoi își salvează munca, ca la pasul 1;
+2. se deconectează pe fiecare dispozitiv pe care a intrat (Setări → Securitate → „Deconectează-te”). Unde deconectarea nu merge, notează-ți întâi ce a rămas nesincronizat, apoi [șterge datele aplicației](#de-știut) înainte să o mai deschizi.
 
 Pe un dispozitiv rămas conectat, prima sincronizare poate șterge de pe server documente din baza dinainte.
 
@@ -197,7 +199,7 @@ $C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \
   $C up -d
 ```
 
-După comenzi, autentifică-te cu parola și 2FA dinaintea restaurării și importă fișierul salvat cu „Adaugă doar ce lipsește”. Aduce ce s-a creat pe baza restaurată. Modificările făcute acolo în înregistrări mai vechi se trec de mână. Conectează din nou și calendarul, ca la pasul 4.
+După comenzi, autentifică-te cu parola și 2FA dinaintea restaurării și importă fișierul salvat cu „Adaugă doar ce lipsește”. Aduce ce s-a creat pe baza restaurată, dar și ce ștersesei după backup: pe acelea șterge-le din nou. Modificările făcute acolo în înregistrări mai vechi se trec de mână. Conectează din nou și calendarul, ca la pasul 4.
 
 ## Doar ceva șters din greșeală
 

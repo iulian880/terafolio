@@ -14,6 +14,7 @@ import {
   invalidateRequests,
   api,
   ApiError,
+  isUnreachable,
   NetworkError,
   submit,
 } from '../../api/client';
@@ -28,6 +29,7 @@ import { skipPin, unlockDevice } from '../../local/shortcut';
 import { saveQueue, useSaveStatus } from '../../local/save-queue';
 import { loadAll } from '../../local/entities';
 import { createSyncEngine, type SyncEngine } from '../../sync/engine';
+import { useSyncStatus } from '../../sync/status';
 import { nextOnboardingStep } from '../onboarding/onboarding-flow';
 import { FormError, type Factor } from '../forms';
 import { HOME_PATH } from '../../shell/nav';
@@ -188,9 +190,7 @@ async function readSession(id: number, allowResume: boolean) {
         me = await fetchMe();
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) me = 'unauthorized';
-        // A server that restarts or fails keeps nobody out of the copy on their own device.
-        else if (!(e instanceof NetworkError || (e instanceof ApiError && e.status >= 500)))
-          throw e;
+        else if (!isUnreachable(e)) throw e;
       }
     }
     const targetUserId = typeof me === 'object' ? me.userId : userId;
@@ -297,6 +297,7 @@ export async function enter() {
   if (!vault.isUnlocked() || !userId) return;
   // Every unlock path ends here, so the device remembers it had an account.
   markHadAccount();
+  if (navigator.onLine && !useSession.getState().me) void refreshMeIfOnline();
   if (await localDb.meta.get(checkpoint('backup', userId))) {
     set({ route: '/inregistrare/coduri' });
     return;
@@ -314,10 +315,13 @@ export async function enter() {
   // The data is loaded first, so an account that does not accept new legal documents can still
   // export a backup and delete itself from the update screen.
   set({ route: termsAccepted(userId) ? HOME_PATH : TERMS_UPDATE_ROUTE, engine });
-  if (navigator.onLine && !useSession.getState().me) {
-    void refreshMeIfOnline();
-  }
 }
+// Opened while the server was down, the app does not know yet if the 2FA is being reset or if the
+// terms are new. No "online" event says that the server is back: the first good sync does.
+useSyncStatus.subscribe(({ state }, previous) => {
+  if (state === 'idle' && previous.state === 'syncing' && !useSession.getState().me)
+    void refreshMeIfOnline();
+});
 /** Offline the version is unknown: the next online unlock asks again. */
 function termsAccepted(userId: string) {
   const { me } = useSession.getState();
