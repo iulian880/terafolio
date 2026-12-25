@@ -180,7 +180,7 @@ flowchart TB
 | :--- | :--- |
 | **The account** | The email, sign-in times, how much the app is used, the browser, and the IP address, stored only shortened. |
 | **The records** | The number, size and time of the encrypted records and documents, and how many client files, protocols and receipts there are. |
-| **The clients' pages** | Which ones are open, until when, and whether the client has replied. |
+| **The clients' pages** | Which ones are open, until when, and whether the client has replied. When a client opens one, also the time, the browser and the IP address, stored only shortened. |
 | **Calendar sync,** if turned on | The time, the length and the client's code, together with the sign-in details for that calendar: a Google authorization, or the Apple account address and an app-specific password. They pass through and are not stored. |
 | **The recovery code,** if asked for by email | The code, which can open the records. It passes through and is not stored. |
 

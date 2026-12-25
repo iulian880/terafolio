@@ -461,11 +461,15 @@ export async function accountDeleted(): Promise<boolean> {
   deletingAccount = (async () => {
     await lock();
     const owner = await localDb.meta.get('userId');
-    // First, so that a tab that starts right now cannot move its content here after the wipe.
-    await leaveLegacyDb(owner?.value, true);
-    await withReplicaLock(() => wipeLocal());
+    const wipe = () => withReplicaLock(() => wipeLocal());
+    // First, because the window can be closed while the older copy below waits for a sleeping tab.
+    await wipe();
     forgetHadAccount();
     set({ route: '/bun-venit', me: null });
+    await leaveLegacyDb(owner?.value, true);
+    // A tab that started in between may have moved the older copy here.
+    const moved = await localDb.meta.get('userId');
+    if (moved && moved.value === owner?.value) await wipe();
   })();
   try {
     await deletingAccount;

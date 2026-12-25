@@ -103,6 +103,25 @@ it('deleting the account leaves nothing for a tab that starts at the same moment
   starting.close();
   for (const table of localDb.tables) expect(await table.count()).toBe(0);
 });
+it('deleting the account empties this browser at once, while an older tab sleeps', async () => {
+  Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+  onTestFinished(() => void Reflect.deleteProperty(navigator, 'locks'));
+  markHadAccount();
+  await localDb.meta.put({ key: 'userId', value: 'ana' });
+  await localDb.device.put({ key: 'pin', userId: 'ana' } as never);
+  const left = await olderTab('ana', 1);
+  let wake!: () => void;
+  const sleep = locks.request('dc-replica', () => new Promise<void>((done) => (wake = done)));
+  const deleting = accountDeleted();
+  // The window can be closed from here on: nothing may still depend on the sleeping tab.
+  await waitFor(() => expect(useSession.getState().route).toBe('/bun-venit'));
+  for (const table of localDb.tables) expect(await table.count()).toBe(0);
+  expect(hadAccountHere()).toBe(false);
+  expect(await left()).not.toBeNull();
+  wake();
+  await Promise.all([sleep, deleting]);
+  expect(await left()).toBeNull();
+});
 it('deleting the account leaves no trace of it while a frozen tab holds the old database', async () => {
   await localDb.meta.put({ key: 'userId', value: 'ana' });
   const left = await olderTab('ana', 1);

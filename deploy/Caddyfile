@@ -3,6 +3,20 @@
 {
 	admin off
 	email {$ACME_EMAIL}
+	# Aici ajung și erorile proxy-ului (502, conexiuni întrerupte), cu cererea întreagă: fără antete și
+	# parametri, IP trunchiat.
+	log {
+		output stderr
+		format filter {
+			wrap json
+			request>uri regexp "\?.*$" ""
+			request>headers delete
+			request>remote_ip ip_mask 24 48
+			request>client_ip ip_mask 24 48
+			# Textul erorii poate conține adresa vizitatorului: „write tcp …->IP:port: …”.
+			error regexp "->[^ ]+: " "->client: "
+		}
+	}
 }
 
 {$TERAFOLIO_DOMAIN} {

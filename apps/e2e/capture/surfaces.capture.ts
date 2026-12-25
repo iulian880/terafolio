@@ -250,7 +250,7 @@ test('capture every Phase 1 surface', async ({ page, context }, info) => {
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Seif blocat' })).toBeVisible();
   await shot('unlock-pin');
-  await field(page, 'PIN de deblocare').fill('0000');
+  await field(page, 'PIN de deblocare').fill('000000');
   await submit(page);
   await expect(page.getByRole('alert')).toBeVisible();
   await shot('unlock-pin-wrong');

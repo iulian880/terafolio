@@ -15,6 +15,8 @@ export interface PinRow {
   key: 'pin';
   passkey?: { credentialId: ArrayBuffer; salt: Uint8Array; wrapped: Envelope };
   userId: string;
+  /** How many digits the lock screen draws. Unknown for an older PIN until it opens the vault. */
+  digits?: number;
   pinSalt: Uint8Array;
   deviceSecret: Uint8Array;
   wrappedDekPin: Envelope;
