@@ -109,8 +109,19 @@ export async function markPending(kind: 'kit' | 'backup', pending: boolean) {
   if (pending) await localDb.meta.put({ key, value: 1 });
   else await localDb.meta.delete(key);
 }
-export async function refreshMe() {
+/**
+ * Whose session this browser has. It is not always the account whose data is here: a sign-in that
+ * was refused, or not finished, replaces only the session.
+ */
+const rememberSession = (userId: string) =>
+  localDb.meta.put({ key: 'sessionUserId', value: userId }).catch(() => {});
+async function fetchMe() {
   const me = await api.get('/auth/me', MeResponse);
+  await rememberSession(me.userId);
+  return me;
+}
+export async function refreshMe() {
+  const me = await fetchMe();
   if (vault.userId && me.userId !== vault.userId) throw new FormError(t.errors.unauthorized);
   set({ me });
   return me;
@@ -155,7 +166,7 @@ export async function checkReturningSession() {
   )
     return;
   try {
-    const me = await api.get('/auth/me', MeResponse);
+    const me = await fetchMe();
     if (before === useSession.getState() && me.stage === 'full') await boot();
   } catch {
     // No active session, or temporarily offline. Keep the existing screen.
@@ -174,7 +185,7 @@ async function readSession(id: number, allowResume: boolean) {
     let me: MeResponse | 'unauthorized' | 'offline' = 'offline';
     if (navigator.onLine) {
       try {
-        me = await api.get('/auth/me', MeResponse);
+        me = await fetchMe();
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) me = 'unauthorized';
         else if (!(e instanceof NetworkError)) throw e;
@@ -255,6 +266,7 @@ export async function resumeRememberedDevice() {
 }
 export async function openVault(userId: string, _email: string, dekRaw: Uint8Array) {
   try {
+    await rememberSession(userId);
     const owner = await localDb.meta.get('userId');
     if (owner && owner.value !== userId) {
       broadcastLock();
@@ -453,10 +465,11 @@ export async function logout() {
  * The server account no longer exists: lock, then wipe this device unconditionally (unsynced
  * edits have nowhere to go) and return to the login screen.
  */
-let deletingAccount: Promise<void> | null = null;
+let deletingAccount: Promise<boolean> | null = null;
 /**
  * Locks, wipes this device and returns to sign-in. The deletion signal can arrive twice (sync
  * engine and API client): concurrent calls share one run, and only the first resolves `true`.
+ * `false` also when the account had nothing here.
  */
 export async function accountDeleted(): Promise<boolean> {
   if (deletingAccount) {
@@ -465,7 +478,17 @@ export async function accountDeleted(): Promise<boolean> {
   }
   deletingAccount = (async () => {
     const ownerNow = async () => (await localDb.meta.get('userId'))?.value;
-    let owner: unknown;
+    const [owner, session] = (await localDb.meta.bulkGet(['userId', 'sessionUserId'])).map(
+      (row) => row?.value,
+    );
+    if (owner && session && owner !== session) {
+      // The data here are somebody else's, who only has to sign in again.
+      globalThis.window?.dispatchEvent(new Event('tf-unauthorized'));
+      return false;
+    }
+    // The server says it at every start until somebody signs in again. With nothing left here the
+    // other tabs stay as they are: locked every time, two tabs would restart each other for ever.
+    const here = vault.isUnlocked() || hadAccountHere() || !!owner;
     const wipe = () =>
       wipeReplica(() =>
         localDb.transaction('rw', localDb.tables, async () => {
@@ -473,25 +496,27 @@ export async function accountDeleted(): Promise<boolean> {
           if ((await ownerNow()) === owner) await wipeLocal();
         }),
       );
-    // The lock screen must not show meanwhile: the PIN still opens until the wipe is done.
-    set({ signingOut: true });
-    try {
-      await lock();
-      owner = await ownerNow();
-      // First, because the window can be closed while the older copy below waits for a sleeping tab.
-      await wipe();
-      forgetHadAccount();
-      set({ route: '/bun-venit', me: null });
-    } finally {
-      set({ signingOut: false });
+    if (here) {
+      // The lock screen must not show meanwhile: the PIN still opens until the wipe is done.
+      set({ signingOut: true });
+      try {
+        await lock();
+        // First, because the window can be closed while the older copy below waits for a sleeping
+        // tab.
+        await wipe();
+        forgetHadAccount();
+        set({ route: '/bun-venit', me: null });
+      } finally {
+        set({ signingOut: false });
+      }
     }
     await leaveLegacyDb(owner, true);
     // A tab that started in between may have moved the older copy here.
     if (owner && (await ownerNow()) === owner) await wipe();
+    return here;
   })();
   try {
-    await deletingAccount;
-    return true;
+    return await deletingAccount;
   } finally {
     deletingAccount = null;
   }

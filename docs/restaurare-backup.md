@@ -31,38 +31,48 @@ F=db.dump
 
 ### Pe un server nou
 
-Dacă muți serverul sau îl instalezi din nou, pregătește-l înainte de pasul 1. Instalarea este în `README.ro.md`: [pe un VPS](../README.ro.md#producție-vps-în-ue) sau [pe calculatorul personal](../README.ro.md#producție-pe-calculatorul-personal-tailscale-funnel).
+Dacă muți serverul sau îl instalezi din nou, pregătește-l de la A la E, apoi treci la pasul 1.
 
-1. **Adresa.** Păstreaz-o dacă poți, pentru că datele de pe dispozitive țin de ea. Pe un VPS, mută înregistrarea DNS înainte de pasul 3. La Tailscale, redenumește vechiul calculator și dă-i celui nou numele lui, înainte de comanda `tailscale funnel`.
+**A. Programele și codul.** Fă numai instalarea programelor și descărcarea codului din `README.ro.md`: [pe un VPS](../README.ro.md#producție-vps-în-ue) sau [pe calculatorul personal](../README.ro.md#producție-pe-calculatorul-personal-tailscale-funnel). Nu genera secrete și nu rula „Pornire”. Fișierul `.env` vine de pe vechiul server, iar aplicația nu se mai poate conecta la o bază pornită întâi cu alte parole.
 
-   Dacă adresa se schimbă, aplicația pornește goală pe fiecare dispozitiv și ia datele de pe server. Atunci:
+**B. Adresa.** Păstreaz-o dacă poți, pentru că datele de pe dispozitive țin de ea. Pe un VPS, mută înregistrarea DNS înainte de pasul 3. La Tailscale, redenumește vechiul calculator și dă-i celui nou numele lui, înainte de punctul E.
 
-   - fiecare utilizator exportă de la adresa veche, ca la pasul 1, după ce toate dispozitivele lui arată „Sincronizat”. Dacă vechiul server nu mai merge, exportul se poate face și fără internet, cu PIN-ul;
-   - pasul 4 se face la adresa nouă, fără punctul 3. Aplicația de la adresa veche se șterge abia după ce dosarele au fost verificate;
-   - toate invitațiile în portal se trimit din nou;
-   - adresa de redirecționare la Google se schimbă, ca în [`calendar-portal.md`](calendar-portal.md#activarea-google-pentru-administrator).
+Dacă adresa se schimbă, aplicația pornește goală pe fiecare dispozitiv și ia datele de pe server. Atunci:
 
-2. **Vechiul server, dacă încă merge.** Oprește aplicația pe el și fă un backup nou:
+- fiecare utilizator exportă de la adresa veche, ca la pasul 1, după ce toate dispozitivele lui arată „Sincronizat”;
+- dacă vechiul server nu mai merge, aplicația de la adresa veche se deschide în continuare cu PIN-ul, fără internet. Exportul reușește numai pe un dispozitiv care are toate documentele din dosare. Ce nu se poate exporta și ce a rămas nesincronizat pe celelalte dispozitive se trece de mână la adresa nouă;
+- pasul 4 se face la adresa nouă, fără punctul 3. Aplicația de la adresa veche se șterge de pe un dispozitiv abia după ce dosarele de pe el au fost comparate cu cele de la adresa nouă;
+- toate invitațiile în portal se trimit din nou;
+- adresa de redirecționare la Google se schimbă, ca în [`calendar-portal.md`](calendar-portal.md#activarea-google-pentru-administrator).
 
-   ```sh
-   $C stop api
-   $C exec -T postgres pg_dump -U postgres -d postgres --format=custom > mutare.dump
-   ```
+**C. Vechiul server, dacă încă merge.** Oprește aplicația pe el și fă un backup nou:
 
-   Copiază fișierul pe noul server, pune-i numele la `F` și nu mai porni aplicația pe cel vechi. Dacă adresa rămâne aceeași, nu se pierde nimic: sari peste pașii 1 și 4.
+```sh
+$C stop api
+$C exec -T postgres pg_dump -U postgres -d postgres --format=custom > mutare.dump
+```
 
-3. **Fișierele care nu sunt în backup.** Copiază de pe vechiul server `.env` și, pentru Google Calendar, `terafolio-server/integrations/google-calendar.json`. Păstrează-le o copie separat. În `.env`, schimbă `TERAFOLIO_DOMAIN` numai dacă adresa este alta. Cu alte valori pentru `APP_ENCRYPTION_KEY` și `SERVER_HMAC_SECRET`, conturile cu 2FA nu mai pot intra. Pe calculatorul personal, fișierul pentru Google se activează după pasul 3, cu `node scripts/configure-google-calendar.mjs`.
-4. **Volumele**, numai pe calculatorul personal. Cele care există deja nu se schimbă:
+Copiază fișierul pe noul server, pune-i numele la `F` și nu mai porni aplicația pe cel vechi. Dacă adresa rămâne aceeași, nu se pierde nimic: sari peste pașii 1 și 4, dar verifică dosarele înainte de pasul 5.
 
-   ```sh
-   for v in pgdata caddy_data caddy_config calendar_config; do docker volume create terafolio_$v; done
-   ```
+**D. Fișierele care nu sunt în backup.** Copiază-le de pe vechiul server și ține o copie a lor și în alt loc:
 
-5. Pornește numai baza de date:
+- pe un VPS: `.env`, `backup.pub` și, pentru Google Calendar, `terafolio-server/integrations/google-calendar.json`. Pune la loc și comanda din cron pentru [backup-ul zilnic](SECURITY-CHECKLIST.md#5-backup-urile-bazei-de-date);
+- pe calculatorul personal: tot folderul `terafolio-server`, cu `.env`, scriptul de backup, backup-urile și fișierul pentru Google, dar fără `auto-publish.json`. Creează din nou în Windows sarcina programată „Terafolio - backup zilnic”. După pasul 3, activează Google cu `node scripts/configure-google-calendar.mjs`.
 
-   ```sh
-   $C up -d --wait postgres
-   ```
+În `.env`, schimbă `TERAFOLIO_DOMAIN` numai dacă adresa este alta. Cu alte valori pentru `APP_ENCRYPTION_KEY` și `SERVER_HMAC_SECRET`, conturile cu 2FA nu mai pot intra.
+
+**E. Baza de date.** Pe calculatorul personal, creează întâi volumele și deschide adresa publică. Volumele care există deja nu se schimbă, iar la adresă nu răspunde nimic până la pasul 3:
+
+```sh
+for v in pgdata caddy_data caddy_config calendar_config; do docker volume create terafolio_$v; done
+tailscale funnel --bg --proxy-protocol=2 --tls-terminated-tcp=443 tcp://127.0.0.1:8080
+```
+
+Peste tot, pornește numai baza de date:
+
+```sh
+$C up -d --wait postgres
+```
 
 ### 1. Salvează ce s-a lucrat după backup
 
@@ -76,7 +86,11 @@ De aici până la sfârșitul pasului 4 nu mai lucrați în aplicație.
 Dacă aplicația nu mai merge, faceți backup-ul din aplicație imediat după pasul 3. Atunci:
 
 - În loc de „Sincronizat” poate rămâne „Eroare de sincronizare · Reîncearcă”. Exportați așa: modificările de pe acel dispozitiv intră în fișier. Pe telefon, starea se vede dacă atingi punctul colorat din partea de sus.
-- Cine și-a făcut contul după backup nu mai poate intra. Pe dispozitivul lui, oprește internetul (modul avion), deschide aplicația, deblocheaz-o cu PIN-ul și exportă de acolo. Fără PIN, exportul nu este posibil: nu șterge nimic de pe acel dispozitiv și sari peste pasul 5.
+- Cine și-a făcut contul după backup nu mai poate intra. Pe dispozitivul lui, oprește internetul (modul avion), deschide aplicația, deblocheaz-o cu PIN-ul și exportă de acolo. Fără PIN, scoate-i datele din baza dinainte, dacă era bună: după pasul 3, fă din ea un fișier cu comanda de mai jos și continuă cu el de la punctul 2 din [Doar ceva șters din greșeală](#doar-ceva-șters-din-greșeală).
+
+  ```sh
+  $C exec -T postgres pg_dump -U postgres -d inainte_de_restaurare --format=custom > inainte.dump
+  ```
 
 ### 2. Restaurează backup-ul într-o bază nouă
 
@@ -117,7 +131,15 @@ O eroare la schimbarea numelor înseamnă că nu s-a schimbat nimic, iar aplica�
 - „is being accessed by other users”: cineva era conectat la bază, de exemplu backup-ul zilnic. Repetă pasul 3 după câteva minute.
 - „"inainte_de_restaurare" already exists”: baza este păstrată de la o restaurare de dinainte.
   - Dacă acea restaurare s-a încheiat, șterge baza cu comanda de la pasul 5 și repetă pasul 3.
-  - Dacă tocmai ai restaurat un fișier greșit, **nu o șterge: este baza originală**. Șterge `restaurare` cu ultima comandă de la pasul 2, rulează comenzile de la [Întoarcerea la baza dinainte](#întoarcerea-la-baza-dinainte), șterge din nou `restaurare` și repetă pașii 2 și 3.
+  - Dacă tocmai ai restaurat un fișier greșit, **nu o șterge: este baza originală**. Pune fișierul bun, care este acum în `restaurare`, direct în locul celui greșit:
+
+    ```sh
+    $C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \
+      -c 'ALTER DATABASE postgres RENAME TO gresita' \
+      -c 'ALTER DATABASE restaurare RENAME TO postgres' &&
+      $C up -d
+    $C exec -T postgres psql -U postgres -c 'DROP DATABASE gresita'
+    ```
 
 ### 4. Fiecare utilizator își aduce contul la zi
 
@@ -151,8 +173,8 @@ $C exec -T postgres psql -U postgres -c 'DROP DATABASE inainte_de_restaurare'
 Șterge și celelalte copii, dacă există:
 
 - volumul `…_stricat_…` de la [Baza de date nu mai pornește](#baza-de-date-nu-mai-pornește): îl găsești cu `docker volume ls` și îl ștergi cu `docker volume rm NUME`;
-- fișierul `db.dump` sau `mutare.dump`;
-- după o mutare, baza și backup-urile de pe vechiul server.
+- fișierele `db.dump`, `mutare.dump` și `inainte.dump`;
+- după o mutare, baza de pe vechiul server, dar numai după ce ai verificat dosarele pe cel nou și ai făcut acolo primul backup. Backup-urile vechi rămân bune până la 30 de zile: mută-le pe noul server.
 
 ## Întoarcerea la baza dinainte
 

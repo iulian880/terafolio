@@ -13,7 +13,6 @@ import {
   checkReturningSession,
 } from './auth-state';
 import { localDb } from '../../local/db';
-import { hadAccountHere } from '../../local/had-account';
 import { vault } from '../../local/vault';
 import { useEntities } from '../../local/entities';
 import { onRemoteLock } from '../../lock/broadcast';
@@ -117,10 +116,8 @@ export function AuthGate() {
   // Also during a start: its first request may already answer that the account was deleted elsewhere.
   useEffect(() => {
     const deleted = () => {
-      // The server repeats it at every start until somebody signs in again; it is news only once.
-      const news = hadAccountHere();
       void accountDeleted().then((first) => {
-        if (first && news) toast(t.account.deletedToast, { tone: 'info' });
+        if (first) toast(t.account.deletedToast, { tone: 'info' });
       });
     };
     window.addEventListener('tf-account-deleted', deleted);

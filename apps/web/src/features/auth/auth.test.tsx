@@ -164,6 +164,41 @@ it('deleting the account leaves whoever signs in while it waits for a sleeping t
   wake();
   await sleep;
 });
+it.each([
+  [
+    'was refused here',
+    () => expect(openVault('bogdan', '', new Uint8Array(32))).rejects.toThrow(/nesincronizate/),
+  ],
+  [
+    'did not finish signing in here',
+    async () => {
+      const me = { userId: 'bogdan', stage: 'onboarding', emailVerified: false };
+      vi.spyOn(api, 'get').mockResolvedValueOnce(me);
+      await boot();
+    },
+  ],
+])("the deletion of an account that %s leaves this device's own data", async (_, visit) => {
+  const dekRaw = () => crypto.getRandomValues(new Uint8Array(32));
+  await openVault('ana', '', dekRaw());
+  await localDb.records.put({ id: 'r1', dirty: 1 } as never);
+  await vault.lock();
+  await visit();
+  expect(await accountDeleted()).toBe(false);
+  expect(await localDb.records.count()).toBe(1);
+  expect(hadAccountHere()).toBe(true);
+
+  // Opened offline with the PIN, it has to sign in again before it can sync.
+  await vault.unlock({ userId: 'ana', dekRaw: dekRaw() });
+  const signIn = vi.fn();
+  window.addEventListener('tf-unauthorized', signIn, { once: true });
+  expect(await accountDeleted()).toBe(false);
+  expect(signIn).toHaveBeenCalledOnce();
+  expect(await localDb.records.count()).toBe(1);
+
+  await openVault('ana', '', dekRaw());
+  expect(await accountDeleted()).toBe(true);
+  expect(await localDb.records.count()).toBe(0);
+});
 it('deleting the account leaves no trace of it while a frozen tab holds the old database', async () => {
   await localDb.meta.put({ key: 'userId', value: 'ana' });
   const left = await olderTab('ana', 1);
