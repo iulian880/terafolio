@@ -416,7 +416,10 @@ export const t = {
     eraseLabel: 'Șterge ultima cifră',
     ok: 'OK',
     okLabel: 'OK, deblochează',
-    digits: (n: number) => (n === 1 ? '1 cifră introdusă' : n + ' cifre introduse'),
+    digits: (n: number, of?: number) => {
+      if (of) return `${n} din ${of} cifre introduse`;
+      return n === 1 ? '1 cifră introdusă' : n + ' cifre introduse';
+    },
     pinLockedOut: 'Prea multe încercări cu PIN. Deblochează cu parola contului.',
     offlineFirstTitle: 'Ai nevoie de internet',
   },
@@ -1156,11 +1159,12 @@ export const t = {
       revenue12Months: 'Venituri încasate în ultimele 12 luni',
       empty: 'Nu există suficiente date pentru a afișa graficul.',
     },
-    sessionsUnit: (n: number) => (n === 1 ? '1 ședință' : n + ' ședințe'),
+    sessionsUnit: (n: number) => fmtCount(n, 'ședință', 'ședințe'),
     noRate: 'Fără programări în ultimele 90 de zile',
     rateDetail: (cancelled: number, noShow: number, total: number) =>
-      `${cancelled} anulate · ${noShow} neprezentări din ${total}`,
-    activeDetail: (pauza: number, incheiat: number) => `${pauza} în pauză · ${incheiat} încheiate`,
+      `${cancelled} ${cancelled === 1 ? 'anulată' : 'anulate'} · ${fmtCount(noShow, 'neprezentare', 'neprezentări')} din ${total}`,
+    activeDetail: (pauza: number, incheiat: number) =>
+      `${pauza} în pauză · ${incheiat} ${incheiat === 1 ? 'încheiat' : 'încheiate'}`,
     revenueTotal: (amount: string) => 'Total 12 luni: ' + amount,
   },
   profile: {

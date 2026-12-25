@@ -296,6 +296,21 @@ it('syncs at once when the live stream drops, so a revoked or deleted account is
   await vi.waitFor(() => expect(server.pulls).toHaveLength(2));
 });
 
+it('opens the live stream again after the server was down', async () => {
+  const win = new EventTarget();
+  vi.stubGlobal('window', win);
+  const a = await device();
+  const events = vi.spyOn(server, 'events');
+  a.engine.start();
+  await vi.waitFor(() => expect(useSyncStatus.getState().state).toBe('idle'));
+  win.dispatchEvent(new Event('focus'));
+  expect(events).toHaveBeenCalledOnce();
+  for (const lost of server.lostSubscribers) lost();
+  win.dispatchEvent(new Event('focus'));
+  expect(events).toHaveBeenCalledTimes(2);
+  expect(server.subscribers.size).toBe(1);
+});
+
 it('uses a non-blocking lock and refreshes the other tab from IndexedDB', async () => {
   let busy = false;
   const request = vi.fn(

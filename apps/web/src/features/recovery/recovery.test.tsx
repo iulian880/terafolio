@@ -271,6 +271,10 @@ it('requires kit download and checkbox before unlocking the recovered account an
   await userEvent.click(screen.getByRole('checkbox'));
   expect(go).toBeDisabled();
   expect(vault.isUnlocked()).toBe(false);
+  // The session is already this account's, also if the person leaves now.
+  await waitFor(async () =>
+    expect((await localDb.meta.get('sessionUserId'))?.value).toBe(me.userId),
+  );
   await press(t.access.getKit);
   await waitFor(() => expect(go).toBeEnabled());
   await press(t.common.continue);

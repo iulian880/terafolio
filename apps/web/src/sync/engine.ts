@@ -184,9 +184,12 @@ export class SyncEngine {
     useSyncStatus.setState(useSyncStatus.getInitialState(), true);
     const kick = () => this.syncSoon();
     let offEvents: (() => void) | undefined;
-    const disconnect = () => {
+    const closeEvents = () => {
       offEvents?.();
       offEvents = undefined;
+    };
+    const disconnect = () => {
+      closeEvents();
       if (this.active()) useSyncStatus.setState({ state: 'offline', error: undefined });
     };
     const run = () => {
@@ -194,7 +197,11 @@ export class SyncEngine {
       if (globalThis.navigator?.onLine === false) return disconnect();
       // Reopen one stream on reconnect. While online a dropped stream may mean
       // a revoked session or a deleted account, so check the server promptly.
-      offEvents ??= this.deps.api.events(kick, kick);
+      // If it was only down, the next run opens the stream again.
+      offEvents ??= this.deps.api.events(kick, () => {
+        closeEvents();
+        kick();
+      });
       if (this.running) kick();
       else void this.syncNow('background');
     };
@@ -216,7 +223,7 @@ export class SyncEngine {
       error: () => this.fail(),
     });
     this.cleanup = () => {
-      offEvents?.();
+      closeEvents();
       offLock();
       subscription.unsubscribe();
       clearInterval(interval);

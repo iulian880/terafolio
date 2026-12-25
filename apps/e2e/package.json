@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "readme": "playwright test -c readme.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

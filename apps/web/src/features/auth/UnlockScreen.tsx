@@ -1,3 +1,4 @@
+import { liveQuery } from 'dexie';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { t } from '../../text/ro';
@@ -10,7 +11,7 @@ import { localDb } from '../../local/db';
 import { vault } from '../../local/vault';
 import { unlockDevice } from '../../local/shortcut';
 import { ApiError } from '../../api/client';
-import { PinPad } from './PinPad';
+import { isWholePin, PinPad } from './PinPad';
 import { useOnIdle } from '../../lock/use-on-idle';
 import { Entry, Form, useAction, useCountdown, FormError } from '../forms';
 export function UnlockScreen() {
@@ -21,6 +22,7 @@ export function UnlockScreen() {
   const [mode, setMode] = useState<'pin' | 'device'>();
   const showPassword = password || route.includes('parola');
   const [value, setValue] = useState('');
+  const [digits, setDigits] = useState<number>();
   const timer = useCountdown(),
     action = useAction();
   useLayoutEffect(() => {
@@ -50,6 +52,7 @@ export function UnlockScreen() {
           setPasskeyOwner(
             pin.passkey && typeof PublicKeyCredential !== 'undefined' ? pin.userId : undefined,
           );
+          setDigits(pin.digits);
           setMode('pin');
         } else if (device) setMode('device');
         else setPassword(true);
@@ -61,6 +64,18 @@ export function UnlockScreen() {
       live = false;
     };
   }, [showPassword, me]);
+  // Another tab can set a PIN of another length while this screen waits.
+  useEffect(() => {
+    if (showPassword) return;
+    const stored = liveQuery(() => localDb.device.get('pin')).subscribe({
+      next: (pin) => {
+        setDigits(pin?.digits);
+        setValue((typed) => typed.slice(0, pin?.digits));
+      },
+      error: () => setPassword(true),
+    });
+    return () => stored.unsubscribe();
+  }, [showPassword]);
   async function unlockWithPasskey() {
     if (me?.stage !== 'full' || passkeyOwner !== me.userId) return;
     const userId = me.userId;
@@ -121,17 +136,17 @@ export function UnlockScreen() {
     }
     const result = await unlockWithPin(value, Date.now(), me?.userId);
     setValue('');
+    if (result.status === 'ok') {
+      await enter();
+      return;
+    }
     if (result.status === 'wiped') {
       setPassword(true);
       throw new FormError(t.lock.pinLockedOut);
     }
     if (result.status === 'wrong')
       throw new FormError(t.access.attempts(result.attemptsLeftBeforeCooldown));
-    if (result.status === 'cooldown') {
-      timer.start(result.retryInMs);
-      return;
-    }
-    await enter();
+    if (result.status === 'cooldown') timer.start(result.retryInMs);
   }
   if (!showPassword && !mode)
     return (
@@ -180,14 +195,14 @@ export function UnlockScreen() {
             action={action}
             submit={unlock}
             ownSubmit
-            disabled={timer.seconds > 0 || value.length < 4}
+            disabled={timer.seconds > 0 || !isWholePin(value, digits)}
           >
             <PinPad
               value={value}
               onChange={setValue}
+              digits={digits}
               disabled={timer.seconds > 0}
               busy={action.busy}
-              canSubmit={value.length >= 4}
             />
             {timer.seconds > 0 && <p role="status">{t.access.cooldown(timer.seconds)}</p>}
           </Form>

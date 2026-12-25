@@ -55,3 +55,12 @@ it('rotates the device secret every time a PIN is set, even for the same user', 
   await vault.lock();
   expect(await unlockWithPin('5678', now)).toEqual({ status: 'ok' });
 });
+it('remembers how many digits the PIN has, and learns it for one set before it was stored', async () => {
+  const digits = async () => (await localDb.device.get('pin'))?.digits;
+  expect(await digits()).toBe(4);
+  await localDb.device.update('pin', { digits: undefined });
+  await unlockWithPin('000000', now);
+  expect(await digits()).toBeUndefined();
+  await unlockWithPin('1234', now);
+  expect(await digits()).toBe(4);
+});

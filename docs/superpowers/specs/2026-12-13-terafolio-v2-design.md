@@ -129,6 +129,7 @@ Utilizatorul a ales varianta 1.
      - Datele tot nu se pot citi fără parolă sau R.
 5. **PIN-ul (4–12 cifre)** se setează pe fiecare dispozitiv după primul login:
    - Deblocarea cu PIN funcționează **offline**.
+   - Ecranul de blocare arată câte o bulină pentru fiecare cifră a PIN-ului. Pentru asta, numărul de cifre, nu și PIN-ul, se păstrează necriptat pe dispozitiv.
    - După 5 încercări greșite: blocare 30 s.
    - După **10** încercări greșite consecutive: materialul de cheie local se șterge (`wrappedDekPin`, `deviceSecret`) și e nevoie de login complet cu parola.
    - **Risc rezidual documentat:** cine extrage forensic stocarea browserului poate încerca PIN-uri offline. PIN-ul protejează contra accesului ocazional la dispozitiv, nu contra extragerii forensice.

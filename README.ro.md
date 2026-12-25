@@ -1,10 +1,43 @@
-# Terafolio
+<div align="center">
 
-**Terafolio** este o aplicație web pentru psihoterapeuți, cu documentare conform standardului ACCPI. Funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end cu cunoaștere zero: serverul nu poate citi datele clinice.
+<img src="docs/assets/banner.ro.webp" alt="Terafolio, dosare criptate pentru psihoterapeuți" width="860" />
+
+### Tot cabinetul pe un singur raft, pe un server care nu îl poate citi.
+
+Terafolio este o aplicație web pentru psihoterapeuți: dosare, protocoale de ședință după standardul ACCPI, calendar, scale clinice și încasări, pe telefon între ședințe și pe calculator la birou. Este în versiune beta: încă în dezvoltare și gratuită cât timp rămâne în beta.
+
+**[📖 In English](README.md)** · **[🖼️ Ecrane](#ecrane)** · **[🚀 Pornire rapidă](#pornire-rapidă-fără-docker)** · **[🚢 Producție](#producție-vps-în-ue)** · **[🔐 Securitate](#securitate-pe-scurt)** · **[📚 Documentație](#documentație)**
+
+<br />
+
+<img src="docs/assets/hero.ro.webp" alt="Biblioteca și un dosar deschis pe calculator, ecranul Astăzi pe telefon" width="100%" />
+
+</div>
+
+---
+
+Terafolio funcționează pe telefon ca PWA instalabilă și pe desktop în vedere împărțită. Se sincronizează între dispozitive și are criptare end-to-end: serverul nu poate citi datele clinice.
 
 Aplicația include dosare ACCPI, ședințe, scale clinice, portal pentru pacienți, cu cerere de programare, mementouri, acord terapeutic cu informare GDPR, documente, logo, calendar, evidență financiară, chitanțe pentru plățile cash, rapoarte, setări, backup criptat cu parolă, sesiuni active, jurnal de securitate și ștergerea contului. Pentru instalarea în producție, vezi instrucțiunile Docker și Caddy de mai jos.
 
-La actualizarea unei instalări existente, migrațiile se aplică automat: în producție, serviciul `migrate` din `docker-compose.prod.yml` rulează înainte de pornirea API-ului. Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului. O instalare făcută înainte de 2026-12-24 are nevoie de câțiva pași în plus: [`docs/redenumire-terafolio.md`](docs/redenumire-terafolio.md).
+## Ecrane
+
+Pozele sunt din aplicația reală, cu un cabinet inventat.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/assets/today.webp" alt="Ecranul Astăzi" /><br /><b>Astăzi.</b> Următoarea ședință, răspunsurile clienților, agenda și mementourile pentru mâine.</td>
+    <td width="50%" valign="top"><img src="docs/assets/dossier.webp" alt="Biblioteca și un dosar deschis" /><br /><b>Biblioteca și dosarul.</b> Fiecare client are un dosar pe raft. Cel deschis începe cu următoarea ședință și cu ce ai de urmărit.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/assets/protocol.webp" alt="Protocolul de ședință ACCPI, primele patru casete" /><br /><b>Protocolul de ședință.</b> Formularul ACCPI, pe foaie liniată: primele patru dintre cele cinci casete.</td>
+    <td width="50%" valign="top"><img src="docs/assets/calendar.webp" alt="Calendarul, pe săptămână" /><br /><b>Calendarul.</b> Ședințele care se repetă, statusul lor și orele din afara programului.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/assets/scales.webp" alt="Scalele clinice" /><br /><b>Scalele clinice.</b> Aplicația calculează scorul și arată cum se schimbă în timp.</td>
+    <td width="50%" valign="top"><img src="docs/assets/payments.webp" alt="Încasările" /><br /><b>Încasările.</b> Ce s-a plătit și cum, ce a rămas de încasat și chitanțele pentru plățile cash.</td>
+  </tr>
+</table>
 
 ## Biblioteca de dosare
 
@@ -81,7 +114,9 @@ node scripts/smoke-docker.mjs https://terafolio.exemplu.ro
 
 Serviciul `migrate` aplică migrațiile noi înainte ca API-ul să pornească. Dacă o migrare eșuează, API-ul nu pornește și versiunea veche rămâne oprită. Fă un backup înainte de fiecare actualizare.
 
-**Backup și restaurare:** baza de date conține numai date criptate de client și metadatele descrise în aplicație la „Ce vede serverul”. Configurează separat un backup zilnic criptat cu `age`, cu retenție de 30 de zile. Testează restaurarea lunar. Comenzile exacte sunt în [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md), secțiunile 5 și 6. Independent de asta, fiecare utilizator își poate descărca din aplicație un backup propriu, criptat cu parolă (Setări → Backup).
+Dacă rulezi API-ul fără Docker, execută `node apps/api/dist/migrate.js` după build, cu `DATABASE_URL_MIGRATOR` în mediul procesului. O instalare făcută înainte de 2026-12-24 are nevoie de câțiva pași în plus: [`docs/redenumire-terafolio.md`](docs/redenumire-terafolio.md).
+
+**Backup și restaurare:** baza de date conține numai date criptate de client și metadatele descrise în aplicație la „Ce vede serverul”. Configurează separat un backup zilnic criptat cu `age`, cu retenție de 30 de zile. Testează restaurarea lunar. Comenzile exacte sunt în [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md), secțiunile 5 și 6, iar pașii unei restaurări în [`docs/restaurare-backup.md`](docs/restaurare-backup.md). Independent de asta, fiecare utilizator își poate descărca din aplicație un backup propriu, criptat cu parolă (Setări → Backup).
 
 ## Producție pe calculatorul personal (Tailscale Funnel)
 
@@ -125,6 +160,12 @@ pnpm -F @terafolio/e2e test                               # E2E pe build-ul de p
 
 Testele E2E pornesc un PostgreSQL temporar (port 54330) și API-ul pe portul 8787. Verifică CSP-ul strict pe fiecare pagină: orice încălcare face testul să pice.
 
+Pozele din README se refac după build, cu un cabinet inventat (`apps/e2e/capture/readme`), dacă se schimbă interfața:
+
+```sh
+pnpm -F @terafolio/e2e readme
+```
+
 ## Structura
 
 ```
@@ -154,6 +195,7 @@ patches/    patch-uri pnpm pentru dependențe (de ex. yoga-layout, compatibil cu
 ## Documentație
 
 - Lista de verificare pentru producție: [`docs/SECURITY-CHECKLIST.md`](docs/SECURITY-CHECKLIST.md)
+- Restaurarea unui backup al serverului: [`docs/restaurare-backup.md`](docs/restaurare-backup.md)
 - Note de securitate pe etape: [`docs/SECURITY-NOTES.md`](docs/SECURITY-NOTES.md)
 - Redenumirea din 2026-12-24, compatibilitate și actualizare: [`docs/redenumire-terafolio.md`](docs/redenumire-terafolio.md)
 - Design: [`docs/superpowers/specs/2026-12-13-terafolio-v2-design.md`](docs/superpowers/specs/2026-12-13-terafolio-v2-design.md)

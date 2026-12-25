@@ -5,6 +5,23 @@
 {
 	admin off
 	auto_https off
+	# Aici ajung și conexiunile întrerupte ale proxy-ului, cu cererea întreagă: fără antete și parametri,
+	# IP trunchiat.
+	log {
+		output stderr
+		# Scrie eroarea în „msg”, care nu se poate filtra. O păstrează jurnalul de acces (handle_errors),
+		# în afară de căile din @metrics.
+		exclude http.log.error
+		format filter {
+			wrap json
+			request>uri regexp "\?.*$" ""
+			request>headers delete
+			request>remote_ip ip_mask 24 48
+			request>client_ip ip_mask 24 48
+			# Textul erorii poate conține adresa vizitatorului: „write tcp …->IP:port: …”.
+			error regexp "->[^ ]+:([0-9]+): " "->[ip]:$1: "
+		}
+	}
 	servers :8080 {
 		listener_wrappers {
 			proxy_protocol {
@@ -31,6 +48,12 @@
 		header_down -Server
 	}
 
+	# Același răspuns ca fără acest bloc, dar cu textul erorii în jurnalul de acces.
+	handle_errors {
+		log_append error {err.message}
+		respond "" {err.status_code}
+	}
+
 	@metrics path /api/site-event /api/presence /api/analytics/live
 	log_skip @metrics
 	log {
@@ -51,6 +74,7 @@
 			request>remote_ip ip_mask 24 48
 			request>client_ip ip_mask 24 48
 			resp_headers>Set-Cookie delete
+			error regexp "->[^ ]+:([0-9]+): " "->[ip]:$1: "
 		}
 	}
 }

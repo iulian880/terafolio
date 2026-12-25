@@ -16,7 +16,7 @@ import { parseRecoveryCode, recoveryKek } from '../../crypto/recovery';
 import { vault } from '../../local/vault';
 import { t } from '../../text/ro';
 import { Banner, PasswordField } from '../../ui';
-import { advance, openVault } from '../auth/auth-state';
+import { advance, openVault, rememberSession } from '../auth/auth-state';
 import {
   EmailCode,
   Entry,
@@ -194,6 +194,9 @@ export function ForgotPasswordScreen() {
     for (let attempt = 0; live(id); attempt++) {
       try {
         const result = await api.post('/auth/recovery/complete', request.body, LoginResponse);
+        // The session is this account's from here on; its vault opens after the new code is saved.
+        // Not waited for: the server already replaced the old code, so the new one must show.
+        void rememberSession(result.userId);
         if (result.userId !== verified.userId) throw new FormError(t.errors.unauthorized);
         if (live(id)) {
           setPending(undefined);

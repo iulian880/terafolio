@@ -30,6 +30,7 @@ export async function setPin(pin: string) {
     await localDb.device.put({
       key: 'pin',
       userId,
+      digits: pin.length,
       deviceSecret,
       pinSalt,
       wrappedDekPin,
@@ -82,7 +83,11 @@ export async function unlockWithPin(
           return { status: 'wiped' };
         }
         const lockedUntil = failures === 5 ? now + 30000 : 0;
-        await localDb.device.update('pin', { failures, lockedUntil });
+        await localDb.device.update('pin', {
+          failures,
+          lockedUntil,
+          ...(raw && { digits: pin.length }),
+        });
         if (raw) return { status: 'ok' };
         if (lockedUntil) return { status: 'cooldown', retryInMs: 30000 };
         return { status: 'wrong', attemptsLeftBeforeCooldown: 5 - (failures % 5) };

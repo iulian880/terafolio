@@ -56,11 +56,9 @@ Backup-urile conțin doar date deja criptate de client, plus metadatele descrise
 - [ ] Restaurează cel mai recent backup într-un stack separat, pe altă mașină:
   ```sh
   age -d -i backup.key db-AAAA-LL-ZZ.dump.age > db.dump
-  docker compose -f docker-compose.prod.yml up -d postgres
-  docker compose -f docker-compose.prod.yml exec -T postgres pg_restore -U postgres -d postgres --clean --if-exists < db.dump
-  docker compose -f docker-compose.prod.yml up -d
   ```
-  Pașii sunt pentru o bază goală și un backup făcut după redenumirea din 2026-12-24. Altfel, după primele două comenzi urmează [`redenumire-terafolio.md`](redenumire-terafolio.md#restaurarea-unui-backup).
+  Urmează apoi [`restaurare-backup.md`](restaurare-backup.md#pe-un-server-nou): pornește baza, ca la punctul E, și fă pașii 2 și 3. Serverul adevărat rămâne pornit.
+- [ ] O copie a fișierului `.env` este păstrată separat de backup-uri. Fără ea, după o restaurare pe alt server, conturile cu 2FA intră abia după ce își resetează 2FA (7 zile), iar toate invitațiile în portal se trimit din nou.
 - [ ] Verificare: `node scripts/smoke-docker.mjs https://<gazda-de-test>` afișează `OK`, iar autentificarea cu un cont de test merge până la lista de clienți.
 - [ ] Notează data testului și durata restaurării.
 

@@ -2,15 +2,17 @@ import 'fake-indexeddb/auto';
 import { CLIENT_DEFAULTS, LEGAL_VERSION, b64u, uuid7 } from '@terafolio/shared';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hadAccountHere, markHadAccount } from '../../local/had-account';
 import { api } from '../../api/client';
 import { localDb, wipeLocal } from '../../local/db';
 import { useEntities } from '../../local/entities';
 import { vault } from '../../local/vault';
+import { onRemoteLock } from '../../lock/broadcast';
 import { t } from '../../text/ro';
 import { clearToasts, ToastRegion } from '../../ui';
+import { AuthGate } from '../auth/AuthGate';
 import { accountDeleted, useSession } from '../auth/auth-state';
 import { DeleteAccountScreen } from './DeleteAccountScreen';
 import { HelpScreen } from './HelpScreen';
@@ -59,7 +61,10 @@ beforeEach(async () => {
     return json({ error: 'not_found' }, 404);
   });
   await vault.unlock({ userId: USER_ID, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
-  await localDb.meta.put({ key: 'userId', value: USER_ID });
+  await localDb.meta.bulkPut([
+    { key: 'userId', value: USER_ID },
+    { key: 'sessionUserId', value: USER_ID },
+  ]);
   useEntities.getState().create('client', uuid7(), {
     ...CLIENT_DEFAULTS,
     number: 1,
@@ -135,6 +140,22 @@ describe('DeleteAccountScreen', () => {
 });
 
 describe('account deleted elsewhere', () => {
+  /** The app opens in this browser, whose session belonged to the account that is gone. */
+  function start() {
+    vi.stubGlobal('fetch', async () => json({ error: 'account_deleted' }, 401));
+    useSession.setState({ route: '', me: null });
+    return render(
+      <MemoryRouter>
+        <ToastRegion />
+        <Routes>
+          <Route element={<AuthGate />}>
+            <Route path="*" element={<p>{t.app.name}</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
   it('a 401 account_deleted from any API call raises tf-account-deleted', async () => {
     vi.stubGlobal('fetch', async () => json({ error: 'account_deleted' }, 401));
     const seen = vi.fn();
@@ -153,6 +174,45 @@ describe('account deleted elsewhere', () => {
     expect(await localDb.records.count()).toBe(0);
     expect(useSession.getState().route).toBe('/bun-venit');
   });
+
+  it('a device where the app was closed drops its data at the next start, and says so once', async () => {
+    markHadAccount();
+    await vault.lock();
+    const first = start();
+    expect(await screen.findByText(a.deletedToast)).toBeVisible();
+    expect(useSession.getState().route).toBe('/bun-venit');
+    for (const table of localDb.tables) expect(await table.count()).toBe(0);
+    first.unmount();
+    clearToasts();
+    // The server says the same until somebody signs in here again.
+    start();
+    await screen.findByText(t.app.name);
+    expect(useSession.getState().route).toBe('/bun-venit');
+    expect(screen.queryByText(a.deletedToast)).toBeNull();
+  });
+
+  it('locks the other tabs once, and leaves them alone when nothing is left here', async () => {
+    await vault.lock();
+    const other = 'another tab';
+    const locked = vi.fn();
+    const off = onRemoteLock(locked, other);
+    start();
+    await vi.waitFor(() => expect(locked).toHaveBeenCalledOnce());
+    await screen.findByText(t.app.name);
+    // The other tab drops its data too, which locks this one: it starts again, with the same answer
+    // from the server. If it told the other tab every time, the two would never stop.
+    const answers = vi.fn(async () => json({ error: 'account_deleted' }, 401));
+    vi.stubGlobal('fetch', answers);
+    const channel = new BroadcastChannel('terafolio-lock');
+    channel.postMessage({ type: 'lock', tab: other });
+    await vi.waitFor(() => expect(answers).toHaveBeenCalledOnce());
+    await screen.findByText(t.app.name);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(locked).toHaveBeenCalledOnce();
+    expect(answers).toHaveBeenCalledOnce();
+    channel.close();
+    off();
+  });
 });
 
 describe('accountDeleted() runs once', () => {
@@ -160,6 +220,8 @@ describe('accountDeleted() runs once', () => {
     const results = await Promise.all([accountDeleted(), accountDeleted()]);
     expect(results).toEqual([true, false]);
     expect(await localDb.records.count()).toBe(0);
+    expect(await accountDeleted()).toBe(false);
+    await vault.unlock({ userId: USER_ID, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
     expect(await accountDeleted()).toBe(true);
   });
 });

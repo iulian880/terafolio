@@ -286,6 +286,10 @@ test('does not undo a version that was changed by hand after an interruption', a
 test('a dry run does not undo anything either', async () => {
   const pc = await interrupted('--no-build');
   assert.equal(await autoPublish(pc.deps, { dryRun: true }), 'would-roll-back');
+  assert.equal(
+    pc.logs.at(-1),
+    'Probă: publicarea versiunii bbbbbbb a rămas neterminată. Aș reveni la cea dinainte.',
+  );
   assert.equal(at(pc.calls, 'docker'), -1);
   assert.equal(pc.saved().pending.target, NEW);
 });

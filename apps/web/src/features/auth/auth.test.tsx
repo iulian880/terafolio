@@ -29,10 +29,11 @@ import { createAccountKeys } from '../../crypto/account';
 import { b64u, KDF_DEFAULT, LEGAL_VERSION, PROFILE_ID, type MeResponse } from '@terafolio/shared';
 import { LocalDb, localDb, wipeLocal } from '../../local/db';
 import { adoptLegacyDb } from '../../local/legacy-db';
-import { setPin } from '../../local/pin';
+import { setPin, unlockWithPin } from '../../local/pin';
 import { skipPin, unlockDevice } from '../../local/shortcut';
 import { useEntities } from '../../local/entities';
 import { saveQueue } from '../../local/save-queue';
+import { useSyncStatus } from '../../sync/status';
 import { forgetHadAccount, hadAccountHere, markHadAccount } from '../../local/had-account';
 import { ApiError } from '../../api/client';
 
@@ -46,6 +47,18 @@ afterEach(async () => {
   await Dexie.delete('dosare-clienti');
 });
 const full = { stage: 'full', userId: 'u1' } as const;
+const account = (userId: string): MeResponse => ({
+  userId,
+  email: 'a@example.org',
+  stage: 'full',
+  emailVerified: true,
+  totpEnabled: true,
+  recoverySet: true,
+  kdfSalt: b64u.encode(new Uint8Array(16)),
+  kdfParams: KDF_DEFAULT,
+  pendingTotpReset: null,
+  termsVersion: LEGAL_VERSION,
+});
 /** A tab of an older version signs in again after the move: the old database is back. */
 async function olderTab(userId: string, ...dirty: (0 | 1)[]) {
   const old = new Dexie('dosare-clienti');
@@ -103,6 +116,121 @@ it('deleting the account leaves nothing for a tab that starts at the same moment
   starting.close();
   for (const table of localDb.tables) expect(await table.count()).toBe(0);
 });
+it('deleting the account empties this browser at once, while an older tab sleeps', async () => {
+  Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+  onTestFinished(() => void Reflect.deleteProperty(navigator, 'locks'));
+  markHadAccount();
+  await localDb.meta.put({ key: 'userId', value: 'ana' });
+  await localDb.device.put({ key: 'pin', userId: 'ana' } as never);
+  const left = await olderTab('ana', 1);
+  let wake!: () => void;
+  const sleep = locks.request('dc-replica', () => new Promise<void>((done) => (wake = done)));
+  const deleting = accountDeleted();
+  // The window can be closed from here on: nothing may still depend on the sleeping tab.
+  await waitFor(() => expect(useSession.getState().route).toBe('/bun-venit'));
+  for (const table of localDb.tables) expect(await table.count()).toBe(0);
+  expect(hadAccountHere()).toBe(false);
+  await waitFor(async () => expect(await left()).toEqual([]));
+  wake();
+  await Promise.all([sleep, deleting]);
+  expect(await left()).toBeNull();
+});
+it.each([
+  ['deleting the account', accountDeleted, '/bun-venit'],
+  ['signing out', logout, '/autentificare'],
+])(
+  '%s empties this browser even if another tab sleeps with the vault open',
+  async (_, leave, route) => {
+    await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+    await setPin('124678');
+    vi.spyOn(api, 'post').mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+    onTestFinished(() => void Reflect.deleteProperty(navigator, 'locks'));
+    let wake!: () => void;
+    const sleep = locks.request(
+      'terafolio-replica',
+      { mode: 'shared' },
+      () => new Promise<void>((done) => (wake = done)),
+    );
+    await leave();
+    expect(useSession.getState().route).toBe(route);
+    for (const table of localDb.tables) expect(await table.count()).toBe(0);
+    wake();
+    await sleep;
+  },
+);
+it('deleting the account leaves whoever signs in while it waits for a sleeping tab', async () => {
+  Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+  onTestFinished(() => void Reflect.deleteProperty(navigator, 'locks'));
+  await localDb.meta.put({ key: 'userId', value: 'ana' });
+  let wake!: () => void;
+  const sleep = locks.request(
+    'terafolio-replica',
+    { mode: 'shared' },
+    () => new Promise<void>((done) => (wake = done)),
+  );
+  const deleting = accountDeleted();
+  await waitFor(async () => expect((await locks.query()).pending).toHaveLength(1));
+  await localDb.meta.put({ key: 'userId', value: 'bogdan' });
+  await deleting;
+  expect(await localDb.meta.get('userId')).toEqual({ key: 'userId', value: 'bogdan' });
+  wake();
+  await sleep;
+});
+it.each([
+  [
+    'was refused here',
+    () => expect(openVault('bogdan', '', new Uint8Array(32))).rejects.toThrow(/nesincronizate/),
+  ],
+  [
+    'did not finish signing in here',
+    async () => {
+      const me = { userId: 'bogdan', stage: 'onboarding', emailVerified: false };
+      vi.spyOn(api, 'get').mockResolvedValueOnce(me);
+      await boot();
+    },
+  ],
+])("the deletion of an account that %s leaves this device's own data", async (_, visit) => {
+  const dekRaw = () => crypto.getRandomValues(new Uint8Array(32));
+  await openVault('ana', '', dekRaw());
+  await localDb.records.put({ id: 'r1', dirty: 1 } as never);
+  await vault.lock();
+  await visit();
+  expect(await accountDeleted()).toBe(false);
+  expect(await localDb.records.count()).toBe(1);
+  expect(hadAccountHere()).toBe(true);
+
+  // Opened offline with the PIN, it has to sign in again before it can sync.
+  await vault.unlock({ userId: 'ana', dekRaw: dekRaw() });
+  const signIn = vi.fn();
+  window.addEventListener('tf-unauthorized', signIn, { once: true });
+  expect(await accountDeleted()).toBe(false);
+  expect(signIn).toHaveBeenCalledOnce();
+  expect(await localDb.records.count()).toBe(1);
+
+  await openVault('ana', '', dekRaw());
+  expect(await accountDeleted()).toBe(true);
+  expect(await localDb.records.count()).toBe(0);
+});
+it('keeps what is not on the server until it is known whose session was here', async () => {
+  // Opened last with a version that did not write that down.
+  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  await localDb.records.put({ id: 'r1', dirty: 1 } as never);
+  await vault.lock();
+  expect(await accountDeleted()).toBe(false);
+  expect(await localDb.records.count()).toBe(1);
+
+  // Synced: at worst the person signs in again and downloads it.
+  await localDb.records.update('r1', { dirty: 0 });
+  expect(await accountDeleted()).toBe(true);
+  for (const table of localDb.tables) expect(await table.count()).toBe(0);
+});
+it('a deletion closes the vault even if this browser can no longer read its storage', async () => {
+  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  vi.spyOn(localDb.meta, 'bulkGet').mockRejectedValueOnce(Error('storage'));
+  await expect(accountDeleted()).rejects.toThrow('storage');
+  expect(vault.isUnlocked()).toBe(false);
+});
 it('deleting the account leaves no trace of it while a frozen tab holds the old database', async () => {
   await localDb.meta.put({ key: 'userId', value: 'ana' });
   const left = await olderTab('ana', 1);
@@ -143,6 +271,40 @@ it('opens the local database again when the person retries after a failed start'
   expect(useSession.getState().route).toBe('/indisponibil');
   await boot();
   expect(useSession.getState().route).toBe('/bun-venit');
+});
+it.each([
+  ['restarts', new ApiError(502, 'internal')],
+  ['fails', new ApiError(500, 'internal')],
+])('opens with the PIN while the server %s, as without internet', async (_, answer) => {
+  const me = account('ana');
+  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  await setPin('3412');
+  await vault.lock();
+  const get = vi.spyOn(api, 'get').mockRejectedValue(answer);
+  vi.spyOn(api, 'events').mockReturnValue(() => {});
+  await boot();
+  expect(useSession.getState().route).toBe('/deblocare');
+  await unlockWithPin('3412', Date.now());
+  await enter();
+  await waitFor(() => expect(useSyncStatus.getState().state).toBe('error'));
+  expect(useSession.getState()).toMatchObject({ route: '/astazi', me: null });
+
+  // Nothing announces that the server is back: the first good sync also asks for the account.
+  get.mockImplementation(((path: string) =>
+    Promise.resolve(
+      path === '/auth/me' ? me : { records: [], lastSeq: 0, hasMore: false },
+    )) as never);
+  await useSession.getState().engine?.syncNow();
+  await waitFor(() => expect(useSession.getState().me).toEqual(me));
+});
+it('asks for the account also while the recovery kit waits to be saved', async () => {
+  const me = account('ana');
+  await localDb.meta.put({ key: checkpoint('kit', 'ana'), value: 1 });
+  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  vi.spyOn(api, 'get').mockResolvedValue(me);
+  await enter();
+  expect(useSession.getState().route).toBe('/inregistrare/kit-recuperare');
+  await waitFor(() => expect(useSession.getState().me).toEqual(me));
 });
 async function remembered() {
   const userId = crypto.randomUUID();
