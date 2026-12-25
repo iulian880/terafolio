@@ -71,15 +71,21 @@ it('starts from the shortest PIN while the length is not known yet, and grows wi
   fireEvent.click(ok());
   await waitFor(() => expect(vault.isUnlocked()).toBe(true));
 });
-it('follows a PIN of another length set in another tab after a wrong try', async () => {
-  await setPin('1234');
-  await vault.lock();
-  await lockScreen();
-  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+it('follows a PIN of another length set in another tab while the screen waits', async () => {
   await setPin('124678');
   await vault.lock();
-  press('1246');
+  await lockScreen();
+  press('12467');
+  expect(dots()).toEqual({ all: 6, filled: 5 });
+  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  await setPin('1234');
+  await vault.lock();
+  await waitFor(() => expect(dots()).toEqual({ all: 4, filled: 4 }));
+  // What was typed for the old PIN counts as a wrong try, then the new one opens.
   fireEvent.click(ok());
   expect(await screen.findByRole('alert')).toHaveTextContent('PIN incorect');
-  expect(dots()).toEqual({ all: 6, filled: 0 });
+  expect(dots()).toEqual({ all: 4, filled: 0 });
+  press('1234');
+  fireEvent.click(ok());
+  await waitFor(() => expect(vault.isUnlocked()).toBe(true));
 });

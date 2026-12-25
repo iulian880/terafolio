@@ -1,3 +1,4 @@
+import { liveQuery } from 'dexie';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { t } from '../../text/ro';
@@ -63,6 +64,18 @@ export function UnlockScreen() {
       live = false;
     };
   }, [showPassword, me]);
+  // Another tab can set a PIN of another length while this screen waits.
+  useEffect(() => {
+    if (showPassword) return;
+    const stored = liveQuery(() => localDb.device.get('pin')).subscribe({
+      next: (pin) => {
+        setDigits(pin?.digits);
+        setValue((typed) => typed.slice(0, pin?.digits));
+      },
+      error: () => setPassword(true),
+    });
+    return () => stored.unsubscribe();
+  }, [showPassword]);
   async function unlockWithPasskey() {
     if (me?.stage !== 'full' || passkeyOwner !== me.userId) return;
     const userId = me.userId;
@@ -127,8 +140,6 @@ export function UnlockScreen() {
       await enter();
       return;
     }
-    // Another tab may have set a PIN of another length since this screen opened.
-    setDigits((await localDb.device.get('pin'))?.digits);
     if (result.status === 'wiped') {
       setPassword(true);
       throw new FormError(t.lock.pinLockedOut);
