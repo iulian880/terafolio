@@ -31,6 +31,7 @@ import {
   ACCOUNT_BLOB_QUOTA_BYTES,
   CounterEnsureResponse,
   type CounterName,
+  formatClientLabel,
   receiptLabel,
 } from '@terafolio/shared';
 import type { z } from 'zod';
@@ -171,6 +172,24 @@ function referencedBlobs(records: Iterable<AnyRecordPayload>) {
   return out;
 }
 
+/** The export needs every document. Without a name, it is the practice logo that is missing. */
+export class DocumentUnavailableError extends Error {
+  readonly documentName?: string;
+  readonly dossier?: string;
+  /** The server answered that it does not have it: trying again cannot help. */
+  readonly gone: boolean;
+  constructor(blobId: string, records: AnyRecordPayload[], cause: unknown) {
+    super('backup_document_unavailable', { cause });
+    this.gone = cause instanceof ApiError && cause.status === 404;
+    const doc = records.find((r) => r.kind === 'document' && r.data.blobId === blobId);
+    if (doc?.kind !== 'document') return;
+    this.documentName = doc.data.name;
+    const client = records.find((r) => r.id === doc.data.clientId);
+    if (client?.kind === 'client')
+      this.dossier = formatClientLabel(client.data.number, client.data.code);
+  }
+}
+
 /**
  * Builds an encrypted backup of every live record and every document/logo, decrypted from
  * the account and re-encrypted under the backup password. Nothing partial is ever returned.
@@ -197,10 +216,10 @@ export async function exportBackup(password: string, onProgress?: BackupProgress
   for (const [index, [id, info]] of wanted.entries()) {
     let bytes: Uint8Array;
     try {
-      bytes = await patiently(() => downloadEncryptedBlob(id));
+      bytes = await patiently(() => downloadEncryptedBlob(id, { keep: false }));
     } catch (err) {
       if (err instanceof Error && err.message === 'locked') throw err;
-      throw Error('backup_document_unavailable', { cause: err });
+      throw new DocumentUnavailableError(id, records, err);
     }
     try {
       assertSameVault(epoch);

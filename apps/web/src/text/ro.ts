@@ -3,6 +3,11 @@ import type { AuditEventType, ErrorCode } from '@terafolio/shared';
 /** Account, email, recovery kit, PIN. Two-factor setup is an optional part of the email step. */
 export const ONBOARDING_STEPS = 4;
 
+/** The document that stops a backup; without a name it is the practice logo. */
+const backupDocument = (name?: string, dossier?: string) =>
+  (name ? 'Documentul „' + name + '”' : 'Logoul cabinetului') +
+  (dossier ? ' din dosarul ' + dossier : '');
+
 export const t = {
   account: {
     title: 'Șterge contul',
@@ -63,8 +68,15 @@ export const t = {
     verifying: 'Se verifică parola și fișierul…',
     exportAction: 'Exportă backup',
     exported: 'Backup salvat.',
-    documentUnavailable:
-      'Un document nu a putut fi descărcat. Conectează-te la internet și încearcă din nou; nu s-a salvat niciun fișier.',
+    documentUnavailable: (name?: string, dossier?: string) =>
+      backupDocument(name, dossier) +
+      ' nu a putut fi descărcat. Conectează-te la internet și încearcă din nou; nu s-a salvat niciun fișier.',
+    documentGone: (name?: string, dossier?: string) =>
+      backupDocument(name, dossier) +
+      ' nu mai este pe server, așa că nu s-a salvat niciun fișier. ' +
+      (name
+        ? 'Dacă îl ai pe alt dispozitiv, descarcă-l de acolo. Întreabă administratorul înainte să îl ștergi din dosar.'
+        : 'Încarcă-l din nou sau elimină-l la Setări → Cabinet, apoi exportă din nou.'),
     progress: (done: number, total: number) => 'Se pregătește backup-ul: ' + done + ' din ' + total,
     importTitle: 'Importă backup',
     importDescription: 'Alege un fișier de backup Terafolio și parola cu care a fost creat.',

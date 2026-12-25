@@ -28,6 +28,13 @@ const input = () => ({
   amount: 250,
   sessionId,
 });
+function anotherPaidSession(): string {
+  const id = uuid7();
+  const store = useEntities.getState();
+  const first = store.records.get(sessionId);
+  if (first?.kind === 'session') store.create('session', id, { ...first.data, ...cash });
+  return id;
+}
 const withoutReceipts = () =>
   new Map([...useEntities.getState().records].filter(([, { kind }]) => kind !== 'receipt'));
 function open() {
@@ -181,6 +188,19 @@ describe('chitanțele', () => {
     });
     await expect(issueReceipt(input())).rejects.toThrow('stale');
     expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('nu repetă un număr după ce serverul a fost restaurat dintr-un backup mai vechi', async () => {
+    pay(cash);
+    await issueReceipt(input());
+    await issueReceipt({ ...input(), sessionId: anotherPaidSession() });
+    next = 1;
+    vi.mocked(api.post).mockImplementation(async (path, body) => {
+      if (path.endsWith('/ensure')) next = (body as { atLeast: number }).atLeast + 1;
+      return { value: path.endsWith('/ensure') ? next - 1 : next++ } as never;
+    });
+    await issueReceipt({ ...input(), sessionId: anotherPaidSession() });
+    expect(receipts().map(({ number }) => number)).toEqual([1, 2, 3]);
   });
 
   it('arată două chitanțe emise în aceeași clipă', async () => {

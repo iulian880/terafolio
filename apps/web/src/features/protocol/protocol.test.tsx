@@ -218,8 +218,10 @@ it('prevents provisional exports', async () => {
 });
 it('reuses an empty protocol after autosave and an acknowledged deletion', async () => {
   const server = new FakeServer();
+  server.counters.set('protocol-test:protocol', 1);
   vi.mocked(api.post).mockImplementation(server.post.bind(server));
   id = await createSessionRecord(clientId);
+  expect(session()?.data.protocolNo).toBe(2);
   const engine = new SyncEngine({
     api: server,
     localDb,
@@ -235,7 +237,7 @@ it('reuses an empty protocol after autosave and an acknowledged deletion', async
     expect(await screen.findByText('Dosar')).toBeVisible();
     expect(server.records.get(id)?.deleted).toBe(true);
     const next = await createSessionRecord(clientId);
-    expect(selectSession(useEntities.getState(), next)?.data.protocolNo).toBe(1);
+    expect(selectSession(useEntities.getState(), next)?.data.protocolNo).toBe(2);
   } finally {
     engine.stop();
   }

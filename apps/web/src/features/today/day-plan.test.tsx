@@ -105,9 +105,10 @@ describe('Astăzi în cabinet', () => {
     useEntities
       .getState()
       .put('profile', PROFILE_ID, { ...PROFILE_DEFAULTS, therapistName: 'Exemplu' });
+    let nextProtocol = 7;
     vi.spyOn(api, 'post').mockImplementation(async (path) => {
       if (path !== '/counters/protocol/next') throw Error('unexpected network request');
-      return { value: 7 };
+      return { value: nextProtocol++ };
     });
   });
   afterEach(async () => {

@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeServer } from '../../test/fake-server';
 import { fullHistory, fullMaterials } from '../../test/large-records';
 import {
+  DocumentUnavailableError,
   MAX_BACKUP_BYTES,
   backupFileBytes,
   backupFilename,
@@ -31,6 +32,12 @@ const REASON = 'Anxietate-distinctiva-la-examene-7319';
 const PATIENT_NAME = 'Ștefania Marin';
 const DOC_TEXT = 'confidential-consent-text-4421';
 const PDF = new TextEncoder().encode(`%PDF-1.7\n${DOC_TEXT}\n%%EOF`);
+const PNG = Uint8Array.from(
+  atob(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  ),
+  (c) => c.charCodeAt(0),
+);
 const PASSWORD = 'parola-de-backup-sigura';
 
 let server: FakeServer;
@@ -280,6 +287,52 @@ describe('backup criptat', () => {
     expect(fetched.some((p) => p.includes(third.data.blobId))).toBe(false);
   });
 
+  it('names the document it could not download and its dossier', async () => {
+    const { clientId } = await seed();
+    const lost = await createDocumentRecord(clientId, {
+      name: 'scan.pdf',
+      mime: 'application/pdf',
+      bytes: PDF,
+    });
+    await localDb.blobs.delete(lost.data.blobId);
+    server.blobs.delete(`backup-a:${lost.data.blobId}`);
+    await expect(exportBackup(PASSWORD)).rejects.toMatchObject({
+      message: 'backup_document_unavailable',
+      documentName: 'scan.pdf',
+      dossier: '#001 · BK',
+      gone: true,
+    });
+    server.offline = true;
+    await expect(exportBackup(PASSWORD)).rejects.toMatchObject({
+      documentName: 'scan.pdf',
+      gone: false,
+    });
+    server.offline = false;
+
+    useEntities.getState().remove('document', lost.id);
+    await uploadPracticeLogo(PNG, 'image/png');
+    await localDb.blobs.clear();
+    for (const [key, blob] of server.blobs) if (blob.kind === 'logo') server.blobs.delete(key);
+    const logoError: unknown = await exportBackup(PASSWORD).catch((err: unknown) => err);
+    expect(logoError).toBeInstanceOf(DocumentUnavailableError);
+    expect(logoError).toMatchObject({ documentName: undefined, dossier: undefined });
+  });
+
+  it('leaves the documents kept on this device as they were', async () => {
+    const { clientId, blobId: onServer } = await seed();
+    const onlyHere = await createDocumentRecord(clientId, {
+      name: 'nou.pdf',
+      mime: 'application/pdf',
+      bytes: PDF,
+    });
+    await localDb.blobs.delete(onServer);
+    server.blobs.delete(`backup-a:${onlyHere.data.blobId}`);
+    const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
+    expect(payload.blobs).toHaveLength(2);
+    // A download kept in the cache could push out the only copy of the new document.
+    expect((await localDb.blobs.toArray()).map((row) => row.id)).toEqual([onlyHere.data.blobId]);
+  });
+
   it('reports the encrypting phase before the export finishes', async () => {
     await seed();
     const calls: unknown[][] = [];
@@ -396,13 +449,7 @@ describe('backup criptat', () => {
   it('replace without a logo in the backup clears the logo instead of pointing at a deleted blob', async () => {
     await seed();
     const payload = await readBackup(await exportBackup(PASSWORD), PASSWORD);
-    const png = Uint8Array.from(
-      atob(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-      ),
-      (c) => c.charCodeAt(0),
-    );
-    await uploadPracticeLogo(png, 'image/png');
+    await uploadPracticeLogo(PNG, 'image/png');
     const logoId = (() => {
       const p = useEntities.getState().records.get(PROFILE_ID);
       return p?.kind === 'profile' ? p.data.logoBlobId : undefined;

@@ -87,7 +87,7 @@ De aici până la sfârșitul pasului 4 nu mai lucrați în aplicație. Pe celel
 Dacă aplicația nu mai merge, faceți backup-ul din aplicație imediat după pasul 3. Atunci:
 
 - În loc de „Sincronizat” poate rămâne „Eroare de sincronizare · Reîncearcă”. Exportați așa: modificările de pe acel dispozitiv intră în fișier. Pe telefon, starea se vede dacă atingi punctul colorat din partea de sus.
-- „Un document nu a putut fi descărcat” înseamnă că a fost adăugat după backup, de pe alt dispozitiv. Exportul se face de pe acela, singurul care se mai deschide înainte de import. Notează-ți întâi ce apare numai pe dispozitivul folosit ultimul, pentru că „Înlocuiește tot” poate șterge și de acolo. După import, trece-le de mână în fereastra privată.
+- Dacă exportul se oprește la un document care „nu mai este pe server”, acela a fost adăugat după backup, de pe alt dispozitiv. Pe acel dispozitiv, oprește internetul (modul avion), deblochează aplicația cu PIN-ul și descarcă documentul. Fără PIN, autentifică-te cu parola și notează-ți ce s-a lucrat numai acolo, pentru că „Înlocuiește tot” poate șterge și de acolo. Apoi, pe dispozitivul folosit ultimul, șterge documentul din dosar, adaugă-l din nou și reia exportul.
 - Cine și-a făcut contul după backup nu mai poate intra. Pe dispozitivul lui, oprește internetul (modul avion), deschide aplicația, deblocheaz-o cu PIN-ul și exportă de acolo. Fără PIN, scoate-i datele din baza dinainte, dacă era bună: după pasul 3, fă din ea un fișier cu comanda de mai jos și continuă cu el de la punctul 2 din [Doar ceva șters din greșeală](#doar-ceva-șters-din-greșeală). Dacă nu era bună, nu te autentifica pe acel dispozitiv, nu șterge nimic de pe el și amână pasul 5. Un specialist mai poate încerca să le recupereze.
 
   ```sh
@@ -128,7 +128,7 @@ $C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \
 
 Dacă backup-ul este mai vechi, `migrate` aduce tabelele la zi.
 
-Înainte să intre ceilalți, autentifică-te într-o fereastră privată și uită-te dacă dosarele sunt cele de la ora backup-ului. [Un fișier greșit](#ai-restaurat-un-fișier-greșit) se înlocuiește ușor cât timp nu a lucrat nimeni pe el.
+Înainte să intre ceilalți, autentifică-te într-o fereastră privată, uită-te dacă dosarele sunt cele de la ora backup-ului și închide fereastra. [Un fișier greșit](#ai-restaurat-un-fișier-greșit) se înlocuiește ușor cât timp nu a lucrat nimeni pe el.
 
 O eroare la schimbarea numelor înseamnă că nu s-a schimbat nimic, iar aplicația a rămas oprită:
 
@@ -174,8 +174,8 @@ $C exec -T postgres psql -U postgres -c 'DROP DATABASE inainte_de_restaurare'
 
 Dacă s-a intrat în aplicație pe baza restaurată, fiecare utilizator, **înainte de comenzi**, pe fiecare dispozitiv pe care a intrat:
 
-1. își face un backup din aplicație, ca la pasul 1, chiar dacă rămâne „Eroare de sincronizare”. Un singur fișier nu ajunge: un dispozitiv folosit și înainte de restaurare arată „Sincronizat” fără să fi primit ce au trimis celelalte;
-2. își notează ce a modificat după restaurare în înregistrări mai vechi, în setări și în șabloane, pentru că importul nu le aduce. Unde exportul nu reușește, notează tot ce apare numai acolo;
+1. își face un backup din aplicație, ca la pasul 1, chiar dacă rămâne „Eroare de sincronizare”. Un singur fișier nu ajunge: un dispozitiv folosit și înainte de restaurare arată „Sincronizat” fără să fi primit ce au trimis celelalte. Toate fișierele dintr-o zi au același nume, așa că adaugă în el numele dispozitivului;
+2. își notează ce a modificat în înregistrări mai vechi, în setări și în șabloane, pentru că importul nu le aduce: după restaurare, dar și înainte de ea, cât timp serverul nu mergea. Unde exportul nu reușește, notează tot ce apare numai acolo și descarcă documentele;
 3. se deconectează (Setări → Securitate → „Deconectează-te”). Unde deconectarea nu merge, [șterge datele aplicației](#de-știut) înainte să o mai deschizi.
 
 Pe un dispozitiv rămas conectat, prima sincronizare poate șterge de pe server documente din baza dinainte.
@@ -190,14 +190,19 @@ $C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \
   $C up -d
 ```
 
-După comenzi, autentifică-te cu parola și 2FA dinaintea restaurării și importă fișierele salvate, pe rând, cu „Adaugă doar ce lipsește”, începând cu cel de pe dispozitivul folosit ultimul. Așa revine tot ce s-a creat pe baza restaurată, dar și ce ștersesei după backup: pe acelea șterge-le din nou. Ce ai notat se trece de mână. Conectează din nou și calendarul, ca la pasul 4.
+După comenzi, autentifică-te cu parola și 2FA dinaintea restaurării și importă fișierele salvate, pe rând, cu „Adaugă doar ce lipsește”, începând cu cel de pe dispozitivul folosit ultimul. Așa revine tot ce s-a creat pe baza restaurată, uneori cu alt număr, dar și ce ștersesei după backup: pe acelea șterge-le din nou. Ce ai notat se trece de mână. Conectează din nou și calendarul, ca la pasul 4.
 
 ## Ai restaurat un fișier greșit
 
-**Nu șterge baza `inainte_de_restaurare`: este cea originală.**
+Secțiunea este pentru aplicația care merge deja pe fișierul greșit. Dacă nu ai făcut pasul 3 sau te-ai întors la baza dinainte, baza originală este încă `postgres`: șterge baza `restaurare` cu ultima comandă de la pasul 2, pune la `F` fișierul bun și reia de la pasul 2.
 
-1. Dacă s-a intrat în aplicație pe fișierul greșit, fiecare utilizator face întâi cei trei pași de la [Întoarcerea la baza dinainte](#întoarcerea-la-baza-dinainte). Dacă aplicația este deja oprită, pornește-o pentru asta cu `$C up -d`.
-2. Pune la `F` fișierul bun și repetă pasul 2, dacă nu l-ai restaurat deja în `restaurare`.
+**Nu șterge baza `inainte_de_restaurare` înainte de pasul 5: este cea originală.**
+
+1. Închide fereastra privată în care te-ai uitat la dosare, fără să faci backup din ea. Dacă în rest aplicația a stat închisă, treci la punctul 2.
+
+   Altfel, fiecare utilizator face întâi cei trei pași de la [Întoarcerea la baza dinainte](#întoarcerea-la-baza-dinainte). Dacă aplicația este deja oprită, pornește-o pentru asta cu `$C up -d`. Unde exportul se oprește la un document care „nu mai este pe server”, nu te deconecta și nu șterge nimic: ține aplicația închisă acolo și fă backup-ul imediat după punctul 3, când documentul este din nou pe server.
+
+2. Pune la `F` fișierul bun, făcut înainte de restaurarea greșită, și repetă pasul 2, dacă nu l-ai restaurat deja în `restaurare`.
 3. Treci aplicația pe el:
 
    ```sh
@@ -208,8 +213,10 @@ După comenzi, autentifică-te cu parola și 2FA dinaintea restaurării și impo
      $C up -d
    ```
 
-4. Fiecare utilizator reia pasul 4. Cu „Înlocuiește tot” importă fișierul de la pasul 1. Dacă nu îl are sau îl importase deja pe baza greșită, ia în locul lui fișierul nou de pe dispozitivul folosit ultimul înainte de restaurare. Apoi importă celelalte fișiere noi, pe rând, cu „Adaugă doar ce lipsește”. La sfârșit șterge din nou ce a reapărut și trece de mână ce și-a notat, dacă lipsește.
-5. După ce au terminat toți, dar în cel mult 30 de zile, șterge baza greșită:
+   „"gresita" already exists” înseamnă că baza a rămas de la alt fișier greșit. Șterge-o cu comanda de la punctul 5 și repetă punctul 3.
+
+4. Fiecare utilizator reia pasul 4. Cu „Înlocuiește tot” importă fișierul de la pasul 1. Dacă nu îl are sau îl importase deja pe baza greșită, ia în locul lui fișierul nou de pe dispozitivul folosit ultimul înainte de restaurare. Dacă nici acela nu există, îl face acum de pe acel dispozitiv, ca la pasul 1, înainte să se deconecteze. Apoi importă celelalte fișiere noi, pe rând, cu „Adaugă doar ce lipsește”. La sfârșit șterge din nou ce a reapărut și trece de mână ce și-a notat, dacă lipsește.
+5. După ce au terminat toți, dar în cel mult 30 de zile, șterge baza greșită, apoi fă și pasul 5:
 
    ```sh
    $C exec -T postgres psql -U postgres -c 'DROP DATABASE gresita'

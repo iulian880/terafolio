@@ -163,9 +163,10 @@ export async function uploadEncryptedBlob(
   };
 }
 
+/** `keep: false` reads a document without storing it here, so it cannot push out another one. */
 export async function downloadEncryptedBlob(
   blobId: string,
-  opts?: { cacheOnly?: boolean },
+  opts?: { cacheOnly?: boolean; keep?: boolean },
 ): Promise<Uint8Array> {
   if (!vault.isUnlocked() || !vault.userId) throw Error('locked');
   const epoch = vault.epoch;
@@ -233,6 +234,7 @@ export async function downloadEncryptedBlob(
 
   const plaintext = await vault.decryptBlob(blobId, ciphertext, iv);
   assertEpoch(epoch);
+  if (opts?.keep === false) return plaintext;
 
   await localDb.blobs.put({
     id: blobId,

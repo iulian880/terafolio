@@ -1,10 +1,12 @@
 import {
+  CounterEnsureResponse,
   CounterNextResponse,
   CounterReleaseResponse,
   formatClientLabel,
   formatDossierNumber,
   uuid7,
   type ClientData,
+  type CounterName,
   type EntityDataMap,
   type SessionData,
 } from '@terafolio/shared';
@@ -80,6 +82,43 @@ function maxNumber(values: number[]): number {
   return max;
 }
 
+/** Official numbers only: a provisional one is still to be replaced. */
+function heldDossierNumbers(state: EntitiesState): number[] {
+  return selectClients(state)
+    .filter((c) => !c.data.numberProvisional)
+    .map((c) => c.data.number);
+}
+
+function heldProtocolNumbers(state: EntitiesState): number[] {
+  return selectAllSessions(state)
+    .filter((s) => !s.data.protocolProvisional)
+    .map((s) => s.data.protocolNo);
+}
+
+/**
+ * Asks the server for the next official number. A server restored from a backup counts again
+ * from that day: when it offers a number this device already holds, its counter is first moved
+ * past all of them.
+ */
+export async function nextNumber(
+  name: CounterName,
+  held: () => number[],
+  apiClient: PostClient,
+  headers?: Record<string, string>,
+): Promise<CounterNextResponse> {
+  const next = () => apiClient.post(`/counters/${name}/next`, {}, CounterNextResponse, headers);
+  const given = await next();
+  const numbers = held();
+  if (!numbers.includes(given.value)) return given;
+  await apiClient.post(
+    `/counters/${name}/ensure`,
+    { atLeast: maxNumber(numbers) },
+    CounterEnsureResponse,
+    headers,
+  );
+  return next();
+}
+
 export class DuplicateClientCodeError extends Error {}
 
 export async function createClientRecord(
@@ -95,7 +134,8 @@ export async function createClientRecord(
 
   if (isOnline()) {
     try {
-      const res = await apiClient.post('/counters/client/next', {}, CounterNextResponse, headers);
+      const held = () => heldDossierNumbers(useEntities.getState());
+      const res = await nextNumber('client', held, apiClient, headers);
       number = res.value;
       numberProvisional = false;
     } catch (err) {
@@ -150,7 +190,8 @@ export async function createSessionRecord(
 
   if (isOnline()) {
     try {
-      const res = await apiClient.post('/counters/protocol/next', {}, CounterNextResponse, headers);
+      const held = () => heldProtocolNumbers(useEntities.getState());
+      const res = await nextNumber('protocol', held, apiClient, headers);
       protocolNo = res.value;
       allocationId = res.allocationId;
       protocolProvisional = false;
@@ -331,10 +372,10 @@ export async function reconcileProvisionals(
 
       for (const client of provisionalClients) {
         if (!isActive()) return changed;
-        const { value: officialNo } = await apiClient.post(
-          '/counters/client/next',
-          {},
-          CounterNextResponse,
+        const { value: officialNo } = await nextNumber(
+          'client',
+          () => heldDossierNumbers(getState()),
+          apiClient,
           reqHeaders,
         );
         if (!isActive()) return changed;
@@ -363,10 +404,10 @@ export async function reconcileProvisionals(
 
       for (const session of provisionalSessions) {
         if (!isActive()) return changed;
-        const { value: officialProto, allocationId } = await apiClient.post(
-          '/counters/protocol/next',
-          {},
-          CounterNextResponse,
+        const { value: officialProto, allocationId } = await nextNumber(
+          'protocol',
+          () => heldProtocolNumbers(getState()),
+          apiClient,
           reqHeaders,
         );
         if (!isActive()) return changed;
