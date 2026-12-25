@@ -33,7 +33,7 @@ F=db.dump
 
 Dacă muți serverul sau îl instalezi din nou, pregătește-l de la A la E, apoi treci la pasul 1.
 
-**A. Programele și codul.** Fă numai instalarea programelor și descărcarea codului din `README.ro.md`: [pe un VPS](../README.ro.md#producție-vps-în-ue) sau [pe calculatorul personal](../README.ro.md#producție-pe-calculatorul-personal-tailscale-funnel). Nu genera secrete și nu rula „Pornire”. Fișierul `.env` vine de pe vechiul server, iar aplicația nu se mai poate conecta la o bază pornită întâi cu alte parole.
+**A. Programele și codul.** Pe un VPS, fă numai instalarea programelor și descărcarea codului din [`README.ro.md`](../README.ro.md#producție-vps-în-ue). Pe calculatorul personal, instalează Docker Desktop, Git, Node.js 26 și Tailscale, apoi descarcă codul cu `git clone https://github.com/iulian880/terafolio.git`. Nu genera secrete și nu rula „Pornire”. Fișierul `.env` vine de pe vechiul server, iar aplicația nu se mai poate conecta la o bază pornită întâi cu alte parole.
 
 **B. Adresa.** Păstreaz-o dacă poți, pentru că datele de pe dispozitive țin de ea. Pe un VPS, mută înregistrarea DNS înainte de pasul 3. La Tailscale, redenumește vechiul calculator și dă-i celui nou numele lui, înainte de punctul E.
 
@@ -57,9 +57,9 @@ Copiază fișierul pe noul server, pune-i numele la `F` și nu mai porni aplica�
 **D. Fișierele care nu sunt în backup.** Copiază-le de pe vechiul server și ține o copie a lor și în alt loc:
 
 - pe un VPS: `.env`, `backup.pub` și, pentru Google Calendar, `terafolio-server/integrations/google-calendar.json`. Pune la loc și comanda din cron pentru [backup-ul zilnic](SECURITY-CHECKLIST.md#5-backup-urile-bazei-de-date);
-- pe calculatorul personal: tot folderul `terafolio-server`, cu `.env`, scriptul de backup, backup-urile și fișierul pentru Google, dar fără `auto-publish.json`. Creează din nou în Windows sarcina programată „Terafolio - backup zilnic”. După pasul 3, activează Google cu `node scripts/configure-google-calendar.mjs`.
+- pe calculatorul personal: tot folderul `terafolio-server`, cu `.env`, scriptul de backup, backup-urile și fișierul pentru Google, dar fără `auto-publish.json`. Creează din nou în Windows sarcina programată „Terafolio - backup zilnic”: în fiecare zi la 03:00, `powershell.exe -NoProfile -ExecutionPolicy Bypass -File` și calea completă a lui `backup.ps1`. După pasul 3, activează Google cu `node scripts/configure-google-calendar.mjs`.
 
-În `.env`, schimbă `TERAFOLIO_DOMAIN` numai dacă adresa este alta. Cu alte valori pentru `APP_ENCRYPTION_KEY` și `SERVER_HMAC_SECRET`, conturile cu 2FA nu mai pot intra.
+În `.env`, schimbă `TERAFOLIO_DOMAIN` numai dacă adresa este alta. Numai dacă `.env` nu mai există nicăieri, fă altul, cu secrete noi, ca în README. Backup-ul se restaurează și așa, dar conturile cu 2FA intră abia după ce își resetează 2FA, ceea ce durează 7 zile.
 
 **E. Baza de date.** Pe calculatorul personal, creează întâi volumele și deschide adresa publică. Volumele care există deja nu se schimbă, iar la adresă nu răspunde nimic până la pasul 3:
 
@@ -81,12 +81,12 @@ Dacă aplicația încă merge, fiecare utilizator, de pe dispozitivul folosit ul
 1. citește răspunsurile primite de la pacienți și adaugă chestionarele în dosar, pentru că răspunsurile nu intră în fișierul de mai jos;
 2. după ce apare „Sincronizat”, își face un backup din aplicație: Setări → Backup → „Exportă backup”.
 
-De aici până la sfârșitul pasului 4 nu mai lucrați în aplicație.
+De aici până la sfârșitul pasului 4 nu mai lucrați în aplicație. Pe celelalte dispozitive țineți-o închisă până la punctul 3 al pasului 4: ce au nesincronizat ar ajunge pe server înainte de import, iar „Înlocuiește tot” l-ar șterge.
 
 Dacă aplicația nu mai merge, faceți backup-ul din aplicație imediat după pasul 3. Atunci:
 
 - În loc de „Sincronizat” poate rămâne „Eroare de sincronizare · Reîncearcă”. Exportați așa: modificările de pe acel dispozitiv intră în fișier. Pe telefon, starea se vede dacă atingi punctul colorat din partea de sus.
-- Cine și-a făcut contul după backup nu mai poate intra. Pe dispozitivul lui, oprește internetul (modul avion), deschide aplicația, deblocheaz-o cu PIN-ul și exportă de acolo. Fără PIN, scoate-i datele din baza dinainte, dacă era bună: după pasul 3, fă din ea un fișier cu comanda de mai jos și continuă cu el de la punctul 2 din [Doar ceva șters din greșeală](#doar-ceva-șters-din-greșeală).
+- Cine și-a făcut contul după backup nu mai poate intra. Pe dispozitivul lui, oprește internetul (modul avion), deschide aplicația, deblocheaz-o cu PIN-ul și exportă de acolo. Fără PIN, scoate-i datele din baza dinainte, dacă era bună: după pasul 3, fă din ea un fișier cu comanda de mai jos și continuă cu el de la punctul 2 din [Doar ceva șters din greșeală](#doar-ceva-șters-din-greșeală). Dacă nu era bună, nu te autentifica pe acel dispozitiv, nu șterge nimic de pe el și sari peste pasul 5. Un specialist mai poate încerca să le recupereze.
 
   ```sh
   $C exec -T postgres pg_dump -U postgres -d inainte_de_restaurare --format=custom > inainte.dump
@@ -131,7 +131,9 @@ O eroare la schimbarea numelor înseamnă că nu s-a schimbat nimic, iar aplica�
 - „is being accessed by other users”: cineva era conectat la bază, de exemplu backup-ul zilnic. Repetă pasul 3 după câteva minute.
 - „"inainte_de_restaurare" already exists”: baza este păstrată de la o restaurare de dinainte.
   - Dacă acea restaurare s-a încheiat, șterge baza cu comanda de la pasul 5 și repetă pasul 3.
-  - Dacă tocmai ai restaurat un fișier greșit, **nu o șterge: este baza originală**. Pune fișierul bun, care este acum în `restaurare`, direct în locul celui greșit:
+  - Dacă tocmai ai restaurat un fișier greșit, **nu o șterge: este baza originală**. Dacă cineva a intrat deja în aplicație pe fișierul greșit, pornește-o la loc cu `$C up -d`, ca să facă întâi cei doi pași de la [Întoarcerea la baza dinainte](#întoarcerea-la-baza-dinainte), apoi oprește-o cu `$C stop api`. După schimb, pasul 4 se reia, iar fișierul salvat acum se importă la urmă, cu „Adaugă doar ce lipsește”.
+
+    Pune fișierul bun, care este acum în `restaurare`, direct în locul celui greșit:
 
     ```sh
     $C exec -T postgres psql -U postgres -d template1 -1 -v ON_ERROR_STOP=1 \

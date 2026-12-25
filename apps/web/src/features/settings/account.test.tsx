@@ -61,7 +61,10 @@ beforeEach(async () => {
     return json({ error: 'not_found' }, 404);
   });
   await vault.unlock({ userId: USER_ID, dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
-  await localDb.meta.put({ key: 'userId', value: USER_ID });
+  await localDb.meta.bulkPut([
+    { key: 'userId', value: USER_ID },
+    { key: 'sessionUserId', value: USER_ID },
+  ]);
   useEntities.getState().create('client', uuid7(), {
     ...CLIENT_DEFAULTS,
     number: 1,

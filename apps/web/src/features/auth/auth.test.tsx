@@ -199,6 +199,25 @@ it.each([
   expect(await accountDeleted()).toBe(true);
   expect(await localDb.records.count()).toBe(0);
 });
+it('keeps what is not on the server until it is known whose session was here', async () => {
+  // Opened last with a version that did not write that down.
+  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  await localDb.records.put({ id: 'r1', dirty: 1 } as never);
+  await vault.lock();
+  expect(await accountDeleted()).toBe(false);
+  expect(await localDb.records.count()).toBe(1);
+
+  // Synced: at worst the person signs in again and downloads it.
+  await localDb.records.update('r1', { dirty: 0 });
+  expect(await accountDeleted()).toBe(true);
+  for (const table of localDb.tables) expect(await table.count()).toBe(0);
+});
+it('a deletion closes the vault even if this browser can no longer read its storage', async () => {
+  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  vi.spyOn(localDb.meta, 'bulkGet').mockRejectedValueOnce(Error('storage'));
+  await expect(accountDeleted()).rejects.toThrow('storage');
+  expect(vault.isUnlocked()).toBe(false);
+});
 it('deleting the account leaves no trace of it while a frozen tab holds the old database', async () => {
   await localDb.meta.put({ key: 'userId', value: 'ana' });
   const left = await olderTab('ana', 1);
@@ -239,6 +258,17 @@ it('opens the local database again when the person retries after a failed start'
   expect(useSession.getState().route).toBe('/indisponibil');
   await boot();
   expect(useSession.getState().route).toBe('/bun-venit');
+});
+it.each([
+  ['restarts', new ApiError(502, 'internal')],
+  ['fails', new ApiError(500, 'internal')],
+])('opens with the PIN while the server %s, as without internet', async (_, answer) => {
+  await vault.unlock({ userId: 'ana', dekRaw: crypto.getRandomValues(new Uint8Array(32)) });
+  await setPin('3412');
+  await vault.lock();
+  vi.spyOn(api, 'get').mockRejectedValue(answer);
+  await boot();
+  expect(useSession.getState().route).toBe('/deblocare');
 });
 async function remembered() {
   const userId = crypto.randomUUID();

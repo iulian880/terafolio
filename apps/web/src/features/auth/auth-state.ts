@@ -113,7 +113,7 @@ export async function markPending(kind: 'kit' | 'backup', pending: boolean) {
  * Whose session this browser has. It is not always the account whose data is here: a sign-in that
  * was refused, or not finished, replaces only the session.
  */
-const rememberSession = (userId: string) =>
+export const rememberSession = (userId: string) =>
   localDb.meta.put({ key: 'sessionUserId', value: userId }).catch(() => {});
 async function fetchMe() {
   const me = await api.get('/auth/me', MeResponse);
@@ -188,7 +188,9 @@ async function readSession(id: number, allowResume: boolean) {
         me = await fetchMe();
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) me = 'unauthorized';
-        else if (!(e instanceof NetworkError)) throw e;
+        // A server that restarts or fails keeps nobody out of the copy on their own device.
+        else if (!(e instanceof NetworkError || (e instanceof ApiError && e.status >= 500)))
+          throw e;
       }
     }
     const targetUserId = typeof me === 'object' ? me.userId : userId;
@@ -461,9 +463,19 @@ export async function logout() {
     set({ route: '/autentificare', me: null, signingOut: false });
   }
 }
+/** Whose data are here, and whether the session that has just ended was of somebody else. */
+async function localOwner() {
+  const [owner, session] = (await localDb.meta.bulkGet(['userId', 'sessionUserId'])).map(
+    (row) => row?.value,
+  );
+  const unsynced = () => localDb.records.where('dirty').equals(1).count();
+  // A browser that comes from an older version does not know whose session it had: then it keeps
+  // what is not on the server yet.
+  return { owner, another: !!owner && (session ? owner !== session : (await unsynced()) > 0) };
+}
 /**
- * The server account no longer exists: lock, then wipe this device unconditionally (unsynced
- * edits have nowhere to go) and return to the login screen.
+ * The server account no longer exists: lock, then wipe what this device has of it, with the
+ * unsynced edits (they have nowhere to go), and return to the login screen.
  */
 let deletingAccount: Promise<boolean> | null = null;
 /**
@@ -478,11 +490,13 @@ export async function accountDeleted(): Promise<boolean> {
   }
   deletingAccount = (async () => {
     const ownerNow = async () => (await localDb.meta.get('userId'))?.value;
-    const [owner, session] = (await localDb.meta.bulkGet(['userId', 'sessionUserId'])).map(
-      (row) => row?.value,
-    );
-    if (owner && session && owner !== session) {
-      // The data here are somebody else's, who only has to sign in again.
+    const { owner, another } = await localOwner().catch(async (error: unknown) => {
+      // Storage that cannot be read must not leave the records on the screen.
+      await lock();
+      throw error;
+    });
+    if (another) {
+      // Whoever the data here belong to only has to sign in again.
       globalThis.window?.dispatchEvent(new Event('tf-unauthorized'));
       return false;
     }
