@@ -58,7 +58,7 @@ Backup-urile conțin doar date deja criptate de client, plus metadatele descrise
   age -d -i backup.key db-AAAA-LL-ZZ.dump.age > db.dump
   ```
   Urmează apoi [`restaurare-backup.md`](restaurare-backup.md#pe-un-server-nou): pornește baza, ca la punctul E, și fă pașii 2 și 3. Serverul adevărat rămâne pornit.
-- [ ] O copie a fișierului `.env` este păstrată separat de backup-uri. Fără ea, după o restaurare pe alt server, conturile cu 2FA intră abia după ce își resetează 2FA (7 zile), iar toate invitațiile în portal se trimit din nou.
+- [ ] O copie a fișierului `.env` este păstrată separat de backup-uri. Fără ea, după o restaurare pe alt server, conturile cu 2FA intră abia după ce își resetează 2FA (7 zile), iar invitațiile în portal nu se mai deschid: fiecare terapeut le retrage și creează altele.
 - [ ] Verificare: `node scripts/smoke-docker.mjs https://<gazda-de-test>` afișează `OK`, iar autentificarea cu un cont de test merge până la lista de clienți.
 - [ ] Notează data testului și durata restaurării.
 
